@@ -280,53 +280,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
 
-  // ── 3. ANIMATION 3: MORPHING ICON BADGE (1.8s Interval Fade) ──────────────
-  const iconBadge = document.querySelector('.icon-badge');
-  if (iconBadge) {
-    const morphIcons = iconBadge.querySelectorAll('.morph-icon');
-    let currentIconIndex = 0;
-
-    if (morphIcons.length > 1) {
-      setInterval(() => {
-        const currentIcon = morphIcons[currentIconIndex];
-        const nextIndex = (currentIconIndex + 1) % morphIcons.length;
-        const nextIcon = morphIcons[nextIndex];
-
-        // Fade out current
-        currentIcon.classList.remove('active');
-
-        // Fade in next after slight transition overlap
-        setTimeout(() => {
-          nextIcon.classList.add('active');
-          currentIconIndex = nextIndex;
-        }, 150);
-
-      }, 1800);
-    }
-  }
-
-
-  // ── 4. ANIMATION 4: TEMPLATE CARDS STAGGER REVEAL ────────────────────────
-  const templatesContainer = document.getElementById('templates-stagger-container');
-  if (templatesContainer) {
-    const cards = templatesContainer.querySelectorAll('.template-card');
-
-    const staggerObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          cards.forEach((card, index) => {
-            card.style.transitionDelay = `${index * 100}ms`;
-            card.classList.add('in-view');
-          });
-          staggerObserver.unobserve(templatesContainer);
-        }
-      });
-    }, { threshold: 0.2 });
-
-    staggerObserver.observe(templatesContainer);
-  }
-
-
   // ── 5. INTERACTIVE ATS SIMULATOR ──────────────────────────────────────────
   const stateSelector = document.getElementById('ats-state-selector');
   const stateScanning = document.getElementById('ats-state-scanning');
@@ -434,10 +387,10 @@ document.addEventListener('DOMContentLoaded', () => {
       crit3: 98,
       badge: "EXCELLENT • CANDIDATURE PRIORITAIRE",
       desc: "Votre profil a 3,8x plus de chances d'obtenir un entretien.",
-      color: "#10B981",
-      bg: "rgba(16, 185, 129, 0.09)",
-      shadow: "0 0 24px rgba(16, 185, 129, 0.2)",
-      badgeBg: "rgba(16, 185, 129, 0.15)"
+      color: "#13814A",
+      bg: "rgba(19, 129, 74, 0.07)",
+      shadow: "none",
+      badgeBg: "rgba(19, 129, 74, 0.12)"
     } : {
       score: 54,
       crit1: 45,
@@ -445,10 +398,10 @@ document.addEventListener('DOMContentLoaded', () => {
       crit3: 55,
       badge: "NON CONFORME • ALERTE REJET",
       desc: "Risque élevé de rejet par les robots de tri ATS (Workday, Taleo, etc.).",
-      color: "#EF4444",
-      bg: "rgba(239, 68, 68, 0.09)",
-      shadow: "0 0 24px rgba(239, 68, 68, 0.2)",
-      badgeBg: "rgba(239, 68, 68, 0.15)"
+      color: "#C23A2E",
+      bg: "rgba(194, 58, 46, 0.07)",
+      shadow: "none",
+      badgeBg: "rgba(194, 58, 46, 0.12)"
     };
 
     if (scoreCircleElement) {
@@ -482,22 +435,6 @@ document.addEventListener('DOMContentLoaded', () => {
     btnScanDouzcv.addEventListener('click', () => runAuditSimulation(true));
     btnResetScan.addEventListener('click', () => switchAtsState('selector'));
   }
-
-
-  // ── 6. FAQ ACCORDION ──────────────────────────────────────────────────────
-  const faqCards = document.querySelectorAll('.faq-card');
-  faqCards.forEach(card => {
-    const toggle = card.querySelector('.faq-toggle');
-    if (toggle) {
-      toggle.addEventListener('click', () => {
-        const isOpen = card.classList.contains('open');
-        faqCards.forEach(c => c.classList.remove('open'));
-        if (!isOpen) {
-          card.classList.add('open');
-        }
-      });
-    }
-  });
 
 
   // ── 7. SCROLL-REVEAL DIRECTIONAL ENGINE (LEFT / RIGHT / UP) ────────────────
@@ -540,46 +477,44 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('scroll', checkInitialReveal, { passive: true });
   }
 
-  // ── 8. TYPEWRITER EFFECT ──────────────────────────────────────────────────
-  const typeTarget = document.getElementById('typewriter-target');
-  if (typeTarget) {
-    const phrases = [
-      "propulse votre carrière.",
-      "décroche l'entretien.",
-      "bat les algorithmes ATS.",
-      "sublime votre parcours."
-    ];
-    let phraseIndex = 0;
-    let charIndex = 0;
-    let isDeleting = false;
-    let typingSpeed = 100;
 
-    function typeEffect() {
-      const currentPhrase = phrases[phraseIndex];
-      
-      if (isDeleting) {
-        typeTarget.textContent = currentPhrase.substring(0, charIndex - 1);
-        charIndex--;
-        typingSpeed = 50;
+  // ── 8. HORLOGE DE DOUALA (clin d'œil en bas de page) ─────────────────────
+  const clockEl = document.getElementById('douala-clock');
+  if (clockEl) {
+    const renderClock = () => {
+      let hour;
+      let label;
+      try {
+        const parts = new Intl.DateTimeFormat('fr-FR', {
+          timeZone: 'Africa/Douala', hour: '2-digit', minute: '2-digit', hour12: false
+        }).formatToParts(new Date());
+        hour = parseInt(parts.find(p => p.type === 'hour').value, 10) % 24;
+        const minutes = parts.find(p => p.type === 'minute').value;
+        label = `${hour}h${minutes}`;
+      } catch (e) {
+        return; // Fuseau indisponible : on garde le texte par défaut du HTML
+      }
+
+      let line1;
+      let line2;
+      if (hour < 6) {
+        line1 = `il est ${label} à Douala. Ton futur recruteur dort.`;
+        line2 = 'Ton CV, lui, peut être prêt demain matin.';
+      } else if (hour < 12) {
+        line1 = `il est ${label} à Douala. Les recruteurs ouvrent leurs mails.`;
+        line2 = "Le tien mérite d'être en haut de la pile.";
+      } else if (hour < 18) {
+        line1 = `il est ${label} à Douala. Les robots RH trient des CV en ce moment.`;
+        line2 = 'Le tien passe le filtre ?';
       } else {
-        typeTarget.textContent = currentPhrase.substring(0, charIndex + 1);
-        charIndex++;
-        typingSpeed = 100;
+        line1 = `il est ${label} à Douala. Soirée parfaite pour finir ton CV.`;
+        line2 = 'Demain, tu postules.';
       }
-
-      if (!isDeleting && charIndex === currentPhrase.length) {
-        isDeleting = true;
-        typingSpeed = 2000;
-      } else if (isDeleting && charIndex === 0) {
-        isDeleting = false;
-        phraseIndex = (phraseIndex + 1) % phrases.length;
-        typingSpeed = 500;
-      }
-
-      setTimeout(typeEffect, typingSpeed);
-    }
-    
-    setTimeout(typeEffect, 1000);
+      clockEl.textContent = '';
+      clockEl.append(line1, document.createElement('br'), line2);
+    };
+    renderClock();
+    setInterval(renderClock, 30000);
   }
 
 });
