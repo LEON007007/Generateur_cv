@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { ZoomIn, ZoomOut, RotateCcw, FileText, Scissors } from 'lucide-react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { 
+  faMagnifyingGlassPlus, 
+  faMagnifyingGlassMinus, 
+  faRotateLeft, 
+  faFileLines, 
+  faScissors 
+} from '@fortawesome/free-solid-svg-icons'
 import { useCVStore } from '../store'
 import ExecutiveTemplate from './templates/ExecutiveTemplate'
 import CreativeTemplate from './templates/CreativeTemplate'
@@ -309,7 +316,7 @@ const sampleLanguages = [
           }}
           title={pageCount > 1 ? `Votre CV s'étend sur ${pageCount} pages A4` : "Votre CV tient sur 1 seule page A4"}
         >
-          <FileText size={13} />
+          <FontAwesomeIcon icon={faFileLines} style={{ fontSize: '12px' }} />
           <span>{pageCount} {pageCount > 1 ? 'Pages (A4)' : 'Page (A4)'}</span>
         </div>
 
@@ -343,7 +350,7 @@ const sampleLanguages = [
           title="Zoom arrière"
           style={{ padding: '6px', borderRadius: '50%', color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', cursor: 'pointer', background: 'none', border: 'none' }}
         >
-          <ZoomOut size={16} />
+          <FontAwesomeIcon icon={faMagnifyingGlassMinus} style={{ fontSize: '13px' }} />
         </button>
         <span style={{ fontSize: '12px', fontWeight: '600', minWidth: '36px', textAlign: 'center' }}>
           {Math.round(zoomLevel * 100)}%
@@ -354,7 +361,7 @@ const sampleLanguages = [
           title="Zoom avant"
           style={{ padding: '6px', borderRadius: '50%', color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', cursor: 'pointer', background: 'none', border: 'none' }}
         >
-          <ZoomIn size={16} />
+          <FontAwesomeIcon icon={faMagnifyingGlassPlus} style={{ fontSize: '13px' }} />
         </button>
         <button 
           type="button"
@@ -362,7 +369,7 @@ const sampleLanguages = [
           title="Réinitialiser le zoom (100%)"
           style={{ padding: '6px', borderRadius: '50%', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', cursor: 'pointer', background: 'none', border: 'none' }}
         >
-          <RotateCcw size={14} />
+          <FontAwesomeIcon icon={faRotateLeft} style={{ fontSize: '13px' }} />
         </button>
       </div>
 
@@ -405,22 +412,22 @@ const sampleLanguages = [
               className="word-page-break-divider"
               style={{ top: `${p.topPosition}px` }}
             >
-              <span className="word-page-break-tag">
-                <FileText size={12} />
+              <span className="word-page-break-tag flex items-center gap-1.5">
+                <FontAwesomeIcon icon={faFileLines} style={{ fontSize: '11px' }} />
                 Page {p.pageNumber}
               </span>
 
               <div className="word-page-break-line"></div>
 
-              <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748B', display: 'flex', alignItems: 'center', gap: '5px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                <Scissors size={13} color="var(--color-coral)" />
+              <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748B', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <FontAwesomeIcon icon={faScissors} style={{ color: 'var(--color-coral)', fontSize: '12px' }} />
                 Saut de page A4
               </span>
 
               <div className="word-page-break-line"></div>
 
-              <span className="word-page-break-tag next-page">
-                <FileText size={12} />
+              <span className="word-page-break-tag next-page flex items-center gap-1.5">
+                <FontAwesomeIcon icon={faFileLines} style={{ fontSize: '11px' }} />
                 Page {p.pageNumber + 1}
               </span>
             </div>

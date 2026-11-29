@@ -1,5 +1,6 @@
 import React from 'react'
-import { Mail, Phone, MapPin, Briefcase, GraduationCap, User } from 'lucide-react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faEnvelope, faPhone, faLocationDot, faBriefcase, faGraduationCap, faUser } from '@fortawesome/free-solid-svg-icons'
 
 export default function CreativeTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
   // Initials for avatar
@@ -48,19 +49,19 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
           <div className="flex-col gap-2" style={{ fontSize: '12px', wordBreak: 'break-word' }}>
             {personalInfo.email && (
               <div className="flex items-center gap-2">
-                <Mail size={13} style={{ flexShrink: 0, opacity: 0.8 }} />
+                <FontAwesomeIcon icon={faEnvelope} style={{ flexShrink: 0, opacity: 0.8, fontSize: '12px' }} />
                 <span>{personalInfo.email}</span>
               </div>
             )}
             {personalInfo.phone && (
               <div className="flex items-center gap-2">
-                <Phone size={13} style={{ flexShrink: 0, opacity: 0.8 }} />
+                <FontAwesomeIcon icon={faPhone} style={{ flexShrink: 0, opacity: 0.8, fontSize: '12px' }} />
                 <span>{personalInfo.phone}</span>
               </div>
             )}
             {personalInfo.location && (
               <div className="flex items-center gap-2">
-                <MapPin size={13} style={{ flexShrink: 0, opacity: 0.8 }} />
+                <FontAwesomeIcon icon={faLocationDot} style={{ flexShrink: 0, opacity: 0.8, fontSize: '12px' }} />
                 <span>{personalInfo.location}</span>
               </div>
             )}
@@ -112,7 +113,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
         {personalInfo.summary && (
           <section style={{ marginBottom: '28px' }}>
             <div className="flex items-center gap-2" style={{ marginBottom: '10px' }}>
-              <User size={16} color={accentColor} />
+              <FontAwesomeIcon icon={faUser} style={{ color: accentColor, fontSize: '14px' }} />
               <h3 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, margin: 0 }}>
                 À Propos de moi
               </h3>
@@ -124,7 +125,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
         {/* Experience */}
         <section style={{ marginBottom: '28px' }}>
           <div className="flex items-center gap-2" style={{ marginBottom: '14px' }}>
-            <Briefcase size={16} color={accentColor} />
+            <FontAwesomeIcon icon={faBriefcase} style={{ color: accentColor, fontSize: '14px' }} />
             <h3 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, margin: 0 }}>
               Expériences Professionnelles
             </h3>
@@ -158,7 +159,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
         {/* Education */}
         <section>
           <div className="flex items-center gap-2" style={{ marginBottom: '14px' }}>
-            <GraduationCap size={16} color={accentColor} />
+            <FontAwesomeIcon icon={faGraduationCap} style={{ color: accentColor, fontSize: '14px' }} />
             <h3 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, margin: 0 }}>
               Formation Académique
             </h3>

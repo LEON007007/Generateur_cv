@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faCheck, faChevronDown } from '@fortawesome/free-solid-svg-icons'
 import { useCVStore } from '../store'
-import { Check, Sparkles, Layout, Cpu, Award, Zap, Globe, FileText, Palette, Layers } from 'lucide-react'
 
 const TemplateThumbnail = ({ id, accentColor }) => {
   // Determine layout based on template ID
@@ -212,7 +213,7 @@ const TemplateCard = ({ id, title, category, accentColor = '#1B3041', onClick, i
           color: '#FFFFFF',
           boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
         }}>
-          <Check size={16} strokeWidth={3} />
+          <FontAwesomeIcon icon={faCheck} style={{ fontSize: '14px' }} />
         </div>
       )}
     </div>
@@ -512,7 +513,7 @@ export default function Templates() {
                     <span>{cat.label}</span>
                     {isSelected && (
                       <span style={{ color: 'var(--color-coral)', display: 'flex', alignItems: 'center' }}>
-                        <Check size={16} strokeWidth={2.5} />
+                        <FontAwesomeIcon icon={faCheck} style={{ fontSize: '14px' }} />
                       </span>
                     )}
                   </button>

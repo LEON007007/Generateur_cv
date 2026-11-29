@@ -1,5 +1,6 @@
 import React from 'react'
-import { Mail, Phone, MapPin, Award, CheckSquare } from 'lucide-react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faEnvelope, faPhone, faLocationDot, faTrophy, faSquareCheck } from '@fortawesome/free-solid-svg-icons'
 
 export default function ProAfriqueTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
   return (
@@ -23,9 +24,9 @@ export default function ProAfriqueTemplate({ personalInfo, experiences, educatio
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '12.5px', color: '#4B5563' }}>
-          {personalInfo.email && <div className="flex items-center gap-1.5"><Mail size={13} color={accentColor} /><span>{personalInfo.email}</span></div>}
-          {personalInfo.phone && <div className="flex items-center gap-1.5"><Phone size={13} color={accentColor} /><span>{personalInfo.phone}</span></div>}
-          {personalInfo.location && <div className="flex items-center gap-1.5"><MapPin size={13} color={accentColor} /><span>{personalInfo.location}</span></div>}
+          {personalInfo.email && <div className="flex items-center gap-1.5"><FontAwesomeIcon icon={faEnvelope} style={{ color: accentColor, fontSize: '12px' }} /><span>{personalInfo.email}</span></div>}
+          {personalInfo.phone && <div className="flex items-center gap-1.5"><FontAwesomeIcon icon={faPhone} style={{ color: accentColor, fontSize: '12px' }} /><span>{personalInfo.phone}</span></div>}
+          {personalInfo.location && <div className="flex items-center gap-1.5"><FontAwesomeIcon icon={faLocationDot} style={{ color: accentColor, fontSize: '12px' }} /><span>{personalInfo.location}</span></div>}
         </div>
       </div>
 

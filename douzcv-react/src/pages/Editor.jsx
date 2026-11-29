@@ -15,7 +15,8 @@ import {
   Globe, 
   X,
   Palette,
-  Camera
+  Camera,
+  ArrowRight
 } from 'lucide-react'
 import { useCVStore } from '../store'
 import CVPreview from '../components/CVPreview'
@@ -29,9 +30,10 @@ const Accordion = ({ title, icon: Icon, badgeCount, children, defaultOpen = fals
   return (
     <div className="card" style={{ marginBottom: '14px', overflow: 'hidden' }}>
       <button 
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center justify-between"
-        style={{ width: '100%', padding: '14px 18px', backgroundColor: 'var(--color-surface)', textAlign: 'left' }}
+        style={{ width: '100%', padding: '14px 18px', backgroundColor: 'var(--color-surface)', textAlign: 'left', cursor: 'pointer', border: 'none' }}
       >
         <div className="flex items-center gap-3">
           <Icon size={18} color="var(--color-primary)" />
@@ -91,7 +93,7 @@ export default function Editor() {
     guestUser
   } = useCVStore()
 
-  // Dynamic document name based on entered names or login name (no hardcoded fallback)
+  // Dynamic document name based on entered names or login name
   const getDocumentDisplayName = () => {
     const names = [personalInfo.lastName, personalInfo.firstName].filter(Boolean).map(s => s.trim())
     if (names.length > 0) {
@@ -109,9 +111,8 @@ export default function Editor() {
 
   const [mobileTab, setMobileTab] = useState('edit') // 'edit' | 'preview'
   const [newSkillInput, setNewSkillInput] = useState('')
-  const [isGeneratingAI, setIsGeneratingAI] = useState(false)
   const [aiModalOpen, setAiModalOpen] = useState(false)
-  const [aiTargetSection, setAiTargetSection] = useState('summary') // 'summary' | 'experience' | 'skills'
+  const [aiTargetSection, setAiTargetSection] = useState('summary')
   const [aiTargetExpId, setAiTargetExpId] = useState(null)
   const [aiInitialPrompt, setAiInitialPrompt] = useState('')
   const [aiCurrentText, setAiCurrentText] = useState('')
@@ -142,7 +143,7 @@ export default function Editor() {
   // Helper to convert plain text / markdown from AI output into clean HTML for RichTextEditor
   const formatPlainTextToHtml = (text) => {
     if (!text) return ''
-    if (text.includes('<p>') || text.includes('<ul>')) return text // already HTML
+    if (text.includes('<p>') || text.includes('<ul>')) return text
     
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean)
     const hasBullets = lines.some(l => l.startsWith('•') || l.startsWith('-') || l.startsWith('*'))
@@ -215,22 +216,22 @@ export default function Editor() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+    <div className="flex flex-col flex-1 min-h-screen bg-slate-50">
       {/* Sub Header & Customization Bar */}
-      <div className="editor-subheader">
-        <div className="editor-subheader-doc">
-          Document : <strong style={{ color: 'var(--color-primary)' }}>{getDocumentDisplayName()}</strong>
+      <div className="editor-subheader sticky top-12 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3 sm:px-6 py-2.5 flex items-center justify-between flex-wrap gap-2">
+        <div className="editor-subheader-doc text-xs sm:text-sm text-slate-600 truncate max-w-[200px] sm:max-w-none">
+          Document : <strong className="text-[var(--color-primary)] font-bold">{getDocumentDisplayName()}</strong>
         </div>
 
         {/* Customization Toolbar */}
-        <div className="editor-subheader-actions">
+        <div className="editor-subheader-actions flex items-center gap-2 sm:gap-3 flex-wrap">
           {/* Color Palette Dots */}
           <div className="color-palette-dots flex items-center gap-1.5" title="Couleur d'accent du CV">
             {colorPalette.map((c) => (
               <button
                 key={c.value}
                 type="button"
-                className="color-dot-btn"
+                className="w-5 h-5 rounded-full transition-transform hover:scale-110 shrink-0"
                 onClick={() => setAccentColor(c.value)}
                 style={{
                   backgroundColor: c.value,
@@ -242,75 +243,69 @@ export default function Editor() {
             ))}
           </div>
 
-          {/* Selects moved to Personnalisation Accordion */}
-
           <button 
             type="button"
             onClick={() => openAiModalForSection('summary')}
-            className="btn-subheader-action flex items-center gap-1.5"
-            style={{
-              padding: '6px 12px',
-              fontSize: '12.5px',
-              fontWeight: '600',
-              backgroundColor: 'rgba(255, 97, 84, 0.1)',
-              color: 'var(--color-coral)',
-              border: '1px solid rgba(255, 97, 84, 0.3)',
-              borderRadius: 'var(--radius-sm)',
-              cursor: 'pointer'
-            }}
+            className="btn-subheader-action flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-50 text-[var(--color-coral)] border border-rose-200 hover:bg-rose-100 transition-colors shadow-sm"
           >
-            <Sparkles size={14} />
+            <FontAwesomeIcon icon={faWandMagicSparkles} />
             <span>Assistant IA</span>
           </button>
 
           <button 
             onClick={() => navigate('/exporter')} 
-            className="btn-subheader-action btn-primary" 
-            style={{ padding: '6px 14px', fontSize: '13px' }}
+            className="btn-primary text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm"
           >
-            Exporter
+            <span>Exporter</span>
+            <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
           </button>
         </div>
       </div>
 
-      {/* Mobile Tab Toggle */}
+      {/* Mobile Tab Toggle (Sticky on Mobile) */}
       <div className="mobile-view-tabs">
         <button 
+          type="button"
           onClick={() => setMobileTab('edit')} 
           className={`mobile-tab-btn ${mobileTab === 'edit' ? 'active' : ''}`}
         >
-          <Edit3 size={15} />
-          Formulaire
+          <FontAwesomeIcon icon={faPenToSquare} />
+          <span>Formulaire</span>
         </button>
         <button 
+          type="button"
           onClick={() => setMobileTab('preview')} 
           className={`mobile-tab-btn ${mobileTab === 'preview' ? 'active' : ''}`}
         >
-          <Eye size={15} />
-          Aperçu CV
+          <FontAwesomeIcon icon={faEye} />
+          <span>Aperçu CV</span>
         </button>
       </div>
 
-      {/* Main Workspace */}
+      {/* Main Workspace (Standard 2-Column Desktop Split) */}
       <div className={`editor-workspace tab-${mobileTab}`}>
-        {/* Left Panel: Full Form Editor */}
-        <div className="editor-left-panel">
-          <h1 style={{ fontSize: 'clamp(20px, 3vw, 26px)', marginBottom: '20px' }}>
-            Édition du contenu
-          </h1>
+        
+        {/* Left Panel: Form Sections */}
+        <div className="editor-left-panel space-y-4">
+          <div className="flex items-center justify-between mb-2">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--color-primary)]">
+              Édition du contenu
+            </h1>
+            <span className="text-xs text-slate-500 font-semibold">
+              Sauvegarde automatique
+            </span>
+          </div>
           
           {/* SECTION 0: Personnalisation */}
-          <Accordion title="Personnalisation visuelle" icon={Palette} defaultOpen={false}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              
+          <Accordion title="Personnalisation visuelle" icon={faPalette} defaultOpen={false}>
+            <div className="space-y-4">
               <div>
-                <label className="label">Modèle de CV</label>
-                <div style={{ position: 'relative' }}>
+                <label className="label text-xs font-bold text-slate-700">Modèle de CV</label>
+                <div className="relative">
                   <select 
                     value={selectedTemplate || "L'Exécutif"} 
                     onChange={(e) => setSelectedTemplate(e.target.value)}
-                    className="input-field"
-                    style={{ appearance: 'none', paddingRight: '32px', cursor: 'pointer', fontWeight: '600' }}
+                    className="input-field pr-8 text-xs font-semibold"
                   >
                     <optgroup label="ATS & Classique">
                       <option value="L'Exécutif">1. L'Exécutif Standard</option>
@@ -333,18 +328,17 @@ export default function Editor() {
                       <option value="Le Polyvalent Pro-Afrique">12. Pro-Afrique</option>
                     </optgroup>
                   </select>
-                  <ChevronDown size={16} color="var(--color-text-muted)" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                  <FontAwesomeIcon icon={faChevronDown} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
                 </div>
               </div>
 
               <div>
-                <label className="label">Typographie</label>
-                <div style={{ position: 'relative' }}>
+                <label className="label text-xs font-bold text-slate-700">Typographie</label>
+                <div className="relative">
                   <select 
                     value={fontFamily} 
                     onChange={(e) => setFontFamily(e.target.value)}
-                    className="input-field"
-                    style={{ appearance: 'none', paddingRight: '32px', cursor: 'pointer' }}
+                    className="input-field pr-8 text-xs font-semibold"
                   >
                     <option value="Inter">Inter (Moderne)</option>
                     <option value="Plus Jakarta Sans">Plus Jakarta (Tech)</option>
@@ -352,65 +346,52 @@ export default function Editor() {
                     <option value="Playfair Display">Playfair (Élégant)</option>
                     <option value="Merriweather">Merriweather (Sérif)</option>
                   </select>
-                  <ChevronDown size={16} color="var(--color-text-muted)" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                  <FontAwesomeIcon icon={faChevronDown} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
                 </div>
               </div>
 
               <div>
-                <label className="label">Densité (Espacement)</label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+                <label className="label text-xs font-bold text-slate-700">Densité (Espacement)</label>
+                <div className="grid grid-cols-3 gap-2">
                   <button 
+                    type="button"
                     onClick={() => setSpacing('compact')}
-                    style={{
-                      padding: '8px',
-                      borderRadius: 'var(--radius-sm)',
-                      border: spacing === 'compact' ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
-                      backgroundColor: spacing === 'compact' ? 'rgba(27, 48, 65, 0.05)' : 'var(--color-surface)',
-                      color: spacing === 'compact' ? 'var(--color-primary)' : 'var(--color-text-muted)',
-                      fontSize: '12px',
-                      fontWeight: '600',
-                      transition: 'all var(--duration-fast) var(--ease-premium)'
-                    }}
+                    className={`py-2 text-xs font-bold rounded-lg border transition-all ${
+                      spacing === 'compact' 
+                        ? 'border-[var(--color-primary)] bg-slate-100 text-[var(--color-primary)]' 
+                        : 'border-slate-200 bg-white text-slate-600'
+                    }`}
                   >
                     Compact
                   </button>
                   <button 
+                    type="button"
                     onClick={() => setSpacing('normal')}
-                    style={{
-                      padding: '8px',
-                      borderRadius: 'var(--radius-sm)',
-                      border: spacing === 'normal' ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
-                      backgroundColor: spacing === 'normal' ? 'rgba(27, 48, 65, 0.05)' : 'var(--color-surface)',
-                      color: spacing === 'normal' ? 'var(--color-primary)' : 'var(--color-text-muted)',
-                      fontSize: '12px',
-                      fontWeight: '600',
-                      transition: 'all var(--duration-fast) var(--ease-premium)'
-                    }}
+                    className={`py-2 text-xs font-bold rounded-lg border transition-all ${
+                      spacing === 'normal' 
+                        ? 'border-[var(--color-primary)] bg-slate-100 text-[var(--color-primary)]' 
+                        : 'border-slate-200 bg-white text-slate-600'
+                    }`}
                   >
                     Standard
                   </button>
                   <button 
+                    type="button"
                     onClick={() => setSpacing('spacious')}
-                    style={{
-                      padding: '8px',
-                      borderRadius: 'var(--radius-sm)',
-                      border: spacing === 'spacious' ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
-                      backgroundColor: spacing === 'spacious' ? 'rgba(27, 48, 65, 0.05)' : 'var(--color-surface)',
-                      color: spacing === 'spacious' ? 'var(--color-primary)' : 'var(--color-text-muted)',
-                      fontSize: '12px',
-                      fontWeight: '600',
-                      transition: 'all var(--duration-fast) var(--ease-premium)'
-                    }}
+                    className={`py-2 text-xs font-bold rounded-lg border transition-all ${
+                      spacing === 'spacious' 
+                        ? 'border-[var(--color-primary)] bg-slate-100 text-[var(--color-primary)]' 
+                        : 'border-slate-200 bg-white text-slate-600'
+                    }`}
                   >
                     Spacieux
                   </button>
                 </div>
               </div>
-              
             </div>
           </Accordion>
 
-          {/* SECTION 1: Personal Information */}
+          {/* SECTION 1: Informations personnelles */}
           <Accordion title="Informations personnelles" icon={User} defaultOpen={true}>
             <div style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '16px' }}>
               <div 
@@ -469,84 +450,81 @@ export default function Editor() {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px', marginBottom: '12px' }}>
+                <div>
+                  <label className="label text-xs font-bold text-slate-700">Prénom</label>
+                  <input 
+                    type="text" 
+                    name="firstName" 
+                    value={personalInfo.firstName} 
+                    onChange={handlePersonalChange} 
+                    className="input-field text-xs sm:text-sm" 
+                    placeholder="ex: Leon" 
+                  />
+                </div>
+                <div>
+                  <label className="label text-xs font-bold text-slate-700">Nom</label>
+                  <input 
+                    type="text" 
+                    name="lastName" 
+                    value={personalInfo.lastName} 
+                    onChange={handlePersonalChange} 
+                    className="input-field text-xs sm:text-sm" 
+                    placeholder="ex: Atangana" 
+                  />
+                </div>
+              </div>
+              
               <div>
-                <label className="label">Prénom</label>
+                <label className="label text-xs font-bold text-slate-700">Titre professionnel</label>
                 <input 
                   type="text" 
-                  name="firstName" 
-                  value={personalInfo.firstName} 
+                  name="title" 
+                  value={personalInfo.title} 
                   onChange={handlePersonalChange} 
-                  className="input-field" 
-                  placeholder="ex: Leon" 
+                  className="input-field text-xs sm:text-sm" 
+                  placeholder="ex: Consultant Senior en Stratégie" 
                 />
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="label text-xs font-bold text-slate-700">Email</label>
+                  <input 
+                    type="email" 
+                    name="email" 
+                    value={personalInfo.email} 
+                    onChange={handlePersonalChange} 
+                    className="input-field text-xs sm:text-sm" 
+                    placeholder="leon.atangana@email.com" 
+                  />
+                </div>
+                <div>
+                  <label className="label text-xs font-bold text-slate-700">Téléphone</label>
+                  <input 
+                    type="tel" 
+                    name="phone" 
+                    value={personalInfo.phone} 
+                    onChange={handlePersonalChange} 
+                    className="input-field text-xs sm:text-sm" 
+                    placeholder="+33 6 12 34 56 78" 
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="label">Nom</label>
+                <label className="label text-xs font-bold text-slate-700">Localisation / Ville</label>
                 <input 
                   type="text" 
-                  name="lastName" 
-                  value={personalInfo.lastName} 
+                  name="location" 
+                  value={personalInfo.location} 
                   onChange={handlePersonalChange} 
-                  className="input-field" 
-                  placeholder="ex: Atangana" 
+                  className="input-field text-xs sm:text-sm" 
+                  placeholder="ex: Paris, France" 
                 />
               </div>
-            </div>
-            
-            <div style={{ marginBottom: '12px' }}>
-              <label className="label">Titre professionnel</label>
-              <input 
-                type="text" 
-                name="title" 
-                value={personalInfo.title} 
-                onChange={handlePersonalChange} 
-                className="input-field" 
-                placeholder="ex: Consultant Senior en Stratégie" 
-              />
-            </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px', marginBottom: '12px' }}>
               <div>
-                <label className="label">Email</label>
-                <input 
-                  type="email" 
-                  name="email" 
-                  value={personalInfo.email} 
-                  onChange={handlePersonalChange} 
-                  className="input-field" 
-                  placeholder="leon.atangana@email.com" 
-                />
-              </div>
-              <div>
-                <label className="label">Téléphone</label>
-                <input 
-                  type="tel" 
-                  name="phone" 
-                  value={personalInfo.phone} 
-                  onChange={handlePersonalChange} 
-                  className="input-field" 
-                  placeholder="+33 6 12 34 56 78" 
-                />
-              </div>
-            </div>
-
-            <div style={{ marginBottom: '12px' }}>
-              <label className="label">Localisation / Ville</label>
-              <input 
-                type="text" 
-                name="location" 
-                value={personalInfo.location} 
-                onChange={handlePersonalChange} 
-                className="input-field" 
-                placeholder="ex: Paris, France" 
-              />
-            </div>
-
-            <div>
-              <div className="flex justify-between items-center" style={{ marginBottom: '6px' }}>
-                <label className="label" style={{ marginBottom: 0 }}>Résumé professionnel</label>
-              </div>
-              <div style={{ marginTop: '8px' }}>
+                <label className="label text-xs font-bold text-slate-700 block mb-1">Résumé professionnel</label>
                 <RichTextEditor 
                   value={personalInfo.summary} 
                   onChange={(html) => updatePersonalInfo('summary', html)} 
@@ -555,101 +533,82 @@ export default function Editor() {
                 <button 
                   type="button" 
                   onClick={() => openAiModalForSection('summary')} 
-                  className="btn-ai-assist-box flex items-center gap-2"
-                  style={{
-                    marginTop: '10px',
-                    padding: '8px 14px',
-                    borderRadius: '10px',
-                    backgroundColor: 'rgba(255, 97, 84, 0.08)',
-                    color: 'var(--color-coral)',
-                    border: '1px solid rgba(255, 97, 84, 0.3)',
-                    fontSize: '12.5px',
-                    fontWeight: '700',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    transition: 'all 0.2s ease',
-                    boxShadow: '0 2px 8px rgba(255, 97, 84, 0.08)'
-                  }}
+                  className="mt-2.5 px-3 py-2 rounded-lg bg-rose-50 text-[var(--color-coral)] border border-rose-200 text-xs font-bold inline-flex items-center gap-2 hover:bg-rose-100 transition-colors shadow-sm"
                 >
-                  <Sparkles size={14} color="var(--color-coral)" />
+                  <FontAwesomeIcon icon={faWandMagicSparkles} />
                   <span>Rédiger & Optimiser avec l'IA Gemini</span>
                 </button>
               </div>
             </div>
           </Accordion>
 
-          {/* SECTION 2: Professional Experiences */}
-          <Accordion title="Expériences professionnelles" icon={Briefcase} badgeCount={experiences.length} defaultOpen={false}>
-            {experiences.map((exp, index) => (
-              <div key={exp.id} className="form-item-box">
-                <div className="flex justify-between items-center" style={{ marginBottom: '10px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-primary)' }}>
-                    Expérience #{index + 1}
-                  </span>
-                  <div className="flex items-center gap-2">
+          {/* SECTION 2: Expériences professionnelles */}
+          <Accordion title="Expériences professionnelles" icon={faBriefcase} badgeCount={experiences.length} defaultOpen={false}>
+            <div className="space-y-4">
+              {experiences.map((exp, index) => (
+                <div key={exp.id} className="p-3.5 sm:p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs font-bold text-[var(--color-primary)]">
+                      Expérience #{index + 1}
+                    </span>
                     <button 
                       type="button" 
                       onClick={() => removeExperience(exp.id)} 
-                      className="btn-delete"
+                      className="text-slate-400 hover:text-rose-600 text-xs p-1"
                       title="Supprimer cette expérience"
                     >
-                      <Trash2 size={15} />
+                      <FontAwesomeIcon icon={faTrashCan} />
                     </button>
                   </div>
-                </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px', marginBottom: '10px' }}>
-                  <div>
-                    <label className="label">Poste occupé</label>
-                    <input 
-                      type="text" 
-                      value={exp.title} 
-                      onChange={(e) => updateExperience(exp.id, 'title', e.target.value)} 
-                      className="input-field" 
-                      placeholder="ex: Consultant Senior" 
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="label text-xs font-bold text-slate-700">Poste</label>
+                      <input 
+                        type="text" 
+                        value={exp.title} 
+                        onChange={(e) => updateExperience(exp.id, 'title', e.target.value)} 
+                        className="input-field text-xs" 
+                        placeholder="ex: Consultant Senior" 
+                      />
+                    </div>
+                    <div>
+                      <label className="label text-xs font-bold text-slate-700">Entreprise</label>
+                      <input 
+                        type="text" 
+                        value={exp.company} 
+                        onChange={(e) => updateExperience(exp.id, 'company', e.target.value)} 
+                        className="input-field text-xs" 
+                        placeholder="ex: Cabinet de Conseil" 
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="label">Entreprise</label>
-                    <input 
-                      type="text" 
-                      value={exp.company} 
-                      onChange={(e) => updateExperience(exp.id, 'company', e.target.value)} 
-                      className="input-field" 
-                      placeholder="ex: Cabinet de Conseil" 
-                    />
-                  </div>
-                </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
-                  <div>
-                    <label className="label">Début</label>
-                    <input 
-                      type="text" 
-                      value={exp.startDate} 
-                      onChange={(e) => updateExperience(exp.id, 'startDate', e.target.value)} 
-                      className="input-field" 
-                      placeholder="ex: 2019" 
-                    />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="label text-xs font-bold text-slate-700">Début</label>
+                      <input 
+                        type="text" 
+                        value={exp.startDate} 
+                        onChange={(e) => updateExperience(exp.id, 'startDate', e.target.value)} 
+                        className="input-field text-xs" 
+                        placeholder="ex: 2019" 
+                      />
+                    </div>
+                    <div>
+                      <label className="label text-xs font-bold text-slate-700">Fin</label>
+                      <input 
+                        type="text" 
+                        value={exp.endDate} 
+                        onChange={(e) => updateExperience(exp.id, 'endDate', e.target.value)} 
+                        className="input-field text-xs" 
+                        placeholder="ex: Présent" 
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="label">Fin</label>
-                    <input 
-                      type="text" 
-                      value={exp.endDate} 
-                      onChange={(e) => updateExperience(exp.id, 'endDate', e.target.value)} 
-                      className="input-field" 
-                      placeholder="ex: Présent" 
-                    />
-                  </div>
-                </div>
 
-                <div>
-                  <div className="flex justify-between items-center" style={{ marginBottom: '6px' }}>
-                    <label className="label" style={{ marginBottom: 0 }}>Missions & Réalisations</label>
-                  </div>
-                  <div style={{ marginTop: '4px' }}>
+                  <div>
+                    <label className="label text-xs font-bold text-slate-700 block mb-1">Missions & Réalisations</label>
                     <RichTextEditor 
                       value={exp.description} 
                       onChange={(html) => updateExperience(exp.id, 'description', html)} 
@@ -658,103 +617,85 @@ export default function Editor() {
                     <button 
                       type="button" 
                       onClick={() => openAiModalForSection('experience', exp.id)} 
-                      className="btn-ai-assist-box flex items-center gap-2"
-                      style={{
-                        marginTop: '10px',
-                        padding: '8px 14px',
-                        borderRadius: '10px',
-                        backgroundColor: 'rgba(255, 97, 84, 0.08)',
-                        color: 'var(--color-coral)',
-                        border: '1px solid rgba(255, 97, 84, 0.3)',
-                        fontSize: '12.5px',
-                        fontWeight: '700',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        transition: 'all 0.2s ease',
-                        boxShadow: '0 2px 8px rgba(255, 97, 84, 0.08)'
-                      }}
+                      className="mt-2 px-3 py-1.5 rounded-lg bg-rose-50 text-[var(--color-coral)] border border-rose-200 text-xs font-bold inline-flex items-center gap-2 hover:bg-rose-100 transition-colors shadow-sm"
                     >
-                      <Sparkles size={14} color="var(--color-coral)" />
+                      <FontAwesomeIcon icon={faWandMagicSparkles} />
                       <span>Générer des réalisations percutantes avec l'IA</span>
                     </button>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
 
-            <button 
-              type="button" 
-              onClick={addExperience} 
-              className="btn-secondary"
-              style={{ width: '100%' }}
-            >
-              <Plus size={16} />
-              Ajouter une expérience
-            </button>
+              <button 
+                type="button" 
+                onClick={addExperience} 
+                className="btn-secondary w-full py-2.5 text-xs font-bold flex items-center justify-center gap-2"
+              >
+                <FontAwesomeIcon icon={faPlus} />
+                <span>Ajouter une expérience</span>
+              </button>
+            </div>
           </Accordion>
 
-          {/* SECTION 3: Education / Formation */}
-          <Accordion title="Formation" icon={GraduationCap} badgeCount={education.length} defaultOpen={false}>
-            {education.map((edu, index) => (
-              <div key={edu.id} className="form-item-box">
-                <div className="flex justify-between items-center" style={{ marginBottom: '10px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-primary)' }}>
-                    Formation #{index + 1}
-                  </span>
-                  <button 
-                    type="button" 
-                    onClick={() => removeEducation(edu.id)} 
-                    className="btn-delete"
-                    title="Supprimer cette formation"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
+          {/* SECTION 3: Formation */}
+          <Accordion title="Formation" icon={faGraduationCap} badgeCount={education.length} defaultOpen={false}>
+            <div className="space-y-4">
+              {education.map((edu, index) => (
+                <div key={edu.id} className="p-3.5 sm:p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs font-bold text-[var(--color-primary)]">
+                      Formation #{index + 1}
+                    </span>
+                    <button 
+                      type="button" 
+                      onClick={() => removeEducation(edu.id)} 
+                      className="text-slate-400 hover:text-rose-600 text-xs p-1"
+                      title="Supprimer cette formation"
+                    >
+                      <FontAwesomeIcon icon={faTrashCan} />
+                    </button>
+                  </div>
 
-                <div style={{ marginBottom: '10px' }}>
-                  <label className="label">Diplôme / Intitulé</label>
-                  <input 
-                    type="text" 
-                    value={edu.degree} 
-                    onChange={(e) => updateEducation(edu.id, 'degree', e.target.value)} 
-                    className="input-field" 
-                    placeholder="ex: Master en Management" 
-                  />
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
                   <div>
-                    <label className="label">École / Université</label>
+                    <label className="label text-xs font-bold text-slate-700">Diplôme</label>
                     <input 
                       type="text" 
-                      value={edu.school} 
-                      onChange={(e) => updateEducation(edu.id, 'school', e.target.value)} 
-                      className="input-field" 
-                      placeholder="ex: Grande École de Commerce" 
+                      value={edu.degree} 
+                      onChange={(e) => updateEducation(edu.id, 'degree', e.target.value)} 
+                      className="input-field text-xs" 
+                      placeholder="ex: Master en Management" 
                     />
                   </div>
-                  <div>
-                    <label className="label">Période</label>
-                    <input 
-                      type="text" 
-                      value={`${edu.startDate} - ${edu.endDate}`} 
-                      onChange={(e) => {
-                        const parts = e.target.value.split('-')
-                        updateEducation(edu.id, 'startDate', parts[0]?.trim() || '')
-                        updateEducation(edu.id, 'endDate', parts[1]?.trim() || '')
-                      }} 
-                      className="input-field" 
-                      placeholder="ex: 2013 - 2015" 
-                    />
-                  </div>
-                </div>
 
-                <div style={{ marginTop: '10px' }}>
-                  <div className="flex justify-between items-center" style={{ marginBottom: '6px' }}>
-                    <label className="label" style={{ marginBottom: 0 }}>Description (Optionnel)</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="label text-xs font-bold text-slate-700">École</label>
+                      <input 
+                        type="text" 
+                        value={edu.school} 
+                        onChange={(e) => updateEducation(edu.id, 'school', e.target.value)} 
+                        className="input-field text-xs" 
+                        placeholder="ex: Grande École de Commerce" 
+                      />
+                    </div>
+                    <div>
+                      <label className="label text-xs font-bold text-slate-700">Période</label>
+                      <input 
+                        type="text" 
+                        value={`${edu.startDate} - ${edu.endDate}`} 
+                        onChange={(e) => {
+                          const parts = e.target.value.split('-')
+                          updateEducation(edu.id, 'startDate', parts[0]?.trim() || '')
+                          updateEducation(edu.id, 'endDate', parts[1]?.trim() || '')
+                        }} 
+                        className="input-field text-xs" 
+                        placeholder="ex: 2013 - 2015" 
+                      />
+                    </div>
                   </div>
-                  <div style={{ marginTop: '4px' }}>
+
+                  <div>
+                    <label className="label text-xs font-bold text-slate-700 block mb-1">Description (Optionnel)</label>
                     <RichTextEditor 
                       value={edu.description || ''} 
                       onChange={(html) => updateEducation(edu.id, 'description', html)} 
@@ -763,148 +704,114 @@ export default function Editor() {
                     <button 
                       type="button" 
                       onClick={() => openAiModalForSection('education', edu.id)} 
-                      className="btn-ai-assist-box flex items-center gap-2"
-                      style={{
-                        marginTop: '10px',
-                        padding: '8px 14px',
-                        borderRadius: '10px',
-                        backgroundColor: 'rgba(255, 97, 84, 0.08)',
-                        color: 'var(--color-coral)',
-                        border: '1px solid rgba(255, 97, 84, 0.3)',
-                        fontSize: '12.5px',
-                        fontWeight: '700',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        transition: 'all 0.2s ease',
-                        boxShadow: '0 2px 8px rgba(255, 97, 84, 0.08)'
-                      }}
+                      className="mt-2 px-3 py-1.5 rounded-lg bg-rose-50 text-[var(--color-coral)] border border-rose-200 text-xs font-bold inline-flex items-center gap-2 hover:bg-rose-100 transition-colors shadow-sm"
                     >
-                      <Sparkles size={14} color="var(--color-coral)" />
-                      <span>Enrichir la description avec l'IA Gemini</span>
+                      <FontAwesomeIcon icon={faWandMagicSparkles} />
+                      <span>Enrichir avec l'IA</span>
                     </button>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
 
-            <button 
-              type="button" 
-              onClick={addEducation} 
-              className="btn-secondary"
-              style={{ width: '100%' }}
-            >
-              <Plus size={16} />
-              Ajouter une formation
-            </button>
-          </Accordion>
-
-          {/* SECTION 4: Compétences (Skills) */}
-          <Accordion title="Compétences" icon={PenTool} badgeCount={skills.length} defaultOpen={false}>
-            <div className="flex justify-between items-center" style={{ marginBottom: '12px' }}>
-              <label className="label" style={{ marginBottom: 0 }}>Ajouter une compétence</label>
               <button 
                 type="button" 
-                onClick={() => openAiModalForSection('skills')} 
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--color-coral)',
-                  fontSize: '12.5px',
-                  fontWeight: '700',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px'
-                }}
+                onClick={addEducation} 
+                className="btn-secondary w-full py-2.5 text-xs font-bold flex items-center justify-center gap-2"
               >
-                <Sparkles size={14} />
-                <span>Suggérer avec l'IA</span>
+                <FontAwesomeIcon icon={faPlus} />
+                <span>Ajouter une formation</span>
               </button>
             </div>
-            <div style={{ marginBottom: '16px' }}>
+          </Accordion>
+
+          {/* SECTION 4: Compétences */}
+          <Accordion title="Compétences" icon={faPenNib} badgeCount={skills.length} defaultOpen={false}>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <label className="label text-xs font-bold text-slate-700 mb-0">Ajouter une compétence</label>
+                <button 
+                  type="button" 
+                  onClick={() => openAiModalForSection('skills')} 
+                  className="text-xs text-[var(--color-coral)] font-bold inline-flex items-center gap-1.5 hover:underline"
+                >
+                  <FontAwesomeIcon icon={faWandMagicSparkles} />
+                  <span>Suggérer avec l'IA</span>
+                </button>
+              </div>
+
               <form onSubmit={handleAddSkill} className="flex gap-2">
                 <input 
                   type="text" 
                   value={newSkillInput} 
                   onChange={(e) => setNewSkillInput(e.target.value)} 
-                  className="input-field" 
+                  className="input-field text-xs flex-1" 
                   placeholder="ex: React.js, Négociation, Python..." 
                 />
-                <button type="submit" className="btn-primary" style={{ padding: '0 16px' }}>
-                  <Plus size={16} />
+                <button type="submit" className="btn-primary px-4 py-2 text-xs font-bold shrink-0">
+                  <FontAwesomeIcon icon={faPlus} />
                 </button>
               </form>
-            </div>
 
-            <div className="flex flex-wrap gap-2" style={{ marginBottom: '8px' }}>
-              {skills.map((skill) => (
-                <span 
-                  key={skill} 
-                  style={{ 
-                    backgroundColor: 'var(--color-surface)', 
-                    border: '1px solid var(--color-border)', 
-                    padding: '5px 10px', 
-                    borderRadius: 'var(--radius-full)', 
-                    fontSize: '13px',
-                    color: 'var(--color-primary)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  {skill}
-                  <button 
-                    type="button" 
-                    onClick={() => removeSkill(skill)}
-                    style={{ color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center' }}
-                    title="Supprimer cette compétence"
+              <div className="flex flex-wrap gap-1.5 pt-2">
+                {skills.map((skill) => (
+                  <span 
+                    key={skill} 
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200"
                   >
-                    <X size={13} />
-                  </button>
-                </span>
-              ))}
+                    <span>{skill}</span>
+                    <button 
+                      type="button" 
+                      onClick={() => removeSkill(skill)}
+                      className="text-slate-400 hover:text-rose-600 text-[10px]"
+                      title="Supprimer cette compétence"
+                    >
+                      <FontAwesomeIcon icon={faXmark} />
+                    </button>
+                  </span>
+                ))}
+              </div>
             </div>
           </Accordion>
 
-          {/* SECTION 5: Langues (Languages) */}
-          <Accordion title="Langues" icon={Globe} badgeCount={languages.length} defaultOpen={false}>
-            {languages.map((lang) => (
-              <div key={lang.id} className="form-item-box" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '8px', alignItems: 'center' }}>
-                <input 
-                  type="text" 
-                  value={lang.name} 
-                  onChange={(e) => updateLanguage(lang.id, 'name', e.target.value)} 
-                  className="input-field" 
-                  placeholder="ex: Français" 
-                />
-                <input 
-                  type="text" 
-                  value={lang.level} 
-                  onChange={(e) => updateLanguage(lang.id, 'level', e.target.value)} 
-                  className="input-field" 
-                  placeholder="ex: Courant (C1)" 
-                />
-                <button 
-                  type="button" 
-                  onClick={() => removeLanguage(lang.id)} 
-                  className="btn-delete"
-                  title="Supprimer cette langue"
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            ))}
+          {/* SECTION 5: Langues */}
+          <Accordion title="Langues" icon={faGlobe} badgeCount={languages.length} defaultOpen={false}>
+            <div className="space-y-3">
+              {languages.map((lang) => (
+                <div key={lang.id} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
+                  <input 
+                    type="text" 
+                    value={lang.name} 
+                    onChange={(e) => updateLanguage(lang.id, 'name', e.target.value)} 
+                    className="input-field text-xs" 
+                    placeholder="ex: Français" 
+                  />
+                  <input 
+                    type="text" 
+                    value={lang.level} 
+                    onChange={(e) => updateLanguage(lang.id, 'level', e.target.value)} 
+                    className="input-field text-xs" 
+                    placeholder="ex: Courant (C1)" 
+                  />
+                  <button 
+                    type="button" 
+                    onClick={() => removeLanguage(lang.id)} 
+                    className="text-slate-400 hover:text-rose-600 text-xs p-2"
+                    title="Supprimer cette langue"
+                  >
+                    <FontAwesomeIcon icon={faTrashCan} />
+                  </button>
+                </div>
+              ))}
 
-            <button 
-              type="button" 
-              onClick={addLanguage} 
-              className="btn-secondary"
-              style={{ width: '100%' }}
-            >
-              <Plus size={16} />
-              Ajouter une langue
-            </button>
+              <button 
+                type="button" 
+                onClick={addLanguage} 
+                className="btn-secondary w-full py-2.5 text-xs font-bold flex items-center justify-center gap-2"
+              >
+                <FontAwesomeIcon icon={faPlus} />
+                <span>Ajouter une langue</span>
+              </button>
+            </div>
           </Accordion>
         </div>
 

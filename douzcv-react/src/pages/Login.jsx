@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faArrowRight } from '@fortawesome/free-solid-svg-icons'
 import { useCVStore } from '../store'
-import { ArrowRight } from 'lucide-react'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -88,7 +89,7 @@ export default function Login() {
               >
                 <span>Commencer</span>
                 <div className="login-submit-icon">
-                  <ArrowRight size={16} />
+                  <FontAwesomeIcon icon={faArrowRight} style={{ fontSize: '14px' }} />
                 </div>
               </button>
               

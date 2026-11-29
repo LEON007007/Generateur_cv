@@ -1,5 +1,6 @@
 import React from 'react'
-import { Mail, Phone, MapPin, Palette, Award } from 'lucide-react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faEnvelope, faPhone, faLocationDot, faPalette, faTrophy } from '@fortawesome/free-solid-svg-icons'
 
 export default function PortfolioTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
   return (
@@ -10,7 +11,7 @@ export default function PortfolioTemplate({ personalInfo, experiences, education
           {personalInfo.avatar ? (
             <img src={personalInfo.avatar} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           ) : (
-            <Palette size={28} />
+            <FontAwesomeIcon icon={faPalette} style={{ fontSize: '24px' }} />
           )}
         </div>
         <div style={{ flex: 1 }}>
@@ -21,9 +22,9 @@ export default function PortfolioTemplate({ personalInfo, experiences, education
             {personalInfo.title}
           </div>
           <div className="flex flex-wrap gap-4" style={{ fontSize: '12px', color: '#71717A', marginTop: '8px' }}>
-            {personalInfo.email && <div className="flex items-center gap-1"><Mail size={12} color={accentColor} /><span>{personalInfo.email}</span></div>}
-            {personalInfo.phone && <div className="flex items-center gap-1"><Phone size={12} color={accentColor} /><span>{personalInfo.phone}</span></div>}
-            {personalInfo.location && <div className="flex items-center gap-1"><MapPin size={12} color={accentColor} /><span>{personalInfo.location}</span></div>}
+            {personalInfo.email && <div className="flex items-center gap-1"><FontAwesomeIcon icon={faEnvelope} style={{ color: accentColor, fontSize: '11px' }} /><span>{personalInfo.email}</span></div>}
+            {personalInfo.phone && <div className="flex items-center gap-1"><FontAwesomeIcon icon={faPhone} style={{ color: accentColor, fontSize: '11px' }} /><span>{personalInfo.phone}</span></div>}
+            {personalInfo.location && <div className="flex items-center gap-1"><FontAwesomeIcon icon={faLocationDot} style={{ color: accentColor, fontSize: '11px' }} /><span>{personalInfo.location}</span></div>}
           </div>
         </div>
       </div>

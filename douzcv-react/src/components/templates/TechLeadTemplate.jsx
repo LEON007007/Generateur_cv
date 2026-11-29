@@ -1,5 +1,6 @@
 import React from 'react'
-import { Terminal, Code, Mail, Phone, MapPin, ExternalLink } from 'lucide-react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faTerminal, faCode, faEnvelope, faPhone, faLocationDot, faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons'
 
 export default function TechLeadTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
   return (
@@ -15,7 +16,7 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
             )}
             <div>
               <div className="flex items-center gap-2" style={{ color: accentColor, fontSize: '12px', fontWeight: '700', fontFamily: 'monospace', marginBottom: '4px' }}>
-                <Terminal size={14} />
+                <FontAwesomeIcon icon={faTerminal} style={{ fontSize: '13px' }} />
                 <span>~/developer-profile</span>
               </div>
             <h1 style={{ fontSize: '30px', fontWeight: '800', color: '#FFFFFF', letterSpacing: '-0.02em', margin: 0 }}>
@@ -28,9 +29,9 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
           </div>
 
           <div className="flex-col gap-1" style={{ fontSize: '12px', color: '#CBD5E1', textAlign: 'right' }}>
-            {personalInfo.email && <div className="flex items-center justify-end gap-2"><Mail size={13} color={accentColor} /><span>{personalInfo.email}</span></div>}
-            {personalInfo.phone && <div className="flex items-center justify-end gap-2"><Phone size={13} color={accentColor} /><span>{personalInfo.phone}</span></div>}
-            {personalInfo.location && <div className="flex items-center justify-end gap-2"><MapPin size={13} color={accentColor} /><span>{personalInfo.location}</span></div>}
+            {personalInfo.email && <div className="flex items-center justify-end gap-2"><FontAwesomeIcon icon={faEnvelope} style={{ color: accentColor, fontSize: '12px' }} /><span>{personalInfo.email}</span></div>}
+            {personalInfo.phone && <div className="flex items-center justify-end gap-2"><FontAwesomeIcon icon={faPhone} style={{ color: accentColor, fontSize: '12px' }} /><span>{personalInfo.phone}</span></div>}
+            {personalInfo.location && <div className="flex items-center justify-end gap-2"><FontAwesomeIcon icon={faLocationDot} style={{ color: accentColor, fontSize: '12px' }} /><span>{personalInfo.location}</span></div>}
           </div>
         </div>
 

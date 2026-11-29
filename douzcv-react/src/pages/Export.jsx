@@ -1,19 +1,22 @@
 import React, { useState, useRef } from 'react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { 
-  Download, 
-  FileText, 
-  CheckSquare, 
-  ArrowLeft, 
-  Printer, 
-  FileCode, 
-  Upload, 
-  CheckCircle2, 
-  Info, 
-  Save, 
-  Sparkles,
-  FileCheck,
-  Check
-} from 'lucide-react'
+  faDownload, 
+  faFileLines, 
+  faArrowLeft, 
+  faPrint, 
+  faFileCode, 
+  faUpload, 
+  faCircleCheck, 
+  faCircleInfo, 
+  faFloppyDisk, 
+  faWandMagicSparkles,
+  faFileCircleCheck,
+  faCheck,
+  faFilePdf,
+  faFileWord,
+  faArrowsRotate
+} from '@fortawesome/free-solid-svg-icons'
 import { Link } from 'react-router-dom'
 import { useCVStore } from '../store'
 import CVPreview from '../components/CVPreview'
@@ -320,7 +323,7 @@ export default function Export() {
       title: 'PDF Haute Définition',
       ext: '.PDF',
       subtitle: 'Format Vectoriel A4 pour recruteurs',
-      icon: Printer,
+      icon: faFilePdf,
       iconBg: 'rgba(255, 97, 84, 0.12)',
       iconColor: 'var(--color-coral)',
       badge: 'Recommandé'
@@ -330,7 +333,7 @@ export default function Export() {
       title: 'Microsoft Word',
       ext: '.DOCX',
       subtitle: 'Document OpenXML natif modifiable',
-      icon: FileText,
+      icon: faFileWord,
       iconBg: 'rgba(37, 99, 235, 0.12)',
       iconColor: '#2563EB',
       badge: 'Natif'
@@ -340,7 +343,7 @@ export default function Export() {
       title: 'Sauvegarde douzCv',
       ext: '.JSON',
       subtitle: 'Sauvegarde brute & réimportation',
-      icon: FileCode,
+      icon: faFileCode,
       iconBg: 'rgba(5, 150, 105, 0.12)',
       iconColor: '#059669',
       badge: 'Backup'
@@ -350,7 +353,7 @@ export default function Export() {
       title: 'Texte Brut ATS',
       ext: '.TXT',
       subtitle: 'Copier-coller formulaires RH',
-      icon: FileCheck,
+      icon: faFileCircleCheck,
       iconBg: 'rgba(100, 116, 139, 0.12)',
       iconColor: '#475569',
       badge: 'Robot ATS'
@@ -358,116 +361,78 @@ export default function Export() {
   ]
 
   return (
-    <div className="export-workspace">
+    <div className="export-workspace max-w-[1500px] mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left Panel */}
-      <div className="export-left-panel">
-        <div style={{ marginBottom: '22px' }}>
-          <Link to="/editeur" className="flex items-center gap-2" style={{ color: 'var(--color-text-muted)', fontSize: '13.5px', fontWeight: '600', marginBottom: '14px', textDecoration: 'none' }}>
-            <ArrowLeft size={16} />
+      <div className="export-left-panel lg:col-span-5 space-y-4">
+        <div>
+          <Link to="/editeur" className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-500 hover:text-[var(--color-coral)] mb-3 transition-colors">
+            <FontAwesomeIcon icon={faArrowLeft} />
             <span>Retour à l'éditeur</span>
           </Link>
-          <h1 style={{ fontSize: 'clamp(22px, 3.5vw, 28px)', fontWeight: '800', color: 'var(--color-primary)', marginBottom: '6px' }}>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--color-primary)]">
             Exporter & Imprimer
           </h1>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '14px', lineHeight: '1.45', margin: 0 }}>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Sélectionnez votre format de téléchargement haute fidélité.
           </p>
         </div>
 
-        <div className="card" style={{ padding: 'clamp(18px, 3vw, 26px)', borderRadius: '18px', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-level-1)' }}>
+        <div className="card p-4 sm:p-6 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-5">
           
           {/* Format selection header */}
-          <div style={{ marginBottom: '18px' }}>
-            <h3 style={{ fontSize: '13.5px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-muted)', marginBottom: '12px' }}>
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
               Choisir le format d'export
             </h3>
             
             {/* 2x2 Sleek Format Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {formatOptions.map((opt) => {
                 const isSelected = selectedFormat === opt.id
-                const IconComponent = opt.icon
 
                 return (
                   <button 
                     key={opt.id}
                     type="button"
                     onClick={() => setSelectedFormat(opt.id)}
-                    style={{ 
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: '12px',
-                      padding: '14px 12px',
-                      borderRadius: '14px',
-                      backgroundColor: isSelected ? 'rgba(255, 97, 84, 0.04)' : 'var(--color-surface)',
-                      border: isSelected ? '2px solid var(--color-coral)' : '1.5px solid var(--color-border)',
-                      boxShadow: isSelected ? '0 6px 20px rgba(255, 97, 84, 0.16)' : 'none',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                      position: 'relative',
-                      overflow: 'hidden'
-                    }}
+                    className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all relative overflow-hidden ${
+                      isSelected 
+                        ? 'bg-rose-50/40 border-[var(--color-coral)] shadow-md ring-1 ring-[var(--color-coral)]' 
+                        : 'bg-white border-slate-200 hover:border-slate-300'
+                    }`}
                   >
                     {/* Icon container */}
                     <div 
+                      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-base"
                       style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '10px',
                         backgroundColor: opt.iconBg,
-                        color: opt.iconColor,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0
+                        color: opt.iconColor
                       }}
                     >
-                      <IconComponent size={18} strokeWidth={2.4} />
+                      <FontAwesomeIcon icon={opt.icon} />
                     </div>
 
                     {/* Texts */}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="flex items-center justify-between gap-1" style={{ marginBottom: '2px' }}>
-                        <strong style={{ fontSize: '13px', color: isSelected ? 'var(--color-primary)' : 'var(--color-text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-1 mb-0.5">
+                        <strong className="text-xs font-bold text-slate-900 truncate">
                           {opt.title}
                         </strong>
-                        <span 
-                          style={{ 
-                            fontSize: '9.5px', 
-                            fontWeight: '800', 
-                            padding: '2px 5px', 
-                            borderRadius: '4px',
-                            backgroundColor: isSelected ? 'var(--color-coral)' : '#F1F5F9',
-                            color: isSelected ? '#FFFFFF' : '#64748B'
-                          }}
-                        >
+                        <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
+                          isSelected ? 'bg-[var(--color-coral)] text-white' : 'bg-slate-100 text-slate-600'
+                        }`}>
                           {opt.ext}
                         </span>
                       </div>
-                      <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: 0, lineHeight: '1.3' }}>
+                      <p className="text-[11px] text-slate-500 leading-tight">
                         {opt.subtitle}
                       </p>
                     </div>
 
                     {/* Active Selected Check */}
                     {isSelected && (
-                      <div 
-                        style={{
-                          position: 'absolute',
-                          top: '6px',
-                          right: '6px',
-                          width: '14px',
-                          height: '14px',
-                          borderRadius: '50%',
-                          backgroundColor: 'var(--color-coral)',
-                          color: '#FFFFFF',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        <Check size={9} strokeWidth={3} />
+                      <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[var(--color-coral)] text-white flex items-center justify-center text-[9px]">
+                        <FontAwesomeIcon icon={faCheck} />
                       </div>
                     )}
                   </button>
@@ -477,39 +442,39 @@ export default function Export() {
           </div>
 
           {/* Format Info / Advice Box */}
-          <div style={{ backgroundColor: 'var(--color-background)', padding: '14px 16px', borderRadius: '12px', marginBottom: '22px', border: '1px solid #E2E8F0', fontSize: '12.5px', lineHeight: '1.5' }}>
+          <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700 leading-relaxed">
             {selectedFormat === 'PDF' && (
               <div className="flex items-start gap-2.5">
-                <Info size={16} color="var(--color-coral)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <FontAwesomeIcon icon={faCircleInfo} className="text-[var(--color-coral)] mt-0.5 shrink-0" />
                 <div>
-                  <strong style={{ color: 'var(--color-primary)' }}>Téléchargement PDF Direct :</strong><br />
+                  <strong className="text-[var(--color-primary)]">Téléchargement PDF Direct :</strong><br />
                   Le fichier PDF généré sera téléchargé directement sur votre appareil, prêt à être envoyé aux recruteurs.
                 </div>
               </div>
             )}
             {selectedFormat === 'WORD' && (
               <div className="flex items-start gap-2.5">
-                <FileText size={16} color="#2563EB" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <FontAwesomeIcon icon={faFileWord} className="text-blue-600 mt-0.5 shrink-0" />
                 <div>
-                  <strong style={{ color: '#1E3A8A' }}>Fichier Microsoft Word (.docx) natif :</strong><br />
+                  <strong className="text-blue-950">Fichier Microsoft Word (.docx) natif :</strong><br />
                   Document OpenXML 100% éditable généré avec tous vos textes, couleurs d'accent, puces et typographies (compatible Microsoft Word, Office 365, LibreOffice et Google Docs).
                 </div>
               </div>
             )}
             {selectedFormat === 'JSON' && (
               <div className="flex items-start gap-2.5">
-                <Save size={16} color="#059669" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <FontAwesomeIcon icon={faFloppyDisk} className="text-emerald-600 mt-0.5 shrink-0" />
                 <div>
-                  <strong style={{ color: '#065F46' }}>Sauvegarde Complète JSON douzCv :</strong><br />
+                  <strong className="text-emerald-950">Sauvegarde Complète JSON douzCv :</strong><br />
                   Fichier léger contenant l'intégralité de vos informations et choix de style, réutilisable pour recharger votre CV sur n'importe quel ordinateur en un clic.
                 </div>
               </div>
             )}
             {selectedFormat === 'TXT' && (
               <div className="flex items-start gap-2.5">
-                <FileCheck size={16} color="#475569" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <FontAwesomeIcon icon={faFileCircleCheck} className="text-slate-600 mt-0.5 shrink-0" />
                 <div>
-                  <strong style={{ color: '#334155' }}>Format Texte Brut pour filtres ATS :</strong><br />
+                  <strong className="text-slate-900">Format Texte Brut pour filtres ATS :</strong><br />
                   Texte structuré optimisé pour copier-coller vos compétences et missions dans les formulaires de candidature en ligne sans perte de données.
                 </div>
               </div>
@@ -521,42 +486,31 @@ export default function Export() {
             type="button"
             onClick={handleDownload}
             disabled={isExporting}
-            className="btn-primary flex items-center justify-center gap-2.5" 
-            style={{ 
-              width: '100%', 
-              padding: '14px 20px', 
-              fontSize: '14.5px', 
-              fontWeight: '700',
-              borderRadius: 'var(--radius-sm)',
-              marginBottom: '16px',
-              cursor: isExporting ? 'not-allowed' : 'pointer',
-              opacity: isExporting ? 0.7 : 1,
-              boxShadow: '0 8px 24px rgba(255, 97, 84, 0.28)'
-            }}
+            className="btn-primary w-full py-3 text-xs sm:text-sm font-bold flex items-center justify-center gap-2.5 shadow-lg shadow-rose-500/20 disabled:opacity-70" 
           >
             {isExporting ? (
               <>
-                <div style={{ width: '16px', height: '16px', border: '2px solid #FFF', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.6s linear infinite' }}></div>
+                <FontAwesomeIcon icon={faArrowsRotate} spin className="text-base" />
                 <span>Génération en cours...</span>
               </>
             ) : selectedFormat === 'PDF' ? (
               <>
-                <Download size={18} />
+                <FontAwesomeIcon icon={faFilePdf} />
                 <span>Télécharger le PDF (A4)</span>
               </>
             ) : selectedFormat === 'WORD' ? (
               <>
-                <Download size={18} />
+                <FontAwesomeIcon icon={faFileWord} />
                 <span>Télécharger le document Word (.docx)</span>
               </>
             ) : selectedFormat === 'JSON' ? (
               <>
-                <Download size={18} />
+                <FontAwesomeIcon icon={faFloppyDisk} />
                 <span>Télécharger la sauvegarde (.json)</span>
               </>
             ) : (
               <>
-                <Download size={18} />
+                <FontAwesomeIcon icon={faDownload} />
                 <span>Télécharger le fichier texte (.txt)</span>
               </>
             )}
@@ -564,31 +518,18 @@ export default function Export() {
 
           {/* Success Download Toast */}
           {downloadSuccess && (
-            <div 
-              className="flex items-center justify-center gap-2" 
-              style={{ 
-                padding: '11px 14px', 
-                backgroundColor: '#F0FDF4', 
-                color: '#15803D', 
-                border: '1px solid #86EFAC', 
-                borderRadius: 'var(--radius-sm)', 
-                fontSize: '13px', 
-                fontWeight: '700',
-                marginBottom: '16px',
-                animation: 'fadeIn 0.2s ease-out'
-              }}
-            >
-              <CheckCircle2 size={17} color="#16A34A" />
+            <div className="p-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
+              <FontAwesomeIcon icon={faCircleCheck} className="text-emerald-600 text-sm" />
               <span>Votre fichier a bien été téléchargé avec succès</span>
             </div>
           )}
 
           {/* Secondary Action: Import existing JSON */}
-          <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '20px', marginTop: '10px' }}>
-            <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-primary)', marginBottom: '8px' }}>
+          <div className="border-t border-slate-100 pt-4 space-y-2">
+            <h4 className="text-xs font-bold text-slate-800">
               Importer un CV existant (JSON)
             </h4>
-            <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginBottom: '12px', lineHeight: '1.4' }}>
+            <p className="text-xs text-slate-500 leading-relaxed">
               Restaurez toutes vos informations instantanément à partir d'un fichier <code>.json</code> préalablement sauvegardé.
             </p>
             <input 
@@ -596,19 +537,20 @@ export default function Export() {
               ref={fileInputRef} 
               onChange={handleImportJSON} 
               accept=".json" 
-              style={{ display: 'none' }} 
+              className="hidden"
             />
             <button 
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="btn-outline flex items-center justify-center gap-2"
-              style={{ width: '100%', padding: '10px 14px', fontSize: '13px', fontWeight: '600' }}
+              className="btn-secondary w-full py-2.5 text-xs font-bold flex items-center justify-center gap-2"
             >
-              <Upload size={16} />
+              <FontAwesomeIcon icon={faUpload} />
               <span>Charger un fichier .json</span>
             </button>
             {importStatus && (
-              <p style={{ fontSize: '12px', fontWeight: '600', color: importStatus.includes('succès') ? '#059669' : '#DC2626', marginTop: '8px', textAlign: 'center' }}>
+              <p className={`text-xs font-semibold text-center mt-1 ${
+                importStatus.includes('succès') ? 'text-emerald-600' : 'text-rose-600'
+              }`}>
                 {importStatus}
               </p>
             )}
@@ -618,7 +560,7 @@ export default function Export() {
       </div>
 
       {/* Right Panel: Live CV Preview */}
-      <div className="export-right-panel">
+      <div className="export-right-panel lg:col-span-7 flex justify-center sticky top-28">
         <CVPreview isActiveTab={true} />
       </div>
     </div>

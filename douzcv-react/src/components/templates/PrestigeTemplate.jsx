@@ -1,5 +1,6 @@
 import React from 'react'
-import { Mail, Phone, MapPin } from 'lucide-react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faEnvelope, faPhone, faLocationDot } from '@fortawesome/free-solid-svg-icons'
 
 export default function PrestigeTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
   return (
@@ -23,9 +24,9 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
             {personalInfo.title}
           </div>
           <div className="flex justify-center flex-wrap gap-4" style={{ fontSize: '12px', color: '#71717A', fontFamily: "'Inter', sans-serif" }}>
-            {personalInfo.email && <div className="flex items-center gap-1"><Mail size={12} color={accentColor} /><span>{personalInfo.email}</span></div>}
-            {personalInfo.phone && <div className="flex items-center gap-1"><Phone size={12} color={accentColor} /><span>{personalInfo.phone}</span></div>}
-            {personalInfo.location && <div className="flex items-center gap-1"><MapPin size={12} color={accentColor} /><span>{personalInfo.location}</span></div>}
+            {personalInfo.email && <div className="flex items-center gap-1"><FontAwesomeIcon icon={faEnvelope} style={{ color: accentColor, fontSize: '11px' }} /><span>{personalInfo.email}</span></div>}
+            {personalInfo.phone && <div className="flex items-center gap-1"><FontAwesomeIcon icon={faPhone} style={{ color: accentColor, fontSize: '11px' }} /><span>{personalInfo.phone}</span></div>}
+            {personalInfo.location && <div className="flex items-center gap-1"><FontAwesomeIcon icon={faLocationDot} style={{ color: accentColor, fontSize: '11px' }} /><span>{personalInfo.location}</span></div>}
           </div>
           <div style={{ width: '60px', height: '2px', backgroundColor: accentColor, margin: '14px auto 0 auto' }}></div>
         </div>

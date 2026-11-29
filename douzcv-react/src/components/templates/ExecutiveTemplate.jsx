@@ -1,5 +1,6 @@
 import React from 'react'
-import { Mail, Phone, MapPin } from 'lucide-react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faEnvelope, faPhone, faLocationDot } from '@fortawesome/free-solid-svg-icons'
 
 export default function ExecutiveTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
   return (
@@ -33,19 +34,19 @@ export default function ExecutiveTemplate({ personalInfo, experiences, education
         <div className="flex flex-wrap items-center gap-4" style={{ fontSize: '13px', color: '#4B5563' }}>
           {personalInfo.email && (
             <div className="flex items-center gap-2">
-              <Mail size={14} color={accentColor} style={{ flexShrink: 0 }} />
+              <FontAwesomeIcon icon={faEnvelope} style={{ color: accentColor, fontSize: '13px', flexShrink: 0 }} />
               <span>{personalInfo.email}</span>
             </div>
           )}
           {personalInfo.phone && (
             <div className="flex items-center gap-2">
-              <Phone size={14} color={accentColor} style={{ flexShrink: 0 }} />
+              <FontAwesomeIcon icon={faPhone} style={{ color: accentColor, fontSize: '13px', flexShrink: 0 }} />
               <span>{personalInfo.phone}</span>
             </div>
           )}
           {personalInfo.location && (
             <div className="flex items-center gap-2">
-              <MapPin size={14} color={accentColor} style={{ flexShrink: 0 }} />
+              <FontAwesomeIcon icon={faLocationDot} style={{ color: accentColor, fontSize: '13px', flexShrink: 0 }} />
               <span>{personalInfo.location}</span>
             </div>
           )}

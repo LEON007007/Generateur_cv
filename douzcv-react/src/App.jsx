@@ -1,6 +1,7 @@
 import React from 'react'
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom'
-import { HelpCircle, User, ArrowLeft } from 'lucide-react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faCircleQuestion, faUser, faArrowLeft } from '@fortawesome/free-solid-svg-icons'
 import { useCVStore } from './store'
 
 import Templates from './pages/Templates'
@@ -14,28 +15,22 @@ const Navigation = () => {
   const isActive = (path) => location.pathname === path
 
   return (
-    <nav className="header-nav">
+    <nav className="header-nav flex items-center gap-1 sm:gap-2">
       {/* 1. Bouton Retour à la Page d'accueil HTML/CSS/JS */}
       <a 
         href="/page_accueil/index.html"
-        className="header-nav-link"
-        style={{ 
-          color: 'var(--color-text-main)', 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: '5px',
-          fontWeight: '600'
-        }}
+        className="header-nav-link text-xs sm:text-sm font-semibold flex items-center gap-1.5 px-2.5 py-1.5 rounded-full transition-colors"
+        style={{ color: 'var(--color-text-main)' }}
         title="Retourner à la page d'accueil"
       >
-        <ArrowLeft size={14} color="var(--color-coral)" />
+        <FontAwesomeIcon icon={faArrowLeft} style={{ color: 'var(--color-coral)', fontSize: '12px' }} />
         <span>Accueil</span>
       </a>
 
       {/* 2. Modèles */}
       <Link 
         to="/modeles"
-        className="header-nav-link"
+        className="header-nav-link text-xs sm:text-sm font-semibold px-2.5 py-1.5 rounded-full transition-colors"
         style={{ 
           color: (isActive('/') || isActive('/modeles') || isActive('/templates')) ? 'var(--color-coral)' : 'var(--color-text-main)',
           borderBottom: (isActive('/') || isActive('/modeles') || isActive('/templates')) ? '2px solid var(--color-coral)' : '2px solid transparent'
@@ -48,7 +43,7 @@ const Navigation = () => {
       {selectedTemplate && (
         <Link 
           to="/editeur" 
-          className="header-nav-link"
+          className="header-nav-link text-xs sm:text-sm font-semibold px-2.5 py-1.5 rounded-full transition-colors"
           style={{ 
             color: isActive('/editeur') ? 'var(--color-coral)' : 'var(--color-text-main)',
             borderBottom: isActive('/editeur') ? '2px solid var(--color-coral)' : '2px solid transparent'
@@ -66,10 +61,10 @@ const Header = () => {
   const userName = guestUser?.name || 'Invité'
 
   return (
-    <header className="app-header">
-      <div className="header-left">
+    <header className="app-header sticky top-0 z-30 backdrop-blur-md bg-white/90 border-b border-slate-200/80 px-3 sm:px-6 py-2.5 flex items-center justify-between">
+      <div className="header-left flex items-center gap-2 sm:gap-6">
         {/* Logo links back to HTML/CSS/JS Landing page */}
-        <a href="/page_accueil/index.html" className="header-logo" title="Retourner à l'accueil">
+        <a href="/page_accueil/index.html" className="header-logo text-xl sm:text-2xl font-black tracking-tight" title="Retourner à l'accueil">
           douz<span style={{ color: 'var(--color-coral)' }}>Cv</span>
         </a>
         <Navigation />
@@ -77,50 +72,26 @@ const Header = () => {
       <div className="flex items-center gap-2 sm:gap-3">
         <button 
           title="Aide"
-          style={{ color: 'var(--color-text-main)', padding: '6px', borderRadius: '50%', display: 'flex', alignItems: 'center' }}
+          aria-label="Aide"
+          className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
         >
-          <HelpCircle size={20} />
+          <FontAwesomeIcon icon={faCircleQuestion} className="text-base sm:text-lg" />
         </button>
 
         {/* User Guest Account Badge with Name */}
         <Link 
           to="/connexion"
-          className="user-account-badge"
+          className="user-account-badge flex items-center gap-2 py-1 pl-1 pr-3 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 transition-all"
           title="Gérer mon profil / Session Invité"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '4px 12px 4px 5px',
-            borderRadius: '999px',
-            background: 'rgba(27, 48, 65, 0.05)',
-            border: '1px solid rgba(27, 48, 65, 0.12)',
-            color: 'var(--color-text-main)',
-            fontSize: '13px',
-            fontWeight: '700',
-            textDecoration: 'none',
-            transition: 'all 0.2s ease'
-          }}
         >
-          <div style={{
-            width: '26px',
-            height: '26px',
-            borderRadius: '50%',
-            background: 'var(--color-coral)',
-            color: '#FFFFFF',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
-            flexShrink: 0
-          }}>
+          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[var(--color-coral)] text-white flex items-center justify-center overflow-hidden shrink-0 text-xs">
             {guestUser?.avatar ? (
-              <img src={guestUser.avatar} alt={userName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img src={guestUser.avatar} alt={userName} className="w-full h-full object-cover" />
             ) : (
-              <User size={15} />
+              <FontAwesomeIcon icon={faUser} />
             )}
           </div>
-          <span style={{ maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span className="max-w-[80px] sm:max-w-[120px] truncate hidden xs:inline">
             {userName}
           </span>
         </Link>

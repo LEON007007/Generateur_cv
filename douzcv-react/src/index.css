@@ -20,7 +20,25 @@
   --font-heading: 'DM Sans', sans-serif;
   --font-body: 'Inter', sans-serif;
 
-  /* ── RICH TEXT CONTENT STYLES (CV Templates) ───────────────────────────── */
+  /* Motion premium */
+  --ease-premium: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-fast: 200ms;
+  --duration-normal: 400ms;
+  --duration-slow: 700ms;
+
+  /* Shadows raffinées */
+  --shadow-level-1: 0 2px 8px rgba(27, 48, 65, 0.04);
+  --shadow-level-2: 0 20px 40px rgba(27, 48, 65, 0.1);
+  --shadow-elevated: 0 30px 60px rgba(27, 48, 65, 0.12);
+  
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+}
+
+/* ── RICH TEXT CONTENT STYLES (CV Templates) ───────────────────────────── */
 .rich-text-content ul {
   list-style-type: disc;
   padding-left: 1.5rem;
@@ -46,24 +64,6 @@
 .rich-text-content a {
   color: var(--color-primary);
   text-decoration: underline;
-}
-
-  /* Motion premium */
-  --ease-premium: cubic-bezier(0.32, 0.72, 0, 1);
-  --duration-fast: 200ms;
-  --duration-normal: 400ms;
-  --duration-slow: 700ms;
-
-  /* Shadows raffinées */
-  --shadow-level-1: 0 2px 8px rgba(27, 48, 65, 0.04);
-  --shadow-level-2: 0 20px 40px rgba(27, 48, 65, 0.1);
-  --shadow-elevated: 0 30px 60px rgba(27, 48, 65, 0.12);
-  
-  /* Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-full: 9999px;
 }
 
 * {
