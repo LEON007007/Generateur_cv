@@ -3,7 +3,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const progressBar = document.getElementById('progress-bar');
   const stories = [
     { track: document.getElementById('hero-track'), image: document.getElementById('anim-img'), total: 236, path: '/images/ezgif-frame-' },
-    { track: document.getElementById('ats-track'), image: document.getElementById('ats-anim-img'), total: 240, path: '/images2/ezgif-frame-' },
     { track: document.getElementById('letter-track'), image: document.getElementById('letter-img'), total: 240, path: '/images2/ezgif-frame-' }
   ].filter((story) => story.track && story.image);
 
