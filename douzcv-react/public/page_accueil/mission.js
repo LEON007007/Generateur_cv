@@ -32,6 +32,56 @@ document.addEventListener('DOMContentLoaded', () => {
     cta.textContent = `${steps[index].cta} →`;
   };
 
+  // Fils rouges : tracés entre les punaises réelles, quelle que soit la mise en page
+  // (tableau libre sur ordinateur, zigzag sur tablette et mobile).
+  const svg = board.querySelector('.m-strings');
+  const paths = svg ? [...svg.querySelectorAll('path')] : [];
+  const layoutStrings = () => {
+    if (!svg || !paths.length) return;
+    const box = board.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+    const pins = items.map((item) => {
+      const pin = item.querySelector('.m-pin')?.getBoundingClientRect();
+      const rect = item.getBoundingClientRect();
+      return {
+        x: (pin ? pin.left + pin.width / 2 : rect.left + rect.width / 2) - box.left,
+        y: (pin ? pin.top + pin.height / 2 : rect.top) - box.top,
+        left: rect.left - box.left,
+        right: box.right - rect.right
+      };
+    });
+    paths.forEach((path, i) => {
+      const a = pins[i];
+      const b = pins[i + 1];
+      if (!a || !b) return;
+      const stacked = Math.abs(b.y - a.y) > Math.abs(b.x - a.x);
+      let cx = (a.x + b.x) / 2;
+      let cy = (a.y + b.y) / 2 + 90;
+      if (stacked) {
+        // Pièces empilées : le fil passe par le côté libre de la pièce du haut.
+        // Le sommet d'une courbe quadratique est à mi-chemin du point de contrôle,
+        // d'où ce calcul pour que le fil atteigne bien la marge visible.
+        const peak = a.right > a.left ? box.width - Math.max(10, a.right * 0.35) : Math.max(10, a.left * 0.35);
+        cx = 2 * peak - (a.x + b.x) / 2;
+        cy = (a.y + b.y) / 2;
+      }
+      path.setAttribute('d', `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`);
+    });
+  };
+  let stringFrame = 0;
+  const requestStrings = () => {
+    cancelAnimationFrame(stringFrame);
+    stringFrame = requestAnimationFrame(layoutStrings);
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(requestStrings).observe(board);
+  window.addEventListener('resize', requestStrings, { passive: true });
+  window.addEventListener('load', requestStrings);
+  board.querySelectorAll('img').forEach((img) => img.addEventListener('load', requestStrings));
+  items.forEach((item) => item.addEventListener('transitionend', requestStrings));
+  document.fonts?.ready.then(requestStrings);
+  requestStrings();
+
   const pick = (index) => { manual = true; show(index); };
   chips.forEach((chip, i) => chip.addEventListener('click', () => pick(i)));
   items.forEach((item, i) => item.addEventListener('click', () => pick(i)));

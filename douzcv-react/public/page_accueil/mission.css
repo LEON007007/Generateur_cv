@@ -194,15 +194,21 @@ body.mission-theme {
 
 /* Responsive */
 @media (max-width: 1040px) {
-  .m-board { display: grid; height: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 32px; padding-top: 24px; }
-  .m-item { position: relative; top: auto; left: auto; width: auto; }
-  .m-strings { display: none; }
+  /* Tableau en zigzag : les pièces alternent à gauche et à droite,
+     les fils (tracés par mission.js) passent dans l'espace libre. */
+  .m-board { display: grid; height: auto; grid-template-columns: minmax(0, 1fr); gap: 56px; padding-top: 24px; }
+  .m-item { position: relative; top: auto; left: auto; width: min(72%, 420px); justify-self: start; }
+  .m-item:nth-of-type(even) { justify-self: end; }
+  .m-strings { z-index: 0; }
+  .m-item { z-index: 1; }
   .m-evidence-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .m-steps, .m-two { grid-template-columns: minmax(0, 1fr); }
   .m-stamp { right: 0; top: -62px; font-size: 24px; }
 }
 @media (max-width: 640px) {
-  .m-board, .m-evidence-grid { grid-template-columns: minmax(0, 1fr); }
+  .m-evidence-grid { grid-template-columns: minmax(0, 1fr); }
+  .m-board { gap: 44px; }
+  .m-item { width: 78%; }
   .m-tape-track { font-size: 22px; }
   .m-score strong { font-size: 88px; }
   .m-step-panel { padding: 24px; }
