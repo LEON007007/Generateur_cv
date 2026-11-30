@@ -12,8 +12,29 @@ import CloudSync from './views/components/CloudSync.jsx'
 
 const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
-if (!CLERK_PUBLISHABLE_KEY) {
-  throw new Error('VITE_CLERK_PUBLISHABLE_KEY manquante : ajoutez-la dans douzcv-react/.env.')
+// Variables lues au moment du build : sur Vercel, elles doivent exister AVANT le déploiement.
+const MISSING_ENV = [
+  ['VITE_CLERK_PUBLISHABLE_KEY', CLERK_PUBLISHABLE_KEY],
+  ['VITE_SUPABASE_URL', import.meta.env.VITE_SUPABASE_URL],
+  ['VITE_SUPABASE_PUBLISHABLE_KEY', import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY]
+].filter(([, value]) => !value).map(([name]) => name)
+
+// Plutôt qu'une page blanche : un message qui dit quoi configurer.
+function MissingConfiguration() {
+  return (
+    <main role="alert" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '24px', fontFamily: 'Inter, system-ui, sans-serif', color: '#1B3041' }}>
+      <div style={{ maxWidth: '560px', background: '#fff', border: '1px solid #e3d9c6', borderRadius: '16px', padding: '28px', boxShadow: '0 10px 30px rgba(27,48,65,.08)' }}>
+        <h1 style={{ fontSize: '22px', marginBottom: '12px' }}>douzCv n’est pas encore configuré</h1>
+        <p style={{ marginBottom: '12px' }}>Variables d’environnement manquantes :</p>
+        <ul style={{ marginBottom: '16px', paddingLeft: '20px', fontFamily: 'ui-monospace, monospace', fontSize: '14px' }}>
+          {MISSING_ENV.map((name) => <li key={name}>{name}</li>)}
+        </ul>
+        <p style={{ fontSize: '14px', color: '#5b6b78' }}>
+          En local : fichier <code>douzcv-react/.env</code>. Sur Vercel : Settings → Environment Variables, puis Redeploy.
+        </p>
+      </div>
+    </main>
+  )
 }
 
 // Clerk navigue avec le routeur de l'application : connexion, inscription, retour Google
@@ -40,11 +61,13 @@ function ClerkWithRouter({ children }) {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
-      <ClerkWithRouter>
-        <CloudSync />
-        <App />
-      </ClerkWithRouter>
-    </BrowserRouter>
+    {MISSING_ENV.length ? <MissingConfiguration /> : (
+      <BrowserRouter>
+        <ClerkWithRouter>
+          <CloudSync />
+          <App />
+        </ClerkWithRouter>
+      </BrowserRouter>
+    )}
   </StrictMode>,
 )
