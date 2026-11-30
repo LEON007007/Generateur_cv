@@ -1,4 +1,5 @@
 import { generateText } from '../models/gemini.model.js';
+import { getClerkUserId } from '../middlewares/clerkAuth.js';
 
 // Compatible Express et fonctions serverless Vercel (même API req/res).
 export default async function geminiController(req, res) {
@@ -12,6 +13,12 @@ export default async function geminiController(req, res) {
   }
 
   try {
+    // L'assistant IA est réservé aux utilisateurs connectés (protège le quota Gemini).
+    const userId = await getClerkUserId(req);
+    if (!userId) {
+      return res.status(401).json({ error: 'Connectez-vous pour utiliser l’assistant IA.' });
+    }
+
     const result = await generateText({ prompt, systemInstruction });
     return res.status(200).json(result);
   } catch (error) {

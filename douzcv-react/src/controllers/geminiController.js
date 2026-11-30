@@ -1,6 +1,7 @@
 /**
- * Gemini AI Service for douzCv
- * Uses the secure backend route only. No browser-side Gemini key is used anymore.
+ * Assistant IA de douzCv.
+ * Passe uniquement par le serveur (/api/gemini) : la clé Gemini (GEMINI_API_KEY) reste côté serveur
+ * et n'est jamais envoyée au navigateur. Réservé aux utilisateurs connectés (jeton Clerk).
  */
 
 const DEFAULT_SYSTEM_INSTRUCTION = `Tu es un expert mondial en recrutement de cadres et optimisation de CV de haut niveau.
@@ -10,50 +11,54 @@ RÈGLES STRICTES ET NON-NÉGOCIABLES :
 3. Ne pose JAMAIS de questions et ne demande JAMAIS d'informations supplémentaires. Si la consigne est brève ou générale, produis immédiatement le meilleur texte professionnel complet et percutant possible.
 4. Utilise un français irréprochable, soutenu, axé sur les résultats, l'impact, le leadership et l'efficacité opérationnelle.`
 
+// Attend que Clerk ait fini de charger (sinon la session paraît absente juste après l'ouverture de la page).
+async function waitForClerk(timeoutMs = 8000) {
+  const start = Date.now()
+  while (Date.now() - start < timeoutMs) {
+    if (window.Clerk?.loaded) return window.Clerk
+    await new Promise((resolve) => setTimeout(resolve, 150))
+  }
+  return window.Clerk || null
+}
+
+async function getSessionToken() {
+  if (typeof window === 'undefined') return null
+  const clerk = await waitForClerk()
+  if (!clerk?.session) return null
+  try {
+    // skipCache : jeton tout neuf, pour éviter un jeton expiré (durée de vie 60 s).
+    return await clerk.session.getToken({ skipCache: true })
+  } catch {
+    return null
+  }
+}
+
 export async function generateWithGemini({ prompt, systemInstruction }) {
-  const clearStoredGeminiKey = () => {
-    try {
-      if (typeof window !== 'undefined') {
-        window.localStorage.removeItem('douzcv_gemini_api_key')
-      }
-    } catch (error) {
-      console.warn('Impossible de nettoyer la clé Gemini stockée.', error)
-    }
+  const token = await getSessionToken()
+  if (!token) {
+    throw new Error('Connectez-vous à votre compte douzCv (bouton « Connexion ») pour utiliser l’assistant IA.')
   }
 
+  let response
   try {
-    const proxyResponse = await fetch('/api/gemini', {
+    response = await fetch('/api/gemini', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ prompt, systemInstruction: systemInstruction || DEFAULT_SYSTEM_INSTRUCTION })
     })
-
-    const proxyData = await proxyResponse.json().catch(() => ({}))
-
-    if (proxyResponse.ok && proxyData.text) {
-      return proxyData.text.trim()
-    }
-
-    if (proxyResponse.status === 503 || proxyResponse.status === 502 || proxyResponse.status === 400) {
-      const detailedError = proxyData.error || 'Le service Gemini n’est pas correctement configuré.'
-      throw new Error(detailedError)
-    }
-
-    if (proxyResponse.status === 404) {
-      throw new Error('Le backend Gemini n’est pas disponible dans cette instance. Vérifiez le déploiement Vercel ou la configuration serveur.')
-    }
-
-    throw new Error(proxyData.error || 'Le service Gemini est indisponible.')
-  } catch (error) {
-    const message = error?.message || 'Erreur inconnue du service Gemini.'
-
-    if (typeof window !== 'undefined') {
-      const storedKey = localStorage.getItem('douzcv_gemini_api_key')
-      if (storedKey) {
-        clearStoredGeminiKey()
-      }
-    }
-
-    throw new Error(message)
+  } catch {
+    throw new Error('Impossible de joindre l’assistant IA. Vérifiez votre connexion internet.')
   }
+
+  const data = await response.json().catch(() => ({}))
+  if (response.ok && data.text) return data.text.trim()
+
+  if (response.status === 401) {
+    throw new Error('Votre session n’a pas pu être vérifiée par le serveur. Déconnectez-vous puis reconnectez-vous.')
+  }
+  if (response.status === 404) {
+    throw new Error('L’assistant IA n’est pas disponible sur ce déploiement (route /api/gemini introuvable).')
+  }
+  // Les messages du serveur sont déjà en français : clé absente, quota du jour atteint, service saturé…
+  throw new Error(data.error || 'L’assistant IA est momentanément indisponible.')
 }

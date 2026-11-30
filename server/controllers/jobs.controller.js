@@ -14,7 +14,8 @@ export default async function jobsController(req, res) {
     const params = req.method === 'POST' ? (req.body || {}) : (req.query || {});
     const query = String(params.query || '');
     const city = String(params.city || '');
-    const days = Number(params.days) > 0 ? Number(params.days) : 30;
+    // Périodes proposées : 24 h (1), 7, 21 et 30 jours.
+    const days = [1, 7, 21, 30].includes(Number(params.days)) ? Number(params.days) : 30;
     const source = String(params.source || 'all');
 
     const jobs = await searchJobOffers({ query, city, days, source });

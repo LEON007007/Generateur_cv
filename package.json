@@ -9,6 +9,8 @@
     "start": "node server/index.js"
   },
   "dependencies": {
+    "@clerk/backend": "^3.34.0",
+    "cheerio": "^1.2.0",
     "dotenv": "^17.0.1",
     "express": "^5.1.0"
   }

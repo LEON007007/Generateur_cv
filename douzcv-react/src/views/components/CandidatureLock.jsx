@@ -7,6 +7,11 @@ export default function CandidatureLock({ cv, completeness, onSelect }) {
   const [isUnlocking, setIsUnlocking] = useState(false)
   const [isShaking, setIsShaking] = useState(false)
   const displayName = cv.name || 'CV sans nom'
+  // Cadenas ouvert (vert) dès que toutes les conditions du CV sont remplies.
+  const isOpen = completeness.complete || isUnlocking
+  const tapeText = isOpen
+    ? 'ACCÈS AUTORISÉ ● CV COMPLET VALIDÉ ● ACCÈS AUTORISÉ ● CV COMPLET VALIDÉ ● ACCÈS AUTORISÉ ● CV COMPLET VALIDÉ ●'
+    : 'ACCÈS RESTREINT ● CV COMPLET EXIGÉ ● ACCÈS RESTREINT ● CV COMPLET EXIGÉ ● ACCÈS RESTREINT ● CV COMPLET EXIGÉ ●'
 
   const handleSelect = () => {
     if (!completeness.complete) {
@@ -21,32 +26,44 @@ export default function CandidatureLock({ cv, completeness, onSelect }) {
 
   return (
     <main className="cv-lock-page" aria-labelledby="cv-lock-title">
-      <div className="cv-lock-tape" aria-hidden="true">
+      <div className={`cv-lock-tape${isOpen ? ' is-open' : ''}`} aria-hidden="true">
         <div className="cv-lock-tape-track">
-          <span>ACCÈS RESTREINT ● CV COMPLET EXIGÉ ● ACCÈS RESTREINT ● CV COMPLET EXIGÉ ● ACCÈS RESTREINT ● CV COMPLET EXIGÉ ●</span>
-          <span>ACCÈS RESTREINT ● CV COMPLET EXIGÉ ● ACCÈS RESTREINT ● CV COMPLET EXIGÉ ● ACCÈS RESTREINT ● CV COMPLET EXIGÉ ●</span>
+          <span>{tapeText}</span>
+          <span>{tapeText}</span>
         </div>
       </div>
 
       <section className="cv-lock-hero">
-        <div className={`cv-lock-padlock${isUnlocking ? ' is-unlocking' : ''}${isShaking ? ' is-shaking' : ''}`} aria-hidden="true">
+        <div className={`cv-lock-padlock${isOpen ? ' is-open' : ''}${isUnlocking ? ' is-unlocking' : ''}${isShaking ? ' is-shaking' : ''}`} aria-hidden="true">
           <svg viewBox="0 0 200 240" className="cv-lock-svg">
             <path className="cv-lock-shackle" d="M52 112V76a48 48 0 0 1 96 0v36" fill="none" stroke="#0B1320" strokeWidth="22" strokeLinecap="round" />
             <path className="cv-lock-shackle-shine" d="M52 112V76a48 48 0 0 1 96 0v36" fill="none" stroke="#FFE14D" strokeWidth="8" strokeLinecap="round" />
-            <rect x="18" y="104" width="164" height="128" rx="22" fill="#0B1320" />
-            <rect x="30" y="116" width="140" height="104" rx="14" fill="none" stroke="#FFE14D" strokeWidth="3" strokeDasharray="8 7" />
-            <circle cx="100" cy="158" r="17" fill="#FFE14D" />
-            <path d="M93 168h14l-4 30h-6z" fill="#FFE14D" />
+            <rect className="cv-lock-body" x="18" y="104" width="164" height="128" rx="22" fill="#0B1320" />
+            <rect className="cv-lock-stitch" x="30" y="116" width="140" height="104" rx="14" fill="none" stroke="#FFE14D" strokeWidth="3" strokeDasharray="8 7" />
+            <circle className="cv-lock-keyhole" cx="100" cy="158" r="17" fill="#FFE14D" />
+            <path className="cv-lock-keyhole" d="M93 168h14l-4 30h-6z" fill="#FFE14D" />
           </svg>
-          <span className="cv-lock-stamp">{isUnlocking ? 'DÉVERROUILLÉ' : 'VERROUILLÉ'}</span>
+          <span className="cv-lock-stamp">{isOpen ? 'DÉBLOQUÉ' : 'VERROUILLÉ'}</span>
         </div>
 
         <div className="cv-lock-copy">
-          <p className="mission-typed">Espace candidatures · accès restreint</p>
-          <h1 id="cv-lock-title" className="mission-display">Choisis d’abord <mark>un CV complet.</mark></h1>
-          <p className="cv-lock-lead">
-            Les offres, l’analyse CV · offre et le suivi Kanban s’appuient sur ton CV. Sélectionne un CV complété pour ouvrir cet espace.
-          </p>
+          {isOpen ? (
+            <>
+              <p className="mission-typed">Espace candidatures · accès autorisé</p>
+              <h1 id="cv-lock-title" className="mission-display">Ton CV est <mark className="is-open">complet.</mark></h1>
+              <p className="cv-lock-lead">
+                Toutes les conditions sont remplies. Sélectionne ton CV pour entrer dans l’espace candidatures.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mission-typed">Espace candidatures · accès restreint</p>
+              <h1 id="cv-lock-title" className="mission-display">Choisis d’abord <mark>un CV complet.</mark></h1>
+              <p className="cv-lock-lead">
+                Les offres, l’analyse CV · offre et le suivi Kanban s’appuient sur ton CV. Sélectionne un CV complété pour ouvrir cet espace.
+              </p>
+            </>
+          )}
         </div>
       </section>
 

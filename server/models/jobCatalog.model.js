@@ -1,0 +1,99 @@
+/**
+ * Catalogue partagé des offres (table Supabase `job_offers`).
+ * Écrit avec la clé secrète Supabase, côté serveur uniquement (API REST, sans dépendance).
+ * Sans SUPABASE_SECRET_KEY, le catalogue est désactivé et le scraper fonctionne sans base.
+ */
+
+const REQUEST_TIMEOUT_MS = 5000
+
+function config() {
+  const url = process.env.SUPABASE_URL
+  const secretKey = process.env.SUPABASE_SECRET_KEY
+  return url && secretKey ? { url: url.replace(/\/$/, ''), secretKey } : null
+}
+
+export const isCatalogEnabled = () => Boolean(config())
+
+async function rest(path, { method = 'GET', body, prefer } = {}) {
+  const { url, secretKey } = config()
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  try {
+    const response = await fetch(`${url}/rest/v1/${path}`, {
+      method,
+      headers: {
+        apikey: secretKey,
+        'Content-Type': 'application/json',
+        ...(prefer ? { Prefer: prefer } : {})
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: controller.signal
+    })
+    if (!response.ok) {
+      throw new Error(`Supabase ${response.status} : ${(await response.text()).slice(0, 200)}`)
+    }
+    return method === 'GET' ? response.json() : null
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+const toRow = (offer) => ({
+  id: offer.id,
+  source: offer.source,
+  url: offer.url,
+  title: offer.title,
+  company: offer.company || '',
+  city: offer.city || '',
+  country: offer.country || '',
+  contract_type: offer.contractType || '',
+  description: offer.description || '',
+  contact_emails: offer.contactEmails || [],
+  published_at: offer.publishedAt || null,
+  expires_at: offer.expiresAt || null,
+  details_fetched_at: offer.detailsFetched ? new Date().toISOString() : null,
+  last_seen_at: new Date().toISOString()
+})
+
+const fromRow = (row) => ({
+  id: row.id,
+  source: row.source,
+  url: row.url,
+  title: row.title,
+  company: row.company,
+  city: row.city,
+  country: row.country,
+  contractType: row.contract_type,
+  description: row.description,
+  contactEmails: row.contact_emails || [],
+  publishedAt: row.published_at,
+  expiresAt: row.expires_at,
+  detailsFetched: Boolean(row.details_fetched_at)
+})
+
+/** Offres déjà connues, avec leurs détails (évite de retélécharger leur page). */
+export async function getKnownOffers(ids) {
+  if (!isCatalogEnabled() || !ids.length) return new Map()
+  try {
+    const list = ids.map((id) => `"${id.replace(/"/g, '')}"`).join(',')
+    const rows = await rest(`job_offers?select=*&details_fetched_at=not.is.null&id=in.(${encodeURIComponent(list)})`)
+    return new Map(rows.map((row) => [row.id, fromRow(row)]))
+  } catch (error) {
+    console.warn('[jobCatalog] Lecture impossible :', error.message)
+    return new Map()
+  }
+}
+
+/** Enregistre (ou met à jour) des offres dans le catalogue. */
+export async function saveOffers(offers) {
+  if (!isCatalogEnabled() || !offers.length) return
+  try {
+    await rest('job_offers?on_conflict=id', {
+      method: 'POST',
+      body: offers.map(toRow),
+      prefer: 'resolution=merge-duplicates,return=minimal'
+    })
+  } catch (error) {
+    console.warn('[jobCatalog] Enregistrement impossible :', error.message)
+  }
+}

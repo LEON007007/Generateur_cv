@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom'
-import { HelpCircle, User, ArrowLeft, Menu, X, LayoutGrid, PencilLine, FileText, BriefcaseBusiness, Lock } from 'lucide-react'
+import { Routes, Route, Link, Navigate, useLocation } from 'react-router-dom'
+import { useAuth } from '@clerk/react'
+import { HelpCircle, User, ArrowLeft, Menu, X, LayoutGrid, PencilLine, FileText, BriefcaseBusiness, Lock, LockOpen } from 'lucide-react'
 import { useCVStore } from '../models/cvStore'
+import { useSyncStatus } from '../models/syncStatusStore'
 import { getCvCompleteness } from '../controllers/cvCompletenessController'
 import './styles/mobile-navigation.css'
 import BrandLogo from './components/BrandLogo'
@@ -13,10 +15,18 @@ import CoverLetter from './pages/CoverLetter'
 import Login from './pages/Login'
 import Applications from './pages/Applications'
 
+// Cadenas de l'espace Candidatures : fermé tant que les conditions ne sont pas remplies, ouvert et vert ensuite.
+const ApplicationsLockIcon = ({ locked, size }) => (
+  locked
+    ? <Lock size={size} aria-hidden="true" className="header-nav-lock" />
+    : <LockOpen size={size} aria-hidden="true" className="header-nav-lock is-unlocked" />
+)
+
 const Navigation = () => {
   const location = useLocation()
   const selectedTemplate = useCVStore((state) => state.selectedTemplate)
-  const isApplicationsLocked = useCVStore((state) => !state.applicationCv || !getCvCompleteness(state).complete)
+  // Cadenas ouvert dès que le CV remplit toutes les conditions.
+  const isApplicationsLocked = useCVStore((state) => !getCvCompleteness(state).complete)
   const isActive = (path) => location.pathname === path
 
   return (
@@ -51,9 +61,9 @@ const Navigation = () => {
         className={`header-nav-link${isActive('/candidatures') ? ' is-active' : ''}`}
         aria-current={isActive('/candidatures') ? 'page' : undefined}
       >
-        {isApplicationsLocked && <Lock size={13} aria-hidden="true" className="header-nav-lock" />}
+        <ApplicationsLockIcon locked={isApplicationsLocked} size={13} />
         Mes candidatures
-        {isApplicationsLocked && <span className="sr-only"> (verrouillé)</span>}
+        <span className="sr-only">{isApplicationsLocked ? ' (verrouillé)' : ' (débloqué)'}</span>
       </Link>
 
       {/* 3. Éditeur (appears when a template is selected) */}
@@ -79,7 +89,35 @@ const Navigation = () => {
   )
 }
 
+const SYNC_INDICATOR = {
+  loading: { label: 'Chargement…', color: '#8a97a3' },
+  pending: { label: 'Modifié', color: '#c9902b' },
+  saving: { label: 'Enregistrement…', color: '#0e8fb3' },
+  saved: { label: 'Enregistré', color: '#2e8b57' },
+  error: { label: 'Erreur de synchro', color: '#a3333d' }
+}
+
+// Petit indicateur de synchronisation avec le compte (masqué en mode invité).
+const SyncIndicator = () => {
+  const { status, error } = useSyncStatus()
+  const indicator = SYNC_INDICATOR[status]
+  if (!indicator) return null
+  return (
+    <span
+      role="status"
+      title={status === 'error' ? error : indicator.label}
+      style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}
+    >
+      <span aria-hidden="true" style={{ width: '8px', height: '8px', borderRadius: '50%', background: indicator.color }} />
+      <span className="sync-indicator-label">{indicator.label}</span>
+    </span>
+  )
+}
+
 const Header = () => {
+  // Cadenas ouvert dès que le CV remplit toutes les conditions.
+  const isApplicationsLocked = useCVStore((state) => !getCvCompleteness(state).complete)
+  const syncStatus = useSyncStatus((state) => state.status)
   const guestUser = useCVStore((state) => state.guestUser)
   const userName = guestUser?.name || 'Invité'
   const location = useLocation()
@@ -140,6 +178,8 @@ const Header = () => {
           <Link to="/candidatures" onClick={() => setIsMobileMenuOpen(false)} className={isActive('/candidatures') ? 'is-active' : ''}>
             <BriefcaseBusiness size={18} aria-hidden="true" />
             <span>Mes candidatures</span>
+            <ApplicationsLockIcon locked={isApplicationsLocked} size={15} />
+            <span className="sr-only">{isApplicationsLocked ? ' (verrouillé)' : ' (débloqué)'}</span>
           </Link>
           <Link to="/editeur" onClick={() => setIsMobileMenuOpen(false)} className={isActive('/editeur') ? 'is-active' : ''}>
             <PencilLine size={18} aria-hidden="true" />
@@ -159,11 +199,13 @@ const Header = () => {
           <HelpCircle size={20} />
         </button>
 
+        <SyncIndicator />
+
         {/* User Guest Account Badge with Name */}
-        <Link 
+        <Link
           to="/connexion"
           className="user-account-badge"
-          title="Gérer mon profil / Session Invité"
+          title={syncStatus === 'signed-out' ? 'Se connecter' : 'Mon compte'}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -213,9 +255,34 @@ const HomeRedirect = () => {
   return null
 }
 
+const gateStyle = { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '14px', padding: '40px 20px', textAlign: 'center', color: 'var(--color-text-main)' }
+
+// Pages réservées aux utilisateurs connectés, affichées une fois leurs données chargées.
+const RequireAccount = ({ children }) => {
+  const { isLoaded, isSignedIn } = useAuth()
+  const location = useLocation()
+  const { hydrated, status, error, retry } = useSyncStatus()
+
+  if (!isLoaded) return <div style={gateStyle} role="status">Chargement…</div>
+  if (!isSignedIn) return <Navigate to="/connexion" replace state={{ from: location.pathname }} />
+  if (!hydrated && status === 'error') {
+    return (
+      <div style={gateStyle} role="alert">
+        <p style={{ fontWeight: 700 }}>Impossible de charger vos données.</p>
+        <p style={{ color: 'var(--color-text-muted)', maxWidth: '480px' }}>{error}</p>
+        <button type="button" className="login-secondary-btn" style={{ width: 'auto' }} onClick={retry}>Réessayer</button>
+      </div>
+    )
+  }
+  if (!hydrated) return <div style={gateStyle} role="status">Chargement de vos données…</div>
+  return children
+}
+
 const AppContent = () => {
   const location = useLocation()
-  const isAuthPage = ['/connexion', '/login'].includes(location.pathname)
+  // Les étapes Clerk (retour Google, vérifications…) sont des sous-chemins : /connexion/…, /inscription/…
+  const isAuthPage = /^\/(connexion|inscription|login)(\/|$)/.test(location.pathname)
+  const protect = (element) => <RequireAccount>{element}</RequireAccount>
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -224,24 +291,22 @@ const AppContent = () => {
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
           <Route path="/accueil" element={<HomeRedirect />} />
-          <Route path="/modeles" element={<Templates />} />
-          <Route path="/candidatures" element={<Applications />} />
-          <Route path="/templates" element={<Templates />} />
-          <Route path="/editeur" element={<Editor />} />
-          <Route path="/exporter" element={<Export />} />
-          <Route path="/lettre-motivation" element={<CoverLetter />} />
-          <Route path="/connexion" element={<Login />} />
-          <Route path="/login" element={<Login />} />
+          <Route path="/modeles" element={protect(<Templates />)} />
+          <Route path="/candidatures" element={protect(<Applications />)} />
+          <Route path="/templates" element={protect(<Templates />)} />
+          <Route path="/editeur" element={protect(<Editor />)} />
+          <Route path="/exporter" element={protect(<Export />)} />
+          <Route path="/lettre-motivation" element={protect(<CoverLetter />)} />
+          <Route path="/connexion/*" element={<Login mode="sign-in" />} />
+          <Route path="/inscription/*" element={<Login mode="sign-up" />} />
+          <Route path="/login" element={<Navigate to="/connexion" replace />} />
         </Routes>
       </main>
     </div>
   )
 }
 
+// Le routeur (BrowserRouter) est fourni par main.jsx, autour de Clerk.
 export default function App() {
-  return (
-    <Router>
-      <AppContent />
-    </Router>
-  )
+  return <AppContent />
 }

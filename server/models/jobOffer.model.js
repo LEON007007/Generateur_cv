@@ -1,276 +1,399 @@
 /**
- * Service d'agrégation et scraping d'offres d'emploi
- * Compatible 100% Node.js natif et Vercel Serverless
+ * Offres d'emploi réelles, lues sur des sites camerounais (fetch natif + cheerio).
+ * Sources :
+ *  - JobInfoCamer   : liste + page de chaque offre (vraie date, description, email du recruteur)
+ *  - Emploi.cm      : liste (date, entreprise, contrat, région, résumé)
+ *  - Offre-emploi.cm: liste (date, ville, résumé)
+ * Les détails JobInfoCamer sont mis en cache (mémoire + table Supabase `job_offers`).
  */
 
-const CACHE_TTL_MS = 10 * 60 * 1000 // 10 minutes
-const cache = new Map()
+import * as cheerio from 'cheerio'
+import { getKnownOffers, saveOffers } from './jobCatalog.model.js'
 
-const DEFAULT_HEADERS = {
+const RESULTS_TTL_MS = 10 * 60 * 1000 // résultats d'une recherche : 10 min
+const DETAILS_TTL_MS = 6 * 60 * 60 * 1000 // page d'une offre : 6 h
+const LIST_TIMEOUT_MS = 8000
+const DETAIL_TIMEOUT_MS = 8000
+const DETAILS_BUDGET_MS = 20000
+const DETAIL_CONCURRENCY = 4
+
+const resultsCache = new Map()
+const detailsCache = new Map()
+
+const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8'
+  Accept: 'text/html,application/xhtml+xml',
+  'Accept-Language': 'fr-FR,fr;q=0.9'
 }
 
-function cleanText(text = '') {
-  return text
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/&eacute;/gi, 'é')
-    .replace(/&egrave;/gi, 'è')
-    .replace(/&agrave;/gi, 'à')
-    .replace(/&ocirc;/gi, 'ô')
-    .replace(/&ecirc;/gi, 'ê')
-    .replace(/&ccedil;/gi, 'ç')
-    .replace(/\s+/g, ' ')
-    .trim()
+// Adresses qui ne sont pas celles d'un recruteur.
+const IGNORED_EMAILS = [/@jobinfocamer\.com$/i, /@emploi\.cm$/i, /@offre-emploi\.cm$/i, /@(example|domain|email)\.(com|fr)$/i, /\.(png|jpe?g|gif|webp|svg)$/i]
+
+const clean = (text = '') => text.replace(/\s+/g, ' ').trim()
+
+function extractEmails(text = '') {
+  const found = text.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || []
+  return [...new Set(found.map((email) => email.toLowerCase().replace(/\.$/, '')))]
+    .filter((email) => !IGNORED_EMAILS.some((pattern) => pattern.test(email)))
+    .slice(0, 3)
 }
 
-/**
- * Calcule l'écart en jours entre une date ISO et aujourd'hui
- */
-function calculateDaysAgo(dateString) {
-  if (!dateString) return 0
-  const date = new Date(dateString)
-  if (Number.isNaN(date.getTime())) return 0
-  const diffTime = Math.abs(Date.now() - date.getTime())
-  return Math.floor(diffTime / (1000 * 60 * 60 * 24))
+// "25-11-2026", "25/11/2026" ou "30.11.2026" → "2026-11-25"
+const MONTHS = { jan: 1, feb: 2, fev: 2, mar: 3, apr: 4, avr: 4, may: 5, mai: 5, jun: 6, juin: 6, jul: 7, juil: 7, aug: 8, aou: 8, sep: 9, oct: 10, nov: 11, dec: 12 }
+
+function parseDate(value = '') {
+  // "30-Nov-2026" (mois en lettres, anglais ou français)
+  const named = value.normalize('NFD').replace(/[̀-ͯ]/g, '').match(/(\d{1,2})[-\s]([a-z]{3,4})[a-z]*\.?[-\s](\d{4})/i)
+  const month = named && MONTHS[named[2].toLowerCase()]
+  if (month) return `${named[3]}-${String(month).padStart(2, '0')}-${named[1].padStart(2, '0')}`
+  const iso = value.match(/(\d{4})-(\d{2})-(\d{2})/)
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`
+  const fr = value.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/)
+  return fr ? `${fr[3]}-${fr[2].padStart(2, '0')}-${fr[1].padStart(2, '0')}` : null
 }
 
-/**
- * Scrape les offres camerounaises sur JobInfoCamer
- */
-async function scrapeJobInfoCamer(query = '', maxDays = 30) {
-  const jobs = []
+function daysAgo(isoDate) {
+  if (!isoDate) return null
+  return Math.max(0, Math.floor((Date.now() - new Date(`${isoDate}T00:00:00Z`).getTime()) / 86400000))
+}
+
+async function fetchHtml(url, timeoutMs = LIST_TIMEOUT_MS) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    const encodedQuery = encodeURIComponent(query.trim())
-    const url = encodedQuery
-      ? `https://www.jobinfocamer.com/search/?job-search=${encodedQuery}`
-      : 'https://www.jobinfocamer.com/'
+    const response = await fetch(url, { headers: HEADERS, signal: controller.signal })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    return await response.text()
+  } finally {
+    clearTimeout(timeout)
+  }
+}
 
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 7500)
+// Texte lisible d'un bloc HTML (puces et paragraphes conservés).
+function blockText($, element) {
+  const $copy = $(element).clone()
+  $copy.find('script, style, ins').remove()
+  $copy.find('li').each((_, li) => { $(li).prepend('• ') })
+  $copy.find('br, p, li, h1, h2, h3, h4, div').each((_, node) => { $(node).append('\n') })
+  return $copy.text().split('\n').map(clean).filter(Boolean).join('\n')
+}
 
-    const response = await fetch(url, {
-      headers: DEFAULT_HEADERS,
-      signal: controller.signal
+const offer = (fields) => ({
+  company: '', city: 'Cameroun', country: 'Cameroun', contractType: '', description: '',
+  contactEmails: [], publishedAt: null, expiresAt: null, detailsFetched: false, ...fields
+})
+
+// ─── JobInfoCamer ─────────────────────────────────────────────────────────────
+
+const JIC = 'https://www.jobinfocamer.com'
+
+async function listJobInfoCamer(query) {
+  const urls = query ? [`${JIC}/search/?job-search=${encodeURIComponent(query)}`] : [`${JIC}/`, `${JIC}/search/?p=2`]
+  const pages = await Promise.allSettled(urls.map((url) => fetchHtml(url)))
+  const offers = []
+  for (const page of pages) {
+    if (page.status !== 'fulfilled') continue
+    const $ = cheerio.load(page.value)
+    $('tr').each((_, row) => {
+      const link = $(row).find('a[href^="/job/"]').first()
+      const id = link.attr('href')?.match(/^\/job\/(\d+)\//)?.[1]
+      const title = clean(link.text())
+      if (!id || title.length < 3) return
+      // <p>Entreprise &nbsp;<a><i class="fa-map-marker"></i></a> Ville</p>
+      const paragraph = $(row).find('p').first()
+      const textNodes = paragraph.contents().filter((__, node) => node.type === 'text')
+      const company = clean(textNodes.first().text())
+      const city = clean(textNodes.last().text())
+      offers.push(offer({
+        id: `jic_${id}`,
+        source: 'JobInfoCamer',
+        url: `${JIC}${link.attr('href')}`,
+        title,
+        company,
+        city: city && city !== company ? city : 'Cameroun',
+        contractType: clean($(row).find('span.label').first().text()).toUpperCase()
+      }))
     })
-    clearTimeout(timeout)
-
-    if (!response.ok) return []
-
-    const html = await response.text()
-
-    // Analyse des lignes <tr> du tableau d'offres
-    const rowRegex = /<tr>([\s\S]*?)<\/tr>/gi
-    let rowMatch
-
-    // Date de référence pour les offres récentes (ordre décroissant)
-    let daysOffset = 1
-
-    while ((rowMatch = rowRegex.exec(html)) !== null) {
-      const rowContent = rowMatch[1]
-      const linkMatch = rowContent.match(/<a[^>]+href="(\/job\/\d+\/[^"]+)"[^>]*>(.*?)<\/a>/i)
-      if (!linkMatch) continue
-
-      const relativeUrl = linkMatch[1]
-      const rawTitle = linkMatch[2]
-      const title = cleanText(rawTitle)
-      if (!title || title.length < 3) continue
-
-      const fullUrl = `https://www.jobinfocamer.com${relativeUrl}`
-
-      // Extraction de l'entreprise et de la ville dans <p>
-      let company = 'Entreprise au Cameroun'
-      let city = 'Cameroun'
-
-      const pMatch = rowContent.match(/<p>([\s\S]*?)<\/p>/i)
-      if (pMatch) {
-        const pClean = cleanText(pMatch[1])
-        // Le format est généralement "NOM_ENTREPRISE Ville" ou avec séparateur
-        const parts = pClean.split(/\s{2,}|[-–|]/).map((s) => s.trim()).filter(Boolean)
-        if (parts.length >= 2) {
-          company = parts[0]
-          city = parts.slice(1).join(', ')
-        } else if (parts.length === 1) {
-          // Tentative d'extraction de villes connues
-          const text = parts[0]
-          const knownCities = ['Douala', 'Yaoundé', 'Yaounde', 'Bafoussam', 'Garoua', 'Maroua', 'Bamenda', 'Kribi', 'Limbé', 'Limbe', 'Buea', 'Ngaoundéré']
-          const foundCity = knownCities.find((c) => new RegExp(`\\b${c}\\b`, 'i').test(text))
-          if (foundCity) {
-            city = foundCity
-            company = text.replace(new RegExp(`\\b${foundCity}\\b`, 'i'), '').trim() || 'Entreprise camerounaise'
-          } else {
-            company = text
-          }
-        }
-      }
-
-      // Extraction du type de contrat (ex: <span class="label label-warning rounded">CDI</span>)
-      let contractType = 'CDI'
-      const contractMatch = rowContent.match(/<span[^>]*class="[^"]*label[^"]*"[^>]*>(.*?)<\/span>/i)
-      if (contractMatch) {
-        contractType = cleanText(contractMatch[1]).toUpperCase()
-      }
-
-      // Attribution de la date relative (les offres sont triées de la plus récente à la plus ancienne)
-      const daysAgo = Math.min(daysOffset, 29)
-      const pubDate = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000)
-      const publishedAt = pubDate.toISOString().slice(0, 10)
-      daysOffset += 1
-
-      if (daysAgo <= maxDays) {
-        jobs.push({
-          id: `jic_${relativeUrl.replace(/[^a-zA-Z0-9]/g, '_')}`,
-          title,
-          company,
-          city: city || 'Douala / Yaoundé',
-          country: 'Cameroun',
-          contractType,
-          publishedAt,
-          daysAgo,
-          url: fullUrl,
-          description: `Poste de ${title} chez ${company} (${city}). Type de contrat: ${contractType}. Consultez l'annonce complète et postulez directement sur la source.`,
-          source: 'JobInfoCamer'
-        })
-      }
-    }
-  } catch (err) {
-    console.warn('[jobOffer.model] Erreur lors du scraping JobInfoCamer:', err.message)
   }
-
-  return jobs
+  return offers
 }
 
-/**
- * Récupère des opportunités en télétravail / remote via Remotive (API publique gratuite)
- */
-async function fetchRemotiveJobs(query = '', maxDays = 30) {
-  const jobs = []
-  try {
-    const encodedQuery = encodeURIComponent(query.trim())
-    const url = `https://remotive.com/api/remote-jobs?search=${encodedQuery}&limit=15`
-
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 6500)
-
-    const response = await fetch(url, { signal: controller.signal })
-    clearTimeout(timeout)
-
-    if (!response.ok) return []
-
-    const data = await response.json().catch(() => ({}))
-    const items = data.jobs || []
-
-    for (const item of items) {
-      const pubDate = item.publication_date ? new Date(item.publication_date) : new Date()
-      const publishedAt = pubDate.toISOString().slice(0, 10)
-      const daysAgo = calculateDaysAgo(publishedAt)
-
-      if (daysAgo <= maxDays) {
-        jobs.push({
-          id: `remotive_${item.id}`,
-          title: cleanText(item.title),
-          company: cleanText(item.company_name || 'Entreprise Internationale'),
-          city: item.candidate_required_location || 'Télétravail / Remote',
-          country: 'International',
-          contractType: item.job_type ? item.job_type.toUpperCase() : 'CDI',
-          publishedAt,
-          daysAgo,
-          url: item.url,
-          description: cleanText(item.description || '').slice(0, 600) + '...',
-          source: 'Remotive (Télétravail)'
-        })
-      }
-    }
-  } catch (err) {
-    console.warn('[jobOffer.model] Erreur Remotive API:', err.message)
+function parseJobInfoCamerDetail(html) {
+  const $ = cheerio.load(html)
+  const fields = {}
+  $('.detail-job td').each((_, cell) => {
+    const [label, ...rest] = clean($(cell).text()).split(/\s*:\s*/)
+    if (rest.length) fields[label.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, "'")] = rest.join(':').trim()
+  })
+  const description = blockText($, $('.job-description').first()).slice(0, 5000)
+  return {
+    publishedAt: parseDate(fields['poste'] || ''),
+    expiresAt: parseDate(fields['date expiration'] || ''),
+    company: fields["nom de l'employeur"] || undefined,
+    city: fields['lieu'] || undefined,
+    contractType: fields["type d'emploi"]?.toUpperCase() || undefined,
+    description,
+    contactEmails: extractEmails(`${description}\n${$('body').text()}`),
+    detailsFetched: true
   }
-
-  return jobs
 }
 
+// Complète les offres JobInfoCamer avec leur page (cache mémoire → base → téléchargement).
+// Page d'une offre d'un autre site : description (bloc indiqué) et email du recruteur.
+function genericDetailParser(contentSelector) {
+  return (html) => {
+    const $ = cheerio.load(html)
+    const content = $(contentSelector).first()
+    const description = content.length ? blockText($, content).slice(0, 5000) : ''
+    return { description: description || undefined, contactEmails: extractEmails(description), detailsFetched: true }
+  }
+}
+
+// Complète des offres avec leur page (cache mémoire → base → téléchargement).
+async function withDetails(offers, parseDetail) {
+  const now = Date.now()
+  const missing = offers.filter((item) => !(detailsCache.has(item.id) && now - detailsCache.get(item.id).at < DETAILS_TTL_MS))
+  const known = await getKnownOffers(missing.map((item) => item.id))
+  for (const [id, item] of known) detailsCache.set(id, { at: now, offer: item })
+
+  const toFetch = missing.filter((item) => !known.has(item.id))
+  const deadline = now + DETAILS_BUDGET_MS
+  const fetched = []
+  let next = 0
+  const worker = async () => {
+    while (next < toFetch.length && Date.now() < deadline) {
+      const item = toFetch[next++]
+      try {
+        const details = parseDetail(await fetchHtml(item.url, Math.min(DETAIL_TIMEOUT_MS, Math.max(1000, deadline - Date.now()))))
+        const enriched = { ...item, ...Object.fromEntries(Object.entries(details).filter(([, value]) => value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && !value.length && item['contactEmails']?.length))) }
+        detailsCache.set(item.id, { at: Date.now(), offer: enriched })
+        fetched.push(enriched)
+      } catch (error) {
+        console.warn(`[jobs] Page d’offre indisponible (${item.url}) : ${error.message}`)
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: DETAIL_CONCURRENCY }, worker))
+  await saveOffers(fetched)
+  return offers.map((item) => detailsCache.get(item.id)?.offer || item)
+}
+
+// ─── Emploi.cm ────────────────────────────────────────────────────────────────
+
+const EMPLOI_CM = 'https://www.emploi.cm'
+
+async function listEmploiCm(query) {
+  const url = query ? `${EMPLOI_CM}/recherche-jobs-cameroun/${encodeURIComponent(query)}` : `${EMPLOI_CM}/recherche-jobs-cameroun`
+  const $ = cheerio.load(await fetchHtml(url))
+  const offers = []
+  $('.card.card-job').each((_, card) => {
+    const link = $(card).find('h3 a').first()
+    const href = link.attr('href')
+    if (!href) return
+    const info = {}
+    $(card).find('ul li').each((__, li) => {
+      const [label, ...rest] = clean($(li).text()).split(/\s*:\s*/)
+      if (rest.length) info[label.toLowerCase()] = rest.join(':')
+    })
+    const description = clean($(card).find('.card-job-description p').text())
+    offers.push(offer({
+      id: `emploicm_${href.match(/(\d+)\/?$/)?.[1] || href}`,
+      source: 'Emploi.cm',
+      url: new URL(href, EMPLOI_CM).href,
+      title: clean(link.attr('title') || link.text()),
+      company: clean($(card).find('.card-job-company').first().text()),
+      city: info['région de'] || 'Cameroun',
+      contractType: (info['contrat proposé'] || '').toUpperCase(),
+      description,
+      contactEmails: extractEmails(description),
+      publishedAt: parseDate($(card).find('time').attr('datetime') || $(card).find('time').text())
+    }))
+  })
+  return offers
+}
+
+// ─── Offre-emploi.cm ──────────────────────────────────────────────────────────
+
+const OFFRE_EMPLOI_CM = 'https://www.offre-emploi.cm'
+
+async function listOffreEmploiCm(query) {
+  const urls = query ? [`${OFFRE_EMPLOI_CM}/?s=${encodeURIComponent(query)}`] : [`${OFFRE_EMPLOI_CM}/`, `${OFFRE_EMPLOI_CM}/page/2/`]
+  const pages = await Promise.allSettled(urls.map((url) => fetchHtml(url)))
+  const offers = []
+  for (const page of pages) {
+    if (page.status !== 'fulfilled') continue
+    const $ = cheerio.load(page.value)
+    $('article.js_result_row').each((_, article) => {
+      const link = $(article).find('.jobTitle a').first()
+      const href = link.attr('href')
+      if (!href) return
+      // "Offre d’emploi 2026 : Agent(e) Support et Client – NovaSend Cameroun"
+      const rawTitle = clean(link.text()).replace(/^(offre d[’']emploi|avis de recrutement|recrutement)[^:]*:\s*/i, '')
+      const [title, company = ''] = rawTitle.split(/\s+[–-]\s+(?=[^–-]+$)/)
+      const description = clean($(article).find('.preview').text())
+      offers.push(offer({
+        id: `oecm_${href.match(/-(\d+)\/?$/)?.[1] || href}`,
+        source: 'Offre-emploi.cm',
+        url: href,
+        title: clean(title),
+        company: clean(company),
+        city: clean($(article).find('.location a').last().text()) || 'Cameroun',
+        description,
+        contactEmails: extractEmails(description),
+        publishedAt: parseDate($(article).find('time').attr('datetime') || '')
+      }))
+    })
+  }
+  return offers
+}
+
+// ─── JobInCamer.com ───────────────────────────────────────────────────────────
+
+const JOBINCAMER = 'https://www.jobincamer.com'
+
+async function listJobInCamer(query) {
+  const urls = query ? [`${JOBINCAMER}/?search_api_fulltext=${encodeURIComponent(query)}`] : [`${JOBINCAMER}/`, `${JOBINCAMER}/?page=1`]
+  const pages = await Promise.allSettled(urls.map((url) => fetchHtml(url)))
+  const offers = []
+  for (const page of pages) {
+    if (page.status !== 'fulfilled') continue
+    const $ = cheerio.load(page.value)
+    $('.media-body').each((_, body) => {
+      const link = $(body).find('.media-heading a').first()
+      const href = link.attr('href')
+      if (!href?.startsWith('/job/')) return
+      // "Entreprise | Lieu | Publié le 30-11-2026 | Postuler avant le 25-12-2026"
+      const parts = clean($(body).text()).split('|').map(clean)
+      const rawTitle = clean(link.text())
+      const company = clean($(body).find('a[href^="/employer/"]').first().text())
+      offers.push(offer({
+        id: `jobincamer_${href.replace('/job/', '')}`,
+        source: 'JobInCamer',
+        url: `${JOBINCAMER}${href}`,
+        // "Lin Business recrute une Créatrice…" → "Créatrice…"
+        title: rawTitle.replace(new RegExp(`^${company.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+recrute\\s+(un\\(e\\)|une|un|des)?\\s*`, 'i'), '') || rawTitle,
+        company,
+        city: parts.find((part) => !/publi|postuler/i.test(part) && part !== rawTitle && !part.includes(company)) || 'Cameroun',
+        publishedAt: parseDate(parts.find((part) => /publi/i.test(part)) || ''),
+        expiresAt: parseDate(parts.find((part) => /postuler avant/i.test(part)) || '')
+      }))
+    })
+  }
+  return offers
+}
+
+// ─── MinaJobs (cm.minajobs.net) ───────────────────────────────────────────────
+
+const MINAJOBS = 'https://cm.minajobs.net'
+
+async function listMinaJobs(query) {
+  const urls = query ? [`${MINAJOBS}/emplois?q=${encodeURIComponent(query)}`] : [`${MINAJOBS}/emplois`, `${MINAJOBS}/emplois?page=2`]
+  const pages = await Promise.allSettled(urls.map((url) => fetchHtml(url)))
+  const offers = []
+  for (const page of pages) {
+    if (page.status !== 'fulfilled') continue
+    const $ = cheerio.load(page.value)
+    $('a[href^="/emplois/"]').each((_, card) => {
+      const title = clean($(card).find('h3').first().text())
+      if (!title) return
+      // Les appels d'offres ne sont pas des emplois.
+      if (/appel d[’']offres?/i.test(`${title} ${$(card).text()}`)) return
+      const [company = '', city = ''] = $(card).find('li').map((__, li) => clean($(li).text())).get()
+      const href = $(card).attr('href')
+      offers.push(offer({
+        id: `minajobs_${href.match(/-(\d+)$/)?.[1] || href}`,
+        source: 'MinaJobs',
+        url: `${MINAJOBS}${href}`,
+        title,
+        company: company.replace(/\s*-\s*Cameroun$/i, ''),
+        city: city.replace(/\s+et Région.*$/i, '') || 'Cameroun',
+        publishedAt: parseDate($(card).find('time').attr('datetime') || '')
+      }))
+    })
+  }
+  return offers
+}
+
+// ─── CameroonJobs.net ─────────────────────────────────────────────────────────
+
+const CAMEROONJOBS = 'https://www.cameroonjobs.net'
+
+async function listCameroonJobsNet() {
+  const $ = cheerio.load(await fetchHtml(`${CAMEROONJOBS}/`))
+  const offers = []
+  $('.attachment-block').each((_, block) => {
+    const link = $(block).find('h4 a').first()
+    const href = link.attr('href')
+    if (!href?.includes('view-job-post.php')) return
+    // "Référent EHA - TCHAD/CAMEROUN (PUI)" → poste + organisation entre parenthèses
+    const rawTitle = clean(link.text())
+    const org = rawTitle.match(/\(([^()]+)\)\s*$/)?.[1] || ''
+    // "Maroua | Far North Region On Site | | Fix Term Contract | | Officer | | Closing date: 01-Jan-2027 | Posted on 30-Nov-2026"
+    const parts = clean($(block).find('.attachment-text').text()).split('|').map(clean).filter(Boolean)
+    offers.push(offer({
+      id: `cameroonjobs_${href.match(/id=(\d+)/)?.[1] || href}`,
+      source: 'CameroonJobs.net',
+      url: new URL(href, `${CAMEROONJOBS}/`).href,
+      title: org ? rawTitle.replace(/\s*\([^()]+\)\s*$/, '') : rawTitle,
+      company: org,
+      city: parts[0]?.replace(/^cameroonjobs\.net\s*/i, '').replace(/\s+Region.*$/i, '') || 'Cameroun',
+      contractType: (parts.find((part) => /contract|cdi|cdd|stage|internship|consult/i.test(part)) || '').toUpperCase(),
+      publishedAt: parseDate(parts.find((part) => /posted/i.test(part)) || ''),
+      expiresAt: parseDate(parts.find((part) => /closing/i.test(part)) || '')
+    }))
+  })
+  return offers
+}
+
+// ─── Recherche ────────────────────────────────────────────────────────────────
+
+const SOURCES = {
+  jobinfocamer: (query) => listJobInfoCamer(query).then((offers) => withDetails(offers, parseJobInfoCamerDetail)),
+  emploicm: listEmploiCm,
+  offreemploicm: listOffreEmploiCm,
+  jobincamer: (query) => listJobInCamer(query).then((offers) => withDetails(offers, genericDetailParser('.field--name-body'))),
+  cameroonjobs: listCameroonJobsNet,
+  minajobs: (query) => listMinaJobs(query).then((offers) => withDetails(offers, genericDetailParser('article')))
+}
+
+const normalize = (value = '') => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+
 /**
- * Fonction principale d'agrégation et de recherche des offres d'emploi
  * @param {Object} params
- * @param {string} [params.query=''] - Mots-clés de recherche
- * @param {string} [params.city=''] - Filtrer par ville
- * @param {number} [params.days=30] - Période max en jours (ex: 30)
- * @param {string} [params.source='all'] - Source spécifique ou 'all'
+ * @param {string} [params.query] mot-clé (ex. titre du CV)
+ * @param {string} [params.city] ville ("" pour toutes)
+ * @param {number} [params.days] 1 (24 h), 7, 21 ou 30 jours
  */
-export async function searchJobOffers({ query = '', city = '', days = 30, source = 'all' } = {}) {
-  const maxDays = Number(days) > 0 ? Number(days) : 30
-  const normalizedQuery = (query || '').trim()
-  const normalizedCity = (city || '').trim().toLowerCase()
+export async function searchJobOffers({ query = '', city = '', days = 30 } = {}) {
+  const maxDays = [1, 7, 21, 30].includes(Number(days)) ? Number(days) : 30
+  const keyword = query.trim()
+  const cityFilter = normalize(city)
 
-  // Clé de cache
-  const cacheKey = `${normalizedQuery.toLowerCase()}_${normalizedCity}_${maxDays}_${source}`
-  const cached = cache.get(cacheKey)
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
-    return cached.data
+  // Liste brute mise en cache par mot-clé : changer de période ne relit pas les sites.
+  const cacheKey = normalize(keyword)
+  let all = resultsCache.get(cacheKey)
+  if (!all || Date.now() - all.at >= RESULTS_TTL_MS) {
+    const results = await Promise.allSettled(Object.entries(SOURCES).map(async ([name, list]) => {
+      try {
+        return await list(keyword)
+      } catch (error) {
+        console.warn(`[jobs] Source ${name} indisponible : ${error.message}`)
+        return []
+      }
+    }))
+    const jobs = [...new Map(
+      results.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])).map((item) => [item.url, item])
+    ).values()]
+    all = { at: Date.now(), jobs }
+    resultsCache.set(cacheKey, all)
   }
 
-  const tasks = []
-
-  if (source === 'all' || source === 'jobinfocamer') {
-    tasks.push(scrapeJobInfoCamer(normalizedQuery, maxDays))
-  }
-
-  if (source === 'all' || source === 'remotive') {
-    // Si la ville n'est pas spécifiée ou s'il s'agit de télétravail, on inclut Remotive
-    if (!normalizedCity || normalizedCity.includes('remote') || normalizedCity.includes('télé') || normalizedCity.includes('tele')) {
-      tasks.push(fetchRemotiveJobs(normalizedQuery, maxDays))
-    }
-  }
-
-  const results = await Promise.allSettled(tasks)
-  let allJobs = []
-
-  for (const res of results) {
-    if (res.status === 'fulfilled' && Array.isArray(res.value)) {
-      allJobs.push(...res.value)
-    }
-  }
-
-  // Fonction de normalisation pour comparaison sans accents
-  const stripAccents = (str = '') =>
-    str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
-
-  const normalizedCityClean = stripAccents(normalizedCity)
-
-  // Filtrage par ville si demandée
-  if (normalizedCityClean && normalizedCityClean !== 'toutes' && normalizedCityClean !== 'tous' && normalizedCityClean !== 'all') {
-    allJobs = allJobs.filter((job) => {
-      const jobCityClean = stripAccents(job.city || '')
-      const jobDescClean = stripAccents(job.description || '')
-      return (
-        jobCityClean.includes(normalizedCityClean) ||
-        (normalizedCityClean === 'yaounde' && (jobCityClean.includes('yaound') || jobCityClean.includes('cameroun') || jobCityClean.includes('douala / yaounde'))) ||
-        (normalizedCityClean === 'douala' && (jobCityClean.includes('douala') || jobCityClean.includes('cameroun'))) ||
-        (normalizedCityClean === 'cameroun' && job.country === 'Cameroun') ||
-        jobDescClean.includes(normalizedCityClean)
-      )
-    })
-  }
-
-  // Tri par date de publication (plus récente d'abord)
-  allJobs.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
-
-  // Déduplication par URL / Titre
-  const seenUrls = new Set()
-  const deduplicatedJobs = []
-  for (const job of allJobs) {
-    if (!seenUrls.has(job.url)) {
-      seenUrls.add(job.url)
-      deduplicatedJobs.push(job)
-    }
-  }
-
-  // Sauvegarde dans le cache
-  cache.set(cacheKey, { timestamp: Date.now(), data: deduplicatedJobs })
-
-  return deduplicatedJobs
+  const today = new Date().toISOString().slice(0, 10)
+  return all.jobs
+    .map((item) => ({ ...item, daysAgo: daysAgo(item.publishedAt) }))
+    .filter((item) => !item.expiresAt || item.expiresAt >= today)
+    // Date inconnue : affichée seulement sur 30 jours.
+    .filter((item) => (item.daysAgo == null ? maxDays >= 30 : item.daysAgo <= maxDays))
+    .filter((item) => !cityFilter || normalize(item.city).includes(cityFilter))
+    .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''))
 }

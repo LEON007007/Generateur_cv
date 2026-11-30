@@ -1,102 +1,143 @@
 import React, { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { useCVStore } from '../../models/cvStore'
-import { ArrowRight } from 'lucide-react'
+import { useNavigate, useLocation, Link, Navigate } from 'react-router-dom'
+import { SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react'
+import { useSyncStatus } from '../../models/syncStatusStore'
+import { ArrowRight, LogOut, Trash2 } from 'lucide-react'
+import { deleteAllMyData } from '../../controllers/accountDataController'
 import BrandLogo from '../components/BrandLogo'
 
-export default function Login() {
+const SYNC_LABELS = {
+  loading: 'Chargement de vos données…',
+  pending: 'Modifications en attente…',
+  saving: 'Enregistrement…',
+  saved: 'Vos données sont enregistrées dans votre compte.',
+  error: 'Erreur de synchronisation'
+}
+
+function SignedInPanel() {
   const navigate = useNavigate()
-  const guestUser = useCVStore((state) => state.guestUser)
-  const setGuestUser = useCVStore((state) => state.setGuestUser)
+  const { user } = useUser()
+  const { signOut } = useClerk()
+  const { status, error, flush, retry } = useSyncStatus()
+  const [isErasing, setIsErasing] = useState(false)
+  const [eraseMessage, setEraseMessage] = useState('')
 
-  const [name, setName] = useState(guestUser?.name || '')
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    const activeName = name.trim()
-
-    setGuestUser({
-      name: activeName,
-      title: '',
-      email: '',
-      avatar: ''
-    })
-
-    // Persist in localStorage
-    localStorage.setItem('douzcv_guest_name', activeName)
-    localStorage.setItem('douzcv_guest_title', '')
-
-    // Redirect to templates gallery
-    navigate('/modeles')
+  // Repartir de zéro : supprime définitivement les données de CE compte uniquement.
+  const handleEraseAll = async () => {
+    const confirmed = window.confirm(
+      'Supprimer définitivement votre CV, votre lettre de motivation, vos candidatures et vos images ?\n\nCette action est irréversible. Votre compte reste actif avec un CV vide.'
+    )
+    if (!confirmed) return
+    setIsErasing(true)
+    setEraseMessage('')
+    try {
+      await flush()
+      await deleteAllMyData(user.id)
+      retry() // recharge le compte : un CV vide est recréé
+      setEraseMessage('Toutes vos données ont été effacées.')
+    } catch (eraseError) {
+      setEraseMessage(eraseError.message)
+    } finally {
+      setIsErasing(false)
+    }
   }
 
   return (
+    <>
+      <h1 className="login-main-title">Bon retour.</h1>
+      <p className="login-main-subtitle">
+        Connecté en tant que <strong>{user?.fullName || user?.primaryEmailAddress?.emailAddress}</strong>.
+      </p>
+      <div className="login-form-fields">
+        <button type="button" className="login-submit-btn" onClick={() => navigate('/modeles')}>
+          <span>Continuer vers mes CV</span>
+          <div className="login-submit-icon"><ArrowRight size={16} /></div>
+        </button>
+        <button type="button" className="login-secondary-btn" onClick={() => signOut({ redirectUrl: '/connexion' })}>
+          <LogOut size={15} aria-hidden="true" />
+          <span>Se déconnecter</span>
+        </button>
+        <p className={`login-security-note${status === 'error' ? ' is-error' : ''}`} role="status">
+          {SYNC_LABELS[status] || ''}{status === 'error' && error ? ` : ${error}` : ''}
+        </p>
+        <button type="button" className="login-danger-btn" onClick={handleEraseAll} disabled={isErasing}>
+          <Trash2 size={15} aria-hidden="true" />
+          <span>{isErasing ? 'Suppression…' : 'Effacer toutes mes données'}</span>
+        </button>
+        {eraseMessage && <p className="login-security-note" role="status">{eraseMessage}</p>}
+      </div>
+    </>
+  )
+}
+
+const clerkAppearance = {
+  elements: {
+    rootBox: { width: '100%' },
+    cardBox: { width: '100%', boxShadow: 'none', border: '1px solid var(--color-border)' }
+  }
+}
+
+export default function Login({ mode = 'sign-in' }) {
+  const { isLoaded, isSignedIn } = useAuth()
+  const location = useLocation()
+  const isSignUp = mode === 'sign-up'
+  // Sous-étape Clerk : /connexion/sso-callback, /inscription/protect-check, etc.
+  const isClerkStep = /^\/(connexion|inscription)\/.+/.test(location.pathname)
+  // Après connexion, retour à la page demandée (sinon la galerie de modèles).
+  const redirectTo = typeof location.state?.from === 'string' && location.state.from.startsWith('/') ? location.state.from : '/modeles'
+
+  return (
     <div className="login-standalone-page">
-      {/* Main Dual-Panel Card */}
       <div className="login-card-container">
-        
-        {/* ── LEFT PANEL: GRADIENT MESH & QUOTE ──────────────────────────────── */}
         <div className="login-left-panel">
           <div className="login-mesh-bg"></div>
           <div className="login-art-overlay"></div>
-
           <div className="login-quote-container">
-            <h2 className="login-quote-text">
-              Votre parcours mérite un CV à la hauteur.
-            </h2>
+            <h2 className="login-quote-text">Votre parcours mérite un CV à la hauteur.</h2>
           </div>
         </div>
 
-        {/* ── RIGHT PANEL: GUEST NAME LOGIN FORM ─────────────────────────── */}
         <div className="login-right-panel">
-          
-          {/* Header with DouzCv Logo */}
           <div className="login-right-header">
             <Link to="/page_accueil/index.html" className="login-brand-logo" aria-label="douzCv, accueil">
               <BrandLogo size={34} />
             </Link>
           </div>
 
-          {/* Main Form Center Content */}
           <div className="login-form-center">
-            <h1 className="login-main-title">
-              Bienvenue.
-            </h1>
-            <p className="login-main-subtitle">
-              Renseignez votre nom pour commencer.
-            </p>
-
-            <form onSubmit={handleSubmit} className="login-form-fields">
-              <div className="input-group">
-                <label htmlFor="user-name-input" className="login-input-label">
-                  Votre nom complet
-                </label>
-                <input
-                  id="user-name-input"
-                  type="text"
-                  placeholder="Ex: Leon Atangana"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="login-input"
-                  autoFocus
-                  required
-                />
-              </div>
-
-              <button 
-                type="submit" 
-                className="login-submit-btn"
-              >
-                <span>Commencer</span>
-                <div className="login-submit-icon">
-                  <ArrowRight size={16} />
-                </div>
-              </button>
-              
-              <p className="login-security-note">
-                Données 100% locales, rien n'est envoyé.
-              </p>
-            </form>
+            {!isLoaded && <p className="login-main-subtitle" role="status">Chargement…</p>}
+            {/* Connexion terminée pendant une étape Clerk (retour Google…) : on entre dans l'application. */}
+            {isLoaded && isSignedIn && isClerkStep && <Navigate to={redirectTo} replace />}
+            {isLoaded && isSignedIn && !isClerkStep && <SignedInPanel />}
+            {isLoaded && !isSignedIn && (
+              <>
+                <h1 className="login-main-title">{isSignUp ? 'Créer un compte.' : 'Bienvenue.'}</h1>
+                <p className="login-main-subtitle">
+                  {isSignUp
+                    ? 'Créez votre compte pour enregistrer vos CV, lettres et candidatures.'
+                    : 'Connectez-vous pour retrouver vos CV, lettres et candidatures sur tous vos appareils.'}
+                </p>
+                {isSignUp ? (
+                  <SignUp
+                    routing="path"
+                    path="/inscription"
+                    signInUrl="/connexion"
+                    fallbackRedirectUrl={redirectTo}
+                    signInFallbackRedirectUrl={redirectTo}
+                    appearance={clerkAppearance}
+                  />
+                ) : (
+                  <SignIn
+                    routing="path"
+                    path="/connexion"
+                    signUpUrl="/inscription"
+                    fallbackRedirectUrl={redirectTo}
+                    signUpFallbackRedirectUrl={redirectTo}
+                    appearance={clerkAppearance}
+                  />
+                )}
+              </>
+            )}
           </div>
         </div>
       </div>
