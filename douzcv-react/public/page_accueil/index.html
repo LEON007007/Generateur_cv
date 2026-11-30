@@ -9,13 +9,15 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800;900&family=Permanent+Marker&family=Special+Elite&display=swap" rel="stylesheet">
     <link rel="preload" as="image" href="/images/ezgif-frame-001.jpg" fetchpriority="high">
     <link rel="preload" as="image" href="/images2/ezgif-frame-001.jpg">
     <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./mission.css">
     <script src="./script.js" defer></script>
+    <script src="./mission.js" defer></script>
   </head>
-  <body>
+  <body class="mission-theme">
     <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></symbol>
       <symbol id="icon-file" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M13 3v5h5M8 13h8M8 17h6"/></symbol>
@@ -41,7 +43,7 @@
             <svg class="morph-icon"><use href="#icon-check"/></svg>
             <svg class="morph-icon"><use href="#icon-arrow"/></svg>
           </span>
-          <span>Créer mon CV</span>
+          <span>Ouvrir mon dossier</span>
         </a>
       </div>
       <button class="menu-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu">
@@ -51,10 +53,11 @@
     </header>
     <nav class="mobile-menu" id="mobile-menu" aria-label="Navigation mobile" inert>
       <a href="/connexion">Se connecter</a>
-      <a class="mobile-menu-cta" href="/connexion">Créer mon CV <svg><use href="#icon-arrow"/></svg></a>
+      <a class="mobile-menu-cta" href="/connexion">Ouvrir mon dossier <svg><use href="#icon-arrow"/></svg></a>
     </nav>
 
     <main id="accueil">
+      <!-- Séquence animée héros : inchangée -->
       <section class="hero-track" id="hero-track" aria-labelledby="hero-title">
         <div class="hero-stage">
           <img class="story-frame" id="anim-img" src="/images/ezgif-frame-001.jpg" alt="Un candidat se prépare à un entretien professionnel" fetchpriority="high">
@@ -70,7 +73,7 @@
               <a class="button button-quiet" href="/connexion"><svg><use href="#icon-letter"/></svg> Rédiger une lettre</a>
             </div>
           </div>
-          <a class="scroll-cue" href="/connexion"><span>Défiler pour découvrir</span><svg><use href="#icon-down"/></svg></a>
+          <a class="scroll-cue" href="#mission"><span>Défiler pour découvrir</span><svg><use href="#icon-down"/></svg></a>
           <div class="hero-index" aria-hidden="true"><span>01</span><i></i><span>02</span></div>
           <div class="hero-metrics-bar" aria-label="Fonctions douzCv">
             <div class="metric-item"><span class="m-index">01</span><div class="m-text"><strong>12 MODÈLES</strong><span>Pour différents parcours</span></div></div>
@@ -81,75 +84,142 @@
         </div>
       </section>
 
-      <section class="capability-strip" aria-label="Fonctions de la plateforme">
-        <span class="strip-label">DOUZCV / OUTILS DE CANDIDATURE</span>
-        <div class="marquee-window">
-          <div class="marquee-track">
-            <div class="marquee-group"><span>CV personnalisable</span><i></i><span>Suggestions de rédaction</span><i></i><span>Lettre adaptée au poste</span><i></i><span>12 modèles</span><i></i><span>Export PDF</span><i></i></div>
-            <div class="marquee-group" aria-hidden="true"><span>CV personnalisable</span><i></i><span>Suggestions de rédaction</span><i></i><span>Lettre adaptée au poste</span><i></i><span>12 modèles</span><i></i><span>Export PDF</span><i></i></div>
+      <!-- Ruban "dossier en cours" -->
+      <div class="m-tape-wrap" aria-hidden="true">
+        <div class="m-tape">
+          <div class="m-tape-track">
+            <span>DOSSIER N°001 ● CANDIDAT : TOI ● OBJECTIF : L’ENTRETIEN ● STATUT : EN COURS ● DOSSIER N°001 ● CANDIDAT : TOI ● OBJECTIF : L’ENTRETIEN ● STATUT : EN COURS ●</span>
+            <span>DOSSIER N°001 ● CANDIDAT : TOI ● OBJECTIF : L’ENTRETIEN ● STATUT : EN COURS ● DOSSIER N°001 ● CANDIDAT : TOI ● OBJECTIF : L’ENTRETIEN ● STATUT : EN COURS ●</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tableau de mission -->
+      <section class="m-section" id="mission" aria-labelledby="mission-title">
+        <div class="m-shell">
+          <div class="m-mission-head reveal">
+            <p class="m-typed">Briefing · à lire avant de postuler</p>
+            <h2 id="mission-title" class="m-display">Mission : décrocher <mark>l’entretien.</mark></h2>
+            <span class="m-stamp" aria-hidden="true">EN COURS</span>
+            <p class="m-lead">Quatre pièces, un fil rouge. Suis le tableau : chaque étape t’amène un peu plus près de la convocation.</p>
+          </div>
+
+          <div class="m-board reveal" id="mission-board">
+            <svg class="m-strings" viewBox="0 0 1000 780" preserveAspectRatio="none" aria-hidden="true">
+              <path pathLength="100" d="M125 40 Q 250 210 385 186"/>
+              <path pathLength="100" d="M385 186 Q 520 40 645 26"/>
+              <path pathLength="100" d="M645 26 Q 770 220 880 216"/>
+            </svg>
+
+            <div class="m-item m-item-1" data-step="0">
+              <div class="m-sway">
+                <figure class="m-polaroid" style="--rot:-4deg">
+                  <span class="m-pin"></span>
+                  <img src="/images/ezgif-frame-001.jpg" alt="Le candidat se prépare" loading="lazy">
+                  <figcaption>01 · le candidat : toi</figcaption>
+                </figure>
+              </div>
+            </div>
+
+            <div class="m-item m-item-2" data-step="1">
+              <div class="m-sway" style="animation-delay:-3s">
+                <figure class="m-paper" style="--rot:3deg">
+                  <span class="m-pin m-pin-yellow"></span>
+                  <img src="/templates/cv_executive.jpg" alt="Aperçu du modèle L’Exécutif" loading="lazy">
+                  <figcaption class="m-tag">02 · ton CV</figcaption>
+                </figure>
+              </div>
+            </div>
+
+            <div class="m-item m-item-3" data-step="2">
+              <div class="m-sway" style="animation-delay:-5s">
+                <div class="m-card-lined" style="--rot:-2deg">
+                  <span class="m-pin"></span>
+                  <p class="m-marker">03 · ta lettre</p>
+                  <p class="m-typewriter">Madame, Monsieur,</p>
+                  <p class="m-typewriter"><span class="m-type">votre offre a retenu mon attention</span><span class="m-caret" aria-hidden="true">|</span></p>
+                  <p class="m-typewriter m-muted">[ adaptée à l’offre visée ]</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="m-item m-item-4" data-step="3">
+              <div class="m-sway" style="animation-delay:-2s">
+                <div class="m-convocation" style="--rot:4deg">
+                  <span class="m-pin m-pin-yellow"></span>
+                  <p class="m-mono">04 · L’OBJECTIF</p>
+                  <p class="m-convocation-title">Convocation à un entretien</p>
+                  <p class="m-typewriter">Entreprise : [ENTREPRISE]<br>Poste : [INTITULÉ]<br>Date : [DATE]</p>
+                  <span class="m-mini-stamp">OBTENUE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="m-steps">
+            <div>
+              <p class="m-mono m-steps-label">CLIQUE SUR UNE ÉTAPE</p>
+              <div class="m-chips" role="group" aria-label="Étapes de la mission">
+                <button type="button" class="m-chip is-active" data-step="0" aria-pressed="true">01 · Le candidat</button>
+                <button type="button" class="m-chip" data-step="1" aria-pressed="false">02 · Le CV</button>
+                <button type="button" class="m-chip" data-step="2" aria-pressed="false">03 · La lettre</button>
+                <button type="button" class="m-chip" data-step="3" aria-pressed="false">04 · L’entretien</button>
+              </div>
+            </div>
+            <div class="m-step-panel" aria-live="polite">
+              <p class="m-mono m-step-num" id="step-num">PIÈCE 01 / 04</p>
+              <h3 id="step-title">Ton parcours</h3>
+              <p id="step-body">Tout part de toi : tes expériences, tes compétences, tes envies. L’IA ne réinvente pas ton parcours, elle t’aide à le dire.</p>
+              <a class="m-btn m-btn-dark" id="step-cta" href="/connexion">Commencer mon profil →</a>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="feature-section" id="methode" aria-labelledby="method-title">
-        <div class="section-shell">
-          <div class="section-heading reveal">
-            <p class="eyebrow">Du profil au document final</p>
-            <h2 id="method-title">Une candidature <span class="title-coral">complète.</span><br><em>Construite</em> à votre rythme.</h2>
-            <p>Choisissez une base, travaillez vos mots, puis préparez les documents dont vous avez besoin.</p>
+      <!-- Pièces à conviction : modèles -->
+      <section class="m-section m-evidence" id="modeles" aria-labelledby="evidence-title">
+        <div class="m-shell">
+          <div class="m-section-head reveal">
+            <div>
+              <p class="m-typed">Annexe A · 12 modèles au dossier</p>
+              <h2 id="evidence-title" class="m-display">Les pièces à conviction.</h2>
+            </div>
+            <a class="m-btn m-btn-dark" href="/connexion">Voir les 12 modèles →</a>
           </div>
-          <div class="bento-grid">
-            <article class="bento-card bento-wide reveal">
-              <div class="bento-card-header"><span class="bento-icon-box coral"><svg><use href="#icon-sparkles"/></svg></span><span class="bento-badge">ASSISTANT DE RÉDACTION</span></div>
-              <h3>Des mots plus justes, à partir de votre expérience</h3>
-              <p>Clarifiez vos réalisations et adaptez votre lettre à l’offre. Relisez et modifiez chaque proposition avant de l’utiliser.</p>
-              <div class="bento-note"><span class="note-key">VOTRE PARCOURS</span><svg><use href="#icon-arrow"/></svg><span class="note-result">Des formulations que vous pouvez valider</span></div>
-            </article>
-            <article class="bento-card reveal">
-              <div class="bento-card-header"><span class="bento-icon-box blue"><svg><use href="#icon-grid"/></svg></span><span class="bento-badge">12 MODÈLES</span></div>
-              <h3>Une mise en page adaptée à votre profil</h3>
-              <p>Parcourez les modèles disponibles et choisissez celui qui présente le mieux votre parcours.</p>
-              <a href="/connexion" class="text-link">Voir les modèles <svg><use href="#icon-arrow"/></svg></a>
-            </article>
-            <article class="bento-card reveal">
-              <div class="bento-card-header"><span class="bento-icon-box amber"><svg><use href="#icon-letter"/></svg></span><span class="bento-badge">CV + LETTRE</span></div>
-              <h3>Deux documents qui se répondent</h3>
-              <p>Reprenez les informations de votre CV pour construire une lettre adaptée au poste visé.</p>
-              <a href="/connexion" class="text-link">Rédiger une lettre <svg><use href="#icon-arrow"/></svg></a>
-            </article>
-            <article class="bento-card bento-wide reveal">
-              <div class="bento-card-header"><span class="bento-icon-box coral"><svg><use href="#icon-download"/></svg></span><span class="bento-badge">EXPORT</span></div>
-              <h3>Relire, ajuster, exporter en PDF</h3>
-              <p>Vérifiez la mise en page de vos documents puis téléchargez la version finalisée.</p>
-              <a href="/connexion" class="text-link">Créer mon CV <svg><use href="#icon-arrow"/></svg></a>
-            </article>
+          <div class="m-evidence-grid">
+            <a class="m-ev reveal" href="/connexion" style="--rot:-2deg"><img src="/templates/cv_creative.jpg" alt="Aperçu du modèle Le Créatif" loading="lazy"><span class="m-ev-tag">PIÈCE N°01</span><strong>Le Créatif</strong><span>design &amp; studio</span></a>
+            <a class="m-ev reveal" href="/connexion" style="--rot:1.5deg"><img src="/templates/cv_techlead.jpg" alt="Aperçu du modèle Le Tech Lead" loading="lazy"><span class="m-ev-tag">PIÈCE N°02</span><strong>Le Tech Lead</strong><span>tech &amp; développement</span></a>
+            <a class="m-ev reveal" href="/connexion" style="--rot:-1deg"><img src="/templates/cv_international.jpg" alt="Aperçu du modèle L’International" loading="lazy"><span class="m-ev-tag">PIÈCE N°03</span><strong>L’International</strong><span>parcours multiculturel</span></a>
+            <a class="m-ev reveal" href="/connexion" style="--rot:2deg"><img src="/templates/cv_proafrique.jpg" alt="Aperçu du modèle Pro Afrique" loading="lazy"><span class="m-ev-tag">PIÈCE N°04</span><strong>Pro Afrique</strong><span>pro afrique</span></a>
           </div>
         </div>
       </section>
 
-      <section class="template-section" id="templates-section" aria-labelledby="templates-title">
-        <div class="section-shell">
-          <div class="section-heading template-heading reveal">
-            <div><p class="eyebrow">La collection douzCv</p><h2 id="templates-title">Un modèle pour<br><em>votre prochain chapitre.</em></h2></div>
-            <div><p>Parcourez les styles et choisissez une présentation adaptée à votre secteur et à votre parcours.</p><a class="text-link" href="/connexion">Explorer les modèles <svg><use href="#icon-arrow"/></svg></a></div>
+      <!-- Analyse ATS -->
+      <section class="m-section" id="compatibilite-ats" aria-labelledby="ats-title">
+        <div class="m-shell m-two">
+          <div class="m-scan-frame reveal">
+            <div class="m-scan-inner">
+              <img src="/templates/cv_minimalist.jpg" alt="Aperçu du modèle Le Minimaliste en cours d’analyse" loading="lazy">
+              <span class="m-scan-line" aria-hidden="true"></span>
+            </div>
+            <span class="m-scan-label">ANALYSE EN COURS<span class="m-caret">_</span></span>
           </div>
-          <div class="template-grid">
-            <a class="template-card reveal" href="/connexion">
-              <div class="template-image"><img src="/templates/cv_creative.jpg" alt="Aperçu du modèle Créatif" loading="lazy"><span class="template-open">Voir le modèle <svg><use href="#icon-arrow"/></svg></span></div>
-              <div class="template-meta"><span class="category-pill">DESIGN &amp; STUDIO</span><h3>Le Créatif</h3><p>Une présentation expressive pour les parcours visuels.</p></div>
-            </a>
-            <a class="template-card reveal" href="/connexion">
-              <div class="template-image"><img src="/templates/cv_techlead.jpg" alt="Aperçu du modèle Tech Lead" loading="lazy"><span class="template-open">Voir le modèle <svg><use href="#icon-arrow"/></svg></span></div>
-              <div class="template-meta"><span class="category-pill">TECH &amp; DÉVELOPPEMENT</span><h3>Le Tech Lead</h3><p>Une structure claire pour expériences et compétences techniques.</p></div>
-            </a>
-            <a class="template-card reveal" href="/connexion">
-              <div class="template-image"><img src="/templates/cv_international.jpg" alt="Aperçu du modèle International" loading="lazy"><span class="template-open">Voir le modèle <svg><use href="#icon-arrow"/></svg></span></div>
-              <div class="template-meta"><span class="category-pill">INTERNATIONAL</span><h3>L’International</h3><p>Un format sobre pour présenter un parcours multiculturel.</p></div>
-            </a>
+          <div class="reveal" id="ats-compatibility">
+            <p class="m-typed">Rapport d’analyse · robots recruteurs</p>
+            <h2 id="ats-title" class="m-display">Lisible par les <mark>ATS.</mark></h2>
+            <div class="m-report">
+              <p><span>Rubriques faciles à repérer</span><b>OK</b></p>
+              <p><span>Structure claire</span><b>OK</b></p>
+              <p><span>Export PDF propre</span><b>OK</b></p>
+            </div>
+            <div class="m-score"><strong><span data-count-to="98">0</span>%</strong><span>structure lisible<br>par les ATS</span></div>
+            <small>Indicateur de conception des modèles, pas un score calculé sur ton CV.</small>
           </div>
         </div>
       </section>
 
+      <!-- Séquence animée lettre : inchangée -->
       <section class="letter-track" id="letter-track" aria-labelledby="letter-title">
         <div class="letter-stage">
           <img class="story-frame" id="letter-img" src="/images2/ezgif-frame-001.jpg" alt="Une rue animée de Dakar, symbole des opportunités qui s’ouvrent" loading="lazy">
@@ -163,49 +233,32 @@
         </div>
       </section>
 
-      <section class="ats-compatibility-section" id="compatibilite-ats" aria-labelledby="ats-compatibility-title">
-        <div class="ats-compatibility-inner reveal" id="ats-compatibility">
-          <div class="ats-compatibility-copy">
-            <p class="eyebrow">Une structure faite pour être lue</p>
-            <h2 id="ats-compatibility-title">Vos modèles, prêts pour les <em>ATS.</em></h2>
-            <p>Les modèles douzCv privilégient une structure claire et des rubriques faciles à repérer par les logiciels de recrutement.</p>
-            <small>Indicateur de conception des modèles, pas un score calculé sur votre CV.</small>
-          </div>
-          <div class="ats-compatibility-score" role="img" aria-label="Indicateur de compatibilité de conception avec les ATS">
-            <div class="ats-score-ring"><span><strong data-count-to="98">0</strong><small>%</small></span></div>
-            <span class="ats-score-caption">STRUCTURE LISIBLE PAR LES ATS</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="closing-section final-section" id="intelligence" aria-labelledby="ai-title">
-        <div class="final-inner">
-          <div class="ai-copy final-copy reveal">
-          <p class="eyebrow">Une assistance qui reste à votre service</p>
-          <h2 id="ai-title">Moins de page blanche.<br><em>Plus de justesse.</em></h2>
-          <p>Décrivez votre expérience et le poste visé. L’IA vous aide à structurer vos idées pour le CV comme pour la lettre, sans inventer votre parcours à votre place.</p>
-          <div class="closing-actions">
-            <a class="button button-lime" href="/connexion">Créer mon CV <svg><use href="#icon-arrow"/></svg></a>
-            <a class="closing-link" href="/connexion">Rédiger une lettre <svg><use href="#icon-arrow"/></svg></a>
-          </div>
-          </div>
-          <div class="ai-proof reveal" aria-label="Principes de rédaction assistée">
-            <div><span class="ai-proof-icon"><svg><use href="#icon-file"/></svg></span><p><strong>Votre expérience</strong><span>Vos informations restent le point de départ.</span></p><svg class="proof-check"><use href="#icon-check"/></svg></div>
-            <div><span class="ai-proof-icon"><svg><use href="#icon-sparkles"/></svg></span><p><strong>Des suggestions ciblées</strong><span>Des formulations à corriger et à valider.</span></p><svg class="proof-check"><use href="#icon-check"/></svg></div>
-            <div><span class="ai-proof-icon"><svg><use href="#icon-letter"/></svg></span><p><strong>Un document prêt à relire</strong><span>Peaufinez-le avant votre export PDF.</span></p><svg class="proof-check"><use href="#icon-check"/></svg></div>
+      <!-- Appel final -->
+      <section class="m-final" aria-labelledby="final-title">
+        <div class="m-shell reveal">
+          <p class="m-typed m-typed-light">Affaire à suivre…</p>
+          <h2 id="final-title" class="m-display m-display-xl">Ouvre ton <span>dossier.</span></h2>
+          <p class="m-lead m-lead-light">Décris ton parcours et le poste visé. L’IA t’aide à structurer tes idées, sans inventer ton parcours à ta place.</p>
+          <div class="m-final-actions">
+            <a class="m-btn m-btn-yellow m-pulse" href="/connexion">Créer mon CV <svg><use href="#icon-arrow"/></svg></a>
+            <a class="m-btn m-btn-ghost" href="/connexion">Rédiger une lettre</a>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <a class="wordmark" href="/connexion" aria-label="Se connecter à douzCv"><span class="logo-panel"><img src="/favicon.svg" alt="" aria-hidden="true"><span class="wordmark-text">douz<span>Cv</span></span></span></a>
-      <p>Des outils pour raconter votre parcours avec clarté.</p>
-      <div class="site-footer-contact">
-        <a href="https://wa.me/237688460338" target="_blank" rel="noopener noreferrer" aria-label="Contacter douzCv sur WhatsApp au +237 688 460 338">WhatsApp&nbsp;: +237 688 460 338</a>
-        <a href="mailto:olivieratangana3@gmail.com">olivieratangana3@gmail.com</a>
+    <footer class="m-footer">
+      <div class="m-shell m-footer-inner">
+        <div class="m-folder-label">
+          <p class="m-mono">DOSSIER · DOUZCV</p>
+          <p>Des outils pour raconter ton parcours avec clarté.</p>
+        </div>
+        <div class="m-footer-contact">
+          <a href="https://wa.me/237688460338" target="_blank" rel="noopener noreferrer" aria-label="Contacter douzCv sur WhatsApp au +237 688 460 338">WhatsApp&nbsp;: +237 688 460 338</a>
+          <a href="mailto:olivieratangana3@gmail.com">olivieratangana3@gmail.com</a>
+        </div>
+        <a class="m-footer-login" href="/connexion">Se connecter <svg><use href="#icon-arrow"/></svg></a>
       </div>
-      <a class="site-footer-login" href="/connexion">Se connecter <svg><use href="#icon-arrow"/></svg></a>
     </footer>
   </body>
 </html>

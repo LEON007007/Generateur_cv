@@ -1,7 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="douzCv">
-  <rect width="64" height="64" rx="16" fill="#172B3A"/>
-  <path d="M18 14h20c9 0 16 7 16 18s-7 18-16 18H18V14Z" fill="#fff"/>
-  <path d="M30 25h8c4 0 7 3 7 7s-3 7-7 7h-8V25Z" fill="#172B3A"/>
-  <path d="M18 14v36h9V14h-9Z" fill="#FF6154"/>
-  <path d="M42 14h-6l14 14 6-6-14-8Z" fill="#FF6154"/>
+  <rect width="64" height="64" rx="15" fill="#0B1320"/>
+  <g transform="rotate(-10 32 32)">
+    <circle cx="32" cy="32" r="22" stroke="#FFE14D" stroke-width="3.4"/>
+    <circle cx="32" cy="32" r="17.5" stroke="#FFE14D" stroke-width="1.3" stroke-dasharray="2.4 2.4"/>
+    <path d="M25 21h7.5c6.4 0 11 4.6 11 11s-4.6 11-11 11H25Z" fill="#FFE14D"/>
+    <path d="M30 26.5h2.5c3.2 0 5.5 2.4 5.5 5.5s-2.3 5.5-5.5 5.5H30Z" fill="#0B1320"/>
+  </g>
 </svg>
