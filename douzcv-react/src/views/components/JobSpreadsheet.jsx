@@ -18,7 +18,7 @@ import {
   ChevronDown,
   Info
 } from 'lucide-react'
-import { fetchJobOffers, exportJobsToCSV, parseJobsFromFileContent } from '../../controllers/jobSearchController'
+import { fetchJobOffers, exportJobsToCSV, parseJobsFromFileContent, JOB_PERIODS, formatJobAge } from '../../controllers/jobSearchController'
 
 const CAMEROON_CITIES = [
   { id: 'all', label: 'Toutes les localisations' },
@@ -39,7 +39,8 @@ export default function JobSpreadsheet({
 }) {
   const [query, setQuery] = useState('')
   const [city, setCity] = useState('all')
-  const [days, setDays] = useState(30)
+  const [period, setPeriod] = useState('7d')
+  const [periodCounts, setPeriodCounts] = useState({})
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -64,14 +65,15 @@ export default function JobSpreadsheet({
     try {
       const q = overrideParams.query !== undefined ? overrideParams.query : query
       const c = overrideParams.city !== undefined ? overrideParams.city : city
-      const d = overrideParams.days !== undefined ? overrideParams.days : days
+      const p = overrideParams.period !== undefined ? overrideParams.period : period
 
       const data = await fetchJobOffers({
         query: q,
         city: c,
-        days: d
+        period: p
       })
-      setJobs(data)
+      setJobs(data.jobs)
+      setPeriodCounts(data.counts)
       setSelectedIds(new Set())
     } catch (err) {
       console.error(err)
@@ -177,7 +179,7 @@ export default function JobSpreadsheet({
     const toExport = selectedIds.size > 0
       ? processedJobs.filter((j) => selectedIds.has(j.id))
       : processedJobs
-    exportJobsToCSV(toExport, `offres_cameroun_${days}j.csv`)
+    exportJobsToCSV(toExport, `offres_cameroun_${period}.csv`)
   }
 
   const handleFileUpload = (e) => {
@@ -215,6 +217,29 @@ export default function JobSpreadsheet({
     <section className="job-spreadsheet-container" aria-label="Tableur des offres d'emploi">
       {/* 1. Barre de Recherche et Filtres Globaux */}
       <div className="job-search-panel">
+        {/* Période de publication : 24 h / 7 j / 21 j, avec le nombre d'offres de chacune */}
+        <div className="job-period-filter" role="group" aria-label="Période de publication">
+          {JOB_PERIODS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={`job-period-button${period === option.id ? ' is-active' : ''}`}
+              aria-pressed={period === option.id}
+              disabled={loading && period !== option.id}
+              onClick={() => {
+                setPeriod(option.id)
+                handleSearch({ period: option.id })
+              }}
+            >
+              <span className="job-period-label">{option.label}</span>
+              {periodCounts[option.id] != null && (
+                <span className="job-period-count">{periodCounts[option.id]}</span>
+              )}
+              <span className="sr-only"> : offres des {option.long}</span>
+            </button>
+          ))}
+        </div>
+
         <div className="job-search-form">
           <div className="job-search-input-wrap">
             <Search className="job-search-icon" size={17} />
@@ -240,17 +265,6 @@ export default function JobSpreadsheet({
               ))}
             </select>
 
-            <select
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
-              className="job-search-select"
-              aria-label="Filtrer par période"
-            >
-              <option value={7}>7 derniers jours</option>
-              <option value={14}>14 derniers jours</option>
-              <option value={30}>30 derniers jours</option>
-            </select>
-
             <button
               type="button"
               onClick={() => handleSearch()}
@@ -268,7 +282,7 @@ export default function JobSpreadsheet({
           <div className="job-spreadsheet-stats">
             <FileSpreadsheet size={16} className="text-coral" />
             <span>
-              <strong>{processedJobs.length}</strong> offre{processedJobs.length > 1 ? 's' : ''} répertoriée{processedJobs.length > 1 ? 's' : ''} (des {days} derniers jours)
+              <strong>{processedJobs.length}</strong> offre{processedJobs.length > 1 ? 's' : ''} répertoriée{processedJobs.length > 1 ? 's' : ''} ({JOB_PERIODS.find((option) => option.id === period)?.long})
             </span>
           </div>
 
@@ -402,7 +416,7 @@ export default function JobSpreadsheet({
                 <td colSpan={8} className="job-table-loading-cell">
                   <div className="job-table-loading-wrap">
                     <Loader2 size={24} className="spin-animate text-coral" />
-                    <p>Scraping et agrégation des offres des 30 derniers jours…</p>
+                    <p>Recherche des offres d’emploi…</p>
                   </div>
                 </td>
               </tr>
@@ -417,8 +431,8 @@ export default function JobSpreadsheet({
                     onClick={() => {
                       setQuery('')
                       setCity('all')
-                      setDays(30)
-                      handleSearch({ query: '', city: 'all', days: 30 })
+                      setPeriod('21d')
+                      handleSearch({ query: '', city: 'all', period: '21d' })
                     }}
                     className="job-reset-btn"
                   >
@@ -457,10 +471,8 @@ export default function JobSpreadsheet({
                             month: 'short'
                           })}
                         </span>
-                        {job.daysAgo != null && (
-                          <span className="job-days-ago">
-                            {job.daysAgo === 0 ? "Aujourd'hui" : `Il y a ${job.daysAgo}j`}
-                          </span>
+                        {formatJobAge(job) && (
+                          <span className="job-days-ago">{formatJobAge(job)}</span>
                         )}
                       </div>
                     </td>

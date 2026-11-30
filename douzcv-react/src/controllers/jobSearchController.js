@@ -2,11 +2,21 @@
  * Service client pour la recherche d'offres et les exports/imports du tableur
  */
 
-export async function fetchJobOffers({ query = '', city = '', days = 30, source = 'all', signal } = {}) {
+/** Périodes proposées par l'API (dates de publication réelles). */
+export const JOB_PERIODS = [
+  { id: '24h', label: '24 h', long: 'dernières 24 heures' },
+  { id: '7d', label: '7 j', long: '7 derniers jours' },
+  { id: '21d', label: '21 j', long: '21 derniers jours' }
+]
+
+/**
+ * @returns {Promise<{ jobs: object[], counts: Record<string, number>, period: string, origin: string, updatedAt: string }>}
+ */
+export async function fetchJobOffers({ query = '', city = '', period = '7d', source = 'all', signal } = {}) {
   const params = new URLSearchParams()
   if (query) params.set('query', query.trim())
   if (city && city !== 'all' && city !== 'toutes') params.set('city', city.trim())
-  if (days && days !== 'all') params.set('days', String(days))
+  if (period) params.set('period', period)
   if (source && source !== 'all') params.set('source', source)
 
   const url = `/api/jobs?${params.toString()}`
@@ -23,7 +33,22 @@ export async function fetchJobOffers({ query = '', city = '', days = 30, source 
   }
 
   const data = await response.json()
-  return data.jobs || []
+  return {
+    jobs: data.jobs || [],
+    counts: data.counts || {},
+    period: data.period || period,
+    origin: data.origin || '',
+    updatedAt: data.updatedAt || ''
+  }
+}
+
+/** « Il y a 3 h », « Il y a 2 j », « Aujourd'hui » selon l'âge de l'offre. */
+export function formatJobAge(job) {
+  if (job.hoursAgo != null && job.hoursAgo < 24) {
+    return job.hoursAgo < 1 ? 'À l’instant' : `Il y a ${job.hoursAgo} h`
+  }
+  if (job.daysAgo != null) return job.daysAgo === 0 ? 'Aujourd’hui' : `Il y a ${job.daysAgo} j`
+  return ''
 }
 
 /**
