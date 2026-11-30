@@ -521,7 +521,7 @@ img {
 .notepad-title {
   font-family: var(--font-heading);
   font-weight: 900;
-  font-size: clamp(52px, 9vw, 96px);
+  font-size: clamp(46px, 8vw, 84px);
   line-height: 0.92;
   letter-spacing: -0.045em;
   margin: 10px 0;
@@ -811,6 +811,12 @@ img {
   font-size: 52px;
   letter-spacing: -0.04em;
   line-height: 1;
+}
+
+.ticket-stub strong small {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .ticket-stub span {

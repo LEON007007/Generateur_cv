@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowRight } from '@fortawesome/free-solid-svg-icons'
 import { useCVStore } from '../store'
@@ -32,74 +32,71 @@ export default function Login() {
 
   return (
     <div className="login-standalone-page">
-      {/* Main Dual-Panel Card */}
-      <div className="login-card-container">
-        
-        {/* ── LEFT PANEL: GRADIENT MESH & QUOTE ──────────────────────────────── */}
-        <div className="login-left-panel">
-          <div className="login-mesh-bg"></div>
-          <div className="login-art-overlay"></div>
+      {/* Logo : retour à la page d'accueil (page statique, hors routeur) */}
+      <header className="login-topbar">
+        <a href="/page_accueil/index.html" className="nav-pill nav-pill-logo" title="Retourner à l'accueil">
+          <span className="logo-dot" aria-hidden="true">d</span>
+          <span className="header-logo">douz<span>Cv</span></span>
+        </a>
+      </header>
 
-          <div className="login-quote-container">
-            <h2 className="login-quote-text">
-              Votre parcours mérite un CV à la hauteur.
-            </h2>
+      <main className="login-desk">
+        {/* Polaroïd */}
+        <figure className="login-polaroid">
+          <span className="tape" aria-hidden="true"></span>
+          <img src="/images/login-bg.jpg" alt="" />
+          <figcaption>Ton parcours mérite un CV à la hauteur.</figcaption>
+        </figure>
+
+        {/* Bloc-notes avec le formulaire */}
+        <section className="notepad" aria-labelledby="login-title">
+          <div className="notepad-rings" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span>
           </div>
-        </div>
-
-        {/* ── RIGHT PANEL: GUEST NAME LOGIN FORM ─────────────────────────── */}
-        <div className="login-right-panel">
-          
-          {/* Header with DouzCv Logo */}
-          <div className="login-right-header">
-            <Link to="/page_accueil/index.html" className="login-brand-logo">
-              douz<span style={{ color: 'var(--color-coral)' }}>Cv</span>
-            </Link>
-          </div>
-
-          {/* Main Form Center Content */}
-          <div className="login-form-center">
-            <h1 className="login-main-title">
-              Bienvenue.
-            </h1>
-            <p className="login-main-subtitle">
-              Renseignez votre nom pour commencer.
-            </p>
+          <div className="notepad-body">
+            <div className="notepad-head">
+              <p className="hand" style={{ fontSize: '30px', fontWeight: 700 }}>Pour commencer :</p>
+              <span className="status-pill">
+                <span className="dot-green" aria-hidden="true"></span>
+                SANS COMPTE
+              </span>
+            </div>
+            <h1 id="login-title" className="login-main-title">Bienvenue.</h1>
+            <p className="login-main-subtitle">Dis-nous juste ton nom, on s'occupe du reste.</p>
 
             <form onSubmit={handleSubmit} className="login-form-fields">
-              <div className="input-group">
+              <div>
                 <label htmlFor="user-name-input" className="login-input-label">
-                  Votre nom complet
+                  ton nom complet
                 </label>
                 <input
                   id="user-name-input"
                   type="text"
-                  placeholder="Ex: Leon Atangana"
+                  placeholder="Ex : Leon Atangana"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="login-input"
+                  autoComplete="name"
                   autoFocus
                   required
                 />
               </div>
 
-              <button 
-                type="submit" 
-                className="login-submit-btn"
-              >
-                <span>Commencer</span>
-                <div className="login-submit-icon">
+              <button type="submit" className="login-submit-btn">
+                <span>Choisir mon modèle</span>
+                <span className="login-submit-icon" aria-hidden="true">
                   <FontAwesomeIcon icon={faArrowRight} style={{ fontSize: '14px' }} />
-                </div>
+                </span>
               </button>
-              
+
               <p className="login-security-note">
-                Données 100% locales, rien n'est envoyé.
+                tes données restent dans ton navigateur, rien n'est envoyé.
               </p>
             </form>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   )
 }

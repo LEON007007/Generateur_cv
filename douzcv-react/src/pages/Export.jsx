@@ -369,8 +369,9 @@ export default function Export() {
             <FontAwesomeIcon icon={faArrowLeft} />
             <span>Retour à l'éditeur</span>
           </Link>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--color-primary)]">
-            Exporter & Imprimer
+          <p className="page-kicker">dernière étape</p>
+          <h1 className="page-title" style={{ fontSize: 'clamp(30px, 3.4vw, 40px)' }}>
+            Exporter & imprimer.
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Sélectionnez votre format de téléchargement haute fidélité.

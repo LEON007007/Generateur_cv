@@ -123,112 +123,54 @@ const TemplateThumbnail = ({ id, accentColor }) => {
   );
 };
 
-const TemplateCard = ({ id, title, category, accentColor = '#1B3041', onClick, isSelected }) => (
-  <div 
-    className="card" 
-    style={{ 
-      overflow: 'hidden', 
-      display: 'flex', 
-      flexDirection: 'column', 
-      height: '380px', 
-      cursor: 'pointer', 
-      transition: 'all var(--duration-normal) var(--ease-premium)',
-      border: isSelected ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
-      position: 'relative'
-    }}
-    onClick={onClick}
-    onMouseEnter={(e) => { 
-      e.currentTarget.style.transform = 'translateY(-6px)'
-      e.currentTarget.style.boxShadow = 'var(--shadow-level-2)' 
-      e.currentTarget.style.borderColor = 'var(--color-primary)'
-    }}
-    onMouseLeave={(e) => { 
-      e.currentTarget.style.transform = 'none'
-      e.currentTarget.style.boxShadow = 'var(--shadow-level-1)'
-      e.currentTarget.style.borderColor = isSelected ? 'var(--color-primary)' : 'var(--color-border)'
-    }}
-  >
-    {/* Real Template Visual Preview */}
-    <div style={{
-      flex: 1,
-      backgroundColor: '#F8FAFC',
-      borderBottom: '1px solid var(--color-border)',
-      padding: '12px',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      position: 'relative',
-      overflow: 'hidden'
-    }}>
-      {/* Template Image with dynamic mapping */}
-      <img 
-        src={
-          id === "L'Exécutif" ? "/templates/cv_executive.jpg" :
-          id === "Le Minimaliste (ATS)" ? "/templates/cv_minimalist.jpg" :
-          id === "L'Académique & Recherche" ? "/templates/cv_academic.jpg" :
-          id === "Le Tech Lead" ? "/templates/cv_techlead.jpg" :
-          id === "Le Silicon Valley" ? "/templates/cv_silicon.jpg" :
-          id === "L'Ingénieur & Industriel" ? "/templates/cv_engineer.jpg" :
-          id === "Le Créatif" ? "/templates/cv_creative.jpg" :
-          id === "L'Élégant Prestige" ? "/templates/cv_prestige.jpg" :
-          id === "Le Portfolio Visuel" ? "/templates/cv_portfolio.jpg" :
-          id === "Le Condensé 1-Page" ? "/templates/cv_compact.jpg" :
-          id === "L'International / Expat" ? "/templates/cv_international.jpg" :
-          "/templates/cv_proafrique.jpg"
-        }
-        alt={title}
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          objectPosition: 'top',
-          borderRadius: '4px',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-          transition: 'transform var(--duration-slow) var(--ease-premium)'
-        }}
-        onError={(e) => {
-          e.target.style.display = 'none';
-          if (e.target.nextSibling) {
-            e.target.nextSibling.style.display = 'flex';
-          }
-        }}
-      />
-      <div style={{ display: 'none', width: '100%', height: '100%' }}>
-        <TemplateThumbnail id={id} accentColor={accentColor} />
-      </div>
-      
-      {/* Check overlay for active state */}
-      {isSelected && (
-        <div style={{
-          position: 'absolute',
-          top: '12px',
-          right: '12px',
-          width: '28px',
-          height: '28px',
-          backgroundColor: 'var(--color-primary)',
-          borderRadius: '50%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: '#FFFFFF',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
-        }}>
-          <FontAwesomeIcon icon={faCheck} style={{ fontSize: '14px' }} />
-        </div>
-      )}
-    </div>
+const TEMPLATE_IMAGES = {
+  "L'Exécutif": '/templates/cv_executive.jpg',
+  'Le Minimaliste (ATS)': '/templates/cv_minimalist.jpg',
+  "L'Académique & Recherche": '/templates/cv_academic.jpg',
+  'Le Tech Lead': '/templates/cv_techlead.jpg',
+  'Le Silicon Valley': '/templates/cv_silicon.jpg',
+  "L'Ingénieur & Industriel": '/templates/cv_engineer.jpg',
+  'Le Créatif': '/templates/cv_creative.jpg',
+  "L'Élégant Prestige": '/templates/cv_prestige.jpg',
+  'Le Portfolio Visuel': '/templates/cv_portfolio.jpg',
+  'Le Condensé 1-Page': '/templates/cv_compact.jpg',
+  "L'International / Expat": '/templates/cv_international.jpg'
+}
 
-    {/* Content Info (Minimalist) */}
-    <div style={{ padding: '20px 16px', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-text-muted)', fontWeight: '700', letterSpacing: '0.06em', marginBottom: '6px' }}>
-        {category}
+// Légère inclinaison des polaroïds, comme posés à la main sur le bureau
+const ROTATIONS = ['-2deg', '1.5deg', '-1deg', '2deg', '-1.5deg', '1deg']
+
+const TemplateCard = ({ id, title, category, badge, accentColor = '#1B3041', onClick, isSelected, index }) => {
+  const [imageFailed, setImageFailed] = useState(false)
+
+  return (
+    <button
+      type="button"
+      className={`tpl-polaroid ${isSelected ? 'is-selected' : ''}`}
+      style={{ '--r': ROTATIONS[index % ROTATIONS.length] }}
+      onClick={onClick}
+      aria-pressed={isSelected}
+    >
+      <span className="tape" style={{ transform: `rotate(${index % 2 ? 3 : -4}deg)` }} aria-hidden="true"></span>
+      <div className="tpl-photo">
+        {imageFailed ? (
+          <TemplateThumbnail id={id} accentColor={accentColor} />
+        ) : (
+          <img
+            src={TEMPLATE_IMAGES[id] || '/templates/cv_proafrique.jpg'}
+            alt={`Aperçu du modèle ${title}`}
+            loading="lazy"
+            onError={() => setImageFailed(true)}
+          />
+        )}
+        {badge && <span className="tpl-badge">{badge.toUpperCase()}</span>}
+        {isSelected && <span className="tpl-selected-stamp">CHOISI</span>}
       </div>
-      <h3 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--color-primary)', margin: 0, letterSpacing: '-0.01em' }}>
-        {title}
-      </h3>
-    </div>
-  </div>
-)
+      <span className="tpl-caption">{title}</span>
+      <span className="tpl-category">{category}</span>
+    </button>
+  )
+}
 
 export default function Templates() {
   const navigate = useNavigate()
@@ -375,16 +317,13 @@ export default function Templates() {
   }
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '32px 24px 64px 24px' }}>
-      
-      {/* Title & Introduction */}
-      <div style={{ textAlign: 'left', marginBottom: '40px' }}>
-        <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: 'clamp(28px, 4vw, 36px)', fontWeight: '800', color: 'var(--color-primary)', letterSpacing: '-0.03em', marginBottom: '8px' }}>
-          Modèles
-        </h1>
-        <p style={{ color: 'var(--color-text-muted)', fontSize: '16px', maxWidth: '650px' }}>
-          Choisissez votre modèle de CV.
-        </p>
+    <div className="templates-page">
+
+      {/* Titre & introduction */}
+      <div className="templates-head">
+        <p className="page-kicker">choisis ton modèle, on s'occupe du reste</p>
+        <h1 className="page-title">12 modèles, 12 secteurs.</h1>
+        <p>Chaque modèle est calibré pour les robots RH (ATS). Clique sur un polaroïd pour l'ouvrir dans l'éditeur.</p>
       </div>
 
       {/* Mobile Filter: Custom Dropdown Menu (Contained strictly within mobile width) */}
@@ -416,12 +355,11 @@ export default function Templates() {
             padding: '11px 16px',
             fontSize: '13.5px',
             fontWeight: '700',
-            color: 'var(--color-primary)',
-            backgroundColor: 'var(--color-surface)',
-            border: isDropdownOpen ? '2px solid var(--color-coral)' : '1.5px solid var(--color-coral)',
+            color: 'var(--ink)',
+            border: '2px solid var(--ink)',
             borderRadius: 'var(--radius-full)',
-            outline: 'none',
-            boxShadow: isDropdownOpen ? '0 4px 16px rgba(255, 97, 84, 0.25)' : '0 2px 10px rgba(255, 97, 84, 0.12)',
+            backgroundColor: 'var(--yellow)',
+            boxShadow: isDropdownOpen ? '4px 4px 0 var(--ink)' : 'none',
             cursor: 'pointer',
             transition: 'all 0.2s ease'
           }}
@@ -434,7 +372,7 @@ export default function Templates() {
             height="18" 
             viewBox="0 0 24 24" 
             fill="none" 
-            stroke="var(--color-coral)" 
+            stroke="var(--ink)"
             strokeWidth="2.5" 
             strokeLinecap="round" 
             strokeLinejoin="round"
@@ -534,38 +472,27 @@ export default function Templates() {
           return (
             <button
               key={cat.value}
+              type="button"
               onClick={() => setFilterCategory(cat.value)}
-              style={{
-                padding: '8px 18px',
-                borderRadius: 'var(--radius-full)',
-                fontSize: '13.5px',
-                fontWeight: '600',
-                border: filterCategory === cat.value ? '1px solid var(--color-coral)' : '1px solid var(--color-border)',
-                backgroundColor: filterCategory === cat.value ? 'var(--color-coral)' : 'var(--color-surface)',
-                color: filterCategory === cat.value ? '#FFFFFF' : 'var(--color-text-main)',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                boxShadow: filterCategory === cat.value ? '0 2px 8px rgba(255, 97, 84, 0.25)' : 'none'
-              }}
+              className={`filter-chip ${filterCategory === cat.value ? 'is-active' : ''}`}
+              aria-pressed={filterCategory === cat.value}
             >
-              {cat.label}
+              {cat.label} · {count}
             </button>
           )
         })}
       </div>
 
-      {/* Grid of 12 Templates */}
-      <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', 
-        gap: '20px' 
-      }}>
-        {filteredTemplates.map(template => (
+      {/* Grille des polaroïds */}
+      <div className="polaroid-grid">
+        {filteredTemplates.map((template, index) => (
           <TemplateCard
             key={template.id}
+            index={index}
             id={template.id}
             title={template.title}
             category={template.category}
+            badge={template.badge}
             accentColor={template.accentColor}
             isSelected={selectedTemplate === template.id}
             onClick={() => handleSelectTemplate(template)}

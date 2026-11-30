@@ -1,7 +1,7 @@
 import React from 'react'
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCircleQuestion, faUser, faArrowLeft } from '@fortawesome/free-solid-svg-icons'
+import { faUser, faTableCellsLarge, faPenToSquare, faFileArrowDown } from '@fortawesome/free-solid-svg-icons'
 import { useCVStore } from './store'
 
 import Templates from './pages/Templates'
@@ -12,44 +12,41 @@ import Login from './pages/Login'
 const Navigation = () => {
   const location = useLocation()
   const selectedTemplate = useCVStore((state) => state.selectedTemplate)
-  const isActive = (path) => location.pathname === path
+  const isActive = (...paths) => paths.includes(location.pathname)
 
   return (
-    <nav className="header-nav flex items-center gap-1 sm:gap-2">
-      {/* 1. Bouton Retour à la Page d'accueil HTML/CSS/JS */}
-      <a 
-        href="/page_accueil/index.html"
-        className="header-nav-link text-xs sm:text-sm font-semibold flex items-center gap-1.5 px-2.5 py-1.5 rounded-full transition-colors"
-        style={{ color: 'var(--color-text-main)' }}
-        title="Retourner à la page d'accueil"
-      >
-        <FontAwesomeIcon icon={faArrowLeft} style={{ color: 'var(--color-coral)', fontSize: '12px' }} />
-        <span>Accueil</span>
-      </a>
-
-      {/* 2. Modèles */}
-      <Link 
+    <nav className="header-nav" aria-label="Navigation de l'application">
+      {/* Modèles */}
+      <Link
         to="/modeles"
-        className="header-nav-link text-xs sm:text-sm font-semibold px-2.5 py-1.5 rounded-full transition-colors"
-        style={{ 
-          color: (isActive('/') || isActive('/modeles') || isActive('/templates')) ? 'var(--color-coral)' : 'var(--color-text-main)',
-          borderBottom: (isActive('/') || isActive('/modeles') || isActive('/templates')) ? '2px solid var(--color-coral)' : '2px solid transparent'
-        }}
+        className={`nav-pill ${isActive('/', '/modeles', '/templates') ? 'is-active' : ''}`}
+        aria-current={isActive('/', '/modeles', '/templates') ? 'page' : undefined}
       >
-        Modèles
+        <FontAwesomeIcon icon={faTableCellsLarge} />
+        <span className="hide-sm">Modèles</span>
       </Link>
 
-      {/* 3. Éditeur (appears when a template is selected) */}
+      {/* Éditeur (visible dès qu'un modèle est choisi) */}
       {selectedTemplate && (
-        <Link 
-          to="/editeur" 
-          className="header-nav-link text-xs sm:text-sm font-semibold px-2.5 py-1.5 rounded-full transition-colors"
-          style={{ 
-            color: isActive('/editeur') ? 'var(--color-coral)' : 'var(--color-text-main)',
-            borderBottom: isActive('/editeur') ? '2px solid var(--color-coral)' : '2px solid transparent'
-          }}
+        <Link
+          to="/editeur"
+          className={`nav-pill ${isActive('/editeur') ? 'is-active' : ''}`}
+          aria-current={isActive('/editeur') ? 'page' : undefined}
         >
-          Éditeur
+          <FontAwesomeIcon icon={faPenToSquare} />
+          <span className="hide-sm">Éditeur</span>
+        </Link>
+      )}
+
+      {/* Export (visible dès qu'un modèle est choisi) */}
+      {selectedTemplate && (
+        <Link
+          to="/exporter"
+          className={`nav-pill ${isActive('/exporter') ? 'is-active' : ''}`}
+          aria-current={isActive('/exporter') ? 'page' : undefined}
+        >
+          <FontAwesomeIcon icon={faFileArrowDown} />
+          <span className="hide-sm">Export</span>
         </Link>
       )}
     </nav>
@@ -61,39 +58,31 @@ const Header = () => {
   const userName = guestUser?.name || 'Invité'
 
   return (
-    <header className="app-header sticky top-0 z-30 backdrop-blur-md bg-white/90 border-b border-slate-200/80 px-3 sm:px-6 py-2.5 flex items-center justify-between">
-      <div className="header-left flex items-center gap-2 sm:gap-6">
-        {/* Logo links back to HTML/CSS/JS Landing page */}
-        <a href="/page_accueil/index.html" className="header-logo text-xl sm:text-2xl font-black tracking-tight" title="Retourner à l'accueil">
-          douz<span style={{ color: 'var(--color-coral)' }}>Cv</span>
+    <header className="app-header">
+      <div className="header-left">
+        {/* Logo : retour à la page d'accueil (page statique, hors routeur) */}
+        <a href="/page_accueil/index.html" className="nav-pill nav-pill-logo" title="Retourner à l'accueil">
+          <span className="logo-dot" aria-hidden="true">d</span>
+          <span className="header-logo hide-sm">douz<span>Cv</span></span>
         </a>
         <Navigation />
       </div>
-      <div className="flex items-center gap-2 sm:gap-3">
-        <button 
-          title="Aide"
-          aria-label="Aide"
-          className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-        >
-          <FontAwesomeIcon icon={faCircleQuestion} className="text-base sm:text-lg" />
-        </button>
 
-        {/* User Guest Account Badge with Name */}
-        <Link 
+      <div className="header-right">
+        {/* Session invité */}
+        <Link
           to="/connexion"
-          className="user-account-badge flex items-center gap-2 py-1 pl-1 pr-3 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 transition-all"
-          title="Gérer mon profil / Session Invité"
+          className="nav-pill nav-pill-dark user-account-badge"
+          title="Gérer mon profil / Session invité"
         >
-          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[var(--color-coral)] text-white flex items-center justify-center overflow-hidden shrink-0 text-xs">
+          <span className="logo-dot" aria-hidden="true">
             {guestUser?.avatar ? (
-              <img src={guestUser.avatar} alt={userName} className="w-full h-full object-cover" />
+              <img src={guestUser.avatar} alt="" />
             ) : (
               <FontAwesomeIcon icon={faUser} />
             )}
-          </div>
-          <span className="max-w-[80px] sm:max-w-[120px] truncate hidden xs:inline">
-            {userName}
           </span>
+          <span className="user-name hide-sm">{userName}</span>
         </Link>
       </div>
     </header>

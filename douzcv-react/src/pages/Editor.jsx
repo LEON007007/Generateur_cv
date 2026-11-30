@@ -1,30 +1,31 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { 
-  ChevronDown, 
-  ChevronUp, 
-  User, 
-  Briefcase, 
-  GraduationCap, 
-  PenTool, 
-  Sparkles, 
-  Eye, 
-  Edit3, 
-  Plus, 
-  Trash2, 
-  Globe, 
-  X,
-  Palette,
-  Camera,
-  ArrowRight
-} from 'lucide-react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import {
+  faArrowRight,
+  faBriefcase,
+  faCamera,
+  faChevronDown,
+  faChevronUp,
+  faEye,
+  faGlobe,
+  faGraduationCap,
+  faPalette,
+  faPenNib,
+  faPenToSquare,
+  faPlus,
+  faTrashCan,
+  faUser,
+  faWandMagicSparkles,
+  faXmark
+} from '@fortawesome/free-solid-svg-icons'
 import { useCVStore } from '../store'
 import CVPreview from '../components/CVPreview'
 import AIAssistantModal from '../components/AIAssistantModal'
 import GeminiApiKeyModal from '../components/GeminiApiKeyModal'
 import RichTextEditor from '../components/RichTextEditor'
 
-const Accordion = ({ title, icon: Icon, badgeCount, children, defaultOpen = false }) => {
+const Accordion = ({ title, icon, badgeCount, children, defaultOpen = false }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen)
   
   return (
@@ -36,8 +37,8 @@ const Accordion = ({ title, icon: Icon, badgeCount, children, defaultOpen = fals
         style={{ width: '100%', padding: '14px 18px', backgroundColor: 'var(--color-surface)', textAlign: 'left', cursor: 'pointer', border: 'none' }}
       >
         <div className="flex items-center gap-3">
-          <Icon size={18} color="var(--color-primary)" />
-          <span style={{ fontSize: '15px', fontWeight: '600', color: 'var(--color-primary)' }}>{title}</span>
+          <FontAwesomeIcon icon={icon} style={{ color: 'var(--color-primary)', fontSize: '16px', width: '18px' }} />
+          <span style={{ fontFamily: 'var(--font-display)', fontSize: '16px', fontWeight: '700', letterSpacing: '-0.01em', color: 'var(--ink)' }}>{title}</span>
           {badgeCount !== undefined && badgeCount > 0 && (
             <span style={{ 
               backgroundColor: 'var(--color-background)', 
@@ -51,7 +52,7 @@ const Accordion = ({ title, icon: Icon, badgeCount, children, defaultOpen = fals
             </span>
           )}
         </div>
-        {isOpen ? <ChevronUp size={18} color="var(--color-text-muted)" /> : <ChevronDown size={18} color="var(--color-text-muted)" />}
+        <FontAwesomeIcon icon={isOpen ? faChevronUp : faChevronDown} style={{ color: 'var(--color-text-muted)', fontSize: '14px' }} />
       </button>
       {isOpen && (
         <div style={{ padding: '0 18px 18px 18px', borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>
@@ -216,11 +217,11 @@ export default function Editor() {
   }
 
   return (
-    <div className="flex flex-col flex-1 min-h-screen bg-slate-50">
+    <div className="flex flex-col flex-1">
       {/* Sub Header & Customization Bar */}
-      <div className="editor-subheader sticky top-12 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3 sm:px-6 py-2.5 flex items-center justify-between flex-wrap gap-2">
-        <div className="editor-subheader-doc text-xs sm:text-sm text-slate-600 truncate max-w-[200px] sm:max-w-none">
-          Document : <strong className="text-[var(--color-primary)] font-bold">{getDocumentDisplayName()}</strong>
+      <div className="editor-subheader">
+        <div className="editor-subheader-doc truncate">
+          DOCUMENT · <strong>{getDocumentDisplayName()}</strong>
         </div>
 
         {/* Customization Toolbar */}
@@ -246,7 +247,7 @@ export default function Editor() {
           <button 
             type="button"
             onClick={() => openAiModalForSection('summary')}
-            className="btn-subheader-action flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-50 text-[var(--color-coral)] border border-rose-200 hover:bg-rose-100 transition-colors shadow-sm"
+            className="btn-subheader-action btn-ai-pill flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-colors"
           >
             <FontAwesomeIcon icon={faWandMagicSparkles} />
             <span>Assistant IA</span>
@@ -254,7 +255,7 @@ export default function Editor() {
 
           <button 
             onClick={() => navigate('/exporter')} 
-            className="btn-primary text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm"
+            className="btn-primary btn-coral btn-subheader-action text-xs sm:text-sm font-bold flex items-center gap-1.5"
           >
             <span>Exporter</span>
             <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
@@ -287,13 +288,17 @@ export default function Editor() {
         
         {/* Left Panel: Form Sections */}
         <div className="editor-left-panel space-y-4">
-          <div className="flex items-center justify-between mb-2">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--color-primary)]">
-              Édition du contenu
-            </h1>
-            <span className="text-xs text-slate-500 font-semibold">
-              Sauvegarde automatique
-            </span>
+          <div className="mb-2">
+            <p className="page-kicker">remplis, l'aperçu suit en direct</p>
+            <div className="flex items-end justify-between gap-2 flex-wrap">
+              <h1 className="page-title" style={{ fontSize: 'clamp(28px, 3vw, 36px)' }}>
+                Ton CV, rubrique par rubrique.
+              </h1>
+              <span className="status-pill">
+                <span className="dot-green" aria-hidden="true"></span>
+                SAUVEGARDE AUTO
+              </span>
+            </div>
           </div>
           
           {/* SECTION 0: Personnalisation */}
@@ -392,7 +397,7 @@ export default function Editor() {
           </Accordion>
 
           {/* SECTION 1: Informations personnelles */}
-          <Accordion title="Informations personnelles" icon={User} defaultOpen={true}>
+          <Accordion title="Informations personnelles" icon={faUser} defaultOpen={true}>
             <div style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '16px' }}>
               <div 
                 style={{ 
@@ -410,7 +415,7 @@ export default function Editor() {
                 {personalInfo.avatar ? (
                   <img src={personalInfo.avatar} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
-                  <Camera size={24} color="var(--color-text-muted)" />
+                  <FontAwesomeIcon icon={faCamera} style={{ color: 'var(--color-text-muted)', fontSize: '22px' }} />
                 )}
               </div>
               <div style={{ flex: 1 }}>
@@ -442,14 +447,15 @@ export default function Editor() {
                       style={{ padding: '6px 12px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', backgroundColor: 'transparent' }}
                       title="Supprimer la photo"
                     >
-                      <Trash2 size={15} />
+                      <FontAwesomeIcon icon={faTrashCan} style={{ fontSize: '14px' }} />
                     </button>
                   )}
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px', marginBottom: '12px' }}>
+            <div className="space-y-3">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
                 <div>
                   <label className="label text-xs font-bold text-slate-700">Prénom</label>
                   <input 
