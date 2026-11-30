@@ -301,6 +301,22 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .login-quote-text { font-family: var(--m-display) !important; font-weight: 400 !important; letter-spacing: .5px; text-transform: uppercase; }
 .login-right-panel { background: var(--m-paper); }
 
+/* ── Offres : filtre de période (24 h / 7 j / 21 j) ─────────── */
+.job-period-filter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.job-period-button {
+  display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 14px; border: 2px solid var(--m-ink); border-radius: 999px;
+  color: var(--m-ink); background: var(--m-paper); cursor: pointer;
+  transition: background-color .18s ease, color .18s ease, transform .18s ease;
+}
+.job-period-button:hover:not(:disabled) { background: var(--m-yellow); transform: translateY(-1px); }
+.job-period-button:disabled { opacity: .55; cursor: wait; }
+.job-period-label { font-family: var(--m-display); font-size: 20px; letter-spacing: .5px; line-height: 1; text-transform: uppercase; }
+.job-period-count { min-width: 26px; padding: 2px 7px; border-radius: 999px; color: var(--m-paper); background: var(--m-ink); font-family: var(--m-mono); font-size: 12px; font-weight: 700; text-align: center; }
+.job-period-button.is-active,
+.job-period-button.is-active:hover:not(:disabled) { color: var(--m-yellow); background: var(--m-ink); }
+.job-period-button.is-active .job-period-count { color: var(--m-ink); background: var(--m-yellow); }
+
 /* ── Responsive / mouvement ──────────────────────────────────── */
 @media (max-width: 760px) {
   .cv-lock-hero { grid-template-columns: minmax(0, 1fr); padding-top: 24px; text-align: center; }

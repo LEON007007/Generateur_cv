@@ -25,7 +25,7 @@ const CAMEROON_JOB_SOURCES = [
   { name: 'Google Jobs', url: 'https://www.google.com/search?q=emploi+Cameroun' }
 ]
 
-const daysAgo = (date) => Math.floor((Date.now() - new Date(date).getTime()) / 86400000)
+const hoursSince = (date) => (Date.now() - new Date(date).getTime()) / 3600000
 
 function ApplicationCard({ application, onMove, onAnalyze, onReview, onRemove, analyzing }) {
   const currentIndex = STATUSES.findIndex((status) => status.id === application.status)
@@ -75,7 +75,8 @@ export default function Applications() {
   const [viewMode, setViewMode] = useState('spreadsheet') // 'spreadsheet' | 'kanban'
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [isSourcesOpen, setIsSourcesOpen] = useState(false)
-  const [rangeDays, setRangeDays] = useState(30)
+  // Par défaut, toutes les candidatures suivies restent visibles, quelle que soit la date de l'offre.
+  const [rangeDays, setRangeDays] = useState('all')
   const [search, setSearch] = useState('')
   const [analyzingId, setAnalyzingId] = useState('')
   const [error, setError] = useState('')
@@ -83,7 +84,8 @@ export default function Applications() {
   const [form, setForm] = useState({ title: '', company: '', city: '', url: '', publishedAt: new Date().toISOString().slice(0, 10), description: '' })
 
   const filteredApplications = useMemo(() => applications.filter((application) => {
-    const withinRange = rangeDays === 'all' || !application.publishedAt || daysAgo(application.publishedAt) <= Number(rangeDays)
+    // Comparaison en heures : « dernières 24 heures » ne doit pas inclure une offre de 47 h.
+    const withinRange = rangeDays === 'all' || !application.publishedAt || hoursSince(application.publishedAt) <= Number(rangeDays) * 24
     const query = search.trim().toLocaleLowerCase('fr')
     const matchesSearch = !query || `${application.title} ${application.company} ${application.city}`.toLocaleLowerCase('fr').includes(query)
     return withinRange && matchesSearch
@@ -171,7 +173,7 @@ export default function Applications() {
         </div>
 
         <div className="applications-header-actions">
-          {/* Commutateur de vue : Tableur (30j) vs Suivi Kanban */}
+          {/* Commutateur de vue : Tableur des offres vs Suivi Kanban */}
           <div className="applications-view-switcher" role="tablist" aria-label="Modes d'affichage des candidatures">
             <button
               type="button"
@@ -181,7 +183,7 @@ export default function Applications() {
               onClick={() => setViewMode('spreadsheet')}
             >
               <FileSpreadsheet size={16} />
-              <span>Tableur des offres (30j)</span>
+              <span><span className="hide-on-mobile">Tableur des </span>offres</span>
             </button>
             <button
               type="button"
@@ -191,7 +193,7 @@ export default function Applications() {
               onClick={() => setViewMode('kanban')}
             >
               <LayoutGrid size={16} />
-              <span>Suivi Kanban ({applications.length})</span>
+              <span>Suivi<span className="hide-on-mobile"> Kanban</span> ({applications.length})</span>
             </button>
           </div>
 
@@ -249,7 +251,7 @@ export default function Applications() {
             <label className="application-search"><Search size={17} aria-hidden="true" /><span className="sr-only">Rechercher une candidature</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Entreprise, poste, ville" /></label>
             <label className="application-range-label">Publiées dans les
               <select value={rangeDays} onChange={(event) => setRangeDays(event.target.value === 'all' ? 'all' : Number(event.target.value))}>
-                <option value={7}>7 derniers jours</option><option value={14}>14 derniers jours</option><option value={30}>30 derniers jours</option><option value="all">Toutes les dates</option>
+                <option value={1}>dernières 24 heures</option><option value={7}>7 derniers jours</option><option value={21}>21 derniers jours</option><option value="all">Toutes les dates</option>
               </select>
             </label>
             <button type="button" className="applications-sources-toggle" aria-expanded={isSourcesOpen} onClick={() => setIsSourcesOpen((open) => !open)}>Sources camerounaises</button>

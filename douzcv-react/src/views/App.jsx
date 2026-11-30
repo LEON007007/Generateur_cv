@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React from 'react'
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom'
-import { HelpCircle, User, ArrowLeft, Menu, X, LayoutGrid, PencilLine, FileText, BriefcaseBusiness, Lock } from 'lucide-react'
+import { HelpCircle, User, ArrowLeft, LayoutGrid, PencilLine, FileText, BriefcaseBusiness, Lock } from 'lucide-react'
 import { useCVStore } from '../models/cvStore'
 import { getCvCompleteness } from '../controllers/cvCompletenessController'
 import './styles/mobile-navigation.css'
@@ -79,81 +79,60 @@ const Navigation = () => {
   )
 }
 
+// Barre d'onglets en bas d'écran (mobile et tablette) : navigation au pouce.
+const MOBILE_TABS = [
+  { to: '/modeles', label: 'Modèles', icon: LayoutGrid, paths: ['/', '/modeles', '/templates'] },
+  { to: '/editeur', label: 'Éditeur', icon: PencilLine, paths: ['/editeur', '/exporter'] },
+  { to: '/lettre-motivation', label: 'Lettre', icon: FileText, paths: ['/lettre-motivation'] },
+  { to: '/candidatures', label: 'Candidatures', icon: BriefcaseBusiness, paths: ['/candidatures'], lockable: true }
+]
+
+const MobileTabBar = () => {
+  const location = useLocation()
+  const isApplicationsLocked = useCVStore((state) => !state.applicationCv || !getCvCompleteness(state).complete)
+
+  return (
+    <nav className="mobile-tabbar" aria-label="Navigation principale">
+      {MOBILE_TABS.map(({ to, label, icon: Icon, paths, lockable }) => {
+        const isCurrent = paths.includes(location.pathname)
+        const isLocked = lockable && isApplicationsLocked
+        return (
+          <Link
+            key={to}
+            to={to}
+            className={`mobile-tabbar-link${isCurrent ? ' is-active' : ''}`}
+            aria-current={isCurrent ? 'page' : undefined}
+          >
+            <span className="mobile-tabbar-icon" aria-hidden="true">
+              <Icon size={20} strokeWidth={2.2} />
+              {isLocked && <Lock size={11} strokeWidth={3} className="mobile-tabbar-lock" />}
+            </span>
+            <span className="mobile-tabbar-label">{label}</span>
+            {isLocked && <span className="sr-only"> (verrouillé)</span>}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
+
 const Header = () => {
   const guestUser = useCVStore((state) => state.guestUser)
   const userName = guestUser?.name || 'Invité'
-  const location = useLocation()
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const headerRef = useRef(null)
-  const mobileMenuToggleRef = useRef(null)
-  const mobileMenuPanelRef = useRef(null)
-  const isActive = (path) => location.pathname === path
-
-  useEffect(() => {
-    if (!isMobileMenuOpen) return undefined
-    mobileMenuPanelRef.current?.querySelector('a')?.focus()
-
-    const closeOnEscape = (event) => {
-      if (event.key === 'Escape') {
-        setIsMobileMenuOpen(false)
-        mobileMenuToggleRef.current?.focus()
-      }
-    }
-    const closeOnOutsideClick = (event) => {
-      if (!headerRef.current?.contains(event.target)) setIsMobileMenuOpen(false)
-    }
-
-    document.addEventListener('keydown', closeOnEscape)
-    document.addEventListener('pointerdown', closeOnOutsideClick)
-    return () => {
-      document.removeEventListener('keydown', closeOnEscape)
-      document.removeEventListener('pointerdown', closeOnOutsideClick)
-    }
-  }, [isMobileMenuOpen])
 
   return (
-    <header className="app-header" ref={headerRef}>
+    <header className="app-header">
       <div className="header-left">
         {/* Logo links back to HTML/CSS/JS Landing page */}
         <a href="/page_accueil/index.html" className="header-logo" title="Retourner à l'accueil" aria-label="douzCv, accueil">
           <BrandLogo size={38} />
         </a>
         <Navigation />
-        <button
-          type="button"
-          ref={mobileMenuToggleRef}
-          className="mobile-nav-toggle"
-          aria-label={isMobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-          aria-expanded={isMobileMenuOpen}
-          aria-controls="mobile-app-menu"
-          onClick={() => setIsMobileMenuOpen((open) => !open)}
-        >
-          {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
       </div>
-      {isMobileMenuOpen && (
-        <nav className="mobile-app-menu" id="mobile-app-menu" ref={mobileMenuPanelRef} aria-label="Navigation principale mobile">
-          <Link to="/modeles" onClick={() => setIsMobileMenuOpen(false)} className={isActive('/modeles') || isActive('/templates') ? 'is-active' : ''}>
-            <LayoutGrid size={18} aria-hidden="true" />
-            <span>Modèles</span>
-          </Link>
-          <Link to="/candidatures" onClick={() => setIsMobileMenuOpen(false)} className={isActive('/candidatures') ? 'is-active' : ''}>
-            <BriefcaseBusiness size={18} aria-hidden="true" />
-            <span>Mes candidatures</span>
-          </Link>
-          <Link to="/editeur" onClick={() => setIsMobileMenuOpen(false)} className={isActive('/editeur') ? 'is-active' : ''}>
-            <PencilLine size={18} aria-hidden="true" />
-            <span>Éditeur</span>
-          </Link>
-          <Link to="/lettre-motivation" onClick={() => setIsMobileMenuOpen(false)} className={isActive('/lettre-motivation') ? 'is-active' : ''}>
-            <FileText size={18} aria-hidden="true" />
-            <span>Lettre de motivation</span>
-          </Link>
-        </nav>
-      )}
       <div className="flex items-center gap-2 sm:gap-3">
-        <button 
+        <button
           title="Aide"
+          className="header-help-button"
           style={{ color: 'var(--color-text-main)', padding: '6px', borderRadius: '50%', display: 'flex', alignItems: 'center' }}
         >
           <HelpCircle size={20} />
@@ -218,8 +197,9 @@ const AppContent = () => {
   const isAuthPage = ['/connexion', '/login'].includes(location.pathname)
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className={isAuthPage ? undefined : 'app-shell'} style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {!isAuthPage && <Header />}
+      {!isAuthPage && <MobileTabBar />}
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
