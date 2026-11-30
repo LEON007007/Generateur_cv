@@ -54,7 +54,8 @@
    npm run dev
    ```
    Vite sert le frontend **et** l'API (`/api/gemini`, `/api/jobs`, `/api/health`).
-   Définir `GEMINI_API_KEY` dans `.env` ou `douzcv-react/.env`.
+   Définir `GEMINI_API_KEY` dans le `.env` **à la racine** (jamais avec un préfixe `VITE_` : ces variables sont copiées dans le code envoyé au navigateur).
+   Sur Vercel : Settings → Environment Variables → `GEMINI_API_KEY`, puis Redeploy.
 
    Pour lancer uniquement l'API Node en production : `npm start` (port `3001` par défaut).
 

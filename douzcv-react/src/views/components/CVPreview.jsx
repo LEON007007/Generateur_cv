@@ -1,3 +1,4 @@
+import { CV_PLACEHOLDERS } from '../../models/cvPlaceholders'
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { ZoomIn, ZoomOut, RotateCcw, FileText, Scissors } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
@@ -14,7 +15,7 @@ import CompactOnePageTemplate from './templates/CompactOnePageTemplate'
 import InternationalTemplate from './templates/InternationalTemplate'
 import ProAfriqueTemplate from './templates/ProAfriqueTemplate'
 
-export default function CVPreview({ isActiveTab = true }) {
+export default function CVPreview({ isActiveTab = true, showPlaceholders = true }) {
   const { 
     personalInfo, 
     experiences, 
@@ -149,71 +150,52 @@ export default function CVPreview({ isActiveTab = true }) {
     }
   }
 
-const samplePersonalInfo = {
-  firstName: 'Leon',
-  lastName: 'Atangana',
-  title: 'Consultant Senior en Stratégie',
-  email: 'leon.atangana@email.com',
-  phone: '+33 6 12 34 56 78',
-  location: 'Paris, France',
-  avatar: '',
-  summary: "Consultant expérimenté avec 8 ans de pratique dans l'accompagnement de transformations digitales complexes. Passionné par l'optimisation des processus et la création de valeur pour les entreprises dans des environnements exigeants."
-}
-
-const sampleExperiences = [
-  {
-    id: 1,
-    title: 'Consultant Senior',
-    company: 'Cabinet de Conseil Paris',
-    startDate: '2019',
-    endDate: 'Présent',
-    description: "• Pilotage de projets de transformation digitale pour des clients CAC40\n• Management d'une équipe de 5 consultants juniors\n• Augmentation de la rentabilité de 15% sur les projets gérés"
-  },
-  {
-    id: 2,
-    title: 'Consultant Junior',
-    company: 'Autre Cabinet Conseil',
-    startDate: '2015',
-    endDate: '2019',
-    description: "• Analyse de données et benchmark concurrentiel\n• Rédaction de livrables stratégiques"
-  }
-]
-
-const sampleEducation = [
-  {
-    id: 1,
-    degree: 'Master en Management',
-    school: 'Grande École de Commerce',
-    startDate: '2013',
-    endDate: '2015'
-  }
-]
-
-const sampleSkills = ['Gestion de projet Agile', 'Stratégie Digitale', 'Management', 'Analyse de données', 'Transformation IT']
-
-const sampleLanguages = [
-  { id: 1, name: 'Français', level: 'Natif' },
-  { id: 2, name: 'Anglais', level: 'Courant (C1)' },
-  { id: 3, name: 'Espagnol', level: 'Intermédiaire (B2)' }
-]
-
   // Template renderer for all 12 templates
   const renderTemplateContent = () => {
+    // Champ vide : le texte d'aide du champ s'affiche en gris à sa place, puis disparaît dès la saisie.
+    // À l'export (showPlaceholders = false), seules les vraies saisies sont imprimées.
+    const P = CV_PLACEHOLDERS
+    const isFilled = (value) => Boolean(value && String(value).replace(/<[^>]*>/g, '').trim())
+    const hint = (text) => (showPlaceholders ? <span className="cv-placeholder">{text}</span> : '')
+    const htmlHint = (text) => (showPlaceholders ? `<span class="cv-placeholder">${text}</span>` : '')
+    const fill = (value, text) => (isFilled(value) ? value : hint(text))
+    const fillHtml = (value, text) => (isFilled(value) ? value : htmlHint(text))
+    // Listes vides : un élément d'aide (compétences et langues en texte simple, les modèles les assemblent).
+    const listOrHint = (list, hintItem) => (list?.length ? list : (showPlaceholders ? [hintItem] : []))
+
     const effectivePersonalInfo = {
-      firstName: personalInfo.firstName || samplePersonalInfo.firstName,
-      lastName: personalInfo.lastName || samplePersonalInfo.lastName,
-      title: personalInfo.title || samplePersonalInfo.title,
-      email: personalInfo.email || samplePersonalInfo.email,
-      phone: personalInfo.phone || samplePersonalInfo.phone,
-      location: personalInfo.location || samplePersonalInfo.location,
+      ...personalInfo,
+      firstName: fill(personalInfo.firstName, P.firstName),
+      lastName: fill(personalInfo.lastName, P.lastName),
+      title: fill(personalInfo.title, P.title),
+      email: fill(personalInfo.email, P.email),
+      phone: fill(personalInfo.phone, P.phone),
+      location: fill(personalInfo.location, P.location),
       avatar: personalInfo.avatar || '',
-      summary: personalInfo.summary || samplePersonalInfo.summary
+      summary: fillHtml(personalInfo.summary, P.summary)
     }
 
-    const effectiveExperiences = (experiences && experiences.length > 0) ? experiences : sampleExperiences
-    const effectiveEducation = (education && education.length > 0) ? education : sampleEducation
-    const effectiveSkills = (skills && skills.length > 0) ? skills : sampleSkills
-    const effectiveLanguages = (languages && languages.length > 0) ? languages : sampleLanguages
+    const effectiveExperiences = listOrHint(experiences, { id: 'hint' }).map((item) => ({
+      ...item,
+      title: fill(item.title, P.experience.title),
+      company: fill(item.company, P.experience.company),
+      startDate: fill(item.startDate, P.experience.startDate),
+      endDate: fill(item.endDate, P.experience.endDate),
+      description: fillHtml(item.description, P.experience.description)
+    }))
+    const effectiveEducation = listOrHint(education, { id: 'hint' }).map((item) => ({
+      ...item,
+      degree: fill(item.degree, P.education.degree),
+      school: fill(item.school, P.education.school),
+      startDate: fill(item.startDate, P.education.startDate),
+      endDate: fill(item.endDate, P.education.endDate)
+    }))
+    const effectiveSkills = skills?.length ? skills : (showPlaceholders ? P.skills : [])
+    const effectiveLanguages = listOrHint(languages, { id: 'hint' }).map((item) => ({
+      ...item,
+      name: isFilled(item.name) ? item.name : (showPlaceholders ? P.language.name : ''),
+      level: isFilled(item.level) ? item.level : (showPlaceholders ? P.language.level : '')
+    }))
 
     const props = { 
       personalInfo: effectivePersonalInfo, 

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCVStore } from '../../models/cvStore'
+import { documentName } from '../../models/documentName'
 import CVPreview from '../components/CVPreview'
 import { generateNativeDocx } from '../../controllers/docxExportController'
 import html2pdf from 'html2pdf.js'
@@ -45,24 +46,8 @@ export default function Export() {
     saveAs(blob, filename)
   }
 
-  // Dynamic document name based on entered names or login name (no hardcoded fallback)
-  const getExportFilename = (ext) => {
-    const names = [personalInfo.lastName, personalInfo.firstName].filter(Boolean).map(s => s.trim().replace(/[^a-zA-ZÀ-ÿ0-9_-]/g, '_'))
-    let base = ''
-    if (names.length > 0) {
-      base = `CV_${names.join('_')}`
-    } else if (guestUser?.name?.trim()) {
-      base = `CV_${guestUser.name.trim().replace(/[^a-zA-ZÀ-ÿ0-9_-]/g, '_')}`
-    } else {
-      const localName = typeof window !== 'undefined' ? localStorage.getItem('douzcv_guest_name') : ''
-      if (localName?.trim()) {
-        base = `CV_${localName.trim().replace(/[^a-zA-ZÀ-ÿ0-9_-]/g, '_')}`
-      } else {
-        base = 'CV_MonCV'
-      }
-    }
-    return `${base}.${ext}`
-  }
+  // Nom du fichier : nom du compte de l'utilisateur (ex. CV_Olivier_Atangana.pdf)
+  const getExportFilename = (ext) => `${documentName('CV', { guestUser, personalInfo })}.${ext}`
 
   // 1. Direct PDF Download — Universal A4 Rendering (screen-independent)
   const handleExportPDF = async () => {
@@ -634,7 +619,8 @@ export default function Export() {
 
       {/* Right Panel: Live CV Preview */}
       <div className="export-right-panel">
-        <CVPreview isActiveTab={true} />
+        {/* Export : uniquement les saisies de l'utilisateur, jamais les exemples */}
+        <CVPreview isActiveTab={true} showPlaceholders={false} />
       </div>
     </div>
   )

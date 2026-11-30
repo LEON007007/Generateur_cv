@@ -6,20 +6,12 @@
   "scripts": {
     "build": "cd douzcv-react && npm run build",
     "dev": "cd douzcv-react && npm run dev",
-    "start": "node server/index.js",
-    "jobs:collect": "node scripts/collect-jobs.mjs",
-    "jobs:collect:dry": "node scripts/collect-jobs.mjs --dry-run",
-    "test:jobs": "node --test \"server/jobs/*.test.js\"",
-    "test:server": "node --test \"server/jobs/*.test.js\" \"server/models/*.test.js\""
+    "start": "node server/index.js"
   },
   "dependencies": {
+    "@clerk/backend": "^3.34.0",
     "cheerio": "^1.2.0",
     "dotenv": "^17.0.1",
-    "express": "^5.1.0",
-    "nodemailer": "^10.6.2"
-  },
-  "devDependencies": {
-    "mailparser": "^3.15.1",
-    "smtp-server": "^3.21.8"
+    "express": "^5.1.0"
   }
 }

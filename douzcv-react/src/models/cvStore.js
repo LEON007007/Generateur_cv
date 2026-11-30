@@ -1,5 +1,13 @@
 import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
+
+// Les données vivent uniquement dans le compte Supabase de l'utilisateur connecté.
+// On efface les anciennes copies locales laissées par les versions précédentes.
+if (typeof window !== 'undefined') {
+  // Toute clé douzCv laissée dans le navigateur (anciennes versions) est supprimée.
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    Object.keys(storage).filter((key) => key.toLowerCase().startsWith('douzcv')).forEach((key) => storage.removeItem(key))
+  }
+}
 
 const defaultState = {
   guestUser: {
@@ -16,6 +24,8 @@ const defaultState = {
     phone: '',
     location: '',
     avatar: '',
+    // Chemin de la photo dans le Storage Supabase (avatar contient une URL signée temporaire)
+    avatarPath: '',
     summary: ''
   },
   experiences: [],
@@ -45,16 +55,16 @@ const defaultState = {
     recipientName: '',
     recipientAddress: '',
     subject: '',
-    salutation: 'Madame, Monsieur,',
+    salutation: '',
     body: '',
-    closing: "Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.",
+    closing: '',
     signatureName: '',
-    signatureImage: ''
+    signatureImage: '',
+    signatureImagePath: ''
   }
 }
 
 export const useCVStore = create(
-  persist(
     (set) => ({
       ...defaultState,
 
@@ -134,9 +144,20 @@ export const useCVStore = create(
 
       clearApplicationCv: () => set({ applicationCv: null }),
 
+      // Remplace les données locales par celles du compte (chargement depuis Supabase).
+      replaceFromCloud: (data) => set((state) => ({
+        ...data,
+        ...(data.personalInfo ? { personalInfo: { ...defaultState.personalInfo, ...data.personalInfo } } : {}),
+        ...(data.coverLetter ? { coverLetter: { ...defaultState.coverLetter, ...data.coverLetter } } : {}),
+        ...(data.guestUser ? { guestUser: { ...state.guestUser, ...data.guestUser } } : {})
+      })),
+
+      // Vide les données locales (déconnexion : rien ne reste sur un poste partagé).
+      resetStore: () => set({ ...defaultState, lastSavedAt: new Date().toISOString() }),
+
       addApplication: (application) => set((state) => ({
         applications: [{
-          id: `application_${Date.now()}`,
+          id: crypto.randomUUID(),
           status: 'interested',
           createdAt: new Date().toISOString(),
           publishedAt: new Date().toISOString().slice(0, 10),
@@ -163,11 +184,11 @@ export const useCVStore = create(
           ...state.experiences,
           {
             id: Date.now(),
-            title: 'Nouveau Poste',
-            company: 'Entreprise',
-            startDate: '2023',
-            endDate: 'Présent',
-            description: 'Description de vos missions et réalisations...'
+            title: '',
+            company: '',
+            startDate: '',
+            endDate: '',
+            description: ''
           }
         ],
         lastSavedAt: new Date().toISOString()
@@ -191,10 +212,10 @@ export const useCVStore = create(
           ...state.education,
           {
             id: Date.now(),
-            degree: 'Nouveau Diplôme',
-            school: 'École / Université',
-            startDate: '2020',
-            endDate: '2023',
+            degree: '',
+            school: '',
+            startDate: '',
+            endDate: '',
             description: ''
           }
         ],
@@ -233,8 +254,8 @@ export const useCVStore = create(
           ...state.languages,
           {
             id: Date.now(),
-            name: 'Nouvelle Langue',
-            level: 'Intermédiaire (B2)'
+            name: '',
+            level: ''
           }
         ],
         lastSavedAt: new Date().toISOString()
@@ -275,11 +296,5 @@ export const useCVStore = create(
         },
         lastSavedAt: new Date().toISOString()
       }))
-    }),
-    {
-      name: 'douzcv_embedded_storage', // Key for embedded local persistence
-      storage: createJSONStorage(() => localStorage),
-      version: 1, // Bump version to force clear old prefilled states
-    }
-  )
+    })
 )

@@ -28,6 +28,7 @@ function SenderFromCv({ personalInfo, accentColor, layout }) {
 
 function LetterBody({
   letter,
+  suggestions = {},
   onUpdate
 }) {
   return (
@@ -37,7 +38,7 @@ function LetterBody({
           <CoverLetterEditable
             value={letter.place}
             onChange={(v) => onUpdate('place', v)}
-            placeholder="Ville"
+            placeholder={suggestions.place || 'Ville'}
             inline
             style={{ width: 'auto', minWidth: '72px', textAlign: 'right' }}
           />
@@ -49,7 +50,7 @@ function LetterBody({
           <CoverLetterEditable
             value={letter.recipientName}
             onChange={(v) => onUpdate('recipientName', v)}
-            placeholder="Madame, Monsieur,"
+            placeholder={suggestions.recipientName || 'Madame, Monsieur,'}
           />
           <CoverLetterEditable
             value={letter.companyName}
@@ -72,7 +73,7 @@ function LetterBody({
           <CoverLetterEditable
             value={letter.subject}
             onChange={(v) => onUpdate('subject', v)}
-            placeholder="Candidature au poste de..."
+            placeholder={suggestions.subject || 'Candidature au poste de...'}
             inline
             style={{ display: 'inline', width: 'auto', minWidth: '220px', fontWeight: 600 }}
           />
@@ -82,7 +83,7 @@ function LetterBody({
           <CoverLetterEditable
             value={letter.salutation}
             onChange={(v) => onUpdate('salutation', v)}
-            placeholder="Madame, Monsieur,"
+            placeholder={suggestions.salutation || 'Madame, Monsieur,'}
             className="letter-salutation"
           />
 
@@ -100,6 +101,7 @@ function LetterBody({
           <CoverLetterEditable
             value={letter.closing}
             onChange={(v) => onUpdate('closing', v)}
+            placeholder={suggestions.closing}
             multiline
             rows={2}
             className="letter-closing"
@@ -111,7 +113,7 @@ function LetterBody({
             <CoverLetterEditable
               value={letter.signatureName}
               onChange={(v) => onUpdate('signatureName', v)}
-              placeholder="Signature"
+              placeholder={suggestions.signatureName || 'Signature'}
               className="letter-signature"
             />
           )}
@@ -132,6 +134,7 @@ function LetterBody({
 
 export default function CoverLetterPreview({
   letter,
+  suggestions,
   personalInfo,
   letterTemplateId,
   onUpdateField
@@ -153,7 +156,7 @@ export default function CoverLetterPreview({
       )}
       <div className="letter-doc-inner">
         <SenderFromCv personalInfo={personalInfo} accentColor={accentColor} layout={layout} />
-        <LetterBody layout={layout} accentColor={accentColor} letter={letter} onUpdate={onUpdateField} />
+        <LetterBody layout={layout} accentColor={accentColor} letter={letter} suggestions={suggestions} onUpdate={onUpdateField} />
       </div>
     </article>
   )

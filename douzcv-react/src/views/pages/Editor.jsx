@@ -1,3 +1,5 @@
+import { documentName } from '../../models/documentName'
+import { CV_PLACEHOLDERS } from '../../models/cvPlaceholders'
 import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { 
@@ -21,7 +23,6 @@ import {
 import { useCVStore } from '../../models/cvStore'
 import CVPreview from '../components/CVPreview'
 import InlineAIAssistant from '../components/InlineAIAssistant'
-import GeminiApiKeyModal from '../components/GeminiApiKeyModal'
 import RichTextEditor from '../components/RichTextEditor'
 import { generateWithGemini } from '../../controllers/geminiController'
 import { importCVFile } from '../../controllers/cvImportController'
@@ -95,27 +96,13 @@ export default function Editor() {
     mergeImportedCV
   } = useCVStore()
 
-  // Dynamic document name based on entered names or login name (no hardcoded fallback)
-  const getDocumentDisplayName = () => {
-    const names = [personalInfo.lastName, personalInfo.firstName].filter(Boolean).map(s => s.trim())
-    if (names.length > 0) {
-      return `CV_${names.join('_')}`
-    }
-    if (guestUser?.name?.trim()) {
-      return `CV_${guestUser.name.trim().replace(/\s+/g, '_')}`
-    }
-    const localName = typeof window !== 'undefined' ? localStorage.getItem('douzcv_guest_name') : ''
-    if (localName?.trim()) {
-      return `CV_${localName.trim().replace(/\s+/g, '_')}`
-    }
-    return 'CV_MonCV'
-  }
+  // Nom du document : nom du compte de l'utilisateur (ex. CV_Olivier_Atangana)
+  const getDocumentDisplayName = () => documentName('CV', { guestUser, personalInfo })
 
   const [mobileTab, setMobileTab] = useState('edit') // 'edit' | 'preview'
   const [newSkillInput, setNewSkillInput] = useState('')
   const [isSuggestingSkills, setIsSuggestingSkills] = useState(false)
   const [skillsAiError, setSkillsAiError] = useState('')
-  const [apiKeyModalOpen, setApiKeyModalOpen] = useState(false)
   const [isImportingCV, setIsImportingCV] = useState(false)
   const [importCVStatus, setImportCVStatus] = useState('')
   const importCVInputRef = useRef(null)
@@ -462,7 +449,7 @@ export default function Editor() {
                   value={personalInfo.firstName} 
                   onChange={handlePersonalChange} 
                   className="input-field" 
-                  placeholder="ex: Leon" 
+                  placeholder={CV_PLACEHOLDERS.firstName} 
                 />
               </div>
               <div>
@@ -473,7 +460,7 @@ export default function Editor() {
                   value={personalInfo.lastName} 
                   onChange={handlePersonalChange} 
                   className="input-field" 
-                  placeholder="ex: Atangana" 
+                  placeholder={CV_PLACEHOLDERS.lastName} 
                 />
               </div>
             </div>
@@ -486,7 +473,7 @@ export default function Editor() {
                 value={personalInfo.title} 
                 onChange={handlePersonalChange} 
                 className="input-field" 
-                placeholder="ex: Consultant Senior en Stratégie" 
+                placeholder={CV_PLACEHOLDERS.title} 
               />
             </div>
 
@@ -499,7 +486,7 @@ export default function Editor() {
                   value={personalInfo.email} 
                   onChange={handlePersonalChange} 
                   className="input-field" 
-                  placeholder="leon.atangana@email.com" 
+                  placeholder={CV_PLACEHOLDERS.email} 
                 />
               </div>
               <div>
@@ -510,7 +497,7 @@ export default function Editor() {
                   value={personalInfo.phone} 
                   onChange={handlePersonalChange} 
                   className="input-field" 
-                  placeholder="+33 6 12 34 56 78" 
+                  placeholder={CV_PLACEHOLDERS.phone} 
                 />
               </div>
             </div>
@@ -523,7 +510,7 @@ export default function Editor() {
                 value={personalInfo.location} 
                 onChange={handlePersonalChange} 
                 className="input-field" 
-                placeholder="ex: Paris, France" 
+                placeholder={CV_PLACEHOLDERS.location} 
               />
             </div>
 
@@ -535,7 +522,7 @@ export default function Editor() {
                 <RichTextEditor 
                   value={personalInfo.summary} 
                   onChange={(html) => updatePersonalInfo('summary', html)} 
-                  placeholder="Présentez brièvement vos compétences clés et votre parcours..."
+                  placeholder={CV_PLACEHOLDERS.summary}
                 />
                 <InlineAIAssistant 
                   currentText={personalInfo.summary}
@@ -576,7 +563,7 @@ export default function Editor() {
                       value={exp.title} 
                       onChange={(e) => updateExperience(exp.id, 'title', e.target.value)} 
                       className="input-field" 
-                      placeholder="ex: Consultant Senior" 
+                      placeholder={CV_PLACEHOLDERS.experience.title} 
                     />
                   </div>
                   <div>
@@ -586,7 +573,7 @@ export default function Editor() {
                       value={exp.company} 
                       onChange={(e) => updateExperience(exp.id, 'company', e.target.value)} 
                       className="input-field" 
-                      placeholder="ex: Cabinet de Conseil" 
+                      placeholder={CV_PLACEHOLDERS.experience.company} 
                     />
                   </div>
                 </div>
@@ -599,7 +586,7 @@ export default function Editor() {
                       value={exp.startDate} 
                       onChange={(e) => updateExperience(exp.id, 'startDate', e.target.value)} 
                       className="input-field" 
-                      placeholder="ex: 2019" 
+                      placeholder={CV_PLACEHOLDERS.experience.startDate} 
                     />
                   </div>
                   <div>
@@ -609,7 +596,7 @@ export default function Editor() {
                       value={exp.endDate} 
                       onChange={(e) => updateExperience(exp.id, 'endDate', e.target.value)} 
                       className="input-field" 
-                      placeholder="ex: Présent" 
+                      placeholder={CV_PLACEHOLDERS.experience.endDate} 
                     />
                   </div>
                 </div>
@@ -622,7 +609,7 @@ export default function Editor() {
                     <RichTextEditor 
                       value={exp.description} 
                       onChange={(html) => updateExperience(exp.id, 'description', html)} 
-                      placeholder="Détaillez vos réalisations principales (utilisez les puces)..."
+                      placeholder={CV_PLACEHOLDERS.experience.description}
                     />
                     <InlineAIAssistant 
                       currentText={exp.description}
@@ -673,7 +660,7 @@ export default function Editor() {
                     value={edu.degree} 
                     onChange={(e) => updateEducation(edu.id, 'degree', e.target.value)} 
                     className="input-field" 
-                    placeholder="ex: Master en Management" 
+                    placeholder={CV_PLACEHOLDERS.education.degree} 
                   />
                 </div>
 
@@ -685,21 +672,21 @@ export default function Editor() {
                       value={edu.school} 
                       onChange={(e) => updateEducation(edu.id, 'school', e.target.value)} 
                       className="input-field" 
-                      placeholder="ex: Grande École de Commerce" 
+                      placeholder={CV_PLACEHOLDERS.education.school} 
                     />
                   </div>
                   <div>
                     <label className="label">Période</label>
                     <input 
                       type="text" 
-                      value={`${edu.startDate} - ${edu.endDate}`} 
+                      value={edu.startDate || edu.endDate ? `${edu.startDate} - ${edu.endDate}` : ''} 
                       onChange={(e) => {
                         const parts = e.target.value.split('-')
                         updateEducation(edu.id, 'startDate', parts[0]?.trim() || '')
                         updateEducation(edu.id, 'endDate', parts[1]?.trim() || '')
                       }} 
                       className="input-field" 
-                      placeholder="ex: 2013 - 2015" 
+                      placeholder="Début - Fin" 
                     />
                   </div>
                 </div>
@@ -831,14 +818,14 @@ export default function Editor() {
                   value={lang.name} 
                   onChange={(e) => updateLanguage(lang.id, 'name', e.target.value)} 
                   className="input-field" 
-                  placeholder="ex: Français" 
+                  placeholder={CV_PLACEHOLDERS.language.name} 
                 />
                 <input 
                   type="text" 
                   value={lang.level} 
                   onChange={(e) => updateLanguage(lang.id, 'level', e.target.value)} 
                   className="input-field" 
-                  placeholder="ex: Courant (C1)" 
+                  placeholder={CV_PLACEHOLDERS.language.level} 
                 />
                 <button 
                   type="button" 
@@ -901,11 +888,6 @@ export default function Editor() {
         </div>
       </div>
 
-      {/* Standalone Gemini 3-Step Guide Modal */}
-      <GeminiApiKeyModal 
-        isOpen={apiKeyModalOpen}
-        onClose={() => setApiKeyModalOpen(false)}
-      />
     </div>
   )
 }

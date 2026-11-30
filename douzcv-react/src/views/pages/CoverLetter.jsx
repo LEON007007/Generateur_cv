@@ -13,16 +13,10 @@ import {
 } from '../../controllers/coverLetterController'
 import { exportPreviewToPdf } from '../../controllers/pdfExportController'
 import { COVER_LETTER_TEMPLATES, getCoverLetterTemplate } from '../../models/coverLetterTemplates'
+import { documentName } from '../../models/documentName'
 
 function getLetterFilename(personalInfo, guestUser) {
-  const names = [personalInfo?.lastName, personalInfo?.firstName]
-    .filter(Boolean)
-    .map((s) => s.trim().replace(/[^a-zA-ZÀ-ÿ0-9_-]/g, '_'))
-  if (names.length > 0) return `Lettre_${names.join('_')}.pdf`
-  if (guestUser?.name?.trim()) {
-    return `Lettre_${guestUser.name.trim().replace(/[^a-zA-ZÀ-ÿ0-9_-]/g, '_')}.pdf`
-  }
-  return 'Lettre_Motivation.pdf'
+  return `${documentName('Lettre', { guestUser, personalInfo })}.pdf`
 }
 
 const defaultMeta = {
@@ -36,9 +30,9 @@ const defaultMeta = {
   recipientName: '',
   recipientAddress: '',
   subject: '',
-  salutation: 'Madame, Monsieur,',
+  salutation: '',
   body: '',
-  closing: "Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.",
+  closing: '',
   signatureName: ''
 }
 
@@ -129,6 +123,8 @@ export default function CoverLetter() {
     setError('')
 
     try {
+      // Laisse React afficher la version complète (suggestions appliquées) avant la capture.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       const el = document.querySelector('.cover-letter-preview-container')
       await exportPreviewToPdf(el, getLetterFilename(personalInfo, guestUser))
       setDownloadSuccess(true)
@@ -377,7 +373,9 @@ export default function CoverLetter() {
 
       <div className="editor-right-panel cover-letter-doc-panel">
         <CoverLetterPreview
-          letter={structuredLetter}
+          // Champs vides : les suggestions s'affichent en exemples grisés, sauf à l'export où elles sont imprimées.
+          letter={isExporting ? structuredLetter : { ...meta, signatureImage: coverLetter?.signatureImage || '' }}
+          suggestions={structuredLetter}
           personalInfo={personalInfo}
           letterTemplateId={letterTemplateId}
           onUpdateField={handlePreviewUpdate}
