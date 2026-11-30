@@ -236,11 +236,11 @@ export default function Editor() {
             type="button"
             onClick={() => importCVInputRef.current?.click()}
             disabled={isImportingCV}
-            className="btn-subheader-action"
-            style={{ padding: '6px 14px', fontSize: '13px', color: '#fff', background: '#E87524', borderRadius: '8px', fontWeight: 700 }}
+            className="btn-subheader-action btn-import-cv"
+            style={{ padding: '6px 14px', fontSize: '13px' }}
           >
             {isImportingCV ? <Loader2 size={15} className="spin-animate" /> : <Upload size={15} />}
-            {isImportingCV ? 'Import...' : 'Importer un CV'}
+            {isImportingCV ? 'Import...' : <span>Importer<span className="hide-on-mobile"> un CV</span></span>}
           </button>
 
           <button 

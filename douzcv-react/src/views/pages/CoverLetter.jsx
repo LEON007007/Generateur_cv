@@ -171,13 +171,13 @@ export default function CoverLetter() {
 
         <h1 className="cover-letter-page-title">Lettre de motivation</h1>
         <p className="cover-letter-page-sub">
-          CV : <strong>{selectedTemplate}</strong><br />
-          Vous pouvez aussi éditer directement la lettre sur la page de modification.
+          CV : <strong>{selectedTemplate}</strong>
+          <span className="hide-on-mobile"><br />Vous pouvez aussi éditer directement la lettre sur la page de modification.</span>
         </p>
 
         <section className="cover-letter-form-section" aria-labelledby="cover-letter-sender-title">
           <div className="cover-letter-section-heading">
-            <span className="cover-letter-section-kicker">Étape 1</span>
+            <span className="cover-letter-section-kicker"><span className="sr-only">Étape </span>1</span>
             <h2 id="cover-letter-sender-title">Vos coordonnées</h2>
           </div>
           <div className="cover-letter-sender-summary">
@@ -190,7 +190,7 @@ export default function CoverLetter() {
 
         <section className="cover-letter-form-section" aria-labelledby="cover-letter-recipient-title">
           <div className="cover-letter-section-heading">
-            <span className="cover-letter-section-kicker">Étape 2</span>
+            <span className="cover-letter-section-kicker"><span className="sr-only">Étape </span>2</span>
             <h2 id="cover-letter-recipient-title">Destinataire</h2>
           </div>
 
@@ -225,7 +225,7 @@ export default function CoverLetter() {
 
         <section className="cover-letter-form-section" aria-labelledby="cover-letter-heading-title">
           <div className="cover-letter-section-heading">
-            <span className="cover-letter-section-kicker">Étape 3</span>
+            <span className="cover-letter-section-kicker"><span className="sr-only">Étape </span>3</span>
             <h2 id="cover-letter-heading-title">En-tête de la lettre</h2>
           </div>
 
@@ -290,7 +290,7 @@ export default function CoverLetter() {
 
         <section className="cover-letter-form-section" aria-labelledby="cover-letter-offer-title">
           <div className="cover-letter-section-heading">
-            <span className="cover-letter-section-kicker">Étape 4</span>
+            <span className="cover-letter-section-kicker"><span className="sr-only">Étape </span>4</span>
             <h2 id="cover-letter-offer-title">Offre et contexte IA</h2>
           </div>
 
