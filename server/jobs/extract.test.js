@@ -51,6 +51,11 @@ test('trouve un lien de formulaire et un lien wa.me, ignore les partages', () =>
   assert.equal(result.applyWhatsapp, true)
 })
 
+test('ignore les images d’annonce hébergées (Blogger) comme lien de candidature', () => {
+  const html = '<a href="https://blogger.googleusercontent.com/img/b/R29v/s275/Recrutement%20Sahel%20Agro.jfif">affiche</a> <a href="https://exemple.cm/recrutement/affiche.JPG?w=600">image</a>'
+  assert.equal(extract('Envoyez votre dossier', html, 'https://www.cameroondesks.com/p').applyUrl, null)
+})
+
 test('lit les dates françaises des sites', () => {
   assert.equal(parseFrenchDate('26 Novembre 2026')?.toISOString().slice(0, 10), '2026-11-26')
   assert.equal(parseFrenchDate('Posté : 26-11-2026')?.toISOString().slice(0, 10), '2026-11-26')

@@ -67,7 +67,7 @@ export function extractDeadline(text = '', publishedAt) {
 }
 
 const APPLY_LINK_HINT = /(forms\.gle|docs\.google\.com\/forms|postuler|candidature|apply|recrutement|careers?|carrieres?|jobs?\.|talent|smartrecruiters|workday|lever\.co|greenhouse|bamboohr|taleo)/i
-const IGNORED_LINK_HINT = /(facebook\.com\/sharer|twitter\.com\/intent|x\.com\/intent|linkedin\.com\/share|whatsapp:\/\/|mailto:|javascript:|\.(png|jpe?g|gif|webp|pdf)$)/i
+const IGNORED_LINK_HINT = /(facebook\.com\/sharer|twitter\.com\/intent|x\.com\/intent|linkedin\.com\/share|whatsapp:\/\/|mailto:|javascript:|googleusercontent\.com|bp\.blogspot\.com|\.(png|jpe?g|jfif|gif|webp|svg|pdf)([?#]|$))/i
 
 /** Lien de candidature cité dans l'annonce (formulaire, page carrière), hors site source. */
 export function extractApplyUrl(html = '', sourceUrl = '') {

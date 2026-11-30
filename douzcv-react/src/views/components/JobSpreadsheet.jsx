@@ -16,8 +16,11 @@ import {
   Loader2,
   ChevronUp,
   ChevronDown,
-  Info
+  Info,
+  Mail,
+  MessageCircle
 } from 'lucide-react'
+import { jobToApplication } from '../../controllers/applicationController'
 import { fetchJobOffers, exportJobsToCSV, parseJobsFromFileContent, JOB_PERIODS, formatJobAge } from '../../controllers/jobSearchController'
 
 const CAMEROON_CITIES = [
@@ -150,27 +153,13 @@ export default function JobSpreadsheet({
   }
 
   const handleAddSingle = (job) => {
-    onAddApplication({
-      title: job.title,
-      company: job.company,
-      city: job.city,
-      url: job.url,
-      publishedAt: job.publishedAt,
-      description: job.description
-    })
+    onAddApplication(jobToApplication(job))
   }
 
   const handleAddBatch = () => {
     const toAdd = processedJobs.filter((j) => selectedIds.has(j.id))
     for (const job of toAdd) {
-      onAddApplication({
-        title: job.title,
-        company: job.company,
-        city: job.city,
-        url: job.url,
-        publishedAt: job.publishedAt,
-        description: job.description
-      })
+      onAddApplication(jobToApplication(job))
     }
     setSelectedIds(new Set())
   }
@@ -353,7 +342,7 @@ export default function JobSpreadsheet({
                 className="job-batch-add-btn"
               >
                 <Plus size={14} />
-                Ajouter la sélection à mon suivi Kanban
+                Ajouter la sélection à mon suivi
               </button>
             )}
           </div>
@@ -490,6 +479,12 @@ export default function JobSpreadsheet({
                           <strong>{job.title}</strong>
                           <ExternalLink size={12} className="job-link-icon" />
                         </a>
+                        {(job.applyEmail || job.applyWhatsapp) && (
+                          <span className="job-contact-badges">
+                            {job.applyEmail && <span className="job-contact-badge is-email" title={job.applyEmail}><Mail size={11} aria-hidden="true" />E-mail</span>}
+                            {job.applyWhatsapp && <span className="job-contact-badge is-whatsapp" title={job.applyPhone || 'WhatsApp'}><MessageCircle size={11} aria-hidden="true" />WhatsApp</span>}
+                          </span>
+                        )}
                         {job.description && (
                           <p className="job-desc-snippet" title={job.description}>
                             {job.description.slice(0, 110)}...
@@ -539,7 +534,7 @@ export default function JobSpreadsheet({
                             type="button"
                             onClick={() => handleAddSingle(job)}
                             className="job-row-add-btn"
-                            title="Ajouter au tableau Kanban de suivi"
+                            title="Ajouter à « Suivi de mes candidatures »"
                           >
                             <Plus size={13} />
                             <span>Suivre</span>

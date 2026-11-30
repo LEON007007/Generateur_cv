@@ -10,7 +10,7 @@ RÈGLES STRICTES ET NON-NÉGOCIABLES :
 3. Ne pose JAMAIS de questions et ne demande JAMAIS d'informations supplémentaires. Si la consigne est brève ou générale, produis immédiatement le meilleur texte professionnel complet et percutant possible.
 4. Utilise un français irréprochable, soutenu, axé sur les résultats, l'impact, le leadership et l'efficacité opérationnelle.`
 
-export async function generateWithGemini({ prompt, systemInstruction }) {
+export async function generateWithGemini({ prompt, systemInstruction, maxOutputTokens, json = false }) {
   const clearStoredGeminiKey = () => {
     try {
       if (typeof window !== 'undefined') {
@@ -25,7 +25,7 @@ export async function generateWithGemini({ prompt, systemInstruction }) {
     const proxyResponse = await fetch('/api/gemini', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, systemInstruction: systemInstruction || DEFAULT_SYSTEM_INSTRUCTION })
+      body: JSON.stringify({ prompt, systemInstruction: systemInstruction || DEFAULT_SYSTEM_INSTRUCTION, maxOutputTokens, json })
     })
 
     const proxyData = await proxyResponse.json().catch(() => ({}))
