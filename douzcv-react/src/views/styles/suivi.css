@@ -1,0 +1,227 @@
+/* ─────────────────────────────────────────────────────────────
+   « Suivi de mes candidatures » et fenêtre d'envoi par e-mail.
+   Thème « Tableau de mission » : encre, papier, jaune.
+   ───────────────────────────────────────────────────────────── */
+
+/* ── Lien vers le suivi (page Mes candidatures) ─────────────── */
+.applications-suivi-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 0 8px 0 15px;
+  border: 2px solid var(--m-ink); border-radius: 999px;
+  color: var(--m-ink); background: var(--m-paper);
+  font-size: 12px; font-weight: 800; text-decoration: none;
+}
+.applications-suivi-link:hover { background: var(--m-yellow); }
+.applications-suivi-count {
+  display: inline-grid; min-width: 26px; height: 26px; place-items: center; padding: 0 7px;
+  border-radius: 999px; color: var(--m-yellow); background: var(--m-ink);
+  font-family: var(--m-mono); font-size: 11px;
+}
+
+.applications-banner-error {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  margin: 0 0 16px; padding: 12px 14px;
+  border: 2px solid var(--m-alert); border-radius: 8px;
+  color: var(--m-alert); background: #FFF4F2; font-size: 13px; font-weight: 650; line-height: 1.45;
+}
+.applications-banner-error button { flex: 0 0 auto; border: 0; color: inherit; background: none; font-size: 18px; line-height: 1; cursor: pointer; }
+
+/* Badges de contact dans le tableau des offres */
+.job-contact-badges { display: flex; flex-wrap: wrap; gap: 5px; margin: 5px 0 2px; }
+.job-contact-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;
+  border: 1px solid rgba(11, 19, 32, 0.25); border-radius: 999px;
+  color: var(--m-ink); background: #fff; font-size: 10px; font-weight: 800;
+}
+.job-contact-badge.is-email { background: rgba(255, 225, 77, 0.45); }
+
+/* ── Page Suivi ──────────────────────────────────────────────── */
+.suivi-back-link {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px;
+  color: var(--m-ink-soft); font-family: var(--m-mono); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .06em; text-decoration: none;
+}
+.suivi-back-link:hover { color: var(--m-ink); text-decoration: underline; }
+.suivi-page .applications-header h1 { font-family: var(--m-display); font-weight: 400; text-transform: uppercase; letter-spacing: .01em; }
+.suivi-mail-off {
+  max-width: 320px; margin: 0; padding: 10px 12px;
+  border: 1px dashed rgba(11, 19, 32, 0.4); border-radius: 8px;
+  color: var(--m-ink-soft); background: var(--m-paper); font-size: 12px; line-height: 1.4;
+}
+
+.suivi-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+.suivi-filters { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; }
+.suivi-filter {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px;
+  border: 1.5px solid rgba(11, 19, 32, 0.3); border-radius: 999px;
+  color: var(--m-ink); background: var(--m-paper); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.suivi-filter span { font-family: var(--m-mono); font-size: 11px; opacity: .7; }
+.suivi-filter:hover { border-color: var(--m-ink); }
+.suivi-filter.is-active, .suivi-filter.is-active:hover { border-color: var(--m-ink); color: var(--m-yellow); background: var(--m-ink); }
+.suivi-filter.is-active span { opacity: 1; }
+.suivi-search { flex: 0 1 300px; }
+
+.suivi-list { display: grid; gap: 12px; }
+.suivi-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px;
+  padding: 16px 18px;
+  border: 1px solid rgba(11, 19, 32, 0.14); border-left: 5px solid rgba(11, 19, 32, 0.25); border-radius: 8px;
+  background: var(--m-paper); box-shadow: 0 10px 22px -18px rgba(11, 19, 32, 0.7);
+}
+.suivi-card.is-interested { border-left-color: var(--m-yellow); }
+.suivi-card.is-applied { border-left-color: var(--m-ink); }
+.suivi-card.is-interview { border-left-color: #0E7C66; }
+.suivi-card.is-offer { border-left-color: #1F8A3B; }
+.suivi-card.is-rejected { border-left-color: #9AA3AE; opacity: .82; }
+
+.suivi-card-main { display: grid; gap: 9px; min-width: 0; }
+.suivi-card-heading { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.suivi-card-heading .application-company-mark { color: var(--m-ink); background: var(--m-yellow); border: 1.5px solid var(--m-ink); }
+.suivi-card-heading h3 { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.suivi-card-heading p { margin: 2px 0 0; color: var(--m-ink-soft); font-size: 12px; }
+
+.suivi-card-meta, .suivi-card-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--m-ink-soft); font-size: 12px; }
+.suivi-card-meta span, .suivi-contact { display: inline-flex; align-items: center; gap: 5px; }
+.suivi-contact { color: var(--m-ink); font-family: var(--m-mono); font-size: 12px; overflow-wrap: anywhere; }
+.suivi-deadline { padding: 2px 8px; border-radius: 999px; font-weight: 750; }
+.suivi-deadline.is-ok { background: rgba(11, 19, 32, 0.06); }
+.suivi-deadline.is-soon { color: #7A2E00; background: #FFE1C7; }
+.suivi-deadline.is-past { color: var(--m-alert); background: #FDE7E4; text-decoration: line-through; }
+
+.suivi-add-email { display: flex; gap: 6px; }
+.suivi-add-email input {
+  width: 240px; max-width: 100%; min-height: 34px; padding: 0 10px;
+  border: 1.5px dashed rgba(11, 19, 32, 0.35); border-radius: 6px; background: #fff; font-size: 12px;
+}
+.suivi-add-email input[aria-invalid="true"] { border-color: var(--m-alert); border-style: solid; }
+.suivi-add-email button {
+  min-height: 34px; padding: 0 12px; border: 1.5px solid var(--m-ink); border-radius: 6px;
+  color: var(--m-ink); background: var(--m-paper); font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.suivi-add-email button:hover { background: var(--m-yellow); }
+
+.suivi-sent-line { display: flex; align-items: center; gap: 6px; margin: 0; color: #1F6F3B; font-size: 12px; font-weight: 700; }
+
+.suivi-score {
+  display: flex; align-items: baseline; gap: 10px; width: fit-content; max-width: 100%; padding: 6px 10px;
+  border: 1px solid rgba(11, 19, 32, 0.18); border-radius: 6px;
+  color: var(--m-ink); background: #fff; font-size: 12px; text-align: left; cursor: pointer;
+}
+.suivi-score strong { font-family: var(--m-mono); font-size: 13px; }
+.suivi-score span { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 1; -webkit-box-orient: vertical; color: var(--m-ink-soft); }
+.suivi-score.is-high strong { color: #1F6F3B; }
+.suivi-score.is-medium strong { color: #8A6500; }
+.suivi-score.is-low strong { color: var(--m-alert); }
+
+.suivi-card-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.suivi-status select {
+  min-height: 34px; padding: 0 30px 0 12px;
+  border: 1.5px solid var(--m-ink); border-radius: 999px;
+  color: var(--m-ink); background: #fff; font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.suivi-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 420px; }
+.suivi-send-button, .suivi-whatsapp-button, .suivi-link-button, .suivi-remove-button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px;
+  border-radius: 999px; font-size: 12px; font-weight: 800; text-decoration: none; cursor: pointer;
+}
+.suivi-send-button { border: 2px solid var(--m-ink); color: var(--m-ink); background: var(--m-yellow); }
+.suivi-send-button:hover { background: #FFD21A; }
+.suivi-whatsapp-button { border: 2px solid #128C4A; color: #0B5D31; background: #E7F7EE; }
+.suivi-whatsapp-button:hover { background: #D2F0DF; }
+.suivi-link-button { border: 1.5px solid rgba(11, 19, 32, 0.3); color: var(--m-ink); background: var(--m-paper); }
+.suivi-link-button:hover:not(:disabled) { border-color: var(--m-ink); }
+.suivi-link-button:disabled { opacity: .6; cursor: wait; }
+.suivi-remove-button { padding: 0 10px; border: 1.5px solid transparent; color: var(--m-ink-soft); background: transparent; }
+.suivi-remove-button:hover { border-color: var(--m-alert); color: var(--m-alert); }
+
+.suivi-empty {
+  display: grid; justify-items: center; gap: 8px; max-width: 520px; margin: 40px auto; padding: 32px 24px;
+  border: 2px dashed rgba(11, 19, 32, 0.3); border-radius: 10px; background: var(--m-paper); text-align: center;
+}
+.suivi-empty > span { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: var(--m-yellow); border: 2px solid var(--m-ink); }
+.suivi-empty h2 { margin: 6px 0 0; font-size: 20px; }
+.suivi-empty p { margin: 0 0 10px; color: var(--m-ink-soft); font-size: 13px; line-height: 1.5; }
+.suivi-empty .applications-primary-button { text-decoration: none; }
+.suivi-no-result { padding: 24px; color: var(--m-ink-soft); text-align: center; }
+
+/* ── Fenêtre d'envoi ─────────────────────────────────────────── */
+.application-dialog.suivi-composer { width: min(760px, 100%); max-height: min(92vh, 900px); }
+.suivi-composer h2 { margin-bottom: 2px; }
+.suivi-composer-company { margin: 0 0 16px; color: var(--m-ink-soft); font-size: 13px; }
+.suivi-composer-form { display: grid; gap: 14px; }
+.suivi-composer-warning {
+  margin: 0; padding: 10px 12px; border-left: 4px solid var(--m-yellow);
+  background: rgba(255, 225, 77, 0.18); color: var(--m-ink); font-size: 12px; line-height: 1.45;
+}
+.suivi-composer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.suivi-composer-grid label { display: grid; gap: 5px; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--m-ink-soft); }
+.suivi-composer-wide { grid-column: 1 / -1; }
+.suivi-composer-grid input, .suivi-composer-grid textarea {
+  width: 100%; padding: 9px 11px;
+  border: 1.5px solid rgba(11, 19, 32, 0.22); border-radius: 6px;
+  color: var(--m-ink); background: #fff; font: inherit; font-size: 14px; font-weight: 500;
+  letter-spacing: normal; text-transform: none;
+}
+.suivi-composer-grid textarea { min-height: 220px; resize: vertical; line-height: 1.55; }
+.suivi-composer-grid input:focus, .suivi-composer-grid textarea:focus { border-color: var(--m-ink); outline: none; box-shadow: 0 0 0 3px var(--m-yellow); }
+.suivi-composer-label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.suivi-ai-button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px;
+  border: 1.5px solid var(--m-ink); border-radius: 999px;
+  color: var(--m-ink); background: var(--m-yellow); font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; cursor: pointer;
+}
+.suivi-ai-button:disabled { opacity: .65; cursor: wait; }
+
+.suivi-attachments { display: grid; gap: 10px; margin: 0; padding: 12px 14px; border: 1.5px dashed rgba(11, 19, 32, 0.3); border-radius: 8px; }
+.suivi-attachments legend { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.suivi-attachment { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.suivi-attachment span { display: grid; min-width: 0; }
+.suivi-attachment strong { overflow-wrap: anywhere; }
+.suivi-attachment small { color: var(--m-ink-soft); font-size: 11px; }
+.suivi-attachment-preview { margin-left: auto; color: var(--m-ink); font-size: 12px; font-weight: 800; }
+.suivi-letter-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 13px; }
+.suivi-letter-choice-title { flex-basis: 100%; font-weight: 700; }
+.suivi-letter-choice label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.suivi-letter-choice label.is-disabled { opacity: .5; cursor: not-allowed; }
+.suivi-letter-file { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; background: rgba(11, 19, 32, 0.06); font-size: 12px; }
+.suivi-letter-file button { display: inline-grid; place-items: center; border: 0; color: var(--m-alert); background: none; cursor: pointer; }
+.suivi-copy { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+
+.suivi-composer-notice { margin: 0; color: #1F6F3B; font-size: 12px; font-weight: 700; }
+.suivi-composer-footnote { margin: -4px 0 0; color: var(--m-ink-soft); font-size: 11px; text-align: right; }
+.suivi-composer .application-dialog-actions { flex-wrap: wrap; }
+.suivi-composer .application-dialog-actions a { text-decoration: none; }
+.suivi-composer .applications-primary-button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+.suivi-composer-success { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; padding: 14px 0 4px; }
+.suivi-composer-success-icon { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; color: var(--m-paper); background: #1F6F3B; }
+.suivi-composer-success h3 { margin: 0 0 6px; font-size: 18px; }
+.suivi-composer-success p { margin: 0 0 4px; font-size: 13px; line-height: 1.5; }
+.suivi-composer-success .applications-primary-button { grid-column: 1 / -1; justify-self: end; }
+
+/* Rendu caché des documents (sources des PDF joints) */
+.suivi-hidden-render { position: fixed; top: 0; left: -12000px; width: 794px; pointer-events: none; opacity: 0; }
+
+.suivi-spin { animation: suivi-spin 1s linear infinite; }
+@keyframes suivi-spin { to { transform: rotate(360deg); } }
+
+/* ── Mobile ──────────────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .suivi-card { grid-template-columns: 1fr; gap: 12px; padding: 14px; }
+  .suivi-card-side { align-items: stretch; }
+  .suivi-status select { width: 100%; }
+  .suivi-card-actions { justify-content: flex-start; max-width: none; }
+  .suivi-send-button { flex: 1 1 100%; justify-content: center; min-height: 42px; }
+  .suivi-toolbar { flex-direction: column; align-items: stretch; }
+  .suivi-filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .suivi-filter { flex: 0 0 auto; }
+  .suivi-search { flex: 0 0 auto; }
+  .suivi-mail-off { max-width: none; }
+  .suivi-composer-grid { grid-template-columns: 1fr; }
+  .application-dialog.suivi-composer { padding: 18px 16px; }
+  .suivi-composer .application-dialog-actions > * { flex: 1 1 100%; }
+  .suivi-add-email { width: 100%; }
+  .suivi-add-email label { flex: 1; }
+  .suivi-add-email input { width: 100%; }
+}

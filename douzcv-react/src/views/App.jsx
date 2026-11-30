@@ -12,6 +12,7 @@ import Export from './pages/Export'
 import CoverLetter from './pages/CoverLetter'
 import Login from './pages/Login'
 import Applications from './pages/Applications'
+import Tracking from './pages/Tracking'
 
 const Navigation = () => {
   const location = useLocation()
@@ -55,6 +56,13 @@ const Navigation = () => {
         Mes candidatures
         {isApplicationsLocked && <span className="sr-only"> (verrouillé)</span>}
       </Link>
+      <Link
+        to="/suivi"
+        className={`header-nav-link${isActive('/suivi') ? ' is-active' : ''}`}
+        aria-current={isActive('/suivi') ? 'page' : undefined}
+      >
+        Suivi
+      </Link>
 
       {/* 3. Éditeur (appears when a template is selected) */}
       {selectedTemplate && (
@@ -84,7 +92,7 @@ const MOBILE_TABS = [
   { to: '/modeles', label: 'Modèles', icon: LayoutGrid, paths: ['/', '/modeles', '/templates'] },
   { to: '/editeur', label: 'Éditeur', icon: PencilLine, paths: ['/editeur', '/exporter'] },
   { to: '/lettre-motivation', label: 'Lettre', icon: FileText, paths: ['/lettre-motivation'] },
-  { to: '/candidatures', label: 'Candidatures', icon: BriefcaseBusiness, paths: ['/candidatures'], lockable: true }
+  { to: '/candidatures', label: 'Candidatures', icon: BriefcaseBusiness, paths: ['/candidatures', '/suivi'], lockable: true }
 ]
 
 const MobileTabBar = () => {
@@ -206,6 +214,7 @@ const AppContent = () => {
           <Route path="/accueil" element={<HomeRedirect />} />
           <Route path="/modeles" element={<Templates />} />
           <Route path="/candidatures" element={<Applications />} />
+          <Route path="/suivi" element={<Tracking />} />
           <Route path="/templates" element={<Templates />} />
           <Route path="/editeur" element={<Editor />} />
           <Route path="/exporter" element={<Export />} />

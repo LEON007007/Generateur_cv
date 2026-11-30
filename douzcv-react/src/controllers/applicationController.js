@@ -24,6 +24,108 @@ export function buildCandidateProfile(state) {
   }
 }
 
+/** Extrait l'objet JSON d'une réponse IA (tolère un bloc Markdown ou du texte autour). */
+function parseJsonObject(text) {
+  const cleaned = String(text || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+  try {
+    return JSON.parse(cleaned)
+  } catch {
+    const start = cleaned.indexOf('{')
+    const end = cleaned.lastIndexOf('}')
+    if (start >= 0 && end > start) {
+      try { return JSON.parse(cleaned.slice(start, end + 1)) } catch { /* message ci-dessous */ }
+    }
+    throw new Error('L’IA a renvoyé une réponse incomplète. Relancez l’évaluation.')
+  }
+}
+
+/** Écarte les « liens de candidature » qui sont en fait des images d'annonce. */
+export function usableApplyUrl(url) {
+  if (!url || !/^https?:\/\//i.test(url)) return ''
+  return /googleusercontent\.com|bp\.blogspot\.com|\.(png|jpe?g|jfif|gif|webp|svg)([?#]|$)/i.test(url) ? '' : url
+}
+
+/** Numéro WhatsApp d'une candidature (applyWhatsapp indique que applyPhone est joignable sur WhatsApp). */
+export function whatsappNumberOf(application) {
+  if (!application?.applyWhatsapp) return ''
+  return typeof application.applyWhatsapp === 'string' ? application.applyWhatsapp : application.applyPhone || ''
+}
+
+/** Convertit une offre du tableau (API /api/jobs) en candidature suivie, contacts compris. */
+export function jobToApplication(job) {
+  return {
+    title: job.title,
+    company: job.company,
+    city: job.city,
+    url: job.url,
+    source: job.source || '',
+    contractType: job.contractType || '',
+    publishedAt: job.publishedAt,
+    description: job.description || `Poste de ${job.title}${job.company ? ` chez ${job.company}` : ''}.`,
+    applyEmail: job.applyEmail || '',
+    applyEmails: job.applyEmails || (job.applyEmail ? [job.applyEmail] : []),
+    applyWhatsapp: Boolean(job.applyWhatsapp),
+    applyPhone: job.applyPhone || '',
+    applyUrl: usableApplyUrl(job.applyUrl),
+    deadline: job.deadline || '',
+    applyChannel: job.applyChannel || ''
+  }
+}
+
+const fullName = (personalInfo = {}) => `${personalInfo.firstName || ''} ${personalInfo.lastName || ''}`.trim()
+
+/** Objet et message par défaut, utilisés si l'IA est indisponible. */
+export function buildDefaultEmailDraft({ application, personalInfo = {}, withCoverLetter = false }) {
+  const name = fullName(personalInfo) || 'Le candidat'
+  const role = application.title || 'le poste proposé'
+  const company = application.company ? ` au sein de ${application.company}` : ''
+  const contact = [personalInfo.phone, personalInfo.email].filter(Boolean).join(' · ')
+  return {
+    subject: `Candidature – ${role}${application.company ? ` – ${application.company}` : ''}`,
+    body: [
+      'Madame, Monsieur,',
+      '',
+      `Suite à votre annonce, je vous adresse ma candidature pour le poste de ${role}${company}.`,
+      personalInfo.title ? `${personalInfo.title}, je souhaite mettre mes compétences au service de votre équipe.` : 'Je souhaite mettre mes compétences au service de votre équipe.',
+      '',
+      `Vous trouverez ci-joint mon CV${withCoverLetter ? ' ainsi que ma lettre de motivation' : ''}. Je reste à votre disposition pour un entretien.`,
+      '',
+      'Veuillez agréer, Madame, Monsieur, mes salutations distinguées.',
+      '',
+      name,
+      contact
+    ].filter((line, index, lines) => !(line === '' && lines[index - 1] === '')).join('\n').trim()
+  }
+}
+
+/** Rédige l'objet et le message d'envoi avec Gemini (l'utilisateur relit avant l'envoi). */
+export async function draftApplicationEmail({ application, profile, personalInfo = {}, withCoverLetter = false }) {
+  const prompt = `Rédige l'e-mail d'accompagnement d'une candidature (le CV est joint${withCoverLetter ? ', la lettre de motivation aussi' : ''}).
+Contraintes : français professionnel, 90 à 150 mots, vouvoiement, aucune invention (n'utilise que les faits du profil), 2 ou 3 atouts du profil réellement liés à l'offre, mention des pièces jointes, formule de politesse, signature avec le nom ${fullName(personalInfo) || 'du candidat'}${personalInfo.phone ? `, le téléphone ${personalInfo.phone}` : ''}${personalInfo.email ? ` et l'e-mail ${personalInfo.email}` : ''}.
+Réponds uniquement en JSON : {"subject": "objet court", "body": "message en texte brut avec des retours à la ligne"}.
+
+PROFIL:
+${JSON.stringify(profile)}
+
+OFFRE:
+Titre: ${application.title || ''}
+Entreprise: ${application.company || ''}
+Ville: ${application.city || 'Cameroun'}
+Description:
+${(application.description || '').slice(0, 4000)}`
+
+  const response = await generateWithGemini({
+    prompt,
+    systemInstruction: 'Tu es un conseiller en recrutement au Cameroun. Tu écris des e-mails de candidature sobres, précis et honnêtes. Réponds seulement avec un objet JSON valide.',
+    maxOutputTokens: 2048,
+    json: true
+  })
+  const result = parseJsonObject(response)
+  const body = String(result.body || '').trim()
+  if (!body) throw new Error('L’IA n’a pas rédigé de message. Réessayez.')
+  return { subject: String(result.subject || '').trim(), body }
+}
+
 export async function analyzeJobMatch({ application, profile }) {
   if (!application.description?.trim()) {
     throw new Error('Ajoutez le texte de l’offre avant de lancer l’analyse.')
@@ -33,11 +135,12 @@ export async function analyzeJobMatch({ application, profile }) {
 
   const response = await generateWithGemini({
     prompt,
-    systemInstruction: 'Tu es un conseiller carrière précis et honnête. Évalue uniquement les éléments présents dans le CV fourni. Toute reformulation doit préserver strictement les faits et les chiffres. Réponds seulement avec un objet JSON valide en français.'
+    systemInstruction: 'Tu es un conseiller carrière précis et honnête. Évalue uniquement les éléments présents dans le CV fourni. Toute reformulation doit préserver strictement les faits et les chiffres. Réponds seulement avec un objet JSON valide en français.',
+    maxOutputTokens: 4096,
+    json: true
   })
 
-  const jsonText = response.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
-  const result = JSON.parse(jsonText)
+  const result = parseJsonObject(response)
   const score = Number(result.score)
   if (!Number.isFinite(score) || score < 0 || score > 100) {
     throw new Error('L’analyse a renvoyé un résultat invalide. Réessayez.')

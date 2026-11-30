@@ -45,7 +45,7 @@ export default function CandidatureLock({ cv, completeness, onSelect }) {
           <p className="mission-typed">Espace candidatures · accès restreint</p>
           <h1 id="cv-lock-title" className="mission-display">Choisis d’abord <mark>un CV complet.</mark></h1>
           <p className="cv-lock-lead">
-            Les offres, l’analyse CV · offre et le suivi Kanban s’appuient sur ton CV. Sélectionne un CV complété pour ouvrir cet espace.
+            Les offres, l’évaluation IA et le suivi de tes candidatures s’appuient sur ton CV. Sélectionne un CV complété pour ouvrir cet espace.
           </p>
         </div>
       </section>

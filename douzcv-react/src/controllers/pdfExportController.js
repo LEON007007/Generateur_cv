@@ -22,9 +22,11 @@ function replaceEditableFieldsWithText(root) {
 }
 
 /**
- * Exporte un élément DOM (aperçu A4) en PDF — même technique que Export.jsx
+ * Rend un élément DOM (aperçu A4) en PDF et renvoie le fichier (Blob), sans le télécharger.
+ * Pour une pièce jointe d'e-mail, une échelle de 1,5 et une qualité JPEG de 0,85
+ * gardent le fichier léger.
  */
-export async function exportPreviewToPdf(sourceElement, filename) {
+export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality = 0.98 } = {}) {
   if (!sourceElement) {
     throw new Error('Aucun aperçu à exporter.')
   }
@@ -77,9 +79,9 @@ export async function exportPreviewToPdf(sourceElement, filename) {
 
   const opt = {
     margin: 0,
-    image: { type: 'jpeg', quality: 0.98 },
+    image: { type: 'jpeg', quality },
     html2canvas: {
-      scale: 2,
+      scale,
       useCORS: true,
       logging: false,
       width: 794,
@@ -90,9 +92,16 @@ export async function exportPreviewToPdf(sourceElement, filename) {
 
   try {
     const pdf = await html2pdf().set(opt).from(clone).toPdf().get('pdf')
-    const pdfBlob = pdf.output('blob')
-    saveAs(pdfBlob, filename)
+    return pdf.output('blob')
   } finally {
     document.body.removeChild(offScreenContainer)
   }
+}
+
+/**
+ * Exporte un élément DOM (aperçu A4) en PDF — même technique que Export.jsx
+ */
+export async function exportPreviewToPdf(sourceElement, filename) {
+  const pdfBlob = await renderPreviewToPdfBlob(sourceElement)
+  saveAs(pdfBlob, filename)
 }
