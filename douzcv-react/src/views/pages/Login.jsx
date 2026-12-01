@@ -142,6 +142,9 @@ export default function Login({ mode = 'sign-in' }) {
             <span>à envoyer</span>
           </div>
 
+          {/* Contenu de la carte : la page ne défile jamais ; sur un très petit écran,
+              c'est ce contenu qui défile (le tampon, hors de ce bloc, n'est pas rogné). */}
+          <div className="auth-panel-scroll">
           <div className="auth-panel-body">
             {showAuthTabs && (
               <nav className="auth-tabs" aria-label="Connexion ou inscription">
@@ -202,6 +205,7 @@ export default function Login({ mode = 'sign-in' }) {
             <ShieldCheck size={15} aria-hidden="true" />
             <span>Vos données sont privées : vous seul y avez accès.</span>
           </p>
+          </div>
         </main>
 
         {/* ── Accroche posée sur la photo ────────────────────────── */}
