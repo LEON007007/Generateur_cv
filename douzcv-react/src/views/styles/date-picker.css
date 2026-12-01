@@ -1,0 +1,108 @@
+/* ─── Sélecteur mois / année des dates du CV ─────────────────────────────── */
+.myp { position: relative; }
+.myp-field { position: relative; }
+.myp-input { padding-right: 40px !important; }
+.myp-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  color: var(--m-ink-soft, #3B4757);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  translate: 0 -50%;
+  cursor: pointer;
+}
+.myp-toggle:hover { color: var(--m-ink, #0B1320); background: rgba(11, 19, 32, 0.06); }
+
+.myp-pop {
+  position: fixed;
+  z-index: 4500;
+  width: 284px;
+  padding: 12px;
+  color: var(--m-ink, #0B1320);
+  background: var(--m-paper, #FFFDF8);
+  border: 2px solid var(--m-ink, #0B1320);
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 var(--m-ink, #0B1320), 0 18px 36px -18px rgba(11, 19, 32, 0.5);
+  animation: myp-in .18s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.myp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.myp-nav {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  color: var(--m-ink, #0B1320);
+  background: transparent;
+  border: 2px solid rgba(11, 19, 32, 0.15);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.myp-nav:hover { background: var(--m-yellow, #FFE14D); border-color: var(--m-ink, #0B1320); }
+.myp-year {
+  padding: 2px 12px;
+  font-family: var(--m-display, 'Anton', Impact, sans-serif);
+  font-size: 24px;
+  letter-spacing: .5px;
+  color: var(--m-ink, #0B1320);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.myp-year:hover { background: rgba(255, 225, 77, 0.45); }
+
+.myp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.myp-month {
+  min-height: 38px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--m-ink, #0B1320);
+  background: #FFFFFF;
+  border: 1.5px solid rgba(11, 19, 32, 0.14);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background .15s ease, transform .1s ease;
+}
+.myp-month:hover { background: #FFF6C4; border-color: var(--m-ink, #0B1320); }
+.myp-month:active { transform: scale(.95); }
+.myp-month.is-now { border-color: var(--m-ink, #0B1320); border-style: dashed; }
+.myp-month.is-selected { background: var(--m-yellow, #FFE14D); border: 2px solid var(--m-ink, #0B1320); box-shadow: 2px 2px 0 var(--m-ink, #0B1320); }
+
+.myp-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed rgba(11, 19, 32, 0.18); }
+.myp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--m-ink, #0B1320);
+  background: transparent;
+  border: 1.5px solid rgba(11, 19, 32, 0.2);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.myp-chip:hover { background: rgba(11, 19, 32, 0.06); }
+.myp-chip--present.is-selected, .myp-chip--present:hover { color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D); border-color: var(--m-ink, #0B1320); }
+.myp-chip--clear { margin-left: auto; color: var(--m-alert, #B42318); }
+
+.myp-nav:focus-visible, .myp-year:focus-visible, .myp-month:focus-visible, .myp-chip:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 1px; }
+
+@keyframes myp-in { from { opacity: 0; translate: 0 -6px; scale: .97; } }
+@media (prefers-reduced-motion: reduce) { .myp-pop { animation: none; } }
+
+/* Téléphone : le calendrier prend la largeur disponible. */
+@media (max-width: 600px) {
+  .myp-month { min-height: 42px; }
+}
+
+/* Formation : début et fin côte à côte. */
+.edu-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

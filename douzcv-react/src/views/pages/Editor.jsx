@@ -23,6 +23,7 @@ import {
 import { useCVStore } from '../../models/cvStore'
 import CVPreview from '../components/CVPreview'
 import InlineAIAssistant from '../components/InlineAIAssistant'
+import MonthYearPicker from '../components/MonthYearPicker'
 import SaveToMyCvsButton from '../components/SaveToMyCvsButton'
 import RichTextEditor from '../components/RichTextEditor'
 import { generateWithGemini } from '../../controllers/geminiController'
@@ -591,22 +592,21 @@ export default function Editor() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
                   <div>
                     <label className="label">Début</label>
-                    <input 
-                      type="text" 
-                      value={exp.startDate} 
-                      onChange={(e) => updateExperience(exp.id, 'startDate', e.target.value)} 
-                      className="input-field" 
-                      placeholder={CV_PLACEHOLDERS.experience.startDate} 
+                    <MonthYearPicker
+                      value={exp.startDate}
+                      onChange={(value) => updateExperience(exp.id, 'startDate', value)}
+                      placeholder="Ex. Janv. 2022"
+                      label="Début de l’expérience"
                     />
                   </div>
                   <div>
                     <label className="label">Fin</label>
-                    <input 
-                      type="text" 
-                      value={exp.endDate} 
-                      onChange={(e) => updateExperience(exp.id, 'endDate', e.target.value)} 
-                      className="input-field" 
-                      placeholder={CV_PLACEHOLDERS.experience.endDate} 
+                    <MonthYearPicker
+                      value={exp.endDate}
+                      onChange={(value) => updateExperience(exp.id, 'endDate', value)}
+                      placeholder="Ex. Présent"
+                      label="Fin de l’expérience"
+                      allowPresent
                     />
                   </div>
                 </div>
@@ -687,17 +687,21 @@ export default function Editor() {
                   </div>
                   <div>
                     <label className="label">Période</label>
-                    <input 
-                      type="text" 
-                      value={edu.startDate || edu.endDate ? `${edu.startDate} - ${edu.endDate}` : ''} 
-                      onChange={(e) => {
-                        const parts = e.target.value.split('-')
-                        updateEducation(edu.id, 'startDate', parts[0]?.trim() || '')
-                        updateEducation(edu.id, 'endDate', parts[1]?.trim() || '')
-                      }} 
-                      className="input-field" 
-                      placeholder="Début - Fin" 
-                    />
+                    <div className="edu-dates">
+                      <MonthYearPicker
+                        value={edu.startDate}
+                        onChange={(value) => updateEducation(edu.id, 'startDate', value)}
+                        placeholder="Début"
+                        label="Début de la formation"
+                      />
+                      <MonthYearPicker
+                        value={edu.endDate}
+                        onChange={(value) => updateEducation(edu.id, 'endDate', value)}
+                        placeholder="Fin"
+                        label="Fin de la formation"
+                        allowPresent
+                      />
+                    </div>
                   </div>
                 </div>
 
