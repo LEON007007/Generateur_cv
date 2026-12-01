@@ -15,8 +15,8 @@
   border-radius: 14px;
   box-shadow: 0 0 0 9999px rgba(11, 19, 32, 0.62), 0 0 26px 4px rgba(255, 225, 77, 0.45);
   pointer-events: none;
-  transition: left .9s cubic-bezier(.5, 0, .2, 1), top .9s cubic-bezier(.5, 0, .2, 1),
-    width .9s cubic-bezier(.5, 0, .2, 1), height .9s cubic-bezier(.5, 0, .2, 1), border-color .4s ease, box-shadow .4s ease;
+  transition: left .5s cubic-bezier(.5, 0, .2, 1), top .5s cubic-bezier(.5, 0, .2, 1),
+    width .5s cubic-bezier(.5, 0, .2, 1), height .5s cubic-bezier(.5, 0, .2, 1), border-color .4s ease, box-shadow .4s ease;
 }
 .guide-spot.is-empty { border-width: 0; border-color: transparent; box-shadow: 0 0 0 9999px rgba(11, 19, 32, 0.62); }
 
@@ -36,9 +36,9 @@
   rotate: var(--rot, 0deg);
 }
 .guide-card.is-pending { visibility: hidden; pointer-events: none; }
-.guide-card.is-entering { animation: guide-card-in .55s cubic-bezier(.2, .8, .2, 1) backwards; }
-.guide-card.is-entering .guide-pin { animation: guide-pin-drop .6s cubic-bezier(.2, .8, .2, 1) backwards; }
-.guide-card.is-entering .guide-avatar img { animation: guide-avatar-in .6s cubic-bezier(.2, .8, .2, 1) .08s backwards; }
+.guide-card.is-entering { animation: guide-card-in .35s cubic-bezier(.2, .8, .2, 1) backwards; }
+.guide-card.is-entering .guide-pin { animation: guide-pin-drop .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+.guide-card.is-entering .guide-avatar img { animation: guide-avatar-in .4s cubic-bezier(.2, .8, .2, 1) .04s backwards; }
 
 .guide-avatar { position: relative; z-index: 2; height: 190px; margin-right: -40px; pointer-events: none; }
 .guide-avatar img {

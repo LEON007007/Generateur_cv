@@ -12,7 +12,7 @@ import '../styles/guide.css'
  * où il atteint la nouvelle note, qui se pose alors (même esprit que le tableau de la page d'accueil).
  */
 
-const THREAD_MS = 1150
+const THREAD_MS = 650
 const MARGIN = 12
 const GAP = 18
 
@@ -101,7 +101,7 @@ function useTyping(text, enabled) {
   useEffect(() => {
     if (!enabled) { setCount(text.length); return undefined }
     setCount(0)
-    const perTick = Math.max(1, Math.ceil(text.length / 120))
+    const perTick = Math.max(1, Math.ceil(text.length / 70))
     const timer = window.setInterval(() => {
       setCount((value) => {
         const next = Math.min(text.length, value + perTick)
