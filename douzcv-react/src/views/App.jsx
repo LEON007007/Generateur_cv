@@ -298,9 +298,10 @@ const RequireAccount = ({ children }) => {
   return children
 }
 
-// Guide automatique : visite complète pour un compte tout neuf, puis guide de chaque page à la
-// première visite. Obligatoire jusqu’à la dernière étape ; une fois terminé, il n’est plus
-// relancé automatiquement (mémorisé dans ce navigateur) et reste accessible avec le bouton « ? ».
+// Guide automatique, réservé aux comptes qui viennent d'être créés : visite complète, puis guide de
+// chaque page à la première visite. Obligatoire jusqu'à la dernière étape. Un guide terminé est
+// enregistré dans le compte (Clerk) : il ne revient pas après une déconnexion ni sur un autre
+// appareil. Un compte existant n'a jamais de guide automatique ; le bouton « ? » reste disponible.
 const NEW_ACCOUNT_MS = 3 * 24 * 60 * 60 * 1000
 const GuideAutoStart = () => {
   const location = useLocation()
@@ -320,13 +321,14 @@ const GuideAutoStart = () => {
       if (useGuide.getState().tourId) return
       handled.current = key
       const createdAt = user.createdAt ? new Date(user.createdAt).getTime() : 0
-      if (Date.now() - createdAt < NEW_ACCOUNT_MS && !hasSeenTour(user.id, WELCOME_TOUR_ID)) {
-        startGuide(WELCOME_TOUR_ID, { mandatory: true, userId: user.id })
+      if (Date.now() - createdAt > NEW_ACCOUNT_MS) return
+      if (!hasSeenTour(user, WELCOME_TOUR_ID)) {
+        startGuide(WELCOME_TOUR_ID, { mandatory: true, user })
         return
       }
       const pageTour = tourForPath(location.pathname, { applicationsLocked })
-      if (pageTour && !hasSeenTour(user.id, pageTour.id)) {
-        startGuide(pageTour.id, { mandatory: true, userId: user.id })
+      if (pageTour && !hasSeenTour(user, pageTour.id)) {
+        startGuide(pageTour.id, { mandatory: true, user })
       }
     }, 1200)
     return () => window.clearTimeout(timer)
