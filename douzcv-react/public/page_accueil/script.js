@@ -2,8 +2,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const progressBar = document.getElementById('progress-bar');
   const stories = [
-    { track: document.getElementById('hero-track'), image: document.getElementById('anim-img'), total: 236, path: '/images/ezgif-frame-' },
-    { track: document.getElementById('letter-track'), image: document.getElementById('letter-img'), total: 240, path: '/images2/ezgif-frame-' }
+    { track: document.getElementById('hero-track'), image: document.getElementById('anim-img'), total: 118, path: '/sequences/hero/f-' },
+    { track: document.getElementById('letter-track'), image: document.getElementById('letter-img'), total: 120, path: '/sequences/letter/f-' }
   ].filter((story) => story.track && story.image);
 
   const menuButton = document.querySelector('.menu-toggle');
@@ -138,84 +138,143 @@ document.addEventListener('DOMContentLoaded', () => {
     animateAtsCompatibility();
   }
 
+  // ─── Arrière-plans animés au défilement ──────────────────────────────────────
+  // Les images de chaque séquence sont préchargées en arrière-plan (d'abord quelques images
+  // réparties sur toute la séquence, puis les autres), et dessinées sur un canvas : le défilement
+  // n'attend plus jamais le réseau. Tant qu'une image manque, la plus proche déjà chargée s'affiche.
+  const frameUrl = (story, index) => `${story.path}${String(index).padStart(3, '0')}.jpg`;
+
+  // Ordre de chargement : 1, puis une image sur 16, sur 8, sur 4, sur 2, puis toutes.
+  const loadOrder = (total) => {
+    const order = [];
+    const seen = new Set();
+    [total, 16, 8, 4, 2, 1].forEach((step) => {
+      for (let i = 1; i <= total; i += step) {
+        if (!seen.has(i)) { seen.add(i); order.push(i); }
+      }
+    });
+    return order;
+  };
+
+  stories.forEach((story) => {
+    story.frames = new Array(story.total + 1);
+    story.canvas = document.createElement('canvas');
+    story.canvas.className = 'story-frame story-canvas';
+    story.canvas.setAttribute('aria-hidden', 'true');
+    story.image.after(story.canvas);
+    story.context = story.canvas.getContext('2d');
+    story.loading = false;
+  });
+
+  const preload = (story) => {
+    if (story.loading) return Promise.resolve();
+    story.loading = true;
+    const queue = loadOrder(story.total);
+    const worker = async () => {
+      while (queue.length) {
+        const index = queue.shift();
+        const image = new Image();
+        image.decoding = 'async';
+        image.src = frameUrl(story, index);
+        try {
+          await image.decode();
+          story.frames[index] = image;
+          if (Math.abs(index - (story.target || 1)) <= 16) requestDraw();
+        } catch { /* image manquante : la plus proche la remplacera */ }
+      }
+    };
+    return Promise.all(Array.from({ length: 6 }, worker));
+  };
+
+  // Image chargée la plus proche de celle demandée.
+  const nearestFrame = (story, index) => {
+    for (let offset = 0; offset <= story.total; offset += 1) {
+      const before = story.frames[index - offset];
+      if (before) return before;
+      const after = story.frames[index + offset];
+      if (after) return after;
+    }
+    return null;
+  };
+
+  // Dessin « cover » avec le même cadrage que l'image d'origine (object-position).
+  const drawStory = (story, index) => {
+    const image = nearestFrame(story, index);
+    if (!image) return;
+    const { canvas, context } = story;
+    const box = canvas.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    const width = Math.round(box.width * ratio);
+    const height = Math.round(box.height * ratio);
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    const [posX, posY] = getComputedStyle(story.image).objectPosition.split(' ').map((value) => (parseFloat(value) || 50) / 100);
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+    const drawWidth = image.naturalWidth * scale;
+    const drawHeight = image.naturalHeight * scale;
+    context.drawImage(image, (width - drawWidth) * posX, (height - drawHeight) * posY, drawWidth, drawHeight);
+    story.drawn = index;
+    if (!story.shown) { story.shown = true; story.track.classList.add('has-story-canvas'); }
+  };
+
   let activeStories = new Set();
   if ('IntersectionObserver' in window) {
     const storyObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) activeStories.add(entry.target);
-        else activeStories.delete(entry.target);
+        const story = stories.find((item) => item.track === entry.target);
+        if (entry.isIntersecting) { activeStories.add(story); preload(story); }
+        else activeStories.delete(story);
       });
-    }, { rootMargin: '100% 0px' });
+      requestUpdate();
+    }, { rootMargin: '150% 0px' });
     stories.forEach(({ track }) => storyObserver.observe(track));
   } else {
-    activeStories = new Set(stories.map(({ track }) => track));
+    activeStories = new Set(stories);
+    stories.forEach(preload);
   }
 
   let frameRequest = 0;
-  let storyFrameRequest = 0;
-  const displayedFrames = new WeakMap();
-  const targetFrames = new WeakMap();
-  const currentFrames = new WeakMap();
+  let drawRequest = 0;
 
-  const animateStoryFrames = () => {
-    storyFrameRequest = 0;
-    let hasPendingFrames = false;
-
-    activeStories.forEach((track) => {
-      const story = stories.find((item) => item.track === track);
-      if (!story) return;
-
-      const target = targetFrames.get(story.image);
-      if (!target) return;
-
-      let current = currentFrames.get(story.image) ?? target;
-      const remaining = target - current;
-      current = Math.abs(remaining) < 0.7 ? target : current + remaining * 0.24;
-      currentFrames.set(story.image, current);
-
-      const frame = Math.round(current);
-      if (displayedFrames.get(story.image) !== frame) {
-        displayedFrames.set(story.image, frame);
-        story.image.src = `${story.path}${String(frame).padStart(3, '0')}.jpg`;
-      }
-
-      if (frame !== target) hasPendingFrames = true;
+  // Le cadre affiché rattrape le cadre visé en douceur (lissage du défilement).
+  const animateStories = () => {
+    drawRequest = 0;
+    let pending = false;
+    activeStories.forEach((story) => {
+      if (story.target === undefined) return;
+      const current = story.current ?? story.target;
+      const remaining = story.target - current;
+      story.current = Math.abs(remaining) < 0.5 ? story.target : current + remaining * 0.35;
+      drawStory(story, Math.round(story.current));
+      if (story.current !== story.target) pending = true;
     });
-
-    if (hasPendingFrames) storyFrameRequest = window.requestAnimationFrame(animateStoryFrames);
+    if (pending) drawRequest = window.requestAnimationFrame(animateStories);
   };
+  function requestDraw() {
+    if (!drawRequest) drawRequest = window.requestAnimationFrame(animateStories);
+  }
 
   const updateOnScroll = () => {
     frameRequest = 0;
     const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
     if (progressBar) progressBar.style.width = `${maxScroll > 0 ? (window.scrollY / maxScroll) * 100 : 0}%`;
-    if (reduceMotion) return;
 
-    activeStories.forEach((track) => {
-      const story = stories.find((item) => item.track === track);
-      if (!story) return;
-      const distance = track.offsetHeight - window.innerHeight;
-      if (distance <= 0) return;
-      const scrolled = Math.min(distance, Math.max(0, -track.getBoundingClientRect().top));
-      const frame = Math.min(story.total, Math.max(1, 1 + (scrolled / distance) * (story.total - 1)));
-      targetFrames.set(story.image, frame);
-      if (!currentFrames.has(story.image)) currentFrames.set(story.image, frame);
+    activeStories.forEach((story) => {
+      if (reduceMotion) { story.target = Math.ceil(story.total / 2); return; }
+      const distance = story.track.offsetHeight - window.innerHeight;
+      const scrolled = distance > 0 ? Math.min(distance, Math.max(0, -story.track.getBoundingClientRect().top)) : 0;
+      story.target = distance > 0 ? Math.round(1 + (scrolled / distance) * (story.total - 1)) : 1;
     });
-
-    if (!reduceMotion && !storyFrameRequest) storyFrameRequest = window.requestAnimationFrame(animateStoryFrames);
+    requestDraw();
   };
 
-  const requestUpdate = () => {
+  function requestUpdate() {
     if (!frameRequest) frameRequest = window.requestAnimationFrame(updateOnScroll);
-  };
-  window.addEventListener('scroll', requestUpdate, { passive: true });
-  window.addEventListener('resize', requestUpdate, { passive: true });
-
-  if (reduceMotion) {
-    stories.forEach(({ image, total, path }) => {
-      const midpoint = Math.ceil(total / 2);
-      image.src = `${path}${String(midpoint).padStart(3, '0')}.jpg`;
-    });
   }
+  window.addEventListener('scroll', requestUpdate, { passive: true });
+  window.addEventListener('resize', () => {
+    stories.forEach((story) => { story.current = undefined; });
+    requestUpdate();
+  }, { passive: true });
   requestUpdate();
 });
