@@ -117,7 +117,7 @@ export default function Login({ mode = 'sign-in' }) {
   const redirectTo = typeof location.state?.from === 'string' && location.state.from.startsWith('/') ? location.state.from : '/modeles'
   const showAuthTabs = isLoaded && !isSignedIn && !isClerkStep
 
-  // Page entière : la photo occupe tout le fond, le formulaire flotte par-dessus
+  // Page entière : la photo occupe tout le fond, le formulaire est posé par-dessus
   // dans une carte translucide qui laisse deviner l'image.
   return (
     <div className="auth-page">
@@ -134,7 +134,7 @@ export default function Login({ mode = 'sign-in' }) {
       </header>
 
       <div className="auth-layout">
-        {/* ── Formulaire flottant ────────────────────────────────── */}
+        {/* ── Formulaire ─────────────────────────────────────────── */}
         <main className="auth-panel">
           {/* Tampon posé sur le coin du dossier */}
           <div className="auth-stamp" aria-hidden="true">

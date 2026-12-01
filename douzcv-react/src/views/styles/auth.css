@@ -1,6 +1,6 @@
 /* ─────────────────────────────────────────────────────────────
    Connexion / inscription · thème « dossier de mission »
-   La photo occupe tout le fond de la page ; le formulaire flotte
+   La photo occupe tout le fond de la page ; le formulaire est posé
    par-dessus dans une carte en verre dépoli qui laisse deviner
    l'image. L'accroche est posée sur le mur sombre de la photo,
    à côté de la carte, sans masquer la personne (à droite).
@@ -94,7 +94,7 @@
 
 .auth-back-link:hover { background: rgba(11, 19, 32, 0.6); border-color: var(--m-yellow); }
 
-/* ── Mise en page : carte flottante + accroche ───────────────── */
+/* ── Mise en page : carte du formulaire + accroche ────────────── */
 .auth-layout {
   position: relative;
   z-index: 1;
@@ -105,7 +105,7 @@
   padding: 8px clamp(18px, 4.5vw, 64px) clamp(28px, 4vw, 48px);
 }
 
-/* ── Carte du formulaire (verre dépoli, flottante) ───────────── */
+/* ── Carte du formulaire (verre dépoli, immobile) ────────────── */
 .auth-panel {
   position: relative;
   flex: none;
@@ -125,26 +125,14 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.75),
     0 2px 0 rgba(11, 19, 32, 0.25),
     0 40px 80px -28px rgba(0, 0, 0, 0.65);
-  animation:
-    auth-rise .7s cubic-bezier(.32, .72, 0, 1) .1s both,
-    auth-float 9s ease-in-out 1s infinite;
-}
-
-/* Flottement irrégulier (léger roulis) ; il s'arrête dès que l'utilisateur interagit */
-@keyframes auth-float {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(-0.25deg); }
-  30% { transform: translate3d(0, -9px, 0) rotate(0.2deg); }
-  55% { transform: translate3d(0, -4px, 0) rotate(-0.1deg); }
-  80% { transform: translate3d(0, -11px, 0) rotate(0.3deg); }
+  /* Simple apparition à l'ouverture, puis la carte reste immobile */
+  animation: auth-rise .7s cubic-bezier(.32, .72, 0, 1) .1s both;
 }
 
 @keyframes auth-rise {
   from { opacity: 0; transform: translateY(24px); }
   to { opacity: 1; transform: none; }
 }
-
-.auth-panel:hover,
-.auth-panel:focus-within { animation-play-state: running, paused; }
 
 /* Tampon posé sur le coin de la carte */
 .auth-stamp {
@@ -380,7 +368,7 @@
 
 /* ── Mobile et tablette portrait ─────────────────────────────── */
 @media (max-width: 1180px) {
-  /* La photo occupe toute la largeur ; la carte flotte sur la partie gauche (mur sombre) */
+  /* La photo occupe toute la largeur ; la carte est posée sur la partie gauche (mur sombre) */
   .auth-backdrop::before {
     width: 100%;
     background-position: 70% 22%;
