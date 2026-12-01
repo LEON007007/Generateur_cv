@@ -556,3 +556,9 @@
   .job-compat-ring span { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .job-compat-result { animation: none; } }
+
+/* Adaptation refusée : compatibilité trop faible */
+.job-compat-blocked { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; background: #FDECEA; border: 1.5px solid #F3B8B1; border-radius: 12px; }
+.job-compat-blocked p { font-size: 13.5px; line-height: 1.5; color: #5B1A14; }
+.job-compat-blocked p:first-child { display: flex; align-items: flex-start; gap: 7px; font-weight: 800; color: #9F1D1D; }
+.job-compat-blocked svg { flex: none; margin-top: 2px; }

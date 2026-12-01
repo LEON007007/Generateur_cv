@@ -21,6 +21,9 @@ const draftHasContent = (state) => {
 
 const scoreTone = (score) => (score >= 70 ? 'high' : score >= 45 ? 'medium' : 'low')
 
+// En dessous de ce score, le CV est trop éloigné de l'offre : l'adapter obligerait à inventer.
+const MIN_ADAPT_SCORE = 50
+
 /**
  * Compatibilité CV ↔ offre : score détaillé par l'IA, puis « Adapter mon CV » qui crée une copie
  * adaptée dans Mes CV (aucun fait inventé) et l'ouvre dans l'éditeur.
@@ -107,7 +110,12 @@ function CompatibilityPanel({ job, savedCv, onCvAdapted }) {
             </div>
           )}
 
-          {adapt.status === 'done' ? (
+          {analysis.score < MIN_ADAPT_SCORE ? (
+            <div className="job-compat-blocked" role="status">
+              <p><AlertTriangle size={16} aria-hidden="true" /> Adaptation impossible : compatibilité de {analysis.score}/100, sous le minimum de {MIN_ADAPT_SCORE}/100.</p>
+              <p>Votre CV est trop éloigné de cette offre pour être adapté honnêtement : il faudrait inventer des expériences ou des compétences. Complétez d’abord votre CV avec les éléments manquants ci-dessus (si vous les avez réellement), ou choisissez une offre plus proche de votre profil.</p>
+            </div>
+          ) : adapt.status === 'done' ? (
             <p className="app-success" role="status">
               <CheckCircle2 size={16} aria-hidden="true" /> « {adapt.title} » est prêt dans <Link to="/mes-cv">Mes CV</Link>.
             </p>
@@ -117,7 +125,7 @@ function CompatibilityPanel({ job, savedCv, onCvAdapted }) {
               {adapt.status === 'loading' ? 'Création du CV adapté…' : 'Adapter mon CV à cette offre'}
             </button>
           )}
-          <p className="job-compat-note">Une copie adaptée est créée dans Mes CV ; votre CV d’origine ne change pas. Aucune expérience n’est inventée : relisez-la avant de l’envoyer.</p>
+          <p className="job-compat-note">L’adaptation est possible à partir de {MIN_ADAPT_SCORE}/100. Une copie adaptée est créée dans Mes CV ; votre CV d’origine ne change pas. Aucune expérience n’est inventée : relisez-la avant de l’envoyer.</p>
           {adapt.status === 'error' && <p className="app-field-error" role="alert">{adapt.error}</p>}
         </div>
       )}
