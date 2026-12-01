@@ -6,28 +6,42 @@
    à côté de la carte, sans masquer la personne (à droite).
    ───────────────────────────────────────────────────────────── */
 
-/* Page statique : exactement la hauteur de l'écran, sans défilement.
-   svh = hauteur d'écran « petite » (barre d'adresse visible) : elle ne change pas quand la barre
-   du navigateur mobile apparaît ou disparaît, donc la photo ne se redimensionne jamais. */
+/* Page statique, fixée sur les 4 bords de l'écran : elle le remplit toujours, que la barre
+   d'adresse du navigateur mobile soit visible ou masquée. Le document lui-même ne défile pas
+   (voir html.auth-route), donc la barre ne bouge pas et rien ne se « soulève ». */
 .auth-page {
-  position: relative;
-  height: 100vh;
-  height: 100svh;
-  min-height: 560px;
+  position: fixed;
+  inset: 0;
   display: flex;
   flex-direction: column;
   color: #FFFDF8;
-  background: var(--m-ink);
+  background: #0C1622;
   overflow: hidden;
+  overscroll-behavior: none;
   isolation: isolate;
 }
 
+/* Pendant la connexion : fond bleu nuit et aucun rebond de défilement sur la page entière */
+html.auth-route,
+html.auth-route body {
+  background: #0C1622 !important;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 /* ── Photo plein écran ───────────────────────────────────────── */
+/* Les couches photo ont la hauteur MAXIMALE de l'écran (100lvh, barre d'adresse masquée),
+   ancrée en haut : elles couvrent toujours tout et ne se redimensionnent jamais (pas de zoom). */
+
 /* Couche 1 : la même photo sur TOUT le fond, floutée et assombrie (visible à travers la carte) */
 .auth-page::before {
   content: '';
   position: absolute;
-  inset: -40px;
+  top: -40px;
+  left: -40px;
+  right: -40px;
+  height: calc(100vh + 80px);
+  height: calc(100lvh + 80px);
   z-index: 0;
   background: url('/images/login-bg.jpg') 40% 30% / cover no-repeat;
   filter: blur(26px) brightness(0.62) saturate(1.15);
@@ -36,7 +50,11 @@
 /* Couche 2 : la photo nette, calée à droite (voir ::before). Fondu simple à l'ouverture, sans zoom. */
 .auth-backdrop {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100lvh;
   z-index: 0;
   overflow: hidden;
   animation: auth-backdrop-in .8s ease both;

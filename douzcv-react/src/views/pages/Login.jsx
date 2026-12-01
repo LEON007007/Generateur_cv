@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate, useLocation, Link, Navigate } from 'react-router-dom'
 import { SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react'
 import { useSyncStatus } from '../../models/syncStatusStore'
@@ -116,6 +116,12 @@ export default function Login({ mode = 'sign-in' }) {
   // Après connexion, retour à la page demandée (sinon la galerie de modèles).
   const redirectTo = typeof location.state?.from === 'string' && location.state.from.startsWith('/') ? location.state.from : '/modeles'
   const showAuthTabs = isLoaded && !isSignedIn && !isClerkStep
+
+  // Page statique : le document ne défile pas et son fond est bleu nuit tant que la connexion est affichée.
+  useEffect(() => {
+    document.documentElement.classList.add('auth-route')
+    return () => document.documentElement.classList.remove('auth-route')
+  }, [])
 
   // Page entière : la photo occupe tout le fond, le formulaire est posé par-dessus
   // dans une carte translucide qui laisse deviner l'image.
