@@ -219,3 +219,9 @@ body.mission-theme {
   .m-board.is-visible .m-strings path, .m-board.is-visible .m-pin, .m-mission-head.is-visible .m-stamp { animation: none; opacity: 1; }
   .m-stamp { opacity: 1; }
 }
+
+/* Titre de la section héros : même police que les titres de l'application (Anton, majuscules). */
+.mission-theme .hero-title-reference { font-family: var(--m-display); font-weight: 400; letter-spacing: .5px; line-height: 1; text-transform: uppercase; }
+.mission-theme .hero-title-underlined::after { bottom: -.09em; }
+/* « Défiler pour découvrir » et l'index 01—02 passent au-dessus de la barre des fonctions (plus de chevauchement). */
+.mission-theme .hero-stage .scroll-cue, .mission-theme .hero-stage .hero-index { bottom: 100px; }
