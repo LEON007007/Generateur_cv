@@ -19,7 +19,7 @@
   const AIRBORNE = 46 // au-dessus de cette hauteur, Léon passe au-dessus des attaques
   const RUN_AFTER = 0.55 // secondes de marche continue avant de courir
   // Bande de sol où marchent les personnages, selon le décor.
-  const GROUNDS = { street: [440, 528], lobby: [350, 524] }
+  const GROUNDS = { street: [440, 528], lobby: [412, 530] }
   // Hauteur à l'écran (au premier plan) de chaque personnage, mesurée sur sa pose de référence.
   const SIZES = { hero: ['hero-idle', 176], intern: ['intern-walk-1', 160], accountant: ['accountant-walk-1', 164], guard: ['guard-walk-1', 194], rh: ['rh-idle', 236] }
 
@@ -737,11 +737,11 @@
     setScene('lobby')
     state.camX = 0
     state.checkpoint = 'boss'
-    hero.x = 160; hero.y = 470; hero.facing = 1; hero.pose = 'idle'
+    hero.x = 160; hero.y = 480; hero.facing = 1; hero.pose = 'idle'
     hero.hp = HERO.maxHp // reprend son souffle avant le combat final
     hero.pens = Math.max(hero.pens, 18)
     enemies = []; shots = []; foeShots = []; pickups = []; effects = []
-    boss = { x: BOSS_HOME, y: 440, hp: 34, maxHp: 34, timer: 1.6, vy: 70, hit: 0, pose: 'idle', poseTime: 0, summon: 8, defeated: false, volley: 0, enraged: false, charge: 'none', chargeTime: 0, chargeIn: 6 }
+    boss = { x: BOSS_HOME, y: 470, hp: 34, maxHp: 34, timer: 1.6, vy: 70, hit: 0, pose: 'idle', poseTime: 0, summon: 8, defeated: false, volley: 0, enraged: false, charge: 'none', chargeTime: 0, chargeIn: 6 }
     ui.stage.textContent = 'Le hall'
     updateHud()
     render(0)
