@@ -129,14 +129,20 @@ function sharesStem(skill, proof) {
   return plain(skill).split(' ').filter((word) => word.length >= 3).some((word) => stems.has(word.slice(0, 6)))
 }
 
+// Texte échappé, avec les mots-clés **en gras** de l'IA rendus en <strong>.
+const richText = (text = '') => String(text)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/\*\*([^*\n]{1,80})\*\*/g, '<strong>$1</strong>')
+  .replace(/\*\*/g, '')
+
 const toParagraphHtml = (text = '') => String(text)
   .split(/\n{2,}/).map((part) => part.trim()).filter(Boolean)
-  .map((part) => `<p>${part.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>`).join('')
+  .map((part) => `<p>${richText(part).replace(/\n/g, '<br>')}</p>`).join('')
 
 const toBulletsHtml = (text = '') => {
-  const lines = String(text).split(/\n|•/).map((line) => line.replace(/^[-–*]\s*/, '').trim()).filter(Boolean)
+  const lines = String(text).split(/\n|•/).map((line) => line.replace(/^[-–]\s*|^\*\s+/, '').trim()).filter(Boolean)
   if (lines.length < 2) return toParagraphHtml(text)
-  return `<ul>${lines.map((line) => `<li>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</li>`).join('')}</ul>`
+  return `<ul>${lines.map((line) => `<li>${richText(line)}</li>`).join('')}</ul>`
 }
 
 /**
@@ -163,17 +169,41 @@ export async function adaptCvToOffer({ cv, offer, analysis }) {
   }
   const target = offerForAnalysis(offer)
 
-  const prompt = `Adapte ce CV à l'offre ci-dessous pour maximiser ses chances, en restant STRICTEMENT honnête.
-RÈGLES :
-- N'invente AUCUN fait : pas de nouvel employeur, diplôme, chiffre, outil, compétence ni responsabilité absente du CV.
-- Tu peux : reformuler avec le vocabulaire de l'offre, mettre en avant ce qui est pertinent, retirer l'accent sur ce qui ne l'est pas.
+  const prompt = `Réécris ce CV pour l'offre ci-dessous : il doit SÉDUIRE le recruteur dès la première lecture, avec une
+plume élégante, précise et percutante, tout en restant STRICTEMENT honnête.
+
+HONNÊTETÉ (non négociable) :
+- N'invente AUCUN fait : pas de nouvel employeur, diplôme, chiffre, durée, outil, compétence ni responsabilité absente du CV.
+- Tu peux : reformuler avec le vocabulaire de l'offre, mettre en valeur ce qui est pertinent, montrer à quoi servait chaque tâche.
+
+STYLE ATTENDU :
 - "titre" : reprends l'intitulé exact du poste de l'offre s'il reste vrai au vu du CV (même métier) ; sinon garde le titre actuel.
-- "resume" : 3 à 4 phrases NOUVELLES, style CV sans pronom (ni « je », ni « il/elle »), qui reprennent les mots-clés de l'offre que le CV justifie. Ne cite pas le nom de l'entreprise qui recrute.
+- "resume" : un paragraphe de 3 phrases (45 à 75 mots), style CV sans pronom (ni « je », ni « il/elle ») :
+  1) accroche : le métier visé et le domaine d'expertise ;
+  2) les 2 ou 3 savoir-faire du CV qui répondent le mieux aux missions de l'offre ;
+  3) la valeur apportée au poste (outils maîtrisés, qualités prouvées par le parcours), tournée vers le recruteur.
+  Chaque affirmation du résumé doit être justifiée par une ligne du CV : n'écris pas « code maintenable »,
+  « interfaces performantes » ou « gestion administrative » si le CV ne le dit pas.
+  Mets en **gras** 2 à 3 mots-clés de l'offre. Vocabulaire riche et professionnel ; interdits : clichés creux
+  (« passionné », « dynamique et motivé », « force de proposition »), superlatifs non prouvés (« expert », « exceptionnel »),
+  nom de l'entreprise qui recrute.
+- "experiences" : pour chaque expérience, 2 à 6 puces, les plus utiles pour ce poste en premier. Chaque puce :
+  • commence par un verbe d'action précis et FIDÈLE au rôle, au participe passé (Assuré, Réalisé, Préparé, Géré, Intégré,
+    Développé, Suivi, Accueilli…) — jamais un verbe qui grossit le rôle (Piloté, Dirigé) si le CV ne le dit pas ;
+  • suit le schéma action + objet + finalité (« … afin de garantir / pour fiabiliser / permettant de… ») ; la finalité
+    doit découler logiquement de la tâche, sans chiffre ni résultat inventé ;
+  • fait 10 à 20 mots, et met en **gras** 1 à 2 mots-clés de l'offre qu'elle couvre réellement.
+  CONSERVE TOUTES les tâches de la description (tu peux en regrouper deux proches). N'ajoute aucune tâche ni aucun outil,
+  technologie ou qualité technique absent de CETTE expérience (n'écris pas « responsive » ou « Git » si la description ne
+  les mentionne pas). Si la description est vide ou vague, reformule seulement l'intitulé du poste en une puce.
 - "competences" : les compétences du CV, copiées à l'identique, triées de la plus utile à la moins utile pour ce poste.
-- "competences_prouvees" : 0 à 5 compétences DEMANDÉES par l'offre, absentes de la liste "competences", mais clairement prouvées par une expérience ou une formation du CV. Pour chacune, "preuve" = extrait COPIÉ MOT POUR MOT du CV qui la démontre.
-- "experiences" : pour chaque expérience, 2 à 6 puces qui reformulent sa description actuelle avec le vocabulaire de l'offre, les plus utiles pour ce poste en premier. CONSERVE TOUTES les tâches de la description : aucune ne doit disparaître (tu peux en regrouper deux proches dans une même puce). Chaque puce correspond à une tâche réellement écrite dans le CV : n'ajoute aucune tâche, aucun verbe d'action qui élargit le rôle (« participation au développement » pour une simple correction de bugs est interdit), et aucun outil, technologie ou qualité technique absent de CETTE expérience (ex. : n'écris pas « responsive » ou « Git » si la description ne les mentionne pas, même si l'offre les demande). Si la description est vide ou vague, reformule seulement l'intitulé du poste.
+- "libelles" : pour les compétences dont le nom peut être plus professionnel SANS changer de sens, le nouveau libellé
+  (2 à 5 mots), ex. « Excel » → « Microsoft Excel », « Accueil client » → « Accueil et relation client ».
+  Ne renomme pas un nom d'outil ou de technologie déjà standard (React, Git, Figma, Node.js, Sage 100).
+- "competences_prouvees" : 0 à 5 compétences DEMANDÉES par l'offre, absentes de la liste "competences", mais clairement
+  prouvées par une expérience ou une formation du CV ; libellé soigné. "preuve" = extrait COPIÉ MOT POUR MOT du CV.
 ${analysis?.gaps?.length ? `- Points faibles déjà identifiés (ne les comble PAS en inventant) : ${analysis.gaps.join(' ; ')}\n` : ''}
-Réponds UNIQUEMENT en JSON : {"titre": "...", "resume": "...", "competences": ["..."], "competences_prouvees": [{"competence": "...", "preuve": "..."}], "experiences": [{"index": 0, "puces": ["...", "..."]}]}
+Réponds UNIQUEMENT en JSON : {"titre": "...", "resume": "...", "competences": ["..."], "libelles": [{"original": "...", "libelle": "..."}], "competences_prouvees": [{"competence": "...", "preuve": "..."}], "experiences": [{"index": 0, "puces": ["...", "..."]}]}
 
 CV ACTUEL :
 ${JSON.stringify(candidate)}
@@ -186,7 +216,7 @@ Description : ${short(target.description, 3000)}`
 
   const response = await generateWithGemini({
     prompt,
-    systemInstruction: 'Tu es un rédacteur de CV expert du marché africain. Tu adaptes un CV à une offre sans jamais inventer de fait. Réponds seulement avec un objet JSON valide en français.',
+    systemInstruction: 'Tu es un rédacteur de CV haut de gamme, reconnu par les recruteurs d’Afrique francophone pour des CV élégants, clairs et convaincants. Tu adaptes un CV à une offre sans jamais inventer de fait. Réponds seulement avec un objet JSON valide en français.',
     maxOutputTokens: 4096,
     json: true
   })
@@ -206,9 +236,21 @@ Description : ${short(target.description, 3000)}`
     .map(({ skill }) => skill.charAt(0).toLocaleUpperCase('fr') + skill.slice(1))
     .slice(0, 5)
 
+  // Libellés plus professionnels : seulement pour une compétence du CV, et de même sens (racine commune).
+  const skillLabels = {}
+  for (const item of Array.isArray(result.libelles) ? result.libelles : []) {
+    const original = skills.find((existing) => lower(existing) === lower(item?.original))
+    const label = String(item?.libelle || '').trim().slice(0, 50)
+    // Refusé : un mot générique plaqué devant un nom d'outil (« Environnement Node.js », « Bibliothèque React »).
+    const padded = /^(environnement|biblioth[eè]que|framework|langage|outil|logiciel|d[ée]veloppement|plateforme|technologie)\b/i.test(label)
+      && !/\s/.test(original.trim())
+    if (original && label && !padded && lower(label) !== lower(original) && sharesStem(label, original)) skillLabels[original] = label
+  }
+
   return {
     suggestedTitle: String(result.titre || ''),
     suggestedSummary: String(result.resume || ''),
+    skillLabels,
     // Seules les compétences déjà présentes sont gardées (orthographe d'origine).
     suggestedSkills: (Array.isArray(result.competences) ? result.competences : [])
       .map((skill) => skills.find((existing) => lower(existing) === lower(skill)))
@@ -230,7 +272,9 @@ export function buildAdaptedCv(cv, analysis) {
   const highlighted = [...new Set((analysis.suggestedSkills || []).filter((skill) => skills.includes(skill)))]
   // Compétences prouvées par le CV et demandées par l'offre : placées juste après les plus utiles.
   const added = (analysis.addedSkills || []).filter((skill) => !skills.includes(skill))
-  const reordered = [...highlighted, ...added, ...skills.filter((skill) => !highlighted.includes(skill))]
+  const labels = analysis.skillLabels || {}
+  const reordered = [...new Set([...highlighted, ...added, ...skills.filter((skill) => !highlighted.includes(skill))]
+    .map((skill) => labels[skill] || skill))]
   const rewrites = new Map((analysis.experienceRewrites || []).map((item) => [item.index, item.text]))
 
   return {

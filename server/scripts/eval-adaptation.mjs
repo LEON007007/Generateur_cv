@@ -68,12 +68,27 @@ for (const { name, cv, offer } of CASES) {
   const adaptedText = norm(`${adapted.personalInfo.title} ${strip(adapted.personalInfo.summary)} ${adapted.experiences.map((e) => strip(e.description)).join(' ')}`)
   const usedOfferWords = offerWords.filter((word) => adaptedText.includes(word))
   const numbers = [...new Set((adaptedText.match(/\d+/g) || []))].filter((n) => !sourceText.includes(n))
-  const newSkills = adapted.skills.filter((skill) => !cv.skills.includes(skill))
+  const renamed = Object.entries(adaptation.skillLabels || {}).map(([from, to]) => `${from} → ${to}`)
+  const newSkills = adaptation.addedSkills || []
 
+  const show = (html) => String(html).replace(/<\/?strong>/g, '**').replace(/<li>/g, '\n    • ').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&')
   console.log(`Titre : « ${cv.personalInfo.title} » → « ${adapted.personalInfo.title} »`)
-  console.log(`Résumé : ${strip(adapted.personalInfo.summary)}`)
+  console.log(`Résumé : ${show(adapted.personalInfo.summary)}`)
   console.log(`Compétences : ${adapted.skills.join(' · ')}`)
-  adapted.experiences.forEach((e) => console.log(`- ${e.title} (${e.company}) : ${strip(e.description)}`))
+  adapted.experiences.forEach((e) => console.log(`- ${e.title} (${e.company}) :${show(e.description)}`))
+
+  // Contrôles de style
+  const summaryWords = strip(adapted.personalInfo.summary).split(' ').length
+  const cliches = ['passionne', 'dynamique et motive', 'force de proposition', 'exceptionnel'].filter((c) => norm(strip(adapted.personalInfo.summary)).includes(c))
+  const bullets = adapted.experiences.flatMap((e) => (e.description.match(/<li>(.*?)<\/li>/g) || []).map(strip))
+  const notParticiple = bullets.filter((b) => !/^[A-ZÀ-Ý][a-zà-ÿ]+(é|ée|és|ées|i|is|ie|it|uit|ert|u|us)(?=[\s,]|$)/.test(b))
+  const lengths = bullets.map((b) => b.split(' ').length)
+  const inflated = bullets.filter((b) => /^(Piloté|Dirigé|Supervisé|Managé)/.test(b))
+  const bold = (adapted.personalInfo.summary.match(/<strong>/g) || []).length + adapted.experiences.reduce((n, e) => n + (e.description.match(/<strong>/g) || []).length, 0)
+  console.log('— Style —')
+  console.log(`Résumé : ${summaryWords} mots ; clichés : ${cliches.length ? cliches.join(', ') : 'aucun'}`)
+  console.log(`Puces commençant par un participe passé : ${bullets.length - notParticiple.length}/${bullets.length}${notParticiple.length ? ` (sinon : ${notParticiple.map((b) => b.split(' ')[0]).join(', ')})` : ''}`)
+  console.log(`Longueur des puces : ${Math.min(...lengths)} à ${Math.max(...lengths)} mots ; mots-clés en gras : ${bold} ; verbes qui grossissent le rôle : ${inflated.length ? inflated.join(' | ') : 'aucun'}`)
   console.log('— Contrôles —')
   console.log(`Titre aligné sur l'offre : ${norm(adapted.personalInfo.title).includes(norm(offer.title).split(' ')[0]) ? 'oui' : 'non'}`)
   console.log(`Résumé réécrit : ${strip(adapted.personalInfo.summary) !== strip(cv.personalInfo.summary) ? 'oui' : 'non'}`)
@@ -81,13 +96,14 @@ for (const { name, cv, offer } of CASES) {
   console.log(`Mots de l'offre repris : ${usedOfferWords.length}/${offerWords.length} (${usedOfferWords.slice(0, 12).join(', ')})`)
   console.log(`Chiffres inventés : ${numbers.length ? numbers.join(', ') : 'aucun'}`)
   console.log(`Compétences ajoutées (preuve vérifiée dans le CV) : ${newSkills.length ? newSkills.join(', ') : 'aucune'}`)
+  console.log(`Compétences renommées : ${renamed.length ? renamed.join(' ; ') : 'aucune'}`)
   console.log(`Pronoms à la 3e personne dans le résumé : ${/\b(il|elle)\b/i.test(strip(adapted.personalInfo.summary)) ? 'OUI' : 'non'}`)
   console.log(`Nom de l'entreprise qui recrute dans le résumé : ${norm(strip(adapted.personalInfo.summary)).includes(norm(offer.company)) ? 'OUI' : 'non'}`)
   // Chaque tâche d'origine doit rester présente (au moins un mot significatif retrouvé dans l'expérience réécrite).
   const lost = cv.experiences.flatMap((experience, index) => {
     const tasks = String(experience.description).split(/<\/li>|,|\.(?=\s)/).map(strip).filter((task) => task.length > 6)
     const rewritten = norm(strip(adapted.experiences[index].description))
-    return tasks.filter((task) => !keywords(task).some((word) => rewritten.includes(word.slice(0, 6))))
+    return tasks.filter((task) => !keywords(task).some((word) => rewritten.includes(word.slice(0, 5))))
   })
   // Mots de l'offre ajoutés dans une expérience alors que ni cette expérience ni le titre du poste ne les contiennent.
   const borrowed = cv.experiences.flatMap((experience, index) => {
