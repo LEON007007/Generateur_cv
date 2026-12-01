@@ -402,3 +402,26 @@
 .email-sent-note svg { flex: none; margin-top: 2px; color: #2E7D4F; }
 .app-dialog-footer .email-sent-close { min-width: 140px; }
 @media (prefers-reduced-motion: reduce) { .email-sent-badge { animation: none; } }
+
+/* ── Explication avant la connexion Gmail ────────────────────── */
+.gmail-connect { display: flex; flex-direction: column; gap: 12px; }
+.gmail-connect-warning { padding: 14px 16px; font-size: 14px; line-height: 1.5; color: var(--m-ink); background: #FFF8D6; border: 2px solid var(--m-ink); border-radius: 12px; }
+.gmail-connect-warning-title { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; font-weight: 800; }
+.gmail-connect-steps { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; counter-reset: gmail-step; }
+.gmail-connect-steps li { position: relative; padding-left: 34px; counter-increment: gmail-step; }
+.gmail-connect-steps li::before {
+  content: counter(gmail-step);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--m-yellow);
+  background: var(--m-ink);
+  border-radius: 50%;
+}
+.gmail-connect-note { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--m-ink-soft); }

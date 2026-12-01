@@ -3,8 +3,9 @@ import { useClerk, useUser } from '@clerk/react'
 import { CheckCircle2, ExternalLink, KeyRound, Loader2, LogOut, Mail, ShieldAlert, Trash2, UserRound } from 'lucide-react'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { deleteAllMyData } from '../../controllers/accountDataController'
-import { connectGmail, getGmailStatus, GOOGLE_PERMISSIONS_URL } from '../../controllers/gmailController'
+import { getGmailStatus, GOOGLE_PERMISSIONS_URL } from '../../controllers/gmailController'
 import AppDialog from '../components/AppDialog'
+import GmailConnectDialog from '../components/GmailConnectDialog'
 import '../styles/settings.css'
 
 const MIN_PASSWORD = 8
@@ -87,19 +88,8 @@ function PasswordSection({ user }) {
 
 function GmailSection({ user }) {
   const status = getGmailStatus(user)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  const connect = async () => {
-    setBusy(true)
-    setError('')
-    try {
-      await connectGmail(user, '/parametres')
-    } catch (connectError) {
-      setError(connectError?.errors?.[0]?.longMessage || connectError.message)
-      setBusy(false)
-    }
-  }
+  // Explication de l'avertissement Google avant la redirection
+  const [isConnectOpen, setIsConnectOpen] = useState(false)
 
   return (
     <section className="settings-card" aria-labelledby="settings-gmail">
@@ -119,13 +109,12 @@ function GmailSection({ user }) {
           <p className="settings-help">
             Connectez votre Gmail pour envoyer vos candidatures directement depuis douzCv : elles partent de votre adresse et apparaissent dans vos « Envoyés ».
           </p>
-          {error && <p className="app-field-error" role="alert">{error}</p>}
-          <button type="button" className="app-btn app-btn--yellow" onClick={connect} disabled={busy}>
-            {busy ? <Loader2 size={16} className="spin-animate" /> : <Mail size={16} aria-hidden="true" />}
-            Connecter Gmail
+          <button type="button" className="app-btn app-btn--yellow" onClick={() => setIsConnectOpen(true)}>
+            <Mail size={16} aria-hidden="true" /> Connecter Gmail
           </button>
         </>
       )}
+      {isConnectOpen && <GmailConnectDialog returnPath="/parametres" onClose={() => setIsConnectOpen(false)} />}
     </section>
   )
 }

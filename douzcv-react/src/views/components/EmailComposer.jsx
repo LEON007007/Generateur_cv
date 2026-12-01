@@ -4,11 +4,12 @@ import { AlertTriangle, CheckCircle2, FileText, Loader2, Mail, Paperclip, Send }
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { buildDefaultEmail } from '../../controllers/applicationEmailController'
-import { connectGmail, getGmailStatus, MAX_ATTACHMENTS_BYTES, sendEmail } from '../../controllers/gmailController'
+import { getGmailStatus, MAX_ATTACHMENTS_BYTES, sendEmail } from '../../controllers/gmailController'
 import { getSavedCv } from '../../controllers/savedCvController'
 import { renderSavedCvPdfs } from '../../controllers/savedCvPdfController'
 import { EMAIL_RE } from '../../controllers/cloudSyncController'
 import AppDialog from './AppDialog'
+import GmailConnectDialog from './GmailConnectDialog'
 
 const formatSize = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`)
 
@@ -38,6 +39,7 @@ export default function EmailComposer({ application, applicationCv, onClose, onS
   const [files, setFiles] = useState(null) // null = préparation en cours
   const [selected, setSelected] = useState({})
   const [state, setState] = useState({ busy: false, error: '', sentTo: '' })
+  const [isConnectOpen, setIsConnectOpen] = useState(false)
 
   // CV des candidatures + message proposé + pièces jointes PDF.
   useEffect(() => {
@@ -102,13 +104,9 @@ export default function EmailComposer({ application, applicationCv, onClose, onS
     }
   }
 
-  const connect = async () => {
-    setState({ busy: true, error: '', sentTo: '' })
-    try {
-      await connectGmail(user, '/candidatures')
-    } catch (error) {
-      setState({ busy: false, error: error?.errors?.[0]?.longMessage || error.message, sentTo: '' })
-    }
+  // Explication de l'avertissement Google à la place du formulaire, avant la redirection.
+  if (isConnectOpen) {
+    return <GmailConnectDialog returnPath="/candidatures" onClose={() => setIsConnectOpen(false)} />
   }
 
   if (state.sentTo) {
@@ -178,8 +176,8 @@ export default function EmailComposer({ application, applicationCv, onClose, onS
           ) : (
             <div className="email-composer-connect">
               <p>Connectez votre Gmail : l’e-mail partira de votre adresse et apparaîtra dans vos « Envoyés ».</p>
-              <button type="button" className="app-btn app-btn--yellow" onClick={connect} disabled={state.busy}>
-                {state.busy ? <Loader2 size={16} className="spin-animate" /> : <Mail size={16} aria-hidden="true" />} Connecter Gmail
+              <button type="button" className="app-btn app-btn--yellow" onClick={() => setIsConnectOpen(true)} disabled={state.busy}>
+                <Mail size={16} aria-hidden="true" /> Connecter Gmail
               </button>
             </div>
           )}
