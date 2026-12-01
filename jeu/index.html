@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Licencié par SMS — le jeu DouzCV</title>
+  <link rel="icon" href="assets/hero-idle.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;700;800&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="stage" id="stage">
+    <canvas id="game" width="960" height="540" aria-label="Zone de jeu"></canvas>
+
+    <!-- Barre d'informations pendant la partie -->
+    <div class="hud" id="hud" hidden>
+      <div class="hud-left">
+        <div class="hud-hearts" id="hud-hearts" aria-label="Vies"></div>
+        <div class="hud-ammo"><span class="ammo-icon ammo-notebook" aria-hidden="true"></span><b id="hud-notebooks">∞</b>
+          <span class="ammo-icon ammo-pen" aria-hidden="true"></span><b id="hud-pens">0</b></div>
+      </div>
+      <div class="hud-center" id="hud-stage">Vague 1</div>
+      <div class="hud-right">
+        <span class="hud-score" id="hud-score">0</span>
+        <button type="button" class="hud-btn" id="btn-sound" aria-label="Couper le son">🔊</button>
+        <button type="button" class="hud-btn" id="btn-pause" aria-label="Pause">⏸</button>
+      </div>
+      <div class="boss-bar" id="boss-bar" hidden><span>MONSIEUR RH</span><i><b id="boss-life"></b></i></div>
+    </div>
+
+    <!-- Écran titre -->
+    <section class="screen screen-title" id="screen-title">
+      <p class="kicker">Un jeu DouzCV</p>
+      <h1>Licencié<br><span>par SMS</span></h1>
+      <p class="pitch">Un matin, Léon reçoit un SMS du RH : il est licencié. Père de deux enfants, il fonce à
+        l'entreprise s'expliquer… mais le RH envoie ses employés lui barrer la route. Armé de ses carnets et de ses stylos,
+        Léon va devoir se frayer un chemin !</p>
+      <button type="button" class="btn btn-primary" id="btn-start">Commencer l'histoire</button>
+      <button type="button" class="btn btn-ghost" id="btn-skip">Passer l'histoire et jouer</button>
+      <div class="controls-help">
+        <p><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> ou <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> se déplacer</p>
+        <p><kbd>J</kbd> ou <kbd>Espace</kbd> lancer un carnet · <kbd>K</kbd> lancer des stylos · <kbd>P</kbd> pause</p>
+      </div>
+    </section>
+
+    <!-- Histoire -->
+    <section class="screen screen-story" id="screen-story" hidden>
+      <div class="story-art" id="story-art"></div>
+      <div class="phone" id="phone" hidden>
+        <div class="phone-top"><span id="phone-time">6:47</span><span>●●● 4G</span></div>
+        <div class="phone-from">RH — BigCorp Douala</div>
+        <div class="phone-bubble" id="phone-bubble"></div>
+      </div>
+      <div class="story-box">
+        <p class="story-who" id="story-who"></p>
+        <p class="story-text" id="story-text"></p>
+        <button type="button" class="btn btn-primary" id="btn-next">Suivant ▸</button>
+      </div>
+    </section>
+
+    <!-- Pause / défaite / victoire -->
+    <section class="screen screen-pause" id="screen-pause" hidden>
+      <h2>Pause</h2>
+      <button type="button" class="btn btn-primary" id="btn-resume">Reprendre</button>
+      <button type="button" class="btn btn-ghost" id="btn-quit">Recommencer depuis le début</button>
+    </section>
+
+    <section class="screen screen-over" id="screen-over" hidden>
+      <h2>K.-O. !</h2>
+      <p class="pitch">Les employés du RH ont eu raison de Léon… pour cette fois.</p>
+      <p class="final-score">Score : <b id="over-score">0</b></p>
+      <button type="button" class="btn btn-primary" id="btn-retry">Réessayer</button>
+    </section>
+
+    <section class="screen screen-end" id="screen-end" hidden>
+      <div class="story-art" id="end-art"></div>
+      <div class="story-box">
+        <p class="story-who" id="end-who"></p>
+        <p class="story-text" id="end-text"></p>
+        <button type="button" class="btn btn-primary" id="btn-end-next">Suivant ▸</button>
+        <div class="end-actions" id="end-actions" hidden>
+          <p class="final-score">Score final : <b id="end-score">0</b></p>
+          <a class="btn btn-primary" id="btn-douzcv" href="https://generateur-cv-delta-coral.vercel.app/" target="_blank" rel="noopener">Créer mon nouveau CV sur DouzCV</a>
+          <button type="button" class="btn btn-ghost" id="btn-replay">Rejouer</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Commandes tactiles -->
+    <div class="pad" id="pad" hidden>
+      <div class="pad-dir">
+        <button type="button" data-key="up" aria-label="Haut">▲</button>
+        <button type="button" data-key="left" aria-label="Gauche">◀</button>
+        <button type="button" data-key="right" aria-label="Droite">▶</button>
+        <button type="button" data-key="down" aria-label="Bas">▼</button>
+      </div>
+      <div class="pad-act">
+        <button type="button" data-key="pens" class="pad-b" aria-label="Lancer des stylos">✒️</button>
+        <button type="button" data-key="notebook" class="pad-a" aria-label="Lancer un carnet">📒</button>
+      </div>
+    </div>
+
+    <p class="rotate-hint" id="rotate-hint">Tournez votre téléphone en mode paysage pour jouer 📱↻</p>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
