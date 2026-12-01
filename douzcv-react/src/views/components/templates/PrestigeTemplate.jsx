@@ -29,9 +29,12 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
         {/* Profile */}
         {personalInfo.summary && (
           <section style={{ marginBottom: '24px', textAlign: 'center', padding: '0 20px', fontFamily: "'Inter', sans-serif" }}>
-            <p style={{ fontStyle: 'italic', fontSize: '13.5px', lineHeight: '1.65', color: '#3F3F46', whiteSpace: 'pre-line' }}>
-              « {personalInfo.summary} »
-            </p>
+            {/* Le résumé est du HTML (éditeur riche) : guillemets ajoutés en CSS (.cv-quote) */}
+            <div
+              className="rich-text-content cv-quote"
+              style={{ fontStyle: 'italic', fontSize: '13.5px', lineHeight: '1.65', color: '#3F3F46' }}
+              dangerouslySetInnerHTML={{ __html: personalInfo.summary }}
+            />
           </section>
         )}
 
@@ -46,7 +49,7 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
               <div key={exp.id} style={{ marginBottom: '18px' }}>
                 <div className="flex justify-between items-baseline flex-wrap">
                   <strong style={{ fontSize: '14.5px', color: '#09090B' }}>{exp.title}</strong>
-                  <span style={{ fontSize: '12px', color: '#71717A' }}>{exp.startDate} - {exp.endDate}</span>
+                  <span style={{ fontSize: '12px', color: '#71717A' }}>{exp.startDate} – {exp.endDate}</span>
                 </div>
                 <div style={{ fontSize: '13px', color: accentColor, fontWeight: '500', fontStyle: 'italic', marginBottom: '6px' }}>{exp.company}</div>
                 <div style={{ color: '#52525B', fontSize: '13px', lineHeight: '1.55', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: exp.description }} />
@@ -64,7 +67,7 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
                 <div key={edu.id} style={{ marginBottom: '12px' }}>
                   <div style={{ fontWeight: '700', fontSize: '13px', color: '#09090B' }}>{edu.degree}</div>
                   <div style={{ fontSize: '12px', color: '#52525B' }}>{edu.school}</div>
-                  <div style={{ fontSize: '11px', color: '#A1A1AA' }}>{edu.startDate} - {edu.endDate}</div>
+                  <div style={{ fontSize: '11px', color: '#A1A1AA' }}>{edu.startDate} – {edu.endDate}</div>
                 </div>
               ))}
             </section>

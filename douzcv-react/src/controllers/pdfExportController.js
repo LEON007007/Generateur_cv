@@ -1,5 +1,6 @@
 import html2pdf from 'html2pdf.js'
 import { saveAs } from 'file-saver'
+import { A4_WIDTH, A4_HEIGHT } from './cvPaginationController'
 
 function replaceEditableFieldsWithText(root) {
   root.querySelectorAll('input, textarea, select').forEach((field) => {
@@ -12,7 +13,7 @@ function replaceEditableFieldsWithText(root) {
     replacement.textContent = text || ''
     replacement.style.cssText = field.style.cssText
     replacement.style.display = field.matches('textarea') ? 'block' : 'inline'
-    replacement.style.whiteSpace = field.matches('textarea') ? 'pre-wrap' : 'pre-wrap'
+    replacement.style.whiteSpace = 'pre-wrap'
     replacement.style.height = 'auto'
     replacement.style.minHeight = field.matches('textarea') ? '0' : replacement.style.minHeight
     replacement.style.resize = 'none'
@@ -23,6 +24,11 @@ function replaceEditableFieldsWithText(root) {
 
 /**
  * Rend un élément DOM (aperçu A4) en PDF et renvoie le fichier (Blob), sans le télécharger.
+ *
+ * CV : l'aperçu est déjà paginé (data-page-count, blocs repoussés par cvPaginationController).
+ * Le clone garde la même largeur, les mêmes marges et les mêmes décalages : le PDF est découpé
+ * exactement aux mêmes endroits que l'aperçu, sans ligne coupée entre deux pages.
+ *
  * Pour une pièce jointe d'e-mail, une échelle de 1,5 et une qualité JPEG de 0,85
  * gardent le fichier léger.
  */
@@ -34,15 +40,18 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
   try {
     await document.fonts.ready
   } catch {
-    /* fallback */
+    /* polices déjà disponibles */
   }
+
+  const pageCount = Number(sourceElement.dataset.pageCount) || 0
+  const sourceStyles = getComputedStyle(sourceElement)
 
   const offScreenContainer = document.createElement('div')
   offScreenContainer.style.cssText = `
     position: fixed;
-    left: -9999px;
+    left: -10000px;
     top: 0;
-    width: 794px;
+    width: ${A4_WIDTH}px;
     height: auto;
     overflow: visible;
     z-index: -1;
@@ -52,21 +61,30 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
   const clone = sourceElement.cloneNode(true)
   replaceEditableFieldsWithText(clone)
 
+  // CV paginé : hauteur exacte de N pages et marges identiques à l'aperçu.
+  // Lettre (non paginée) : comportement d'origine, marges de 40 px.
+  const geometry = pageCount
+    ? `height: ${pageCount * A4_HEIGHT}px !important; min-height: 0 !important; overflow: hidden !important;
+       padding: ${sourceStyles.paddingTop} ${sourceStyles.paddingRight} ${sourceStyles.paddingBottom} ${sourceStyles.paddingLeft} !important;`
+    : `min-height: ${A4_HEIGHT}px !important; padding: 40px !important; overflow: visible !important;`
+
   clone.style.cssText = `
-    width: 794px !important;
-    min-width: 794px !important;
-    max-width: 794px !important;
-    min-height: 1123px !important;
-    padding: 40px !important;
+    width: ${A4_WIDTH}px !important;
+    min-width: ${A4_WIDTH}px !important;
+    max-width: ${A4_WIDTH}px !important;
+    ${geometry}
     margin: 0 !important;
     transform: none !important;
+    transition: none !important;
     box-shadow: none !important;
     border-radius: 0 !important;
-    overflow: visible !important;
     position: relative !important;
     background: white !important;
     font-family: ${sourceElement.style.fontFamily || "'Inter', sans-serif"} !important;
   `
+  // Hauteur de remplissage posée par la pagination (colonnes colorées jusqu'en bas de page)
+  const fillHeight = sourceElement.style.getPropertyValue('--cv-fill-height')
+  if (fillHeight) clone.style.setProperty('--cv-fill-height', fillHeight)
 
   clone.querySelectorAll(
     '.word-page-break-divider, .floating-zoom-controls, .cover-letter-no-print'
@@ -75,7 +93,7 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
   offScreenContainer.appendChild(clone)
   document.body.appendChild(offScreenContainer)
 
-  await new Promise((r) => setTimeout(r, 200))
+  await new Promise((resolve) => setTimeout(resolve, 200))
 
   const opt = {
     margin: 0,
@@ -84,14 +102,21 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
       scale,
       useCORS: true,
       logging: false,
-      width: 794,
-      windowWidth: 794
+      width: A4_WIDTH,
+      windowWidth: A4_WIDTH,
+      backgroundColor: '#FFFFFF'
     },
-    jsPDF: { unit: 'px', format: [794, 1123], orientation: 'portrait', hotfixes: ['px_scaling'] }
+    // Les sauts de page sont déjà calculés : html2pdf découpe simplement toutes les 1123 px.
+    pagebreak: { mode: [] },
+    jsPDF: { unit: 'px', format: [A4_WIDTH, A4_HEIGHT], orientation: 'portrait', hotfixes: ['px_scaling'] }
   }
 
   try {
     const pdf = await html2pdf().set(opt).from(clone).toPdf().get('pdf')
+    // Sécurité : un arrondi ne doit jamais ajouter une page blanche à la fin.
+    if (pageCount) {
+      while (pdf.internal.getNumberOfPages() > pageCount) pdf.deletePage(pdf.internal.getNumberOfPages())
+    }
     return pdf.output('blob')
   } finally {
     document.body.removeChild(offScreenContainer)
@@ -99,7 +124,7 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
 }
 
 /**
- * Exporte un élément DOM (aperçu A4) en PDF — même technique que Export.jsx
+ * Exporte un élément DOM (aperçu A4) en PDF et le télécharge.
  */
 export async function exportPreviewToPdf(sourceElement, filename) {
   const pdfBlob = await renderPreviewToPdfBlob(sourceElement)

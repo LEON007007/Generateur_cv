@@ -6,7 +6,8 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
   const initials = `${(personalInfo.firstName || 'L')[0] || ''}${(personalInfo.lastName || 'A')[0] || ''}`.toUpperCase()
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 240px) 1fr', borderRadius: 'var(--radius-sm)', minHeight: '100%', boxSizing: 'border-box' }}>
+    // --cv-fill-height (posée par la pagination) : la colonne colorée descend jusqu'au bas de la dernière page.
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 240px) 1fr', borderRadius: 'var(--radius-sm)', minHeight: 'var(--cv-fill-height, auto)', boxSizing: 'border-box' }}>
       {/* Sidebar with Accent Color */}
       <div style={{ backgroundColor: accentColor, color: '#FFFFFF', padding: '32px 20px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
         {/* Avatar Circle */}
@@ -140,7 +141,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
                 }}></div>
                 <div className="flex justify-between items-baseline flex-wrap gap-1" style={{ marginBottom: '2px' }}>
                   <div style={{ fontSize: '15px', fontWeight: '700', color: '#111827' }}>{exp.title}</div>
-                  <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: '500' }}>{exp.startDate} - {exp.endDate}</div>
+                  <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: '500' }}>{exp.startDate} – {exp.endDate}</div>
                 </div>
                 <div style={{ fontSize: '13px', fontWeight: '600', color: accentColor, marginBottom: '6px' }}>
                   {exp.company}
@@ -174,7 +175,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
                 }}></div>
                 <div style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{edu.degree}</div>
                 <div style={{ fontSize: '13px', color: '#4B5563' }}>{edu.school}</div>
-                <div style={{ fontSize: '12px', color: '#6B7280' }}>{edu.startDate} - {edu.endDate}</div>
+                <div style={{ fontSize: '12px', color: '#6B7280' }}>{edu.startDate} – {edu.endDate}</div>
               </div>
             ))}
           </div>

@@ -2,9 +2,10 @@ import React, { useState } from 'react'
 import { useNavigate, useLocation, Link, Navigate } from 'react-router-dom'
 import { SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react'
 import { useSyncStatus } from '../../models/syncStatusStore'
-import { ArrowRight, LogOut, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, LayoutTemplate, LogOut, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
 import { deleteAllMyData } from '../../controllers/accountDataController'
 import BrandLogo from '../components/BrandLogo'
+import '../styles/auth.css'
 
 const SYNC_LABELS = {
   loading: 'Chargement de vos données…',
@@ -70,12 +71,41 @@ function SignedInPanel() {
   )
 }
 
+// Formulaire Clerk intégré au thème « dossier de mission » : sans carte ni titre en double
+// (le titre est celui de la page), boutons encre/jaune, champs à bord net.
 const clerkAppearance = {
+  variables: {
+    colorPrimary: '#0B1320',
+    colorPrimaryForeground: '#FFE14D',
+    colorForeground: '#0B1320',
+    colorMutedForeground: '#566273',
+    colorBackground: '#FFFDF8',
+    colorInput: '#FFFFFF',
+    colorInputForeground: '#0B1320',
+    colorBorder: 'rgba(11, 19, 32, 0.22)',
+    colorRing: '#FFE14D',
+    colorDanger: '#B42318',
+    borderRadius: '10px',
+    fontFamily: 'Inter, system-ui, sans-serif',
+    fontSize: '15px'
+  },
   elements: {
     rootBox: { width: '100%' },
-    cardBox: { width: '100%', boxShadow: 'none', border: '1px solid var(--color-border)' }
+    cardBox: { width: '100%', maxWidth: '100%', boxShadow: 'none', border: 'none', borderRadius: 0, background: 'transparent' },
+    card: { padding: 0, boxShadow: 'none', border: 'none', background: 'transparent', gap: '22px' },
+    header: { display: 'none' },
+    // Le changement Connexion / Inscription se fait par les onglets en haut du formulaire.
+    footerAction: { display: 'none' },
+    footer: { background: 'transparent' }
+    // Boutons, champs et séparateur : voir auth.css (Clerk trace ses contours en box-shadow).
   }
 }
+
+const AUTH_PERKS = [
+  { icon: LayoutTemplate, text: '12 modèles professionnels, prêts pour l’impression A4' },
+  { icon: Sparkles, text: 'Assistant IA pour rédiger et corriger vos textes' },
+  { icon: BriefcaseBusiness, text: 'Offres d’emploi au Cameroun et suivi de vos candidatures' }
+]
 
 export default function Login({ mode = 'sign-in' }) {
   const { isLoaded, isSignedIn } = useAuth()
@@ -85,38 +115,81 @@ export default function Login({ mode = 'sign-in' }) {
   const isClerkStep = /^\/(connexion|inscription)\/.+/.test(location.pathname)
   // Après connexion, retour à la page demandée (sinon la galerie de modèles).
   const redirectTo = typeof location.state?.from === 'string' && location.state.from.startsWith('/') ? location.state.from : '/modeles'
+  const showAuthTabs = isLoaded && !isSignedIn && !isClerkStep
 
   return (
-    <div className="login-standalone-page">
-      <div className="login-card-container">
-        <div className="login-left-panel">
-          <div className="login-mesh-bg"></div>
-          <div className="login-art-overlay"></div>
-          <div className="login-quote-container">
-            <h2 className="login-quote-text">Votre parcours mérite un CV à la hauteur.</h2>
-          </div>
-        </div>
+    <div className="auth-page">
+      <div className="auth-shell">
+        {/* ── Panneau « dossier » ─────────────────────────────────── */}
+        <aside className="auth-brief" aria-label="douzCv en bref">
+          <a href="/page_accueil/index.html" className="auth-brief-logo login-brand-logo" aria-label="douzCv, accueil">
+            <BrandLogo size={36} variant="dark" />
+          </a>
 
-        <div className="login-right-panel">
-          <div className="login-right-header">
-            <Link to="/page_accueil/index.html" className="login-brand-logo" aria-label="douzCv, accueil">
-              <BrandLogo size={34} />
-            </Link>
+          <div className="auth-brief-body">
+            <p className="auth-brief-eyebrow">Dossier n° 01 · Candidature</p>
+            <h2 className="auth-brief-title">
+              Votre parcours mérite un CV <mark>à la hauteur.</mark>
+            </h2>
+            <ul className="auth-brief-perks">
+              {AUTH_PERKS.map(({ icon: Icon, text }) => (
+                <li key={text}>
+                  <span className="auth-brief-perk-icon" aria-hidden="true"><Icon size={17} strokeWidth={2.4} /></span>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="login-form-center">
-            {!isLoaded && <p className="login-main-subtitle" role="status">Chargement…</p>}
+          <div className="auth-brief-stamp" aria-hidden="true">
+            <span>Prêt</span>
+            <span>à envoyer</span>
+          </div>
+        </aside>
+
+        {/* ── Formulaire ──────────────────────────────────────────── */}
+        <main className="auth-panel">
+          <div className="auth-panel-top">
+            <a href="/page_accueil/index.html" className="auth-back-link">
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Accueil</span>
+            </a>
+            <span className="auth-panel-logo"><BrandLogo size={28} /></span>
+          </div>
+
+          <div className="auth-panel-body">
+            {showAuthTabs && (
+              <nav className="auth-tabs" aria-label="Connexion ou inscription">
+                <Link to="/connexion" state={location.state} className={`auth-tab${!isSignUp ? ' is-active' : ''}`} aria-current={!isSignUp ? 'page' : undefined}>
+                  Se connecter
+                </Link>
+                <Link to="/inscription" state={location.state} className={`auth-tab${isSignUp ? ' is-active' : ''}`} aria-current={isSignUp ? 'page' : undefined}>
+                  Créer un compte
+                </Link>
+              </nav>
+            )}
+
+            {!isLoaded && (
+              <div className="auth-loading" role="status">
+                <span className="auth-loading-dot" aria-hidden="true" />
+                Chargement…
+              </div>
+            )}
             {/* Connexion terminée pendant une étape Clerk (retour Google…) : on entre dans l'application. */}
             {isLoaded && isSignedIn && isClerkStep && <Navigate to={redirectTo} replace />}
             {isLoaded && isSignedIn && !isClerkStep && <SignedInPanel />}
             {isLoaded && !isSignedIn && (
               <>
-                <h1 className="login-main-title">{isSignUp ? 'Créer un compte.' : 'Bienvenue.'}</h1>
-                <p className="login-main-subtitle">
-                  {isSignUp
-                    ? 'Créez votre compte pour enregistrer vos CV, lettres et candidatures.'
-                    : 'Connectez-vous pour retrouver vos CV, lettres et candidatures sur tous vos appareils.'}
-                </p>
+                {!isClerkStep && (
+                  <>
+                    <h1 className="login-main-title">{isSignUp ? 'Créer un compte.' : 'Bon retour.'}</h1>
+                    <p className="login-main-subtitle">
+                      {isSignUp
+                        ? 'Un compte gratuit pour enregistrer vos CV, lettres et candidatures.'
+                        : 'Retrouvez vos CV, lettres et candidatures sur tous vos appareils.'}
+                    </p>
+                  </>
+                )}
                 {isSignUp ? (
                   <SignUp
                     routing="path"
@@ -139,7 +212,12 @@ export default function Login({ mode = 'sign-in' }) {
               </>
             )}
           </div>
-        </div>
+
+          <p className="auth-privacy">
+            <ShieldCheck size={15} aria-hidden="true" />
+            <span>Vos données sont privées : vous seul y avez accès.</span>
+          </p>
+        </main>
       </div>
     </div>
   )

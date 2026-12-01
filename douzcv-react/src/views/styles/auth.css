@@ -1,0 +1,358 @@
+/* ─────────────────────────────────────────────────────────────
+   Connexion / inscription · thème « dossier de mission »
+   Panneau gauche : le dossier (encre, jaune, tampon).
+   Panneau droit : feuille « papier » avec le formulaire Clerk.
+   ───────────────────────────────────────────────────────────── */
+
+.auth-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 3vw, 40px);
+  background-color: var(--color-background);
+  background-image: var(--m-dots);
+  background-size: 26px 26px;
+}
+
+.auth-shell {
+  width: 100%;
+  max-width: 1080px;
+  min-height: min(680px, calc(100dvh - 48px));
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  border: 2px solid var(--m-ink);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--m-paper);
+  box-shadow: 0 2px 0 var(--m-ink), 0 40px 70px -34px rgba(11, 19, 32, 0.55);
+  animation: auth-rise .5s cubic-bezier(.32, .72, 0, 1) both;
+}
+
+@keyframes auth-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── Panneau « dossier » ─────────────────────────────────────── */
+.auth-brief {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: clamp(28px, 4vw, 48px);
+  color: #F6F1E4;
+  background:
+    linear-gradient(180deg, rgba(11, 19, 32, 0.78) 0%, rgba(11, 19, 32, 0.92) 70%),
+    url('/images/login-bg.jpg') center / cover no-repeat,
+    var(--m-ink);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Trame de points discrète, comme le fond de l'application */
+.auth-brief::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 225, 77, 0.16) 1.2px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(160deg, #000 0%, transparent 55%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.auth-brief-logo { align-self: flex-start; }
+
+.auth-brief-body {
+  margin-top: auto;
+  margin-bottom: auto;
+  max-width: 460px;
+}
+
+.auth-brief-eyebrow {
+  margin-bottom: 18px;
+  font-family: var(--m-typed);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: var(--m-yellow);
+}
+
+.auth-brief-title {
+  font-family: var(--m-display);
+  font-weight: 400;
+  font-size: clamp(36px, 4.4vw, 54px);
+  line-height: 0.98;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: #FFFDF8;
+}
+
+.auth-brief-title mark {
+  color: var(--m-ink);
+  background: linear-gradient(transparent 8%, var(--m-yellow) 8%, var(--m-yellow) 92%, transparent 92%);
+  padding: 0 0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.auth-brief-perks {
+  list-style: none;
+  margin-top: 30px;
+  display: grid;
+  gap: 14px;
+}
+
+.auth-brief-perks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(255, 253, 248, 0.9);
+}
+
+.auth-brief-perk-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--m-ink);
+  background: var(--m-yellow);
+  box-shadow: 0 0 0 3px rgba(255, 225, 77, 0.18);
+}
+
+/* Tampon « Prêt à envoyer » */
+.auth-brief-stamp {
+  position: absolute;
+  right: clamp(20px, 4vw, 44px);
+  bottom: clamp(22px, 4vw, 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 18px 8px;
+  border: 3px solid var(--m-yellow);
+  border-radius: 8px;
+  outline: 1.5px dashed rgba(255, 225, 77, 0.55);
+  outline-offset: 4px;
+  font-family: var(--m-display);
+  text-transform: uppercase;
+  line-height: 0.95;
+  color: var(--m-yellow);
+  transform: rotate(-9deg);
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.auth-brief-stamp span:first-child { font-size: 30px; letter-spacing: 1px; }
+.auth-brief-stamp span:last-child { font-size: 15px; letter-spacing: 1.5px; }
+
+/* ── Panneau formulaire ─────────────────────────────────────── */
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: clamp(24px, 4vw, 48px) clamp(22px, 4.5vw, 56px);
+  background: var(--m-paper);
+}
+
+.auth-panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.auth-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px 7px 10px;
+  border: 1.5px solid rgba(11, 19, 32, 0.16);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--m-ink);
+  transition: border-color .18s ease, background-color .18s ease;
+}
+
+.auth-back-link:hover { border-color: var(--m-ink); background: #FFF6C7; }
+
+/* Le logo n'est répété à droite que sur mobile (le panneau gauche est alors réduit) */
+.auth-panel-logo { display: none; }
+
+.auth-panel-body {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 30px;
+  border: 2px solid var(--m-ink);
+  border-radius: 999px;
+  background: #FFFFFF;
+}
+
+.auth-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-ink-soft);
+  transition: background-color .2s ease, color .2s ease;
+}
+
+.auth-tab:hover { color: var(--m-ink); background: rgba(11, 19, 32, 0.05); }
+.auth-tab.is-active { color: var(--m-yellow); background: var(--m-ink); }
+
+.auth-panel .login-main-title {
+  font-size: clamp(38px, 4vw, 48px);
+  margin-bottom: 10px;
+}
+
+.auth-panel .login-main-subtitle {
+  margin-bottom: 26px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--m-ink-soft);
+}
+
+/* ── Formulaire Clerk aux couleurs du thème ─────────────────── */
+/* Les contours (box-shadow) débordent de 2 à 5 px : Clerk les rognait sur les côtés. */
+.auth-panel .cl-rootBox,
+.auth-panel .cl-cardBox,
+.auth-panel .cl-card,
+.auth-panel .cl-main { overflow: visible !important; }
+.auth-panel .cl-socialButtonsBlockButton {
+  min-height: 50px;
+  border-radius: 999px !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 0 0 2px var(--m-ink) !important;
+  transition: transform .18s ease, background-color .18s ease;
+}
+.auth-panel .cl-socialButtonsBlockButton:hover { background: #FFF6C7 !important; transform: translateY(-1px); }
+.auth-panel .cl-socialButtonsBlockButtonText { font-size: 15px; font-weight: 700; color: var(--m-ink); }
+
+.auth-panel .cl-dividerLine { background: rgba(11, 19, 32, 0.14); }
+.auth-panel .cl-dividerText { font-size: 13px; color: var(--m-ink-soft); }
+
+.auth-panel .cl-formFieldLabel { font-size: 13px; font-weight: 700; color: var(--m-ink); }
+.auth-panel .cl-formFieldInput {
+  min-height: 48px;
+  font-size: 15px;
+  border-radius: 10px !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 0 0 1.5px rgba(11, 19, 32, 0.24) !important;
+  transition: box-shadow .15s ease;
+}
+.auth-panel .cl-formFieldInput:hover { box-shadow: 0 0 0 1.5px rgba(11, 19, 32, 0.5) !important; }
+.auth-panel .cl-formFieldInput:focus {
+  box-shadow: 0 0 0 2px var(--m-ink), 0 0 0 5px var(--m-yellow) !important;
+}
+
+.auth-panel .cl-formButtonPrimary {
+  min-height: 52px;
+  border-radius: 999px !important;
+  background: var(--m-ink) !important;
+  color: var(--m-yellow) !important;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  box-shadow: 0 14px 26px -16px rgba(11, 19, 32, 0.9) !important;
+  transition: transform .18s ease, background-color .18s ease;
+}
+.auth-panel .cl-formButtonPrimary:hover { background: #1E2B3C !important; transform: translateY(-1px); }
+.auth-panel .cl-formButtonPrimary:focus-visible { box-shadow: 0 0 0 3px var(--m-yellow) !important; }
+
+.auth-panel .cl-formFieldAction,
+.auth-panel .cl-footerActionLink,
+.auth-panel .cl-identityPreviewEditButton { color: var(--m-ink); font-weight: 700; }
+
+.auth-panel .cl-footer { margin-top: 2px; }
+
+.auth-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--m-ink-soft);
+}
+
+.auth-loading-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--m-yellow);
+  box-shadow: 0 0 0 2px var(--m-ink);
+  animation: auth-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes auth-pulse { to { transform: scale(0.55); opacity: 0.6; } }
+
+.auth-privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--m-ink-soft);
+  text-align: center;
+}
+
+.auth-privacy svg { flex: none; color: #2E7D4F; }
+
+/* ── Tablette et mobile ──────────────────────────────────────── */
+@media (max-width: 880px) {
+  .auth-page { align-items: flex-start; padding: 16px 12px 28px; }
+
+  .auth-shell {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    max-width: 520px;
+  }
+
+  .auth-brief {
+    gap: 18px;
+    padding: 22px 22px 26px;
+  }
+
+  .auth-brief-logo { display: none; }
+  .auth-brief-eyebrow { margin-bottom: 10px; font-size: 12.5px; }
+  .auth-brief-title { font-size: clamp(30px, 8vw, 40px); padding-right: 92px; }
+  .auth-brief-perks { display: none; }
+
+  .auth-brief-stamp {
+    right: 18px;
+    bottom: 18px;
+    padding: 7px 11px 6px;
+    border-width: 2.5px;
+  }
+  .auth-brief-stamp span:first-child { font-size: 20px; }
+  .auth-brief-stamp span:last-child { font-size: 10px; }
+
+  .auth-shell > .auth-panel { order: -1; }
+  .auth-shell > .auth-brief { order: 0; }
+
+  .auth-panel { gap: 18px; padding: 20px 20px 24px; }
+  .auth-panel-logo { display: block; }
+  .auth-tabs { margin-bottom: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-shell, .auth-loading-dot { animation: none; }
+}

@@ -310,11 +310,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .cv-lock-edit:hover { background: #FFD21A; }
 .cv-lock-hint { margin-top: 14px; font-family: var(--m-typed); font-size: 14px; color: var(--m-alert); }
 
-/* ── Connexion ───────────────────────────────────────────────── */
-.login-standalone-page { background-color: var(--color-background); background-image: var(--m-dots); background-size: 26px 26px; }
-.login-card-container { border: 2px solid var(--m-ink); border-radius: 6px; box-shadow: 0 40px 70px -34px rgba(11, 19, 32, 0.6); }
-.login-quote-text { font-family: var(--m-display) !important; font-weight: 400 !important; letter-spacing: .5px; text-transform: uppercase; }
-.login-right-panel { background: var(--m-paper); }
+/* ── Connexion : voir auth.css ──────────────────────────────── */
 
 /* ── Offres : filtre de période (24 h / 7 j / 21 j) ─────────── */
 .job-period-filter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }

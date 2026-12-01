@@ -36,7 +36,7 @@ export default function CompactOnePageTemplate({ personalInfo, experiences, educ
           <div key={exp.id} style={{ marginBottom: '8px' }}>
             <div className="flex justify-between items-baseline">
               <strong style={{ fontSize: '12.5px', color: '#0F172A' }}>{exp.title} — {exp.company}</strong>
-              <span style={{ fontSize: '11px', color: '#64748B', fontWeight: '600' }}>{exp.startDate} - {exp.endDate}</span>
+              <span style={{ fontSize: '11px', color: '#64748B', fontWeight: '600' }}>{exp.startDate} – {exp.endDate}</span>
             </div>
             <div style={{ color: '#475569', fontSize: '11.5px', marginTop: '1px', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: exp.description }} />
           </div>
@@ -51,7 +51,7 @@ export default function CompactOnePageTemplate({ personalInfo, experiences, educ
           </div>
           {education.map(edu => (
             <div key={edu.id} style={{ marginBottom: '4px', fontSize: '11px' }}>
-              <strong>{edu.degree}</strong>, {edu.school} ({edu.startDate}-{edu.endDate})
+              <strong>{edu.degree}</strong>, {edu.school} ({edu.startDate} – {edu.endDate})
             </div>
           ))}
         </section>

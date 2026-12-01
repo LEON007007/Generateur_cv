@@ -318,11 +318,18 @@ export default function Editor() {
                     className="input-field"
                     style={{ appearance: 'none', paddingRight: '32px', cursor: 'pointer' }}
                   >
-                    <option value="Inter">Inter (Moderne)</option>
-                    <option value="Plus Jakarta Sans">Plus Jakarta (Tech)</option>
-                    <option value="DM Sans">DM Sans (Géométrique)</option>
-                    <option value="Playfair Display">Playfair (Élégant)</option>
-                    <option value="Merriweather">Merriweather (Sérif)</option>
+                    <optgroup label="Sans empattement (moderne)">
+                      <option value="Inter">Inter (Moderne, recommandé)</option>
+                      <option value="Source Sans 3">Source Sans 3 (Classique pro)</option>
+                      <option value="Lato">Lato (Chaleureux)</option>
+                      <option value="Plus Jakarta Sans">Plus Jakarta (Tech)</option>
+                      <option value="DM Sans">DM Sans (Géométrique)</option>
+                    </optgroup>
+                    <optgroup label="Avec empattement (traditionnel)">
+                      <option value="Lora">Lora (Élégant et lisible)</option>
+                      <option value="Merriweather">Merriweather (Sérieux)</option>
+                      <option value="Playfair Display">Playfair + Lora (Prestige)</option>
+                    </optgroup>
                   </select>
                   <ChevronDown size={16} color="var(--color-text-muted)" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
                 </div>

@@ -1,7 +1,8 @@
 import { CV_PLACEHOLDERS } from '../../models/cvPlaceholders'
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
-import { ZoomIn, ZoomOut, RotateCcw, FileText, Scissors } from 'lucide-react'
+import React, { useState, useLayoutEffect, useRef } from 'react'
+import { ZoomIn, ZoomOut, RotateCcw, FileText } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
+import { paginate, A4_HEIGHT } from '../../controllers/cvPaginationController'
 import ExecutiveTemplate from './templates/ExecutiveTemplate'
 import CreativeTemplate from './templates/CreativeTemplate'
 import MinimalistTemplate from './templates/MinimalistTemplate'
@@ -35,7 +36,6 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true 
   const containerRef = useRef(null)
   const outerWrapperRef = useRef(null)
   const [pageCount, setPageCount] = useState(1)
-  const [pageBreakPositions, setPageBreakPositions] = useState([])
   const [fitScale, setFitScale] = useState(1)
   const [contentHeight, setContentHeight] = useState(1123)
 
@@ -53,10 +53,6 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true 
         setFitScale(calculatedScale)
       } else {
         setFitScale(1)
-      }
-
-      if (containerRef.current) {
-        setContentHeight(containerRef.current.scrollHeight || 1123)
       }
     }
 
@@ -91,62 +87,68 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true 
     spacing
   ])
 
-  // Calculate A4 Pages and Break Positions dynamically
-  useEffect(() => {
-    const calculatePages = () => {
-      if (!containerRef.current) return
-      const element = containerRef.current
-      const width = 794
-      // A4 aspect ratio height: 297mm / 210mm = 1.4142 (1123px)
-      const a4PageHeight = Math.round(width * 1.4142)
-      const contentH = element.scrollHeight || 1123
-      setContentHeight(contentH)
+  // Pages A4 : les blocs qui seraient coupés sont repoussés sur la page suivante
+  // (mêmes sauts de page dans l'aperçu et dans le PDF téléchargé).
+  useLayoutEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+    let frame = 0
 
-      const calculatedPages = Math.max(1, Math.ceil(contentH / a4PageHeight))
-      setPageCount(calculatedPages)
-
-      const breaks = []
-      for (let i = 1; i < calculatedPages; i++) {
-        breaks.push({
-          pageNumber: i,
-          topPosition: i * a4PageHeight
-        })
-      }
-      setPageBreakPositions(breaks)
+    const repaginate = () => {
+      if (!container.offsetWidth) return
+      const pages = paginate(container)
+      setPageCount(pages)
+      setContentHeight(pages * A4_HEIGHT)
+    }
+    const schedule = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(repaginate)
     }
 
-    calculatePages()
-    const resizeObserver = new ResizeObserver(calculatePages)
-    if (containerRef.current) {
-      resizeObserver.observe(containerRef.current)
-    }
+    repaginate()
+    // Polices web chargées après coup, photo, texte qui change de taille…
+    document.fonts?.ready.then(schedule).catch(() => {})
+    const resizeObserver = new ResizeObserver(schedule)
+    if (container.firstElementChild) resizeObserver.observe(container.firstElementChild)
 
-    return () => resizeObserver.disconnect()
+    return () => {
+      cancelAnimationFrame(frame)
+      resizeObserver.disconnect()
+    }
   }, [
-    personalInfo, 
-    experiences, 
-    education, 
-    skills, 
-    languages, 
-    selectedTemplate, 
-    fontFamily, 
-    spacing
+    isActiveTab,
+    personalInfo,
+    experiences,
+    education,
+    skills,
+    languages,
+    selectedTemplate,
+    accentColor,
+    fontFamily,
+    spacing,
+    showPlaceholders
   ])
 
-  // Font family mapping
+  // Police du texte du CV. Playfair Display est une police de titre : choisie, elle sert aux
+  // titres (voir index.css, [data-cv-font]) et le texte courant passe en Lora, plus lisible.
   const getFontFamilyCSS = () => {
     switch (fontFamily) {
+      case 'Source Sans 3':
+        return "'Source Sans 3', 'Segoe UI', sans-serif"
+      case 'Lato':
+        return "'Lato', 'Segoe UI', sans-serif"
       case 'Plus Jakarta Sans':
         return "'Plus Jakarta Sans', sans-serif"
-      case 'Playfair Display':
-        return "'Playfair Display', serif"
       case 'DM Sans':
         return "'DM Sans', sans-serif"
+      case 'Lora':
+      case 'Playfair Display':
+        return "'Lora', Georgia, serif"
       case 'Merriweather':
-        return "'Merriweather', serif"
+        return "'Merriweather', Georgia, serif"
       case 'Inter':
       default:
-        return "'Inter', sans-serif"
+        return "'Inter', 'Segoe UI', sans-serif"
     }
   }
 
@@ -359,7 +361,7 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true 
       <div
         style={{
           width: '100%',
-          height: `${Math.ceil((contentHeight || 1123) * finalScale + 24)}px`,
+          height: `${Math.ceil(contentHeight * finalScale + 24)}px`,
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'flex-start',
@@ -371,11 +373,14 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true 
         <div 
           ref={containerRef}
           className={`cv-preview-container cv-spacing-${spacing || 'normal'}`}
+          data-page-count={pageCount}
+          data-cv-font={fontFamily}
           style={{
             width: '794px',
             minWidth: '794px',
             maxWidth: '794px',
-            minHeight: '1123px',
+            // Feuille découpée en pages A4 entières (la dernière page est complète, comme sur papier)
+            minHeight: `${pageCount * A4_HEIGHT}px`,
             fontFamily: getFontFamilyCSS(),
             transform: `scale(${finalScale})`,
             transformOrigin: 'top center',
@@ -387,31 +392,17 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true 
           {/* Render Selected Template */}
           {renderTemplateContent()}
 
-          {/* Visual A4 Page Separation Guides (shown only if content spans beyond page 1) */}
-          {showPageBreaks && pageBreakPositions.map((p) => (
-            <div 
-              key={p.pageNumber} 
+          {/* Séparation entre deux feuilles A4 : le contenu n'est jamais sous cette bande
+              (elle recouvre uniquement les marges du bas et du haut). Absente du PDF. */}
+          {showPageBreaks && Array.from({ length: pageCount - 1 }, (_, index) => (
+            <div
+              key={index}
               className="word-page-break-divider"
-              style={{ top: `${p.topPosition}px` }}
+              data-html2canvas-ignore="true"
+              aria-hidden="true"
+              style={{ top: `${(index + 1) * A4_HEIGHT}px` }}
             >
-              <span className="word-page-break-tag">
-                <FileText size={12} />
-                Page {p.pageNumber}
-              </span>
-
-              <div className="word-page-break-line"></div>
-
-              <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748B', display: 'flex', alignItems: 'center', gap: '5px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                <Scissors size={13} color="var(--color-accent-ink)" />
-                Saut de page A4
-              </span>
-
-              <div className="word-page-break-line"></div>
-
-              <span className="word-page-break-tag next-page">
-                <FileText size={12} />
-                Page {p.pageNumber + 1}
-              </span>
+              <span className="word-page-break-tag">Page {index + 2} / {pageCount}</span>
             </div>
           ))}
         </div>

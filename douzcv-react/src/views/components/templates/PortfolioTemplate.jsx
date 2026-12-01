@@ -46,7 +46,7 @@ export default function PortfolioTemplate({ personalInfo, experiences, education
               <div key={exp.id} style={{ marginBottom: '18px', paddingBottom: '14px', borderBottom: '1px dashed #E4E4E7' }}>
                 <div className="flex justify-between items-baseline flex-wrap">
                   <strong style={{ fontSize: '14.5px', color: '#09090B' }}>{exp.title}</strong>
-                  <span style={{ fontSize: '11.5px', color: '#A1A1AA', fontWeight: '500' }}>{exp.startDate} — {exp.endDate}</span>
+                  <span style={{ fontSize: '11.5px', color: '#A1A1AA', fontWeight: '500' }}>{exp.startDate} – {exp.endDate}</span>
                 </div>
                 <div style={{ fontSize: '13px', fontWeight: '600', color: accentColor, marginBottom: '4px' }}>{exp.company}</div>
                 <div style={{ color: '#52525B', lineHeight: '1.5', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: exp.description }} />

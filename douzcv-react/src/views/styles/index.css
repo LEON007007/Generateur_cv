@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,800;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Inter:wght@400;500;600;700;800&family=Lato:ital,wght@0,400;0,700;0,900;1,400&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,400;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap');
 
 :root {
   /* Colors - Soft Premium */
@@ -245,12 +245,17 @@ input, textarea, select {
 .flex-col { display: flex; flex-direction: column; }
 .flex-wrap { flex-wrap: wrap; }
 .items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.items-baseline { align-items: baseline; }
 .justify-between { justify-content: space-between; }
 .justify-center { justify-content: center; }
+.justify-end { justify-content: flex-end; }
 .gap-1 { gap: 4px; }
+.gap-1\.5 { gap: 6px; }
 .gap-2 { gap: 8px; }
 .gap-3 { gap: 12px; }
 .gap-4 { gap: 16px; }
+.gap-5 { gap: 20px; }
 .gap-6 { gap: 24px; }
 
 /* Responsive Header */
@@ -653,8 +658,13 @@ input, textarea, select {
   transition: all 0.2s ease;
   position: relative;
   box-sizing: border-box;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  /* Typographie d'imprimé : rendu net, crénage, chiffres alignés (dates, téléphones) */
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+  font-variant-numeric: lining-nums;
 }
 
 .cv-preview-container img,
@@ -663,18 +673,51 @@ input, textarea, select {
   max-width: 100%;
 }
 
-.cv-preview-container *,
-.cv-preview-container p,
-.cv-preview-container span,
-.cv-preview-container div,
+/* Un mot n'est coupé que s'il ne tient vraiment pas sur la ligne
+   (« anywhere » coupait des mots au milieu dans les colonnes étroites). */
+.cv-preview-container * {
+  overflow-wrap: break-word;
+  box-sizing: border-box;
+}
+
+/* Les titres du CV suivent la police choisie dans l'éditeur (et non celle du site),
+   sauf si le modèle impose sa propre police (style en ligne). */
 .cv-preview-container h1,
 .cv-preview-container h2,
 .cv-preview-container h3,
-.cv-preview-container h4 {
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  box-sizing: border-box;
+.cv-preview-container h4,
+.cv-preview-container h5,
+.cv-preview-container h6 {
+  font-family: inherit;
+  letter-spacing: normal;
 }
+
+.cv-preview-container[data-cv-font="Playfair Display"] h1,
+.cv-preview-container[data-cv-font="Playfair Display"] h2,
+.cv-preview-container[data-cv-font="Playfair Display"] h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+/* Puces des descriptions : retrait et interlignage d'un CV imprimé */
+.cv-preview-container .rich-text-content ul,
+.cv-preview-container .rich-text-content ol {
+  padding-left: 1.15em;
+  margin-top: 3px;
+  margin-bottom: 0;
+}
+
+.cv-preview-container .rich-text-content li {
+  margin-bottom: 2px;
+  padding-left: 2px;
+}
+
+.cv-preview-container .rich-text-content li::marker {
+  color: currentColor;
+}
+
+/* Citation (modèle Prestige) : guillemets français autour du résumé */
+.cv-quote > :first-child::before { content: '« '; }
+.cv-quote > :last-child::after { content: ' »'; }
 
 /* Spacing Densities (Autofit 1 page or expand to 2+ pages) */
 .cv-spacing-compact {
@@ -700,48 +743,40 @@ input, textarea, select {
   margin-bottom: 30px !important;
 }
 
-/* Microsoft Word Style Page Break Engine */
+/* Séparation entre deux feuilles A4 dans l'aperçu.
+   La bande (20 px) est centrée sur la limite de page : elle ne recouvre que les marges
+   (le moteur de pagination n'y place jamais de contenu). Elle imite l'espace entre deux
+   feuilles posées l'une sous l'autre, avec leurs ombres. */
 .word-page-break-divider {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 28px;
-  background-color: #E2E8F0;
-  border-top: 1px solid #CBD5E1;
-  border-bottom: 1px solid #CBD5E1;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  left: -2px;
+  right: -2px;
+  height: 20px;
+  transform: translateY(-50%);
+  background: #E4E2DC;
+  box-shadow:
+    inset 0 7px 7px -7px rgba(11, 19, 32, 0.28),
+    inset 0 -7px 7px -7px rgba(11, 19, 32, 0.28);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 18px;
+  justify-content: flex-end;
+  padding: 0 14px;
   z-index: 10;
   pointer-events: none;
-  transform: translateY(-50%);
 }
 
 .word-page-break-tag {
-  background-color: var(--color-primary);
-  color: #FFFFFF;
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: 10px;
   font-weight: 700;
-  padding: 3px 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5B6573;
+  background: #FFFFFF;
+  border: 1px solid rgba(11, 19, 32, 0.12);
   border-radius: var(--radius-full);
-  letter-spacing: 0.04em;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.15);
-}
-
-.word-page-break-tag.next-page {
-  background-color: var(--color-coral);
-}
-
-.word-page-break-line {
-  flex: 1;
-  height: 1px;
-  background-color: #CBD5E1;
-  margin: 0 12px;
+  padding: 1px 9px;
+  line-height: 1.5;
 }
 
 .cv-preview-grid {
@@ -2461,138 +2496,24 @@ input, textarea, select {
     display: none !important;
   }
 
+  /* Même géométrie que l'aperçu (794 px = 210 mm) : les sauts de page calculés
+     par la pagination tombent exactement sur ceux de l'imprimante. */
   .cv-preview-container {
     box-shadow: none !important;
     border-radius: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-height: auto !important;
-    padding: 16mm 14mm !important;
+    width: 794px !important;
+    max-width: 794px !important;
     margin: 0 !important;
     transform: none !important;
     overflow: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
-
-  section {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  h1, h2, h3, h4 {
-    break-after: avoid !important;
-    page-break-after: avoid !important;
-  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    PAGE DE CONNEXION AUTONOME (Soft Premium)
    ═══════════════════════════════════════════════════════════════════════════ */
-.login-standalone-page {
-  position: relative;
-  min-height: 100vh;
-  width: 100%;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 24px 16px;
-  background: var(--color-background);
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-.login-card-container {
-  margin: auto;
-  position: relative;
-  width: 100%;
-  max-width: 1080px;
-  min-height: 620px;
-  background: var(--color-surface);
-  border: 1px solid rgba(27, 48, 65, 0.08);
-  border-radius: 12px;
-  box-shadow: 0 28px 80px rgba(27, 48, 65, 0.14);
-  display: flex;
-  overflow: hidden;
-  z-index: 10;
-}
-
-/* ── LEFT PANEL: IMAGE BACKGROUND ────────────────────────────────────────── */
-.login-left-panel {
-  flex: 1.08;
-  position: relative;
-  background: var(--color-primary) url('/images/login-bg.jpg') no-repeat center center;
-  background-size: cover;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 48px;
-  overflow: hidden;
-  border-radius: 12px 0 0 12px;
-}
-
-.login-mesh-bg {
-  display: none; /* Replaced by the image background above */
-}
-
-.login-art-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(27, 48, 65, 0.2) 0%, rgba(27, 48, 65, 0.6) 100%);
-  pointer-events: none;
-}
-
-.login-quote-container {
-  position: relative;
-  z-index: 5;
-  text-align: left;
-}
-
-.login-quote-text {
-  font-family: var(--font-heading);
-  font-size: clamp(32px, 4vw, 48px);
-  font-weight: 800;
-  color: #FFFFFF;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-/* ── RIGHT PANEL: GUEST LOGIN FORM ───────────────────────────────────────── */
-.login-right-panel {
-  flex: 0.92;
-  background: var(--color-surface);
-  padding: clamp(36px, 5vw, 64px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.login-right-header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.login-brand-logo {
-  font-family: var(--font-heading);
-  font-size: 21px;
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  color: var(--color-primary);
-}
-
-.login-brand-logo img {
-  display: block;
-  width: 148px;
-  height: auto;
-}
-
-/* Center Form Content */
-.login-form-center {
-  margin: auto 0;
-  padding: 24px 0;
-}
-
 .login-main-title {
   font-family: var(--font-heading);
   font-size: clamp(36px, 4vw, 42px);
@@ -2688,31 +2609,6 @@ input, textarea, select {
   font-size: 13px;
   color: var(--color-text-muted);
   margin-top: 12px;
-}
-
-/* Responsive Mobile Layout */
-@media (max-width: 840px) {
-  .login-card-container {
-    flex-direction: column;
-    max-width: 440px;
-    border-radius: 10px;
-    min-height: auto;
-  }
-
-  .login-left-panel {
-    min-height: 240px;
-    padding: 32px;
-    border-radius: 10px 10px 0 0;
-  }
-
-  .login-quote-text {
-    font-size: 28px;
-  }
-
-  .login-right-panel {
-    padding: 32px 24px;
-    border-radius: 0 0 10px 10px;
-  }
 }
 
 @keyframes spin {

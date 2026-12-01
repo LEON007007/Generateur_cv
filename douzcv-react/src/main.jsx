@@ -37,6 +37,12 @@ function MissingConfiguration() {
   )
 }
 
+// Traduction française de Clerk, complétée pour les textes encore en anglais.
+const CLERK_LOCALIZATION = {
+  ...frFR,
+  formFieldInputPlaceholder__signUpPassword: 'Créez un mot de passe'
+}
+
 // Clerk navigue avec le routeur de l'application : connexion, inscription, retour Google
 // et vérification anti-robot restent dans douzCv (jamais sur la page hébergée de Clerk).
 function ClerkWithRouter({ children }) {
@@ -44,7 +50,7 @@ function ClerkWithRouter({ children }) {
   return (
     <ClerkProvider
       publishableKey={CLERK_PUBLISHABLE_KEY}
-      localization={frFR}
+      localization={CLERK_LOCALIZATION}
       routerPush={(to) => navigate(to)}
       routerReplace={(to) => navigate(to, { replace: true })}
       signInUrl="/connexion"

@@ -18,7 +18,7 @@ import { useCVStore } from '../../models/cvStore'
 import { documentName } from '../../models/documentName'
 import CVPreview from '../components/CVPreview'
 import { generateNativeDocx } from '../../controllers/docxExportController'
-import html2pdf from 'html2pdf.js'
+import { exportPreviewToPdf } from '../../controllers/pdfExportController'
 import { saveAs } from 'file-saver'
 
 export default function Export() {
@@ -55,85 +55,22 @@ export default function Export() {
 
     const filename = getExportFilename('pdf')
     
-    const sourceElement = document.querySelector('.cv-preview-container')
-    
+    // Aperçu de la page Export (déjà paginé, sans textes d'aide)
+    const sourceElement = document.querySelector('.export-right-panel .cv-preview-container')
+      || document.querySelector('.cv-preview-container')
+
     if (!sourceElement) {
       setIsExporting(false)
       return
     }
 
-    // Wait for all web fonts to be fully loaded
-    try { await document.fonts.ready } catch { /* fallback */ }
-
-    // === UNIVERSAL RENDERING TECHNIQUE ===
-    // Create a full-size off-screen clone mounted directly in document.body
-    // This bypasses any parent constraints, scaling transforms, or viewport-dependent styles
-    const offScreenContainer = document.createElement('div')
-    offScreenContainer.style.cssText = `
-      position: fixed;
-      left: -9999px;
-      top: 0;
-      width: 794px;
-      height: auto;
-      overflow: visible;
-      z-index: -1;
-      background: white;
-    `
-    
-    // Deep clone the CV preview
-    const clone = sourceElement.cloneNode(true)
-    
-    // Force universal A4 styles on the clone
-    clone.style.cssText = `
-      width: 794px !important;
-      min-width: 794px !important;
-      max-width: 794px !important;
-      min-height: 1123px !important;
-      padding: 40px !important;
-      margin: 0 !important;
-      transform: none !important;
-      box-shadow: none !important;
-      border-radius: 0 !important;
-      overflow: visible !important;
-      position: relative !important;
-      background: white !important;
-      font-family: ${sourceElement.style.fontFamily || "'Inter', sans-serif"} !important;
-    `
-    
-    // Remove UI elements that shouldn't appear in the PDF
-    clone.querySelectorAll('.word-page-break-divider, .floating-zoom-controls').forEach(el => el.remove())
-    
-    offScreenContainer.appendChild(clone)
-    document.body.appendChild(offScreenContainer)
-
-    // Small delay to let the browser paint the off-screen clone with correct fonts
-    await new Promise(r => setTimeout(r, 200))
-
-    const opt = {
-      margin: 0,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { 
-        scale: 2, 
-        useCORS: true, 
-        logging: false,
-        width: 794,
-        windowWidth: 794,
-      },
-      jsPDF: { unit: 'px', format: [794, 1123], orientation: 'portrait', hotfixes: ["px_scaling"] }
-    }
-
     try {
-      const pdf = await html2pdf().set(opt).from(clone).toPdf().get('pdf')
-      const pdfBlob = pdf.output('blob')
-      saveAs(pdfBlob, filename)
-
+      await exportPreviewToPdf(sourceElement, filename)
       setDownloadSuccess(true)
       setTimeout(() => setDownloadSuccess(false), 3500)
     } catch (error) {
       console.error('Erreur lors de la génération du PDF:', error)
     } finally {
-      // Clean up the off-screen clone
-      document.body.removeChild(offScreenContainer)
       setIsExporting(false)
     }
   }
