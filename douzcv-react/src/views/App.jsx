@@ -244,13 +244,34 @@ const HomeRedirect = () => {
 
 const gateStyle = { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '14px', padding: '40px 20px', textAlign: 'center', color: 'var(--color-text-main)' }
 
+// Chargement trop long (service de connexion injoignable, réseau coupé…) : au lieu d'un écran
+// « Chargement… » sans fin, on explique et on propose de recharger.
+const SLOW_LOADING_MS = 15000
+export const LoadingGate = ({ label = 'Chargement…' }) => {
+  const [isSlow, setIsSlow] = React.useState(false)
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => setIsSlow(true), SLOW_LOADING_MS)
+    return () => window.clearTimeout(timer)
+  }, [])
+  if (!isSlow) return <div style={gateStyle} role="status">{label}</div>
+  return (
+    <div style={gateStyle} role="alert">
+      <p style={{ fontWeight: 700 }}>Le chargement prend plus de temps que prévu.</p>
+      <p style={{ color: 'var(--color-text-muted)', maxWidth: '440px' }}>
+        Le service de connexion ne répond pas. Vérifiez votre connexion internet, puis rechargez la page.
+      </p>
+      <button type="button" className="login-secondary-btn" style={{ width: 'auto' }} onClick={() => window.location.reload()}>Recharger</button>
+    </div>
+  )
+}
+
 // Pages réservées aux utilisateurs connectés, affichées une fois leurs données chargées.
 const RequireAccount = ({ children }) => {
   const { isLoaded, isSignedIn } = useAuth()
   const location = useLocation()
   const { hydrated, status, error, retry } = useSyncStatus()
 
-  if (!isLoaded) return <div style={gateStyle} role="status">Chargement…</div>
+  if (!isLoaded) return <LoadingGate />
   if (!isSignedIn) return <Navigate to="/connexion" replace state={{ from: location.pathname }} />
   if (!hydrated && status === 'error') {
     return (
@@ -261,7 +282,7 @@ const RequireAccount = ({ children }) => {
       </div>
     )
   }
-  if (!hydrated) return <div style={gateStyle} role="status">Chargement de vos données…</div>
+  if (!hydrated) return <LoadingGate label="Chargement de vos données…" />
   return children
 }
 
