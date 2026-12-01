@@ -157,3 +157,6 @@
 .guide-help-button:hover { transform: translateY(-1px) rotate(-8deg); }
 .guide-help-button:active { transform: scale(.92); }
 .guide-help-button:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 2px; }
+
+/* Guide obligatoire (première fois) : mention à la place de « Passer ». */
+.guide-required { font-family: var(--m-mono, monospace); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--m-ink-soft, #3B4757); }

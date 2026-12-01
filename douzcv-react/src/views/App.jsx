@@ -8,7 +8,7 @@ import './styles/mobile-navigation.css'
 import './styles/mes-cv.css'
 import BrandLogo from './components/BrandLogo'
 import Guide from './components/Guide'
-import { hasSeenTour, markTourSeen, useGuide } from '../models/guideStore'
+import { hasSeenTour, useGuide } from '../models/guideStore'
 import { tourForPath, WELCOME_TOUR_ID } from '../models/guideTours'
 
 import Templates from './pages/Templates'
@@ -299,7 +299,8 @@ const RequireAccount = ({ children }) => {
 }
 
 // Guide automatique : visite complète pour un compte tout neuf, puis guide de chaque page à la
-// première visite. Une seule fois par compte et par guide (mémorisé dans ce navigateur).
+// première visite. Obligatoire jusqu’à la dernière étape ; une fois terminé, il n’est plus
+// relancé automatiquement (mémorisé dans ce navigateur) et reste accessible avec le bouton « ? ».
 const NEW_ACCOUNT_MS = 3 * 24 * 60 * 60 * 1000
 const GuideAutoStart = () => {
   const location = useLocation()
@@ -320,14 +321,12 @@ const GuideAutoStart = () => {
       handled.current = key
       const createdAt = user.createdAt ? new Date(user.createdAt).getTime() : 0
       if (Date.now() - createdAt < NEW_ACCOUNT_MS && !hasSeenTour(user.id, WELCOME_TOUR_ID)) {
-        markTourSeen(user.id, WELCOME_TOUR_ID)
-        startGuide(WELCOME_TOUR_ID)
+        startGuide(WELCOME_TOUR_ID, { mandatory: true, userId: user.id })
         return
       }
       const pageTour = tourForPath(location.pathname, { applicationsLocked })
       if (pageTour && !hasSeenTour(user.id, pageTour.id)) {
-        markTourSeen(user.id, pageTour.id)
-        startGuide(pageTour.id)
+        startGuide(pageTour.id, { mandatory: true, userId: user.id })
       }
     }, 1200)
     return () => window.clearTimeout(timer)
