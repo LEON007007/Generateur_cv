@@ -148,6 +148,28 @@ sol en marbre, comptoir d'accueil, plantes vertes, ascenseurs au fond, grande po
 ```
 Fichier : `bg-lobby`
 
+### 5.4 Le hall, version « arène de combat » (remplace 5.3)
+Le hall actuel est vu en diagonale avec un comptoir au premier plan : les personnages semblent flotter
+devant le décor. Cette version est vue de face, avec un grand sol dégagé où ils marchent naturellement.
+```
+Décor de jeu vidéo 2D de bagarre à défilement horizontal (beat'em up), même style cartoon que les images précédentes
+(contours noirs épais, couleurs en aplat, léger ombrage), format paysage 16:9 (1920 × 1080), SANS AUCUN personnage.
+Le hall d'accueil de l'entreprise « BigCorp » à Douala, vu parfaitement DE FACE, de profil comme une scène de théâtre :
+— Le SOL commence à 60 % de la hauteur de l'image et descend jusqu'en bas : grand sol de marbre clair, dégagé, sans
+  aucun meuble, plante ni objet dessus, avec des joints de dalles horizontaux et parallèles et des reflets doux.
+  C'est la zone où marchent les personnages : elle doit rester entièrement vide.
+— Le MUR DU FOND occupe le haut de l'image (0 à 60 %), parallèle à l'écran, de gauche à droite :
+  un comptoir d'accueil collé au mur à gauche avec deux écrans éteints, trois portes d'ascenseur métalliques au centre,
+  un grand logo « BIGCORP » doré au-dessus des ascenseurs, des plantes vertes en pots alignées contre le mur,
+  et à droite une grande porte en bois et verre avec une plaque « RH ».
+— Plafond avec néons et spots, grandes baies vitrées en haut laissant voir les immeubles de Douala.
+— Lumière froide de bureau, ambiance un peu oppressante (c'est l'antre du méchant), couleurs bleu-gris et doré.
+— Rien au premier plan ; rien qui coupe le sol ; perspective frontale (lignes du mur horizontales, pas de point de fuite
+  sur le côté).
+Seuls textes autorisés : « BIGCORP » et « RH ».
+```
+Fichier : `bg-lobby` (je le recadre et je l'aligne sur la zone de déplacement du jeu).
+
 ---
 
 ## 6. Scènes de l'histoire (illustrations plein écran, format 16:9, SANS fond vert)

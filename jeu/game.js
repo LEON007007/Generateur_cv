@@ -741,7 +741,7 @@
     hero.hp = HERO.maxHp // reprend son souffle avant le combat final
     hero.pens = Math.max(hero.pens, 18)
     enemies = []; shots = []; foeShots = []; pickups = []; effects = []
-    boss = { x: 800, y: 440, hp: 18, maxHp: 18, timer: 1.6, vy: 70, hit: 0, pose: 'idle', poseTime: 0, summon: 7, defeated: false, volley: 0, enraged: false }
+    boss = { x: BOSS_HOME, y: 440, hp: 34, maxHp: 34, timer: 1.6, vy: 70, hit: 0, pose: 'idle', poseTime: 0, summon: 8, defeated: false, volley: 0, enraged: false, charge: 'none', chargeTime: 0, chargeIn: 6 }
     ui.stage.textContent = 'Le hall'
     updateHud()
     render(0)
@@ -750,35 +750,70 @@
     if (withDialog && !state.seen.has('boss')) { state.seen.add('boss'); runDialog('boss', fight, { overGame: true }) } else fight()
   }
 
+  // Monsieur RH : phase 1 (lettres et tampon), phase 2 sous la moitié de sa vie (tirs plus rapides,
+  // éventails de 3 lettres, double tampon et charge à travers le hall, qu'il faut sauter).
+  const BOSS_HOME = 800
   function updateBoss(dt) {
     if (!boss || boss.defeated) return
     boss.hit = Math.max(0, boss.hit - dt)
     boss.poseTime -= dt
     if (boss.poseTime <= 0) boss.pose = 'idle'
     const enraged = boss.hp < boss.maxHp / 2
-    if (enraged && !boss.enraged) { boss.enraged = true; showBanner('MONSIEUR RH S’ÉNERVE !', 1.6); sound('boss') }
-    boss.y += boss.vy * (enraged ? 1.5 : 1) * dt
+    if (enraged && !boss.enraged) { boss.enraged = true; boss.chargeIn = 2; showBanner('MONSIEUR RH S’ÉNERVE !', 1.6); sound('boss') }
+
+    // Charge (phase 2) : annonce, course vers Léon, retour à sa place.
+    if (boss.charge !== 'none') {
+      boss.chargeTime -= dt
+      if (boss.charge === 'windup' && boss.chargeTime <= 0) { boss.charge = 'dash'; sound('stamp') }
+      else if (boss.charge === 'dash') {
+        boss.x -= 640 * dt
+        if (Math.abs(boss.x - hero.x) < 70 && Math.abs(boss.y - hero.y) < 34 && hero.z < AIRBORNE) damageHero(2)
+        if (boss.x < 90) boss.charge = 'back'
+      } else if (boss.charge === 'back') {
+        boss.x += 260 * dt
+        if (boss.x >= BOSS_HOME) { boss.x = BOSS_HOME; boss.charge = 'none'; boss.chargeIn = rand(5.5, 7.5); boss.timer = 1 }
+      }
+      return
+    }
+
+    boss.y += boss.vy * (enraged ? 1.6 : 1) * dt
     if (boss.y < state.groundTop + 20 || boss.y > state.groundBottom) { boss.vy *= -1; boss.y = clamp(boss.y, state.groundTop + 20, state.groundBottom) }
+
+    if (enraged) {
+      boss.chargeIn -= dt
+      if (boss.chargeIn <= 0) {
+        // Il se met sur la ligne de Léon et prévient avant de foncer.
+        boss.y = clamp(hero.y, state.groundTop + 20, state.groundBottom)
+        boss.charge = 'windup'; boss.chargeTime = 0.75
+        addEffect('text', boss.x, boss.y - 270, 'ATTENTION !')
+        return
+      }
+    }
+
     boss.timer -= dt
     if (boss.timer <= 0) {
-      if (Math.random() < 0.62) {
+      if (Math.random() < 0.6) {
         boss.volley += 1
-        const spread = enraged && boss.volley % 2 ? [0] : [-60, 60]
-        for (const lane of spread) foeShots.push({ kind: 'letter', x: boss.x - 60, y: clamp(boss.y + lane, state.groundTop, state.groundBottom), vx: -250, damage: 1, spin: 0, life: 4 })
+        const spread = enraged ? (boss.volley % 2 ? [-70, 0, 70] : [-40, 40]) : (boss.volley % 3 === 0 ? [-65, 0, 65] : [-60, 60])
+        for (const lane of spread) foeShots.push({ kind: 'letter', x: boss.x - 60, y: clamp(boss.y + lane, state.groundTop, state.groundBottom), vx: enraged ? -320 : -280, damage: 1, spin: 0, life: 4 })
         boss.pose = 'letters'
       } else {
-        foeShots.push({ kind: 'stamp', x: boss.x - 60, y: hero.y, vx: -420, damage: 1, spin: 0, life: 3 })
+        const lanes = enraged ? [0, hero.y > boss.y ? -50 : 50] : [0]
+        lanes.forEach((offset, i) => foeShots.push({ kind: 'stamp', x: boss.x - 60 - i * 40, y: clamp(hero.y + offset, state.groundTop, state.groundBottom), vx: -470, damage: 2, spin: 0, life: 3 }))
         boss.pose = 'stamp'
       }
       boss.poseTime = 0.45
-      boss.timer = enraged ? rand(1.4, 1.9) : rand(1.9, 2.6)
+      boss.timer = enraged ? rand(1.0, 1.45) : rand(1.5, 2.1)
       sound('throw')
     }
     boss.summon -= dt
     if (boss.summon <= 0) {
-      spawnEnemy(Math.random() < 0.6 ? 'intern' : 'accountant')
-      enemies[enemies.length - 1].x = W + 40
-      boss.summon = enraged ? 9 : 12
+      const count = enraged ? 2 : 1
+      for (let i = 0; i < count; i += 1) {
+        spawnEnemy(Math.random() < 0.5 ? 'intern' : Math.random() < 0.7 ? 'accountant' : 'guard')
+        enemies[enemies.length - 1].x = W + 40 + i * 80
+      }
+      boss.summon = enraged ? 8 : 10
       boss.pose = 'sms'; boss.poseTime = 0.9
       addEffect('text', boss.x, boss.y - 260, 'Renforts !')
     }
@@ -791,7 +826,7 @@
     addEffect('pow', boss.x, boss.y - 140)
     sound('hit')
     state.score += 20
-    for (const mark of [boss.maxHp * 2 / 3, boss.maxHp / 3]) {
+    for (const mark of [boss.maxHp * 3 / 4, boss.maxHp / 2, boss.maxHp / 4]) {
       if (before > mark && boss.hp <= mark) pickups.push({ kind: 'coffee', x: 320, y: rand(state.groundTop + 20, state.groundBottom), age: 0 })
     }
     updateHud()
@@ -818,7 +853,7 @@
         if (e.state === 'dizzy' || e.state === 'flee' || s.life <= 0) continue
         if (Math.abs(s.x - e.x) < 36 && Math.abs(s.y - e.y) < 26) { hitEnemy(e, s.damage); s.life = 0 }
       }
-      if (boss && !boss.defeated && s.life > 0 && Math.abs(s.x - boss.x) < 56 && Math.abs(s.y - boss.y) < 46) { hitBoss(s.damage); s.life = 0 }
+      if (boss && !boss.defeated && s.life > 0 && Math.abs(s.x - boss.x) < 56 && Math.abs(s.y - boss.y) < 36) { hitBoss(s.damage); s.life = 0 }
     }
     shots = shots.filter((s) => s.life > 0 && s.x > state.camX - 60 && s.x < state.camX + W + 60)
 
@@ -933,7 +968,7 @@
     let name = map[boss.pose]
     if (boss.defeated) name = 'rh-defeated'
     else if (boss.hit > 0) name = 'rh-hurt'
-    else if (boss.enraged && boss.pose === 'idle') name = 'rh-angry'
+    else if (boss.charge !== 'none' || (boss.enraged && boss.pose === 'idle')) name = 'rh-angry'
     drawCharacter(name, 'rh', x, boss.y + 3, -1, -1, { flash: boss.hit > 0 })
   }
 
