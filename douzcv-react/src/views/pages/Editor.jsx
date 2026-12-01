@@ -697,34 +697,37 @@ export default function Editor() {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
+                <div style={{ marginBottom: '10px' }}>
+                  <label className="label">École / Université</label>
+                  <input
+                    type="text"
+                    value={edu.school}
+                    onChange={(e) => updateEducation(edu.id, 'school', e.target.value)}
+                    className="input-field"
+                    placeholder={CV_PLACEHOLDERS.education.school}
+                  />
+                </div>
+
+                {/* Période : début et fin sur toute la largeur, comme pour les expériences. */}
+                <div className="edu-dates">
                   <div>
-                    <label className="label">École / Université</label>
-                    <input 
-                      type="text" 
-                      value={edu.school} 
-                      onChange={(e) => updateEducation(edu.id, 'school', e.target.value)} 
-                      className="input-field" 
-                      placeholder={CV_PLACEHOLDERS.education.school} 
+                    <label className="label">Début</label>
+                    <MonthYearPicker
+                      value={edu.startDate}
+                      onChange={(value) => updateEducation(edu.id, 'startDate', value)}
+                      placeholder="Ex. Sept. 2019"
+                      label="Début de la formation"
                     />
                   </div>
                   <div>
-                    <label className="label">Période</label>
-                    <div className="edu-dates">
-                      <MonthYearPicker
-                        value={edu.startDate}
-                        onChange={(value) => updateEducation(edu.id, 'startDate', value)}
-                        placeholder="Début"
-                        label="Début de la formation"
-                      />
-                      <MonthYearPicker
-                        value={edu.endDate}
-                        onChange={(value) => updateEducation(edu.id, 'endDate', value)}
-                        placeholder="Fin"
-                        label="Fin de la formation"
-                        allowPresent
-                      />
-                    </div>
+                    <label className="label">Fin</label>
+                    <MonthYearPicker
+                      value={edu.endDate}
+                      onChange={(value) => updateEducation(edu.id, 'endDate', value)}
+                      placeholder="Ex. Juil. 2022"
+                      label="Fin de la formation"
+                      allowPresent
+                    />
                   </div>
                 </div>
 
