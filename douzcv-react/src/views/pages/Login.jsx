@@ -1,75 +1,9 @@
-import React, { useEffect, useState } from 'react'
-import { useNavigate, useLocation, Link, Navigate } from 'react-router-dom'
-import { SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react'
-import { useSyncStatus } from '../../models/syncStatusStore'
-import { ArrowLeft, ArrowRight, BriefcaseBusiness, LayoutTemplate, LogOut, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
-import { deleteAllMyData } from '../../controllers/accountDataController'
+import React, { useEffect } from 'react'
+import { useLocation, Link, Navigate } from 'react-router-dom'
+import { SignIn, SignUp, useAuth } from '@clerk/react'
+import { ArrowLeft, BriefcaseBusiness, LayoutTemplate, ShieldCheck, Sparkles } from 'lucide-react'
 import BrandLogo from '../components/BrandLogo'
 import '../styles/auth.css'
-
-const SYNC_LABELS = {
-  loading: 'Chargement de vos données…',
-  pending: 'Modifications en attente…',
-  saving: 'Enregistrement…',
-  saved: 'Vos données sont enregistrées dans votre compte.',
-  error: 'Erreur de synchronisation'
-}
-
-function SignedInPanel() {
-  const navigate = useNavigate()
-  const { user } = useUser()
-  const { signOut } = useClerk()
-  const { status, error, flush, retry } = useSyncStatus()
-  const [isErasing, setIsErasing] = useState(false)
-  const [eraseMessage, setEraseMessage] = useState('')
-
-  // Repartir de zéro : supprime définitivement les données de CE compte uniquement.
-  const handleEraseAll = async () => {
-    const confirmed = window.confirm(
-      'Supprimer définitivement votre CV, votre lettre de motivation, vos candidatures et vos images ?\n\nCette action est irréversible. Votre compte reste actif avec un CV vide.'
-    )
-    if (!confirmed) return
-    setIsErasing(true)
-    setEraseMessage('')
-    try {
-      await flush()
-      await deleteAllMyData(user.id)
-      retry() // recharge le compte : un CV vide est recréé
-      setEraseMessage('Toutes vos données ont été effacées.')
-    } catch (eraseError) {
-      setEraseMessage(eraseError.message)
-    } finally {
-      setIsErasing(false)
-    }
-  }
-
-  return (
-    <>
-      <h1 className="login-main-title">Bon retour.</h1>
-      <p className="login-main-subtitle">
-        Connecté en tant que <strong>{user?.fullName || user?.primaryEmailAddress?.emailAddress}</strong>.
-      </p>
-      <div className="login-form-fields">
-        <button type="button" className="login-submit-btn" onClick={() => navigate('/modeles')}>
-          <span>Continuer vers mes CV</span>
-          <div className="login-submit-icon"><ArrowRight size={16} /></div>
-        </button>
-        <button type="button" className="login-secondary-btn" onClick={() => signOut({ redirectUrl: '/connexion' })}>
-          <LogOut size={15} aria-hidden="true" />
-          <span>Se déconnecter</span>
-        </button>
-        <p className={`login-security-note${status === 'error' ? ' is-error' : ''}`} role="status">
-          {SYNC_LABELS[status] || ''}{status === 'error' && error ? ` : ${error}` : ''}
-        </p>
-        <button type="button" className="login-danger-btn" onClick={handleEraseAll} disabled={isErasing}>
-          <Trash2 size={15} aria-hidden="true" />
-          <span>{isErasing ? 'Suppression…' : 'Effacer toutes mes données'}</span>
-        </button>
-        {eraseMessage && <p className="login-security-note" role="status">{eraseMessage}</p>}
-      </div>
-    </>
-  )
-}
 
 // Formulaire Clerk intégré au thème « dossier de mission » : sans carte ni titre en double
 // (le titre est celui de la page), boutons encre/jaune, champs à bord net.
@@ -171,7 +105,8 @@ export default function Login({ mode = 'sign-in' }) {
             )}
             {/* Connexion terminée pendant une étape Clerk (retour Google…) : on entre dans l'application. */}
             {isLoaded && isSignedIn && isClerkStep && <Navigate to={redirectTo} replace />}
-            {isLoaded && isSignedIn && !isClerkStep && <SignedInPanel />}
+            {/* Déjà connecté : compte et déconnexion sont dans les Paramètres */}
+            {isLoaded && isSignedIn && !isClerkStep && <Navigate to={redirectTo} replace />}
             {isLoaded && !isSignedIn && (
               <>
                 {!isClerkStep && (

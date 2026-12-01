@@ -43,7 +43,7 @@ export default function ApplicationsTracker({ applications, onUpdate, onRemove, 
               <td data-label="Ajoutée">{relativeDay(application.createdAt) || '—'}</td>
               <td data-label="Actions" className="offers-actions">
                 {application.contactEmail && (
-                  <button type="button" className="offers-mail-btn" onClick={() => onEmail(application)} title={`Écrire à ${application.contactEmail} depuis Gmail`}>
+                  <button type="button" className="offers-mail-btn" onClick={() => onEmail(application)} title={`Écrire à ${application.contactEmail}`}>
                     <Mail size={16} aria-hidden="true" /><span className="sr-only">Écrire au recruteur</span>
                   </button>
                 )}

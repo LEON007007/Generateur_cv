@@ -121,7 +121,8 @@ export default function CloudSync() {
         loadedUserIdRef.current = user.id
         readyRef.current = true
         // Nouveau compte, ou anciennes images à déplacer vers le Storage : on enregistre tout de suite.
-        if (!cloud || cloud.hasInlineImages) await saveNow(user.id)
+        // (brouillon recréé vide si le CV précédent est désormais dans Mes CV)
+        if (!cloud || cloud.isNewDraft || cloud.hasInlineImages) await saveNow(user.id)
         if (cancelled) return
 
         setHydrated(true)

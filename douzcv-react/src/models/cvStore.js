@@ -33,8 +33,11 @@ const defaultState = {
   skills: [],
   languages: [],
   applications: [],
-  // CV choisi pour débloquer l'espace Candidatures (null = espace verrouillé)
+  // CV de « Mes CV » choisi pour l'espace Candidatures : { cvId, name, title, template, selectedAt }
+  // (null = espace verrouillé)
   applicationCv: null,
+  // CV de « Mes CV » en cours de modification dans l'éditeur (null = nouveau CV)
+  editingSavedCvId: null,
 
   // Customization settings
   selectedTemplate: "L'Exécutif",
@@ -133,16 +136,39 @@ export const useCVStore = create(
         lastSavedAt: new Date().toISOString()
       })),
 
-      selectApplicationCv: () => set((state) => ({
-        applicationCv: {
-          name: `${state.personalInfo.firstName} ${state.personalInfo.lastName}`.trim(),
-          title: state.personalInfo.title,
-          template: state.selectedTemplate,
-          selectedAt: new Date().toISOString()
-        }
-      })),
+      // CV des candidatures : résumé d'un CV de « Mes CV » (écrit en base par savedCvController).
+      setApplicationCv: (applicationCv) => set({ applicationCv }),
 
       clearApplicationCv: () => set({ applicationCv: null }),
+
+      // Après « Enregistrer dans Mes CV » : l'éditeur repart vide (contenu et lettre),
+      // le design (modèle, couleur, police, densité) est conservé pour le CV suivant.
+      clearDraftContent: () => set({
+        personalInfo: { ...defaultState.personalInfo },
+        experiences: [],
+        education: [],
+        skills: [],
+        languages: [],
+        coverLetter: { ...defaultState.coverLetter },
+        editingSavedCvId: null,
+        lastSavedAt: new Date().toISOString()
+      }),
+
+      // « Modifier » depuis Mes CV : le CV enregistré remplace le contenu de l'éditeur.
+      loadIntoDraft: ({ content = {}, design = {}, coverLetter = {}, savedCvId }) => set({
+        personalInfo: { ...defaultState.personalInfo, ...(content.personalInfo || {}) },
+        experiences: content.experiences || [],
+        education: content.education || [],
+        skills: content.skills || [],
+        languages: content.languages || [],
+        coverLetter: { ...defaultState.coverLetter, ...coverLetter },
+        ...(design.selectedTemplate ? { selectedTemplate: design.selectedTemplate } : {}),
+        ...(design.accentColor ? { accentColor: design.accentColor } : {}),
+        ...(design.fontFamily ? { fontFamily: design.fontFamily } : {}),
+        ...(design.spacing ? { spacing: design.spacing } : {}),
+        editingSavedCvId: savedCvId || null,
+        lastSavedAt: new Date().toISOString()
+      }),
 
       // Remplace les données locales par celles du compte (chargement depuis Supabase).
       replaceFromCloud: (data) => set((state) => ({

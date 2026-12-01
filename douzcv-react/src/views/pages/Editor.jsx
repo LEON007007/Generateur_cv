@@ -23,6 +23,7 @@ import {
 import { useCVStore } from '../../models/cvStore'
 import CVPreview from '../components/CVPreview'
 import InlineAIAssistant from '../components/InlineAIAssistant'
+import SaveToMyCvsButton from '../components/SaveToMyCvsButton'
 import RichTextEditor from '../components/RichTextEditor'
 import { generateWithGemini } from '../../controllers/geminiController'
 import { importCVFile } from '../../controllers/cvImportController'
@@ -230,8 +231,10 @@ export default function Editor() {
             {isImportingCV ? 'Import...' : <span>Importer<span className="hide-on-mobile"> un CV</span></span>}
           </button>
 
-          <button 
-            onClick={() => navigate('/exporter')} 
+          <SaveToMyCvsButton />
+
+          <button
+            onClick={() => navigate('/exporter')}
             className="btn-subheader-action btn-primary" 
             style={{ padding: '6px 14px', fontSize: '13px' }}
           >

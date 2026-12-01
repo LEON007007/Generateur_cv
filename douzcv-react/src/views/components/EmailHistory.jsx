@@ -1,0 +1,87 @@
+import React, { useEffect, useState } from 'react'
+import { Loader2, Mail, Paperclip, PenSquare, RefreshCw } from 'lucide-react'
+import { listSentEmails } from '../../controllers/applicationEmailController'
+
+const dateFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+const STATUS_LABELS = {
+  sent: { label: 'Envoyé', tone: 'ok' },
+  failed: { label: 'Échec', tone: 'error' },
+  opened: { label: 'Ouvert dans Gmail', tone: 'neutral' }
+}
+
+/** Onglet E-mails : historique des envois et bouton « Nouvel e-mail ». */
+export default function EmailHistory({ version, onCompose }) {
+  const [emails, setEmails] = useState(null)
+  const [error, setError] = useState('')
+
+  const load = async () => {
+    setError('')
+    try {
+      setEmails(await listSentEmails())
+    } catch (loadError) {
+      setError(loadError.message)
+      setEmails([])
+    }
+  }
+
+  useEffect(() => { load() }, [version])
+
+  return (
+    <section className="email-history" aria-labelledby="email-history-title">
+      <div className="email-history-head">
+        <div>
+          <h2 id="email-history-title">E-mails envoyés</h2>
+          <p>Vos candidatures partent de votre Gmail, CV et lettre joints.</p>
+        </div>
+        <button type="button" className="app-btn app-btn--primary" onClick={onCompose}>
+          <PenSquare size={16} aria-hidden="true" /> Nouvel e-mail
+        </button>
+      </div>
+
+      {error && (
+        <p className="mycv-error" role="alert">
+          {error}
+          <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={load}><RefreshCw size={14} /> Réessayer</button>
+        </p>
+      )}
+
+      {emails === null ? (
+        <p className="mycv-loading" role="status"><Loader2 size={18} className="spin-animate" /> Chargement…</p>
+      ) : emails.length === 0 ? (
+        <div className="mycv-empty">
+          <Mail size={36} aria-hidden="true" />
+          <h3>Aucun e-mail envoyé pour l’instant</h3>
+          <p>Cliquez sur ✉ à côté d’une offre, ou sur « Nouvel e-mail ».</p>
+        </div>
+      ) : (
+        <ul className="email-history-list">
+          {emails.map((email) => {
+            const status = STATUS_LABELS[email.status] || STATUS_LABELS.opened
+            return (
+              <li key={email.id} className="email-history-item">
+                <div className="email-history-main">
+                  <p className="email-history-subject">{email.subject || '(sans objet)'}</p>
+                  <p className="email-history-meta">
+                    À {email.to_email}
+                    {email.applications?.title ? ` · ${email.applications.title}${email.applications.company ? ` – ${email.applications.company}` : ''}` : ''}
+                  </p>
+                  {(email.cvs?.title || email.attachments?.length > 0) && (
+                    <p className="email-history-meta">
+                      <Paperclip size={13} aria-hidden="true" />
+                      {email.attachments?.length ? email.attachments.map((file) => file.name).join(', ') : email.cvs?.title}
+                    </p>
+                  )}
+                </div>
+                <div className="email-history-side">
+                  <span className={`email-history-status is-${status.tone}`}>{status.label}</span>
+                  <time dateTime={email.sent_at || email.created_at}>{dateFormatter.format(new Date(email.sent_at || email.created_at))}</time>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
