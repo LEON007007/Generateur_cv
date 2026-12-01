@@ -4,11 +4,14 @@
  *  - JobInfoCamer   : liste + page de chaque offre (vraie date, description, email du recruteur)
  *  - Emploi.cm      : liste (date, entreprise, contrat, région, résumé)
  *  - Offre-emploi.cm: liste (date, ville, résumé)
+ *  - JobInCamer, MinaJobs, CameroonJobs.net
+ *  - CameroonDesks, Remotive (télétravail), Educarriere (Côte d'Ivoire), Jobberman (Nigeria, Ghana)
  * Les détails JobInfoCamer sont mis en cache (mémoire + table Supabase `job_offers`).
  */
 
 import * as cheerio from 'cheerio'
 import { getKnownOffers, saveOffers } from './jobCatalog.model.js'
+import { listCameroonDesks, listEducarriere, listJobberman, listRemotive } from './jobSourcesAfrica.model.js'
 
 const RESULTS_TTL_MS = 10 * 60 * 1000 // résultats d'une recherche : 10 min
 const DETAILS_TTL_MS = 6 * 60 * 60 * 1000 // page d'une offre : 6 h
@@ -353,7 +356,12 @@ const SOURCES = {
   offreemploicm: listOffreEmploiCm,
   jobincamer: (query) => listJobInCamer(query).then((offers) => withDetails(offers, genericDetailParser('.field--name-body'))),
   cameroonjobs: listCameroonJobsNet,
-  minajobs: (query) => listMinaJobs(query).then((offers) => withDetails(offers, genericDetailParser('article')))
+  minajobs: (query) => listMinaJobs(query).then((offers) => withDetails(offers, genericDetailParser('article'))),
+  // Sources ajoutées (voir jobSourcesAfrica.model.js) : elles listent les offres récentes sans mot-clé.
+  cameroondesks: listCameroonDesks,
+  remotive: listRemotive,
+  educarriere: listEducarriere,
+  jobberman: listJobberman
 }
 
 const normalize = (value = '') => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()

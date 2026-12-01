@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { BriefcaseBusiness, ClipboardList, Mail, Search } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
-import { clearApplicationCvInCloud, listSavedCvs, setApplicationCvInCloud } from '../../controllers/savedCvController'
+import { clearApplicationCvInCloud, getSavedCv, listSavedCvs, setApplicationCvInCloud } from '../../controllers/savedCvController'
 import CandidatureLock from '../components/CandidatureLock'
 import JobOffersBoard from '../components/JobOffersBoard'
 import ApplicationsTracker from '../components/ApplicationsTracker'
@@ -34,6 +34,19 @@ export default function Applications() {
   useEffect(() => {
     if (!applicationCv) loadSavedCvs()
   }, [applicationCv, loadSavedCvs])
+
+  // CV complet des candidatures : il sert au classement IA des offres et au test de compatibilité.
+  const [applicationSavedCv, setApplicationSavedCv] = useState(null)
+  const applicationCvId = applicationCv?.cvId
+  useEffect(() => {
+    let cancelled = false
+    setApplicationSavedCv(null)
+    if (!applicationCvId) return undefined
+    getSavedCv(applicationCvId)
+      .then((cv) => { if (!cancelled) setApplicationSavedCv(cv) })
+      .catch(() => { if (!cancelled) setApplicationSavedCv(null) })
+    return () => { cancelled = true }
+  }, [applicationCvId])
 
   // Suivre une offre : elle rejoint « Suivi de mes candidatures ».
   const trackOffer = (job) => {
@@ -128,7 +141,14 @@ export default function Applications() {
         </div>
       </header>
 
-      {view === 'offers' && <JobOffersBoard applications={applications} onTrack={trackOffer} onEmail={emailRecruiter} />}
+      {view === 'offers' && (
+        <JobOffersBoard
+          applications={applications}
+          savedCv={applicationSavedCv}
+          onTrack={trackOffer}
+          onEmail={emailRecruiter}
+        />
+      )}
       {view === 'tracking' && <ApplicationsTracker applications={applications} onUpdate={updateApplication} onRemove={removeApplication} onEmail={emailRecruiter} />}
       {view === 'emails' && <EmailHistory version={historyVersion} onCompose={() => setComposer({ application: null })} />}
 

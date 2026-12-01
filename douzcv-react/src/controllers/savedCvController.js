@@ -192,13 +192,16 @@ export async function prepareSavedCvForEditing(savedCv, { userId, previousDraft 
 }
 
 /** Crée une copie d'un CV enregistré (« {titre} (copie) »), avec sa lettre et ses images. */
-export async function duplicateSavedCv(savedCv, userId) {
+// options.cv : contenu à enregistrer à la place de celui d'origine (CV adapté à une offre) ;
+// options.title : nom de la copie.
+export async function duplicateSavedCv(savedCv, userId, { cv = savedCv.cv, title } = {}) {
   const supabase = getSupabase()
   const cvId = crypto.randomUUID()
-  const images = await copyImagesForSavedCv(supabase, userId, cvId, savedCv.cv.personalInfo, savedCv.coverLetter)
-  const row = cvToRow({ ...savedCv.cv, personalInfo: images.personalInfo })
+  // Les images viennent du CV d'origine (chemins), le texte éventuellement de la version adaptée.
+  const images = await copyImagesForSavedCv(supabase, userId, cvId, { ...cv.personalInfo, avatarPath: savedCv.cv.personalInfo.avatarPath }, savedCv.coverLetter)
+  const row = cvToRow({ ...cv, personalInfo: images.personalInfo })
   const cvResult = await supabase.from('cvs').insert({
-    id: cvId, kind: 'saved', title: cleanTitle(`${savedCv.title} (copie)`), ...row
+    id: cvId, kind: 'saved', title: cleanTitle(title || `${savedCv.title} (copie)`), ...row
   })
   throwIfError(cvResult, 'Duplication du CV')
   const letterResult = await supabase.from('cover_letters').insert({ cv_id: cvId, content: letterToContent(images.coverLetter) })

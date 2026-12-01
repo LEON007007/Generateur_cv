@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Check, Download, ExternalLink, Info, Loader2, Mail, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react'
-import { useCVStore } from '../../models/cvStore'
 import { fetchJobOffers } from '../../controllers/jobSearchController'
 import { buildMatchProfile, normalizeText, scoreOffer } from '../../controllers/jobMatchController'
 import { relativeDay } from '../../models/applicationStatuses'
 import JobDetailsDialog from './JobDetailsDialog'
+import { rankOffersWithAi } from '../../controllers/aiJobMatchController'
 
 const PERIODS = [
   { value: 1, label: '24 h' },
@@ -13,7 +13,7 @@ const PERIODS = [
   { value: 30, label: '30 jours' }
 ]
 
-const SOURCES_LABEL = 'JobInfoCamer, Emploi.cm, Offre-emploi.cm, JobInCamer, MinaJobs et CameroonJobs.net'
+const SOURCES_LABEL = 'JobInfoCamer, CameroonDesks, Emploi.cm, Offre-emploi.cm, JobInCamer, MinaJobs, CameroonJobs.net, Educarriere, Jobberman et Remotive'
 
 /**
  * Télécharge les offres affichées dans un fichier CSV qui s'ouvre directement dans Excel
@@ -37,13 +37,21 @@ function downloadOffersForExcel(rows) {
   URL.revokeObjectURL(url)
 }
 
+const EMPTY_CV = { personalInfo: {}, skills: [], experiences: [], education: [], languages: [] }
+
 /**
- * Offres réelles des sites d'emploi camerounais.
- * Par défaut : seulement celles qui correspondent au CV (titre, compétences, expériences, formations).
+ * Offres réelles (Cameroun, Afrique, télétravail), comparées au CV choisi pour les candidatures.
+ * 1. Correspondance locale immédiate (racines de mots, synonymes).
+ * 2. Classement par Gemini (sens du métier) dès qu'il est disponible ; la correspondance locale sert de secours.
+ * savedCv : CV de Mes CV choisi pour les candidatures ({ id, title, cv, coverLetter }).
  */
-export default function JobOffersBoard({ applications, onTrack, onEmail }) {
-  const { personalInfo, skills, experiences, education } = useCVStore()
+export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail, onCvAdapted }) {
+  const matchCv = savedCv?.cv || EMPTY_CV
+  const { personalInfo, skills, experiences, education } = matchCv
   const [days, setDays] = useState(7)
+  // Classement IA : Map id → { score, reason } ; état 'idle' | 'loading' | 'done' | 'error'
+  const [aiRanking, setAiRanking] = useState(null)
+  const [aiStatus, setAiStatus] = useState('idle')
   const [keyword, setKeyword] = useState('')
   const [showAll, setShowAll] = useState(false)
   // Offre ouverte dans la fenêtre « Voir les détails »
@@ -71,11 +79,30 @@ export default function JobOffersBoard({ applications, onTrack, onEmail }) {
   const profileLabel = [personalInfo.title, ...skills.slice(0, 3)].filter(Boolean).join(' · ')
   const tracked = useMemo(() => new Set(applications.map((item) => item.url)), [applications])
 
+  // Classement IA à chaque nouvelle liste d'offres (un seul appel Gemini, mis en cache).
+  useEffect(() => {
+    if (!savedCv || !jobs.length || loading) return undefined
+    let cancelled = false
+    setAiStatus('loading')
+    rankOffersWithAi({ cv: savedCv.cv, cvKey: `${savedCv.id}:${savedCv.updatedAt}`, offers: jobs })
+      .then((ranking) => { if (!cancelled) { setAiRanking(ranking); setAiStatus('done') } })
+      .catch((rankError) => {
+        console.warn('[offres] Classement IA indisponible :', rankError.message)
+        if (!cancelled) { setAiRanking(null); setAiStatus('error') }
+      })
+    return () => { cancelled = true }
+  }, [savedCv, jobs, loading])
+
   const scored = useMemo(() => jobs
-    .map((job) => ({ ...job, score: scoreOffer(job, profile).score }))
-    .sort((a, b) => b.score - a.score || (b.publishedAt || '').localeCompare(a.publishedAt || '')), [jobs, profile])
-  // Seuil 10 : écarte les rapprochements trop faibles (un seul mot du titre dans la description).
-  const matching = scored.filter((job) => job.score >= 10)
+    .map((job) => {
+      const local = scoreOffer(job, profile).score
+      const ai = aiRanking?.get(job.id)
+      return { ...job, localScore: local, score: ai ? ai.score : local, aiReason: ai?.reason || '' }
+    })
+    .sort((a, b) => b.score - a.score || (b.publishedAt || '').localeCompare(a.publishedAt || '')), [jobs, profile, aiRanking])
+  // IA : 40/100 et plus = offre pertinente. Correspondance locale : 10 et plus.
+  const threshold = aiStatus === 'done' ? 40 : 10
+  const matching = scored.filter((job) => job.score >= threshold)
 
   // Mot-clé : filtre libre sur toutes les offres. Sinon : offres du CV (ou toutes si demandé).
   const words = normalizeText(keyword).split(' ').filter(Boolean)
@@ -121,8 +148,20 @@ export default function JobOffersBoard({ applications, onTrack, onEmail }) {
         </div>
         <p className="offers-profile">
           <Sparkles size={15} aria-hidden="true" />
-          {profileLabel ? <>Selon votre CV : <strong>{profileLabel}</strong></> : 'Complétez votre CV pour voir les offres qui vous correspondent.'}
+          {profileLabel
+            ? <>Selon {savedCv?.title ? <>« {savedCv.title} »</> : 'votre CV'} : <strong>{profileLabel}</strong></>
+            : 'Complétez votre CV pour voir les offres qui vous correspondent.'}
         </p>
+        {/* État du classement par l'IA */}
+        {aiStatus === 'loading' && (
+          <p className="offers-ai-status is-loading" role="status"><Loader2 size={14} className="spin-animate" aria-hidden="true" /> L’IA classe les offres selon votre CV…</p>
+        )}
+        {aiStatus === 'done' && (
+          <p className="offers-ai-status is-done" role="status"><Sparkles size={14} aria-hidden="true" /> Offres classées par l’IA selon le sens de votre métier</p>
+        )}
+        {aiStatus === 'error' && (
+          <p className="offers-ai-status is-error" role="status">Classement IA indisponible pour le moment : correspondance par mots-clés.</p>
+        )}
       </div>
 
       <div className="offers-summary" role="status">
@@ -176,7 +215,7 @@ export default function JobOffersBoard({ applications, onTrack, onEmail }) {
               <tr key={job.id}>
                 <td data-label="Poste" className="offers-title-cell">
                   <a href={job.url} target="_blank" rel="noreferrer">{job.title}</a>
-                  {job.score >= 40 && <span className="offers-for-you">Pour vous</span>}
+                  {job.score >= (aiStatus === 'done' ? 60 : 40) && <span className="offers-for-you" title={job.aiReason || undefined}>Pour vous</span>}
                 </td>
                 <td data-label="Entreprise">{job.company || '—'}</td>
                 <td data-label="Ville">{job.city || '—'}</td>
@@ -220,6 +259,8 @@ export default function JobOffersBoard({ applications, onTrack, onEmail }) {
         <JobDetailsDialog
           job={detailsJob}
           isTracked={tracked.has(detailsJob.url)}
+          savedCv={savedCv}
+          onCvAdapted={onCvAdapted}
           onTrack={(job) => onTrack(job)}
           onEmail={(job) => { setDetailsJob(null); onEmail(job) }}
           onClose={() => setDetailsJob(null)}

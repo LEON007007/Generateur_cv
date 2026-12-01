@@ -31,7 +31,53 @@ export function keywords(value = '') {
   )]
 }
 
-const containsWord = (text, word) => new RegExp(`(^|[^a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}s?([^a-z0-9]|$)`).test(text)
+// ─── Racines et synonymes ─────────────────────────────────────────────────────
+// Deux mots de même racine se correspondent : comptabilité ↔ comptable, développeur ↔ développement.
+const stem = (word) => (word.length > 6 ? word.slice(0, 6) : word)
+
+// Métiers proches et équivalents anglais (offres anglophones : Jobberman, Remotive).
+const SYNONYM_GROUPS = [
+  ['comptable', 'comptabilite', 'accountant', 'accounting', 'finance', 'financier', 'tresorerie', 'fiscalite'],
+  ['chauffeur', 'conducteur', 'driver', 'conduite', 'livreur', 'transport'],
+  ['commercial', 'vente', 'vendeur', 'sales', 'commerce', 'business', 'prospection', 'telemarketing'],
+  ['developpeur', 'developer', 'programmeur', 'informatique', 'software', 'logiciel', 'web', 'fullstack', 'frontend', 'backend'],
+  ['infirmier', 'infirmiere', 'nurse', 'nursing', 'soignant', 'sante'],
+  ['enseignant', 'professeur', 'teacher', 'formateur', 'trainer', 'instructeur'],
+  ['secretaire', 'assistant', 'assistante', 'administratif', 'administrative', 'receptionniste', 'office'],
+  ['logistique', 'logistics', 'supply', 'approvisionnement', 'magasinier', 'stock', 'procurement', 'achat', 'achats'],
+  ['marketing', 'communication', 'digital', 'community', 'contenu', 'content', 'social'],
+  ['ressources', 'humaines', 'human', 'recruitment', 'recrutement', 'paie', 'payroll'],
+  ['juriste', 'juridique', 'legal', 'lawyer', 'avocat', 'droit'],
+  ['ingenieur', 'engineer', 'engineering', 'technicien', 'technician', 'maintenance'],
+  ['coiffeur', 'coiffeuse', 'coiffure', 'hairdresser', 'estheticienne', 'beaute'],
+  ['caissier', 'caissiere', 'cashier', 'caisse'],
+  ['gestionnaire', 'manager', 'responsable', 'chef', 'superviseur', 'supervisor', 'coordinateur', 'coordinator']
+]
+const SYNONYMS = new Map()
+for (const group of SYNONYM_GROUPS) {
+  const stems = group.map(stem)
+  for (const value of stems) SYNONYMS.set(value, new Set([...(SYNONYMS.get(value) || []), ...stems]))
+}
+
+// Racines présentes dans un texte (pour des recherches rapides).
+export function stemSet(text = '') {
+  return new Set(normalizeText(text).split(/[\s/.,;:()'’-]+/).filter((word) => word.length >= 3).map(stem))
+}
+
+// Le terme (un mot, ou une compétence en plusieurs mots) est-il présent, à la racine ou au synonyme près ?
+function hasTerm(stems, term) {
+  const words = normalizeText(term).split(/[\s/-]+/).filter((word) => word.length >= 3 && !STOP_WORDS.has(word))
+  if (!words.length) return false
+  const found = words.filter((word) => {
+    const root = stem(word)
+    if (stems.has(root)) return true
+    return [...(SYNONYMS.get(root) || [])].some((alternative) => stems.has(alternative))
+  })
+  // « Excel avancé » : au moins la moitié des mots suffit
+  return found.length >= Math.ceil(words.length / 2)
+}
+
+const containsWord = (stems, word) => hasTerm(stems, word)
 
 /** Profil de recherche extrait du CV. */
 export function buildMatchProfile({ personalInfo = {}, skills = [], experiences = [], education = [] }) {
@@ -52,8 +98,9 @@ export function suggestedSearchQuery(personalInfo = {}) {
  * @returns {{ score: number, matched: string[] }} score 0-100 et éléments du CV retrouvés dans l'offre
  */
 export function scoreOffer(offer, profile) {
-  const title = normalizeText(offer.title)
-  const text = normalizeText(`${offer.title} ${offer.description || ''}`)
+  // Racines des mots du titre et du texte complet de l'offre
+  const title = stemSet(offer.title)
+  const text = stemSet(`${offer.title} ${offer.description || ''}`)
   const matched = []
   let score = 0
 

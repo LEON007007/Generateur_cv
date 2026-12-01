@@ -176,3 +176,10 @@
     background: #FFF6C2;
   }
 }
+
+/* État du classement des offres par l'IA */
+.offers-ai-status { display: flex; align-items: center; gap: 6px; margin: 8px 4px 0; font-size: 12.5px; font-weight: 700; }
+.offers-ai-status.is-loading { color: var(--m-ink-soft, #3B4757); }
+.offers-ai-status.is-done { color: #15803D; }
+.offers-ai-status.is-error { color: #B45309; }
+@media (max-width: 640px) { .offers-ai-status { margin: 6px 2px 0; font-size: 12px; line-height: 1.4; } }

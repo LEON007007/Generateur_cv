@@ -25,7 +25,7 @@ export function buildCandidateProfile(state) {
 }
 
 /** Extrait l'objet JSON d'une réponse IA (tolère un bloc Markdown ou du texte autour). */
-function parseJsonObject(text) {
+export function parseJsonObject(text) {
   const cleaned = String(text || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
   try {
     return JSON.parse(cleaned)
@@ -131,7 +131,7 @@ export async function analyzeJobMatch({ application, profile }) {
     throw new Error('Ajoutez le texte de l’offre avant de lancer l’analyse.')
   }
 
-  const prompt = `Compare ce CV avec cette offre. N'invente aucune expérience, compétence ni qualification. Réponds uniquement en JSON valide, sans bloc Markdown, avec exactement ces clés : {"score": nombre de 0 à 100, "summary": texte court en français, "strengths": tableau de 3 à 5 correspondances, "gaps": tableau de compétences ou critères absents du CV, "suggestedTitle": titre professionnel conseillé, "suggestedSummary": résumé professionnel reformulé sans faits nouveaux, "suggestedSkills": tableau de compétences à mettre en avant, limitées strictement aux compétences déjà présentes dans le CV, "experienceRewrites": tableau d'objets {"index": nombre, "text": texte} qui reformulent uniquement les expériences fournies sans ajouter de fait. Si une valeur manque, renvoie une chaîne ou un tableau vide.\n\nPROFIL CV:\n${JSON.stringify(profile)}\n\nOFFRE:\nTitre: ${application.title || ''}\nEntreprise: ${application.company || ''}\nLocalisation: ${application.city || 'Cameroun'}\nDescription:\n${application.description}`
+  const prompt = `Compare ce CV avec cette offre. N'invente aucune expérience, compétence ni qualification. Réponds uniquement en JSON valide, sans bloc Markdown, avec exactement ces clés : {"score": nombre de 0 à 100, "summary": texte court en français, "strengths": tableau de 3 à 5 correspondances, "gaps": tableau de compétences ou critères absents du CV, "suggestedTitle": titre professionnel conseillé, "suggestedSummary": résumé professionnel reformulé sans faits nouveaux, "suggestedSkills": tableau de compétences à mettre en avant, limitées strictement aux compétences déjà présentes dans le CV, "experienceRewrites": tableau d'objets {"index": nombre, "text": texte} qui reformulent uniquement les expériences fournies sans ajouter de fait. Si une valeur manque, renvoie une chaîne ou un tableau vide.\n\nBARÈME DU SCORE : le métier principal de l'offre compte le plus. 80-100 = même métier et la plupart des exigences présentes ; 60-79 = même métier ou métier très proche, quelques exigences secondaires manquantes ; 40-59 = compétences transférables (métier voisin) ; 20-39 = lien faible ; 0-19 = sans rapport. Les exigences secondaires manquantes (un logiciel, une tâche annexe) baissent le score de quelques points seulement. Juge sur le sens (« comptabilité » = « comptable » = « accounting »), pas sur les mots exacts.\n\nPROFIL CV:\n${JSON.stringify(profile)}\n\nOFFRE:\nTitre: ${application.title || ''}\nEntreprise: ${application.company || ''}\nLocalisation: ${application.city || 'Cameroun'}\nDescription:\n${application.description}`
 
   const response = await generateWithGemini({
     prompt,

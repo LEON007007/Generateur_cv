@@ -69,10 +69,12 @@ async function availableModels(apiKey) {
 
 /**
  * Génère un texte avec le premier modèle Gemini disponible.
+ * @param {{ prompt: string, systemInstruction?: string, maxOutputTokens?: number, json?: boolean }} options
+ *   maxOutputTokens : longueur maximale de la réponse (256 à 8192) ; json : réponse JSON stricte.
  * @returns {Promise<{ text: string, model: string }>}
  * @throws {Error} avec une propriété `status` HTTP
  */
-export async function generateText({ prompt, systemInstruction }) {
+export async function generateText({ prompt, systemInstruction, maxOutputTokens = 1200, json = false }) {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
     throw httpError(503, 'Assistant IA non configuré : ajoutez GEMINI_API_KEY dans le .env à la racine (ou dans les variables Vercel).')
@@ -89,10 +91,18 @@ export async function generateText({ prompt, systemInstruction }) {
     const { status, data } = await callGemini(`/${model}:generateContent`, apiKey, {
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       systemInstruction: { parts: [{ text: systemInstruction || DEFAULT_SYSTEM_INSTRUCTION }] },
-      generationConfig: { temperature: 0.6, maxOutputTokens: 1200 }
+      generationConfig: {
+        // Plus déterministe pour les réponses structurées (scores, analyses)
+        temperature: json ? 0.2 : 0.6,
+        maxOutputTokens: Math.min(Math.max(Number(maxOutputTokens) || 1200, 256), 8192),
+        ...(json ? { responseMimeType: 'application/json' } : {})
+      }
     })
 
-    const text = data?.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('').trim()
+    // Les parties « pensée » des modèles qui réfléchissent ne font pas partie de la réponse.
+    const text = (data?.candidates?.[0]?.content?.parts || [])
+      .filter((part) => !part.thought && typeof part.text === 'string')
+      .map((part) => part.text).join('').trim()
     if (status === 200 && text) {
       lastWorkingModel = model
       return { text, model }
