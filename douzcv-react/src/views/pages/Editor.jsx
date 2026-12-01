@@ -24,16 +24,34 @@ import { useCVStore } from '../../models/cvStore'
 import CVPreview from '../components/CVPreview'
 import InlineAIAssistant from '../components/InlineAIAssistant'
 import MonthYearPicker from '../components/MonthYearPicker'
+import { CvChecklist, EditorDatalists, SkillSuggestions } from '../components/EditorChecklists'
+import { LANGUAGE_LEVELS } from '../../models/cvSuggestions'
 import SaveToMyCvsButton from '../components/SaveToMyCvsButton'
 import RichTextEditor from '../components/RichTextEditor'
 import { generateWithGemini } from '../../controllers/geminiController'
 import { importCVFile } from '../../controllers/cvImportController'
 
-const Accordion = ({ title, icon: Icon, badgeCount, children, defaultOpen = false }) => {
+const Accordion = ({ title, icon: Icon, badgeCount, children, defaultOpen = false, sectionId }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen)
-  
+  const [flash, setFlash] = useState(false)
+  const cardRef = useRef(null)
+
+  // La checklist du CV peut ouvrir cette section et l'amener à l'écran.
+  useEffect(() => {
+    if (!sectionId) return undefined
+    const onOpen = (event) => {
+      if (event.detail !== sectionId) return
+      setIsOpen(true)
+      setFlash(true)
+      window.setTimeout(() => setFlash(false), 1200)
+      window.requestAnimationFrame(() => cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    }
+    window.addEventListener('douzcv:open-section', onOpen)
+    return () => window.removeEventListener('douzcv:open-section', onOpen)
+  }, [sectionId])
+
   return (
-    <div className="card" style={{ marginBottom: '14px', overflow: 'hidden' }}>
+    <div ref={cardRef} className={`card${flash ? ' is-section-flash' : ''}`} style={{ marginBottom: '14px', overflow: 'hidden' }}>
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center justify-between"
@@ -274,6 +292,8 @@ export default function Editor() {
           <h1 style={{ fontSize: 'clamp(20px, 3vw, 26px)', marginBottom: '20px' }}>
             Édition du contenu
           </h1>
+          <CvChecklist cv={{ personalInfo, experiences, education, skills, languages }} />
+          <EditorDatalists />
           
           {/* SECTION 0: Personnalisation */}
           <Accordion title="Personnalisation visuelle" icon={Palette} defaultOpen={false}>
@@ -394,7 +414,7 @@ export default function Editor() {
           </Accordion>
 
           {/* SECTION 1: Personal Information */}
-          <Accordion title="Informations personnelles" icon={User} defaultOpen={true}>
+          <Accordion title="Informations personnelles" icon={User} defaultOpen={true} sectionId="infos">
             <div style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '16px' }}>
               <div 
                 style={{ 
@@ -484,6 +504,7 @@ export default function Editor() {
                 value={personalInfo.title} 
                 onChange={handlePersonalChange} 
                 className="input-field" 
+                list="cv-job-titles"
                 placeholder={CV_PLACEHOLDERS.title} 
               />
             </div>
@@ -521,6 +542,7 @@ export default function Editor() {
                 value={personalInfo.location} 
                 onChange={handlePersonalChange} 
                 className="input-field" 
+                list="cv-cities"
                 placeholder={CV_PLACEHOLDERS.location} 
               />
             </div>
@@ -547,7 +569,7 @@ export default function Editor() {
           </Accordion>
 
           {/* SECTION 2: Professional Experiences */}
-          <Accordion title="Expériences professionnelles" icon={Briefcase} badgeCount={experiences.length} defaultOpen={false}>
+          <Accordion title="Expériences professionnelles" icon={Briefcase} badgeCount={experiences.length} defaultOpen={false} sectionId="experiences">
             {experiences.map((exp, index) => (
               <div key={exp.id} className="form-item-box">
                 <div className="flex justify-between items-center" style={{ marginBottom: '10px' }}>
@@ -646,7 +668,7 @@ export default function Editor() {
           </Accordion>
 
           {/* SECTION 3: Education / Formation */}
-          <Accordion title="Formation" icon={GraduationCap} badgeCount={education.length} defaultOpen={false}>
+          <Accordion title="Formation" icon={GraduationCap} badgeCount={education.length} defaultOpen={false} sectionId="education">
             {education.map((edu, index) => (
               <div key={edu.id} className="form-item-box">
                 <div className="flex justify-between items-center" style={{ marginBottom: '10px' }}>
@@ -670,6 +692,7 @@ export default function Editor() {
                     value={edu.degree} 
                     onChange={(e) => updateEducation(edu.id, 'degree', e.target.value)} 
                     className="input-field" 
+                    list="cv-degrees"
                     placeholder={CV_PLACEHOLDERS.education.degree} 
                   />
                 </div>
@@ -740,7 +763,7 @@ export default function Editor() {
           </Accordion>
 
           {/* SECTION 4: Compétences (Skills) */}
-          <Accordion title="Compétences" icon={PenTool} badgeCount={skills.length} defaultOpen={false}>
+          <Accordion title="Compétences" icon={PenTool} badgeCount={skills.length} defaultOpen={false} sectionId="skills">
             <div className="flex justify-between items-center" style={{ marginBottom: '12px' }}>
               <label className="label" style={{ marginBottom: 0 }}>Ajouter une compétence</label>
               <button 
@@ -792,6 +815,7 @@ export default function Editor() {
                 </button>
               </form>
             </div>
+            <SkillSuggestions personalInfo={personalInfo} experiences={experiences} skills={skills} onAdd={addSkill} />
 
             <div className="flex flex-wrap gap-2" style={{ marginBottom: '8px' }}>
               {skills.map((skill) => (
@@ -824,7 +848,7 @@ export default function Editor() {
           </Accordion>
 
           {/* SECTION 5: Langues (Languages) */}
-          <Accordion title="Langues" icon={Globe} badgeCount={languages.length} defaultOpen={false}>
+          <Accordion title="Langues" icon={Globe} badgeCount={languages.length} defaultOpen={false} sectionId="languages">
             {languages.map((lang) => (
               <div key={lang.id} className="form-item-box" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '8px', alignItems: 'center' }}>
                 <input 
@@ -832,15 +856,20 @@ export default function Editor() {
                   value={lang.name} 
                   onChange={(e) => updateLanguage(lang.id, 'name', e.target.value)} 
                   className="input-field" 
+                  list="cv-languages"
                   placeholder={CV_PLACEHOLDERS.language.name} 
                 />
-                <input 
-                  type="text" 
-                  value={lang.level} 
-                  onChange={(e) => updateLanguage(lang.id, 'level', e.target.value)} 
-                  className="input-field" 
-                  placeholder={CV_PLACEHOLDERS.language.level} 
-                />
+                <select
+                  value={lang.level || ''}
+                  onChange={(e) => updateLanguage(lang.id, 'level', e.target.value)}
+                  className="input-field lang-level-select"
+                  aria-label="Niveau de langue"
+                >
+                  <option value="">Niveau…</option>
+                  {[...new Set([...LANGUAGE_LEVELS, ...(lang.level ? [lang.level] : [])])].map((level) => (
+                    <option key={level} value={level}>{level}</option>
+                  ))}
+                </select>
                 <button 
                   type="button" 
                   onClick={() => removeLanguage(lang.id)} 

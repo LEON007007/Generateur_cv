@@ -1,0 +1,57 @@
+/* ─── Checklist « Mon CV est-il prêt ? » ─────────────────────────────────── */
+.cv-checklist {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  color: var(--m-ink, #0B1320);
+  background: var(--m-paper, #FFFDF8);
+  border: 2px solid var(--m-ink, #0B1320);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--m-ink, #0B1320);
+}
+.cv-checklist-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+.cv-checklist-title { flex: 1; font-size: 15px; font-weight: 800; }
+.cv-checklist-count { padding: 2px 9px; font-family: var(--m-mono, monospace); font-size: 12px; font-weight: 700; color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D); border: 1.5px solid var(--m-ink, #0B1320); border-radius: 999px; }
+.cv-checklist-bar { height: 8px; margin-top: 10px; overflow: hidden; background: rgba(11, 19, 32, 0.1); border-radius: 999px; }
+.cv-checklist-bar span { display: block; height: 100%; background: linear-gradient(90deg, #F5C800, #16A34A); border-radius: inherit; transition: width .4s ease; }
+.cv-checklist-next { display: block; width: 100%; margin-top: 8px; padding: 0; font-size: 13px; color: var(--m-ink-soft, #3B4757); background: none; border: 0; text-align: left; cursor: pointer; }
+.cv-checklist-next strong { color: var(--m-ink, #0B1320); text-decoration: underline; text-underline-offset: 3px; }
+.cv-checklist-next.is-done { color: #15803D; font-weight: 700; cursor: default; }
+.cv-checklist-list { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; }
+.cv-checklist-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; font-size: 13.5px; color: var(--m-ink, #0B1320); background: none; border: 0; border-radius: 9px; cursor: pointer; text-align: left; }
+.cv-checklist-item:hover { background: rgba(255, 225, 77, 0.3); }
+.cv-checklist-box { display: grid; flex: none; width: 20px; height: 20px; place-items: center; color: #FFFFFF; background: #FFFFFF; border: 2px solid var(--m-ink, #0B1320); border-radius: 6px; }
+.cv-checklist-item.is-ok .cv-checklist-box { background: #16A34A; border-color: #16A34A; }
+.cv-checklist-item.is-ok .cv-checklist-label { color: var(--m-ink-soft, #3B4757); text-decoration: line-through; text-decoration-color: rgba(11, 19, 32, 0.3); }
+.cv-checklist-label { flex: 1; }
+.cv-checklist-tag { flex: none; padding: 1px 8px; font-size: 11px; font-weight: 800; color: var(--m-ink-soft, #3B4757); background: rgba(11, 19, 32, 0.07); border-radius: 999px; }
+.cv-checklist-tag.is-required { color: #9F1D1D; background: #FDECEA; }
+.cv-checklist-head:focus-visible, .cv-checklist-item:focus-visible, .cv-checklist-next:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 2px; }
+
+/* ─── Compétences suggérées à cocher ──────────────────────────────────────── */
+.skill-suggest { margin: -4px 0 14px; }
+.skill-suggest-label { margin-bottom: 6px; font-size: 12.5px; font-weight: 700; color: var(--m-ink-soft, #3B4757); }
+.skill-suggest-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.skill-suggest-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--m-ink, #0B1320);
+  background: #FFFFFF;
+  border: 1.5px dashed rgba(11, 19, 32, 0.35);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .15s ease, transform .1s ease;
+}
+.skill-suggest-chip:hover { background: var(--m-yellow, #FFE14D); border-style: solid; border-color: var(--m-ink, #0B1320); }
+.skill-suggest-chip:active { transform: scale(.95); }
+
+/* Niveau de langue : liste déroulante alignée sur les champs. */
+.lang-level-select { cursor: pointer; }
+
+/* Section ouverte depuis la checklist : bref surlignage. */
+.card.is-section-flash { animation: section-flash 1.2s ease-out; }
+@keyframes section-flash { 0% { box-shadow: 0 0 0 4px var(--m-yellow, #FFE14D); } 100% { box-shadow: 0 0 0 0 rgba(255, 225, 77, 0); } }
+@media (prefers-reduced-motion: reduce) { .card.is-section-flash { animation: none; } .cv-checklist-bar span { transition: none; } }
