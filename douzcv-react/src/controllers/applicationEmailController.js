@@ -1,6 +1,6 @@
 /**
  * Emails de candidature.
- * Phase 1 : le message est préparé dans douzCv puis ouvert dans Gmail (compte de l'utilisateur),
+ * Le message est préparé ici, envoyé avec le Gmail de l'utilisateur (gmailController),
  * et chaque envoi est consigné dans la table `application_emails`.
  */
 
@@ -31,32 +31,37 @@ export function buildDefaultEmail({ application, personalInfo = {}, coverLetter 
   return { subject, body }
 }
 
-/** Ouvre la fenêtre de rédaction Gmail du compte indiqué, déjà remplie. */
-export function gmailComposeUrl({ to, subject, body, accountEmail }) {
-  const params = new URLSearchParams({ view: 'cm', fs: '1', to, su: subject, body })
-  if (accountEmail) params.set('authuser', accountEmail)
-  return `https://mail.google.com/mail/?${params.toString()}`
-}
-
-/**
- * Ouvre Gmail (compte de l'utilisateur) avec un message prêt pour le recruteur,
- * puis consigne l'email dans l'historique (sans bloquer si l'enregistrement échoue).
- */
-export function openGmailForApplication({ application, personalInfo, coverLetter, accountEmail, beforeRecord }) {
-  const { subject, body } = buildDefaultEmail({ application, personalInfo, coverLetter })
-  // Ouverture immédiate (dans le clic) pour ne pas être bloquée par le navigateur.
-  window.open(gmailComposeUrl({ to: application.contactEmail, subject, body, accountEmail }), '_blank', 'noopener')
-  Promise.resolve(beforeRecord?.())
-    .then(() => recordApplicationEmail({ applicationId: application.id, to: application.contactEmail, subject, body }))
-    .catch((error) => console.warn('[emails] Historique non enregistré :', error.message))
-}
-
-export async function recordApplicationEmail({ applicationId, to, subject, body, channel = 'gmail_compose' }) {
+export async function recordApplicationEmail({
+  applicationId = null, to, subject, body, channel = 'gmail_compose', status = 'opened',
+  gmailMessageId = null, cvId = null, attachments = [], sentAt = null
+}) {
   const { data, error } = await getSupabase()
     .from('application_emails')
-    .insert({ application_id: applicationId, to_email: to, subject, body, channel, status: 'opened' })
+    .insert({
+      application_id: applicationId,
+      to_email: to,
+      subject,
+      body,
+      channel,
+      status,
+      gmail_message_id: gmailMessageId,
+      cv_id: cvId,
+      attachments,
+      sent_at: sentAt
+    })
     .select()
     .single()
   if (error) throw new Error(`Enregistrement de l’email : ${error.message}`)
   return data
+}
+
+/** Historique des e-mails du compte (le plus récent en premier). */
+export async function listSentEmails() {
+  const { data, error } = await getSupabase()
+    .from('application_emails')
+    .select('id, to_email, subject, channel, status, created_at, sent_at, attachments, application_id, cvs(title), applications(title, company)')
+    .order('created_at', { ascending: false })
+    .limit(100)
+  if (error) throw new Error(`Chargement des e-mails : ${error.message}`)
+  return data || []
 }

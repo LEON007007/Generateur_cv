@@ -16,22 +16,31 @@ import CompactOnePageTemplate from './templates/CompactOnePageTemplate'
 import InternationalTemplate from './templates/InternationalTemplate'
 import ProAfriqueTemplate from './templates/ProAfriqueTemplate'
 
-export default function CVPreview({ isActiveTab = true, showPlaceholders = true }) {
-  const { 
-    personalInfo, 
-    experiences, 
-    education, 
-    skills, 
-    languages, 
-    selectedTemplate, 
-    accentColor, 
+/**
+ * Aperçu A4 du CV.
+ * - Sans `cv` : affiche le CV de l'éditeur (store).
+ * - Avec `cv` ({ personalInfo, experiences, education, skills, languages, selectedTemplate,
+ *   accentColor, fontFamily, spacing }) : affiche ce CV (miniatures de Mes CV, PDF joints aux e-mails).
+ * - `chrome={false}` : sans barre de zoom ni séparateurs de pages (miniatures, rendu hors écran).
+ */
+export default function CVPreview({ isActiveTab = true, showPlaceholders = true, cv = null, chrome = true }) {
+  const store = useCVStore()
+  const source = cv ? { ...store, ...cv } : store
+  const {
+    personalInfo,
+    experiences,
+    education,
+    skills,
+    languages,
+    selectedTemplate,
+    accentColor,
     fontFamily,
-    zoomLevel,
     setZoomLevel,
     spacing,
-    setSpacing,
-    showPageBreaks
-  } = useCVStore()
+    setSpacing
+  } = source
+  const zoomLevel = chrome ? source.zoomLevel : 1
+  const showPageBreaks = chrome && source.showPageBreaks
 
   const containerRef = useRef(null)
   const outerWrapperRef = useRef(null)
@@ -261,12 +270,12 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true 
         display: 'flex', 
         flexDirection: 'column', 
         alignItems: 'center', 
-        paddingBottom: '80px',
+        paddingBottom: chrome ? '80px' : 0,
         overflowX: 'hidden'
       }}
     >
       {/* Floating Toolbar: Zoom & Multi-page controls */}
-      <div 
+      {chrome && <div
         className="floating-zoom-controls"
         style={{ 
           position: 'fixed', 
@@ -355,7 +364,7 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true 
         >
           <RotateCcw size={14} />
         </button>
-      </div>
+      </div>}
 
       {/* Responsive Scaling Container */}
       <div

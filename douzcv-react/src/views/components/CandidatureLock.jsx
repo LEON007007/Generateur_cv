@@ -1,27 +1,87 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, X, PencilLine, FileText, ArrowRight } from 'lucide-react'
+import { Check, X, PencilLine, FileText, ArrowRight, Files, Loader2 } from 'lucide-react'
+import { getCvCompleteness } from '../../controllers/cvCompletenessController'
 
-// Écran verrouillé de l'espace Candidatures : l'utilisateur doit choisir un CV complété.
-export default function CandidatureLock({ cv, completeness, onSelect }) {
+// Carte d'un CV de « Mes CV » : progression et bouton de sélection.
+function CvChoice({ savedCv, disabled, onSelect, onShake }) {
+  const completeness = getCvCompleteness(savedCv.cv)
+  const info = savedCv.cv.personalInfo || {}
+  const displayName = `${info.firstName || ''} ${info.lastName || ''}`.trim() || 'CV sans nom'
+
+  return (
+    <article className={`cv-lock-card${completeness.complete ? ' is-ready' : ''}`}>
+      <span className="cv-lock-pin" aria-hidden="true" />
+      <div className="cv-lock-card-top">
+        <span className="cv-lock-card-icon" aria-hidden="true"><FileText size={22} /></span>
+        <div className="cv-lock-card-id">
+          <h3>{savedCv.title}</h3>
+          <p>{displayName} · {info.title || 'Titre professionnel à préciser'} · modèle {savedCv.cv.selectedTemplate}</p>
+        </div>
+        <span className={`cv-lock-status${completeness.complete ? ' is-ready' : ''}`}>
+          {completeness.complete ? 'COMPLET' : `${completeness.percent} %`}
+        </span>
+      </div>
+
+      <div className="cv-lock-progress" role="progressbar" aria-label={`Progression de ${savedCv.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={completeness.percent}>
+        <span style={{ width: `${completeness.percent}%` }} />
+      </div>
+
+      {!completeness.complete && (
+        <ul className="cv-lock-checks">
+          {completeness.checks.map((check) => (
+            <li key={check.id} className={check.ok ? 'is-ok' : 'is-missing'}>
+              {check.ok ? <Check size={15} aria-hidden="true" /> : <X size={15} aria-hidden="true" />}
+              <span>{check.label}</span>
+              <span className="sr-only">{check.ok ? ' : complété' : ' : manquant'}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="cv-lock-actions">
+        <button
+          type="button"
+          className="cv-lock-select"
+          onClick={() => (completeness.complete ? onSelect(savedCv) : onShake())}
+          aria-disabled={!completeness.complete}
+          disabled={disabled}
+        >
+          {completeness.complete ? 'Utiliser ce CV' : 'CV incomplet'} <ArrowRight size={17} aria-hidden="true" />
+        </button>
+        {!completeness.complete && (
+          <Link to="/mes-cv" className="cv-lock-edit"><PencilLine size={16} aria-hidden="true" />Compléter dans Mes CV</Link>
+        )}
+      </div>
+    </article>
+  )
+}
+
+/**
+ * Écran verrouillé de l'espace Candidatures : l'utilisateur choisit un CV complet dans Mes CV.
+ * savedCvs : liste de Mes CV (null pendant le chargement).
+ */
+export default function CandidatureLock({ savedCvs, error, onSelect }) {
   const [isUnlocking, setIsUnlocking] = useState(false)
   const [isShaking, setIsShaking] = useState(false)
-  const displayName = cv.name || 'CV sans nom'
-  // Cadenas ouvert (vert) dès que toutes les conditions du CV sont remplies.
-  const isOpen = completeness.complete || isUnlocking
+  const readyCount = (savedCvs || []).filter((savedCv) => getCvCompleteness(savedCv.cv).complete).length
+  const isOpen = readyCount > 0 || isUnlocking
   const tapeText = isOpen
-    ? 'ACCÈS AUTORISÉ ● CV COMPLET VALIDÉ ● ACCÈS AUTORISÉ ● CV COMPLET VALIDÉ ● ACCÈS AUTORISÉ ● CV COMPLET VALIDÉ ●'
+    ? 'ACCÈS AUTORISÉ ● CV COMPLET DISPONIBLE ● ACCÈS AUTORISÉ ● CV COMPLET DISPONIBLE ● ACCÈS AUTORISÉ ● CV COMPLET DISPONIBLE ●'
     : 'ACCÈS RESTREINT ● CV COMPLET EXIGÉ ● ACCÈS RESTREINT ● CV COMPLET EXIGÉ ● ACCÈS RESTREINT ● CV COMPLET EXIGÉ ●'
 
-  const handleSelect = () => {
-    if (!completeness.complete) {
-      setIsShaking(true)
-      window.setTimeout(() => setIsShaking(false), 600)
-      return
-    }
+  const shake = () => {
+    setIsShaking(true)
+    window.setTimeout(() => setIsShaking(false), 600)
+  }
+
+  const handleSelect = (savedCv) => {
     setIsUnlocking(true)
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    window.setTimeout(onSelect, reduceMotion ? 0 : 900)
+    window.setTimeout(async () => {
+      const ok = await onSelect(savedCv)
+      if (!ok) setIsUnlocking(false)
+    }, reduceMotion ? 0 : 900)
   }
 
   return (
@@ -50,9 +110,9 @@ export default function CandidatureLock({ cv, completeness, onSelect }) {
           {isOpen ? (
             <>
               <p className="mission-typed">Espace candidatures · accès autorisé</p>
-              <h1 id="cv-lock-title" className="mission-display">Ton CV est <mark className="is-open">complet.</mark></h1>
+              <h1 id="cv-lock-title" className="mission-display">Choisis le CV <mark className="is-open">qui postule.</mark></h1>
               <p className="cv-lock-lead">
-                Toutes les conditions sont remplies. Sélectionne ton CV pour entrer dans l’espace candidatures.
+                Sélectionne dans Mes CV le CV joint à tes candidatures. Tu pourras en changer à tout moment.
               </p>
             </>
           ) : (
@@ -60,7 +120,7 @@ export default function CandidatureLock({ cv, completeness, onSelect }) {
               <p className="mission-typed">Espace candidatures · accès restreint</p>
               <h1 id="cv-lock-title" className="mission-display">Choisis d’abord <mark>un CV complet.</mark></h1>
               <p className="cv-lock-lead">
-                Les offres et le suivi de tes candidatures s’appuient sur ton CV. Sélectionne un CV complété pour ouvrir cet espace.
+                Les offres et le suivi de tes candidatures s’appuient sur un CV de Mes CV. Enregistre un CV complet pour ouvrir cet espace.
               </p>
             </>
           )}
@@ -70,54 +130,33 @@ export default function CandidatureLock({ cv, completeness, onSelect }) {
       <section className="cv-lock-picker" aria-labelledby="cv-lock-picker-title">
         <div className="cv-lock-picker-head">
           <h2 id="cv-lock-picker-title">Mes CV</h2>
-          <span>{completeness.complete ? '1 CV prêt' : 'Aucun CV complet pour l’instant'}</span>
+          <span>
+            {savedCvs === null ? 'Chargement…' : readyCount ? `${readyCount} CV prêt${readyCount > 1 ? 's' : ''}` : 'Aucun CV complet pour l’instant'}
+          </span>
         </div>
 
-        <article className={`cv-lock-card${completeness.complete ? ' is-ready' : ''}`}>
-          <span className="cv-lock-pin" aria-hidden="true" />
-          <div className="cv-lock-card-top">
-            <span className="cv-lock-card-icon" aria-hidden="true"><FileText size={22} /></span>
-            <div className="cv-lock-card-id">
-              <h3>{displayName}</h3>
-              <p>{cv.title || 'Titre professionnel à préciser'} · modèle {cv.template}</p>
+        {error && <p className="cv-lock-hint" role="alert">{error}</p>}
+
+        {savedCvs === null ? (
+          <p className="cv-lock-lead" role="status"><Loader2 size={16} className="spin-animate" /> Chargement de vos CV…</p>
+        ) : savedCvs.length === 0 ? (
+          <article className="cv-lock-card">
+            <div className="cv-lock-card-top">
+              <span className="cv-lock-card-icon" aria-hidden="true"><Files size={22} /></span>
+              <div className="cv-lock-card-id">
+                <h3>Aucun CV dans Mes CV</h3>
+                <p>Remplis ton CV dans l’éditeur, puis clique sur « Enregistrer ».</p>
+              </div>
             </div>
-            <span className={`cv-lock-status${completeness.complete ? ' is-ready' : ''}`}>
-              {completeness.complete ? 'COMPLET' : `${completeness.percent} %`}
-            </span>
-          </div>
-
-          <div className="cv-lock-progress" role="progressbar" aria-label="Progression du CV" aria-valuemin={0} aria-valuemax={100} aria-valuenow={completeness.percent}>
-            <span style={{ width: `${completeness.percent}%` }} />
-          </div>
-
-          <ul className="cv-lock-checks">
-            {completeness.checks.map((check) => (
-              <li key={check.id} className={check.ok ? 'is-ok' : 'is-missing'}>
-                {check.ok ? <Check size={15} aria-hidden="true" /> : <X size={15} aria-hidden="true" />}
-                <span>{check.label}</span>
-                <span className="sr-only">{check.ok ? ' : complété' : ' : manquant'}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="cv-lock-actions">
-            <button
-              type="button"
-              className="cv-lock-select"
-              onClick={handleSelect}
-              aria-disabled={!completeness.complete}
-              disabled={isUnlocking}
-            >
-              {completeness.complete ? 'Sélectionner ce CV' : 'CV incomplet'} <ArrowRight size={17} aria-hidden="true" />
-            </button>
-            <Link to="/editeur" className="cv-lock-edit"><PencilLine size={16} aria-hidden="true" />{completeness.complete ? 'Modifier le CV' : 'Compléter ce CV'}</Link>
-          </div>
-          {!completeness.complete && (
-            <p className="cv-lock-hint" role="status">
-              Il manque {completeness.total - completeness.done} élément{completeness.total - completeness.done > 1 ? 's' : ''} avant de pouvoir sélectionner ce CV.
-            </p>
-          )}
-        </article>
+            <div className="cv-lock-actions">
+              <Link to="/editeur" className="cv-lock-select"><PencilLine size={16} aria-hidden="true" /> Ouvrir l’éditeur</Link>
+            </div>
+          </article>
+        ) : (
+          savedCvs.map((savedCv) => (
+            <CvChoice key={savedCv.id} savedCv={savedCv} disabled={isUnlocking} onSelect={handleSelect} onShake={shake} />
+          ))
+        )}
       </section>
     </main>
   )

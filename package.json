@@ -6,7 +6,8 @@
   "scripts": {
     "build": "cd douzcv-react && npm run build",
     "dev": "cd douzcv-react && npm run dev",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "test:server": "node --test \"server/**/*.test.js\""
   },
   "dependencies": {
     "@clerk/backend": "^3.34.0",

@@ -44,6 +44,29 @@ export async function getSignedImageUrl(supabase, bucket, path) {
   return data.signedUrl
 }
 
+/**
+ * Copie une image du Storage (photo ou signature d'un CV enregistré dans Mes CV).
+ * Chemin à plat dans le dossier de l'utilisateur : `${userId}/cv-${cvId}-photo.jpg`.
+ * Renvoie le nouveau chemin, ou '' s'il n'y a pas d'image.
+ */
+export async function copyImage(supabase, bucket, fromPath, toPath) {
+  if (!fromPath) return ''
+  if (fromPath === toPath) return toPath
+  await supabase.storage.from(bucket).remove([toPath])
+  const { error } = await supabase.storage.from(bucket).copy(fromPath, toPath)
+  if (error) throw new Error(`Copie de l’image : ${error.message}`)
+  return toPath
+}
+
+export const savedImagePath = (userId, cvId, kind, fromPath = '') => {
+  const extension = (fromPath.match(/\.([a-z0-9]+)$/i)?.[1] || (kind === 'photo' ? 'jpg' : 'png')).toLowerCase()
+  return `${userId}/cv-${cvId}-${kind}.${extension}`
+}
+
+export async function removeImageIfAny(supabase, bucket, path) {
+  return removeImage(supabase, bucket, path)
+}
+
 async function removeImage(supabase, bucket, path) {
   if (!path) return
   const { error } = await supabase.storage.from(bucket).remove([path])

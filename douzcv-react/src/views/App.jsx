@@ -1,11 +1,11 @@
 import React from 'react'
 import { Routes, Route, Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
-import { HelpCircle, User, ArrowLeft, LayoutGrid, PencilLine, FileText, BriefcaseBusiness, Lock, LockOpen } from 'lucide-react'
+import { HelpCircle, User, ArrowLeft, LayoutGrid, PencilLine, FileText, BriefcaseBusiness, Files, Lock, LockOpen } from 'lucide-react'
 import { useCVStore } from '../models/cvStore'
 import { useSyncStatus } from '../models/syncStatusStore'
-import { getCvCompleteness } from '../controllers/cvCompletenessController'
 import './styles/mobile-navigation.css'
+import './styles/mes-cv.css'
 import BrandLogo from './components/BrandLogo'
 
 import Templates from './pages/Templates'
@@ -14,6 +14,8 @@ import Export from './pages/Export'
 import CoverLetter from './pages/CoverLetter'
 import Login from './pages/Login'
 import Applications from './pages/Applications'
+import MyCvs from './pages/MyCvs'
+import Settings from './pages/Settings'
 
 // Cadenas de l'espace Candidatures : fermé tant que les conditions ne sont pas remplies, ouvert et vert ensuite.
 const ApplicationsLockIcon = ({ locked, size }) => (
@@ -22,8 +24,8 @@ const ApplicationsLockIcon = ({ locked, size }) => (
     : <LockOpen size={size} aria-hidden="true" className="header-nav-lock is-unlocked" />
 )
 
-// Cadenas ouvert dès que le CV remplit toutes les conditions.
-const selectApplicationsLocked = (state) => !getCvCompleteness(state).complete
+// Cadenas ouvert dès qu'un CV de Mes CV est choisi pour les candidatures.
+const selectApplicationsLocked = (state) => !state.applicationCv
 
 const Navigation = () => {
   const location = useLocation()
@@ -57,6 +59,13 @@ const Navigation = () => {
         aria-current={(isActive('/') || isActive('/modeles') || isActive('/templates')) ? 'page' : undefined}
       >
         Modèles
+      </Link>
+      <Link
+        to="/mes-cv"
+        className={`header-nav-link${isActive('/mes-cv') ? ' is-active' : ''}`}
+        aria-current={isActive('/mes-cv') ? 'page' : undefined}
+      >
+        Mes CV
       </Link>
       <Link
         to="/candidatures"
@@ -96,6 +105,7 @@ const MOBILE_TABS = [
   { to: '/modeles', label: 'Modèles', icon: LayoutGrid, paths: ['/', '/modeles', '/templates'] },
   { to: '/editeur', label: 'Éditeur', icon: PencilLine, paths: ['/editeur', '/exporter'] },
   { to: '/lettre-motivation', label: 'Lettre', icon: FileText, paths: ['/lettre-motivation'] },
+  { to: '/mes-cv', label: 'Mes CV', icon: Files, paths: ['/mes-cv'] },
   { to: '/candidatures', label: 'Candidatures', icon: BriefcaseBusiness, paths: ['/candidatures'], lockable: true }
 ]
 
@@ -180,9 +190,9 @@ const Header = () => {
 
         {/* User Guest Account Badge with Name */}
         <Link
-          to="/connexion"
+          to="/parametres"
           className="user-account-badge"
-          title={syncStatus === 'signed-out' ? 'Se connecter' : 'Mon compte'}
+          title={syncStatus === 'signed-out' ? 'Se connecter' : 'Paramètres du compte'}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -271,6 +281,8 @@ const AppContent = () => {
           <Route path="/accueil" element={<HomeRedirect />} />
           <Route path="/modeles" element={protect(<Templates />)} />
           <Route path="/candidatures" element={protect(<Applications />)} />
+          <Route path="/mes-cv" element={protect(<MyCvs />)} />
+          <Route path="/parametres" element={protect(<Settings />)} />
           <Route path="/suivi" element={<Navigate to="/candidatures" replace />} />
           <Route path="/templates" element={protect(<Templates />)} />
           <Route path="/editeur" element={protect(<Editor />)} />

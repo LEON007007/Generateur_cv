@@ -1,23 +1,39 @@
-import React, { useState } from 'react'
-import { BriefcaseBusiness, ClipboardList, Search } from 'lucide-react'
+import React, { useCallback, useEffect, useState } from 'react'
+import { BriefcaseBusiness, ClipboardList, Mail, Search } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
-import { useSyncStatus } from '../../models/syncStatusStore'
-import { getCvCompleteness } from '../../controllers/cvCompletenessController'
-import { openGmailForApplication } from '../../controllers/applicationEmailController'
+import { clearApplicationCvInCloud, listSavedCvs, setApplicationCvInCloud } from '../../controllers/savedCvController'
 import CandidatureLock from '../components/CandidatureLock'
 import JobOffersBoard from '../components/JobOffersBoard'
 import ApplicationsTracker from '../components/ApplicationsTracker'
+import EmailComposer from '../components/EmailComposer'
+import EmailHistory from '../components/EmailHistory'
 import '../styles/applications-space.css'
 
 export default function Applications() {
   const {
     applications, addApplication, updateApplication, removeApplication,
-    personalInfo, experiences, education, skills, coverLetter, guestUser,
-    applicationCv, selectApplicationCv, clearApplicationCv, selectedTemplate
+    applicationCv, setApplicationCv, clearApplicationCv
   } = useCVStore()
-  const flush = useSyncStatus((state) => state.flush)
-  const completeness = getCvCompleteness({ personalInfo, experiences, education, skills })
-  const [view, setView] = useState('offers') // 'offers' | 'tracking'
+  const [view, setView] = useState('offers') // 'offers' | 'tracking' | 'emails'
+  const [savedCvs, setSavedCvs] = useState(null)
+  const [lockError, setLockError] = useState('')
+  // Fenêtre d'envoi : { application } (✉ d'une offre ou d'une candidature) ou { application: null } (nouvel e-mail)
+  const [composer, setComposer] = useState(null)
+  const [historyVersion, setHistoryVersion] = useState(0)
+
+  const loadSavedCvs = useCallback(async () => {
+    setLockError('')
+    try {
+      setSavedCvs(await listSavedCvs())
+    } catch (error) {
+      setLockError(error.message)
+      setSavedCvs([])
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!applicationCv) loadSavedCvs()
+  }, [applicationCv, loadSavedCvs])
 
   // Suivre une offre : elle rejoint « Suivi de mes candidatures ».
   const trackOffer = (job) => {
@@ -35,36 +51,54 @@ export default function Applications() {
       description: job.description || job.title,
       publishedAt: job.publishedAt || '',
       jobOfferId: job.id,
-      contactEmail: job.contactEmails?.[0] || ''
+      contactEmail: job.contactEmails?.[0] || '',
+      cvId: applicationCv?.cvId
     }
     addApplication(application)
     return application
   }
 
-  // ✉ : Gmail s'ouvre avec un message prêt ; l'offre est suivie et passe à « Candidature envoyée ».
+  // ✉ : la fenêtre d'envoi s'ouvre, déjà remplie pour cette offre (elle est suivie au passage).
   const emailRecruiter = (jobOrApplication) => {
     const application = jobOrApplication.contactEmails ? trackOffer(jobOrApplication) : jobOrApplication
-    openGmailForApplication({
-      application,
-      personalInfo,
-      coverLetter,
-      accountEmail: guestUser?.email,
-      beforeRecord: flush
-    })
-    if (application.status === 'interested') {
+    setComposer({ application })
+  }
+
+  const handleSent = (application) => {
+    if (application && application.status === 'interested') {
       updateApplication(application.id, { status: 'applied', appliedAt: new Date().toISOString() })
+    }
+    setHistoryVersion((version) => version + 1)
+  }
+
+  const selectCv = async (savedCv) => {
+    try {
+      setApplicationCv(await setApplicationCvInCloud(savedCv.id))
+      return true
+    } catch (error) {
+      setLockError(error.message)
+      return false
     }
   }
 
-  if (!applicationCv || !completeness.complete) {
-    return (
-      <CandidatureLock
-        cv={{ name: `${personalInfo.firstName} ${personalInfo.lastName}`.trim(), title: personalInfo.title, template: selectedTemplate }}
-        completeness={completeness}
-        onSelect={selectApplicationCv}
-      />
-    )
+  const changeCv = async () => {
+    try {
+      await clearApplicationCvInCloud()
+      clearApplicationCv()
+    } catch (error) {
+      setLockError(error.message)
+    }
   }
+
+  if (!applicationCv) {
+    return <CandidatureLock savedCvs={savedCvs} error={lockError} onSelect={selectCv} />
+  }
+
+  const tabs = [
+    { id: 'offers', label: 'Offres', icon: Search },
+    { id: 'tracking', label: `Suivi de mes candidatures (${applications.length})`, icon: ClipboardList },
+    { id: 'emails', label: 'E-mails', icon: Mail }
+  ]
 
   return (
     <main className="applications-page" aria-labelledby="applications-title">
@@ -74,23 +108,38 @@ export default function Applications() {
           <h1 id="applications-title">Mes candidatures</h1>
           <p className="applications-cv-chip">
             <span className="applications-cv-chip-dot" aria-hidden="true" />
-            CV utilisé : <strong>{applicationCv.name || 'Mon CV'}</strong>
-            <button type="button" onClick={clearApplicationCv}>Changer de CV</button>
+            CV utilisé : <strong>{applicationCv.cvTitle || applicationCv.name || 'Mon CV'}</strong>
+            <button type="button" onClick={changeCv}>Changer de CV</button>
           </p>
         </div>
         <div className="applications-view-switcher" role="tablist" aria-label="Espaces de candidature">
-          <button type="button" role="tab" aria-selected={view === 'offers'} className={`applications-view-tab${view === 'offers' ? ' is-active' : ''}`} onClick={() => setView('offers')}>
-            <Search size={16} aria-hidden="true" /><span>Offres</span>
-          </button>
-          <button type="button" role="tab" aria-selected={view === 'tracking'} className={`applications-view-tab${view === 'tracking' ? ' is-active' : ''}`} onClick={() => setView('tracking')}>
-            <ClipboardList size={16} aria-hidden="true" /><span>Suivi de mes candidatures ({applications.length})</span>
-          </button>
+          {tabs.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={view === id}
+              className={`applications-view-tab${view === id ? ' is-active' : ''}`}
+              onClick={() => setView(id)}
+            >
+              <Icon size={16} aria-hidden="true" /><span>{label}</span>
+            </button>
+          ))}
         </div>
       </header>
 
-      {view === 'offers'
-        ? <JobOffersBoard applications={applications} onTrack={trackOffer} onEmail={emailRecruiter} />
-        : <ApplicationsTracker applications={applications} onUpdate={updateApplication} onRemove={removeApplication} onEmail={emailRecruiter} />}
+      {view === 'offers' && <JobOffersBoard applications={applications} onTrack={trackOffer} onEmail={emailRecruiter} />}
+      {view === 'tracking' && <ApplicationsTracker applications={applications} onUpdate={updateApplication} onRemove={removeApplication} onEmail={emailRecruiter} />}
+      {view === 'emails' && <EmailHistory version={historyVersion} onCompose={() => setComposer({ application: null })} />}
+
+      {composer && (
+        <EmailComposer
+          application={composer.application}
+          applicationCv={applicationCv}
+          onClose={() => setComposer(null)}
+          onSent={handleSent}
+        />
+      )}
     </main>
   )
 }

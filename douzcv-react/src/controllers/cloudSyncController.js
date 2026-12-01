@@ -12,9 +12,10 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 // Champs du store dont la modification déclenche un enregistrement.
+// (Le CV des candidatures est écrit explicitement par savedCvController, pas par l'autosave.)
 export const SYNCED_KEYS = [
   'personalInfo', 'experiences', 'education', 'skills', 'languages',
-  'applications', 'applicationCv', 'coverLetter',
+  'applications', 'coverLetter', 'editingSavedCvId',
   'selectedTemplate', 'accentColor', 'fontFamily', 'spacing'
 ]
 
@@ -53,10 +54,11 @@ function stripDefaults(item, defaults) {
 
 // ─── Conversions store ⇄ base ─────────────────────────────────────────────────
 
+// cvId : CV de « Mes CV » utilisé pour cette candidature (celui des candidatures par défaut).
 function applicationToRow(application, cvId) {
   return {
     id: application.id,
-    cv_id: cvId,
+    cv_id: application.cvId || cvId || null,
     status: APPLICATION_STATUSES.includes(application.status) ? application.status : 'interested',
     title: (application.title || '').trim() || 'Offre sans titre',
     company: application.company || '',
@@ -81,6 +83,7 @@ function applicationToRow(application, cvId) {
 function rowToApplication(row) {
   return {
     id: row.id,
+    cvId: row.cv_id || undefined,
     status: row.status,
     title: row.title,
     company: row.company,
@@ -114,19 +117,58 @@ export async function ensureProfile(supabase, user) {
   throwIfError(result, 'Création du profil')
 }
 
-/** Charge les données du compte. Renvoie null si le compte n'a encore rien enregistré. */
-export async function loadCloudData(supabase) {
-  const cvResult = await supabase.from('cvs').select('*').order('created_at').limit(1).maybeSingle()
-  throwIfError(cvResult, 'Chargement du CV')
-  const cv = cvResult.data
-  if (!cv) return null
+/** Résumé d'un CV de « Mes CV » pour l'espace Candidatures. */
+export function toApplicationCv(row) {
+  if (!row) return null
+  const info = row.content?.personalInfo || {}
+  return {
+    cvId: row.id,
+    name: `${info.firstName || ''} ${info.lastName || ''}`.trim() || row.title,
+    title: info.title || '',
+    cvTitle: row.title,
+    template: row.template,
+    selectedAt: row.application_cv_selected_at
+  }
+}
 
-  const [letterResult, applicationsResult] = await Promise.all([
-    supabase.from('cover_letters').select('*').order('created_at').limit(1).maybeSingle(),
+/**
+ * Charge les données du compte : le brouillon (CV de l'éditeur), sa lettre, les candidatures
+ * et le CV des candidatures. Renvoie null si le compte n'a encore rien enregistré.
+ */
+export async function loadCloudData(supabase) {
+  const [draftResult, applicationCvResult, applicationsResult] = await Promise.all([
+    supabase.from('cvs').select('*').eq('kind', 'draft').maybeSingle(),
+    supabase.from('cvs').select('id, title, template, content, application_cv_selected_at')
+      .eq('kind', 'saved').eq('is_application_cv', true).maybeSingle(),
     supabase.from('applications').select('*').order('created_at', { ascending: false })
   ])
-  throwIfError(letterResult, 'Chargement de la lettre')
+  throwIfError(draftResult, 'Chargement du CV')
+  throwIfError(applicationCvResult, 'Chargement du CV des candidatures')
   throwIfError(applicationsResult, 'Chargement des candidatures')
+
+  const cv = draftResult.data
+  const applicationCv = toApplicationCv(applicationCvResult.data)
+  const applications = (applicationsResult.data || []).map(rowToApplication)
+
+  // Pas de brouillon (CV déplacé dans Mes CV par la migration, ou tout juste enregistré) :
+  // l'éditeur repart vide, sans perdre les candidatures ni le CV des candidatures.
+  if (!cv) {
+    if (!applicationCv && !applications.length) {
+      const anySaved = await supabase.from('cvs').select('id').eq('kind', 'saved').limit(1)
+      throwIfError(anySaved, 'Chargement de Mes CV')
+      if (!anySaved.data?.length) return null
+    }
+    return {
+      ids: { cvId: crypto.randomUUID(), coverLetterId: crypto.randomUUID() },
+      isNewDraft: true,
+      hasInlineImages: false,
+      state: { applicationCv, applications, editingSavedCvId: null }
+    }
+  }
+
+  const letterResult = await supabase.from('cover_letters').select('*').eq('cv_id', cv.id)
+    .order('created_at').limit(1).maybeSingle()
+  throwIfError(letterResult, 'Chargement de la lettre')
 
   const content = cv.content || {}
   const personalInfo = { ...(content.personalInfo || {}) }
@@ -154,25 +196,18 @@ export async function loadCloudData(supabase) {
       accentColor: cv.accent_color,
       fontFamily: cv.font_family,
       spacing: cv.spacing,
-      applicationCv: cv.is_application_cv
-        ? {
-            name: `${personalInfo.firstName || ''} ${personalInfo.lastName || ''}`.trim(),
-            title: personalInfo.title || '',
-            template: cv.template,
-            selectedAt: cv.application_cv_selected_at
-          }
-        : null,
+      applicationCv,
+      editingSavedCvId: isUuid(content.editingSavedCvId) ? content.editingSavedCvId : null,
       coverLetter,
-      applications: (applicationsResult.data || []).map(rowToApplication),
+      applications,
       lastSavedAt: cv.updated_at
     }
   }
 }
 
-/** Enregistre l'état local complet dans Supabase. */
-export async function saveCloudData(supabase, state, { cvId, coverLetterId }, userId) {
-  const cvResult = await supabase.from('cvs').upsert({
-    id: cvId,
+/** Design et contenu d'un CV au format de la table `cvs` (brouillon ou CV enregistré). */
+export function cvToRow(state) {
+  return {
     template: state.selectedTemplate || "L'Exécutif",
     accent_color: /^#[0-9a-f]{6}$/i.test(state.accentColor || '') ? state.accentColor : '#1B3041',
     font_family: state.fontFamily || 'Inter',
@@ -184,26 +219,41 @@ export async function saveCloudData(supabase, state, { cvId, coverLetterId }, us
       education: state.education,
       skills: state.skills,
       languages: state.languages
-    },
-    is_application_cv: Boolean(state.applicationCv),
-    application_cv_selected_at: state.applicationCv?.selectedAt || null
+    }
+  }
+}
+
+/** Lettre au format de la table `cover_letters` (sans image en ligne). */
+export function letterToContent(coverLetter = {}) {
+  return {
+    ...coverLetter,
+    signatureImage: imageToStore(coverLetter.signatureImage, coverLetter.signatureImagePath)
+  }
+}
+
+/** Enregistre le brouillon (éditeur), sa lettre et les candidatures dans Supabase. */
+export async function saveCloudData(supabase, state, { cvId, coverLetterId }, userId) {
+  const row = cvToRow(state)
+  const cvResult = await supabase.from('cvs').upsert({
+    id: cvId,
+    kind: 'draft',
+    ...row,
+    // CV de Mes CV en cours de modification (retrouvé après un rechargement de page)
+    content: { ...row.content, editingSavedCvId: state.editingSavedCvId || null }
   })
   throwIfError(cvResult, 'Enregistrement du CV')
 
   const letterResult = await supabase.from('cover_letters').upsert({
     id: coverLetterId,
     cv_id: cvId,
-    content: {
-      ...(state.coverLetter || {}),
-      signatureImage: imageToStore(state.coverLetter?.signatureImage, state.coverLetter?.signatureImagePath)
-    }
+    content: letterToContent(state.coverLetter)
   })
   throwIfError(letterResult, 'Enregistrement de la lettre')
 
   const applications = (state.applications || []).filter((application) => isUuid(application.id))
   if (applications.length) {
     const upsertResult = await supabase.from('applications')
-      .upsert(applications.map((application) => applicationToRow(application, cvId)))
+      .upsert(applications.map((application) => applicationToRow(application, state.applicationCv?.cvId)))
     throwIfError(upsertResult, 'Enregistrement des candidatures')
   }
 
