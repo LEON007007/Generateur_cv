@@ -68,3 +68,38 @@
 @media (max-width: 520px) {
   .settings-signout { margin-left: 0; width: 100%; }
 }
+
+/* Assistance : e-mail et WhatsApp de l'équipe douzCv */
+.settings-support-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.settings-support-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 14px;
+  color: var(--m-ink);
+  text-decoration: none;
+  background: #FFFFFF;
+  border: 2px solid var(--m-ink);
+  border-radius: 12px;
+  box-shadow: 2px 2px 0 var(--m-ink);
+  transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.settings-support-link:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--m-ink); background: #FFFBE6; }
+.settings-support-link:focus-visible { outline: 3px solid var(--m-yellow); outline-offset: 2px; }
+.settings-support-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 2px solid var(--m-ink);
+}
+.settings-support-icon--mail { color: var(--m-ink); background: var(--m-yellow); }
+.settings-support-icon--whatsapp { color: #FFFFFF; background: #25D366; }
+.settings-support-text { display: flex; flex-direction: column; min-width: 0; }
+.settings-support-label { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--m-ink-soft); }
+.settings-support-value { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; overflow-wrap: anywhere; }
+.settings-flag { flex: none; border-radius: 2px; box-shadow: 0 0 0 1px rgba(11, 19, 32, .25); }
+.settings-support-external { margin-left: auto; flex: none; color: var(--m-ink-soft); }

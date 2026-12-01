@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useClerk, useUser } from '@clerk/react'
-import { CheckCircle2, ExternalLink, KeyRound, Loader2, LogOut, Mail, ShieldAlert, Trash2, UserRound } from 'lucide-react'
+import { CheckCircle2, ExternalLink, KeyRound, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, ShieldAlert, Trash2, UserRound } from 'lucide-react'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { deleteAllMyData } from '../../controllers/accountDataController'
 import { getGmailStatus, GOOGLE_PERMISSIONS_URL } from '../../controllers/gmailController'
@@ -9,6 +9,50 @@ import GmailConnectDialog from '../components/GmailConnectDialog'
 import '../styles/settings.css'
 
 const MIN_PASSWORD = 8
+
+// Assistance douzCv (mêmes coordonnées que la page d'accueil), identiques pour tous les comptes.
+const SUPPORT_EMAIL = 'olivieratangana3@gmail.com'
+const SUPPORT_WHATSAPP = '237688460338'
+const SUPPORT_WHATSAPP_LABEL = '+237 688 460 338'
+const SUPPORT_MESSAGE = 'Bonjour, j’ai besoin d’aide sur douzCv.'
+
+// Drapeau du Cameroun : vert, rouge (étoile jaune), jaune.
+function CameroonFlag() {
+  return (
+    <svg className="settings-flag" viewBox="0 0 30 20" width="24" height="16" role="img" aria-label="Cameroun">
+      <rect width="10" height="20" x="0" fill="#007A5E" />
+      <rect width="10" height="20" x="10" fill="#CE1126" />
+      <rect width="10" height="20" x="20" fill="#FCD116" />
+      <polygon fill="#FCD116" points="15,6 15.94,8.71 18.8,8.76 16.52,10.49 17.35,13.24 15,11.6 12.65,13.24 13.48,10.49 11.2,8.76 14.06,8.71" />
+    </svg>
+  )
+}
+
+function SupportSection() {
+  return (
+    <section className="settings-card settings-support" aria-labelledby="settings-support">
+      <h2 id="settings-support"><LifeBuoy size={18} aria-hidden="true" /> Assistance</h2>
+      <p className="settings-help">Une question, un souci avec votre CV ou vos candidatures ? L’équipe douzCv vous répond.</p>
+      <div className="settings-support-links">
+        <a className="settings-support-link" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Assistance douzCv')}`}>
+          <span className="settings-support-icon settings-support-icon--mail" aria-hidden="true"><Mail size={18} /></span>
+          <span className="settings-support-text">
+            <span className="settings-support-label">E-mail</span>
+            <span className="settings-support-value">{SUPPORT_EMAIL}</span>
+          </span>
+        </a>
+        <a className="settings-support-link" href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(SUPPORT_MESSAGE)}`} target="_blank" rel="noopener noreferrer">
+          <span className="settings-support-icon settings-support-icon--whatsapp" aria-hidden="true"><MessageCircle size={18} /></span>
+          <span className="settings-support-text">
+            <span className="settings-support-label">WhatsApp</span>
+            <span className="settings-support-value"><CameroonFlag /> {SUPPORT_WHATSAPP_LABEL}</span>
+          </span>
+          <ExternalLink size={15} className="settings-support-external" aria-hidden="true" />
+        </a>
+      </div>
+    </section>
+  )
+}
 
 // Messages Clerk les plus courants, en français.
 function passwordErrorMessage(error) {
@@ -51,7 +95,7 @@ function PasswordSection({ user }) {
   }
 
   return (
-    <section className="settings-card" aria-labelledby="settings-password">
+    <section className="settings-card settings-password" aria-labelledby="settings-password">
       <h2 id="settings-password"><KeyRound size={18} aria-hidden="true" /> Mot de passe</h2>
       <p className="settings-help">
         {hasPassword
@@ -92,7 +136,7 @@ function GmailSection({ user }) {
   const [isConnectOpen, setIsConnectOpen] = useState(false)
 
   return (
-    <section className="settings-card" aria-labelledby="settings-gmail">
+    <section className="settings-card settings-gmail" aria-labelledby="settings-gmail">
       <h2 id="settings-gmail"><Mail size={18} aria-hidden="true" /> Envoi d’e-mails (Gmail)</h2>
       {status.connected ? (
         <>
@@ -159,6 +203,7 @@ export default function Settings() {
         </button>
       </section>
 
+      <SupportSection />
       <PasswordSection user={user} />
       <GmailSection user={user} />
 

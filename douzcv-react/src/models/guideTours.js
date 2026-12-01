@@ -82,9 +82,15 @@ const WELCOME = {
       text: 'Envoie ta candidature par e-mail depuis ton Gmail, sans quitter DouzCV, puis suis chaque offre : à postuler, envoyée, entretien, offre reçue…'
     },
     {
+      pose: 'pointe',
+      title: 'Ton profil et tes paramètres',
+      text: 'Touche ton profil, en haut à droite, pour ouvrir les Paramètres : ton compte, ton mot de passe, la connexion Gmail et l’assistance si tu as besoin d’aide.',
+      target: ['.user-account-badge']
+    },
+    {
       pose: 'reflechit',
       title: 'Une question ?',
-      text: 'Ce bouton « ? » relance le guide de la page où tu te trouves, quand tu veux. Ton compte, ton mot de passe et la connexion Gmail sont dans Paramètres, en touchant ton profil.',
+      text: 'Ce bouton « ? » relance le guide de la page où tu te trouves, quand tu veux. Et si tu bloques, l’équipe DouzCV te répond par e-mail ou sur WhatsApp depuis les Paramètres.',
       target: ['.guide-help-button']
     },
     {
@@ -288,7 +294,55 @@ const TEMPLATES = {
   ]
 }
 
-export const TOURS = [WELCOME, APPLICATIONS_LOCKED, APPLICATIONS, EDITOR, MY_CVS, COVER_LETTER, TEMPLATES]
+const SETTINGS = {
+  id: 'parametres',
+  label: 'Guide des paramètres',
+  paths: ['/parametres'],
+  steps: () => [
+    {
+      pose: 'salut',
+      title: 'Tes paramètres',
+      text: 'C’est ici que tu gères ton compte DouzCV. Je te fais faire le tour en quelques secondes.'
+    },
+    {
+      pose: 'pointe',
+      title: 'Ton compte',
+      text: 'Ton nom et ton adresse e-mail. Le bouton « Se déconnecter » ferme ta session sur cet appareil : tout reste enregistré dans ton compte.',
+      target: ['.settings-account']
+    },
+    {
+      pose: 'presente',
+      title: 'Besoin d’aide ?',
+      text: 'L’assistance DouzCV te répond par e-mail ou sur WhatsApp. Touche l’un des deux pour nous écrire directement.',
+      target: ['.settings-support']
+    },
+    {
+      pose: 'astuce',
+      title: 'Ton mot de passe',
+      text: 'Change ton mot de passe ici. Tu te connectes avec Google ? Tu peux aussi en définir un pour te connecter avec ton e-mail.',
+      target: ['.settings-password']
+    },
+    {
+      pose: 'pointe',
+      title: 'Envoie depuis ton Gmail',
+      text: 'Connecte ton Gmail pour envoyer tes candidatures depuis ta propre adresse : elles apparaissent dans tes « Envoyés ».',
+      target: ['.settings-gmail']
+    },
+    {
+      pose: 'reflechit',
+      title: 'Zone sensible',
+      text: 'Ce bouton efface tous tes CV, lettres et candidatures, sans retour possible. Ton compte reste actif. Utilise-le seulement si tu veux tout recommencer.',
+      target: ['.settings-danger']
+    },
+    {
+      pose: 'bravo',
+      title: 'Tu sais tout !',
+      text: 'Le bouton « ? » en haut relance ce guide quand tu veux.'
+    }
+  ]
+}
+
+export const TOURS = [WELCOME, APPLICATIONS_LOCKED, APPLICATIONS, EDITOR, MY_CVS, COVER_LETTER, TEMPLATES, SETTINGS]
 export const WELCOME_TOUR_ID = WELCOME.id
 
 export const getTour = (id) => TOURS.find((tour) => tour.id === id) || null
