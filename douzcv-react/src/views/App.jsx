@@ -8,7 +8,7 @@ import './styles/mobile-navigation.css'
 import './styles/mes-cv.css'
 import BrandLogo from './components/BrandLogo'
 import Guide from './components/Guide'
-import { hasSeenTour, useGuide } from '../models/guideStore'
+import { hasSeenTour, syncSeenToursToAccount, useGuide } from '../models/guideStore'
 import { tourForPath, WELCOME_TOUR_ID } from '../models/guideTours'
 
 import Templates from './pages/Templates'
@@ -301,8 +301,12 @@ const RequireAccount = ({ children }) => {
 // Guide automatique, réservé aux comptes qui viennent d'être créés : visite complète, puis guide de
 // chaque page à la première visite. Obligatoire jusqu'à la dernière étape. Un guide terminé est
 // enregistré dans le compte (Clerk) : il ne revient pas après une déconnexion ni sur un autre
-// appareil. Un compte existant n'a jamais de guide automatique ; le bouton « ? » reste disponible.
+// appareil ou navigateur. Un compte existant n'a jamais de guide automatique ; le bouton « ? »
+// le relance quand on veut, et on peut alors le fermer.
 const NEW_ACCOUNT_MS = 3 * 24 * 60 * 60 * 1000
+// Comptes créés avant la mise en service du guide mémorisé dans le compte : ce sont des comptes
+// existants, déjà accompagnés ; le guide ne s'ouvre plus tout seul pour eux, sur aucun navigateur.
+const GUIDE_ACCOUNT_MEMORY_SINCE = Date.parse('2026-12-01T16:30:00Z')
 const GuideAutoStart = () => {
   const location = useLocation()
   const { isLoaded, isSignedIn, user } = useUser()
@@ -313,6 +317,11 @@ const GuideAutoStart = () => {
   // Une page déjà traitée ne relance pas de guide (ex. : après la fermeture d'un guide).
   const handled = React.useRef('')
 
+  // Un guide terminé dans ce navigateur mais absent du compte y est recopié (autres appareils).
+  React.useEffect(() => {
+    if (isLoaded && isSignedIn && user) syncSeenToursToAccount(user)
+  }, [isLoaded, isSignedIn, user])
+
   React.useEffect(() => {
     if (!isLoaded || !isSignedIn || !user || !hydrated || tourId) return undefined
     const key = `${location.pathname}:${applicationsLocked}`
@@ -321,7 +330,7 @@ const GuideAutoStart = () => {
       if (useGuide.getState().tourId) return
       handled.current = key
       const createdAt = user.createdAt ? new Date(user.createdAt).getTime() : 0
-      if (Date.now() - createdAt > NEW_ACCOUNT_MS) return
+      if (createdAt < GUIDE_ACCOUNT_MEMORY_SINCE || Date.now() - createdAt > NEW_ACCOUNT_MS) return
       if (!hasSeenTour(user, WELCOME_TOUR_ID)) {
         startGuide(WELCOME_TOUR_ID, { mandatory: true, user })
         return
