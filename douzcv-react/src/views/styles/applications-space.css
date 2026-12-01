@@ -54,15 +54,83 @@
 .tracker-empty { margin-top: 18px; border: 2px dashed var(--color-border); border-radius: 10px; background: #fff; }
 .tracker-status { min-height: 34px; padding: 0 8px; border: 2px solid var(--status-accent, #34495c); border-radius: 8px; color: var(--status-accent, #34495c); background: #fff; font-size: 12px; font-weight: 800; }
 
-/* Mobile : chaque ligne devient une carte */
+/* Mobile : chaque offre devient une carte (titre, entreprise, pastilles, actions) */
 @media (max-width: 760px) {
+  .offers-table-wrap { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   .offers-table thead { display: none; }
-  .offers-table, .offers-table tbody, .offers-table tr, .offers-table td { display: block; width: 100%; }
-  .offers-table tr { padding: 12px 14px; border-top: 1px solid #ECEAE4; }
-  .offers-table td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border: 0; }
-  .offers-table td::before { content: attr(data-label); color: var(--color-text-muted); font-size: 11px; font-weight: 800; text-transform: uppercase; }
-  .offers-table td.offers-title-cell { display: block; }
-  .offers-table td.offers-title-cell::before { content: none; }
+  .offers-table, .offers-table tbody { display: block; width: 100%; }
+  .offers-table tbody { display: flex; flex-direction: column; gap: 12px; }
+  .offers-table tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 14px 12px;
+    border: 2px solid var(--m-ink, #0B1320);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 4px 4px 0 var(--m-ink, #0B1320);
+  }
+  .offers-table tbody tr:hover { background: #fff; }
+  .offers-table td { display: block; padding: 0; border: 0; }
+  .offers-table td::before { content: none; }
+
+  /* Titre et entreprise sur toute la largeur */
+  .offers-table td.offers-title-cell { flex: 1 1 100%; min-width: 0; font-size: 15.5px; line-height: 1.3; }
+  .offers-table td.offers-title-cell .offers-for-you { margin-left: 6px; }
+
+  /* Offres : 2 = entreprise, 3 = ville, 4 = source, 5 = date, 6 = e-mail, 7 = actions */
+  .offers-board .offers-table td:nth-child(2) { flex: 1 1 100%; margin-bottom: 4px; color: var(--m-ink-soft, #3B4757); font-size: 13px; font-weight: 600; }
+  .offers-board .offers-table td:nth-child(3),
+  .offers-board .offers-table td:nth-child(5) {
+    padding: 3px 10px;
+    border-radius: 999px;
+    color: var(--m-ink, #0B1320);
+    background: #F4F2EC;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .offers-board .offers-table td:nth-child(4) .offers-source { padding: 3px 10px; border-radius: 999px; background: #FFF4BF; }
+
+  /* Ligne des actions : Suivre et lien à gauche, enveloppe à droite */
+  .offers-board .offers-table td.offers-actions {
+    order: 10;
+    /* Presque toute la largeur : la ligne des actions commence toujours sous les pastilles */
+    flex: 1 1 calc(100% - 56px);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(11, 19, 32, 0.18);
+  }
+  .offers-board .offers-table td:nth-child(6) {
+    order: 11;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(11, 19, 32, 0.18);
+  }
+  .offers-board .offers-table td:nth-child(6):has(.offers-no-mail) { display: none; }
+  .offers-actions > * + * { margin-left: 0; }
+  .offers-track-btn { min-height: 40px; padding: 0 16px; font-size: 13px; }
+  .offers-mail-btn, .offers-link, .tracker-remove { width: 40px; height: 40px; border-radius: 10px; }
+
+  /* Suivi : 2 = entreprise et ville, 3 = statut, 4 = date, 5 = actions */
+  .tracker .offers-table td:nth-child(2) { flex: 1 1 100%; margin-bottom: 6px; color: var(--m-ink-soft, #3B4757); font-size: 13px; font-weight: 600; }
+  .tracker .offers-table td:nth-child(3) { flex: 1 1 auto; }
+  .tracker .offers-table td:nth-child(3) .tracker-status { width: 100%; min-height: 40px; }
+  .tracker .offers-table td:nth-child(4) { padding: 3px 10px; border-radius: 999px; background: #F4F2EC; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .tracker .offers-table td.offers-actions {
+    flex: 1 1 100%;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(11, 19, 32, 0.18);
+  }
 }
 @media (max-width: 640px) { .offers-search-panel { box-shadow: 4px 4px 0 var(--m-ink, #0B1320); } .offers-periods { flex: 1; justify-content: space-between; } .offers-period { padding: 0 10px; } }
 

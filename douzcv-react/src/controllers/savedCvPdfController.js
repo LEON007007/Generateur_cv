@@ -1,5 +1,6 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
+import { MemoryRouter } from 'react-router-dom'
 import CVPreview from '../views/components/CVPreview'
 import CoverLetterPreview from '../views/components/CoverLetterPreview'
 import { renderPreviewToPdfBlob } from './pdfExportController'
@@ -20,7 +21,8 @@ async function renderOffscreen(element, selector) {
   document.body.appendChild(host)
   const root = createRoot(host)
   try {
-    root.render(element)
+    // Routeur en mémoire : certains aperçus (lettre) contiennent des liens de navigation.
+    root.render(React.createElement(MemoryRouter, null, element))
     await nextFrame()
     try { await document.fonts.ready } catch { /* polices déjà prêtes */ }
     await nextFrame()

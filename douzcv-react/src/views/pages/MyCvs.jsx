@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import { BadgeCheck, Copy, FilePlus2, Files, Loader2, PencilLine, RefreshCw, Trash2, Type } from 'lucide-react'
@@ -22,6 +22,28 @@ function draftHasContent(state) {
   )
 }
 
+// Miniature : la page A4 (794 px) est réduite à la largeur exacte de la carte.
+function CvThumbnail({ cv }) {
+  const frameRef = useRef(null)
+  const [scale, setScale] = useState(0.3)
+  useEffect(() => {
+    const frame = frameRef.current
+    if (!frame) return undefined
+    const update = () => setScale(frame.clientWidth / 794 || 0.3)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div ref={frameRef} className="mycv-thumb-frame" aria-hidden="true">
+      <div className="mycv-thumb-inner" style={{ transform: `scale(${scale})` }}>
+        <CVPreview cv={cv} chrome={false} showPlaceholders={false} />
+      </div>
+    </div>
+  )
+}
+
 function CvCard({ savedCv, busy, onEdit, onDuplicate, onRename, onDelete, onUseForApplications }) {
   const [isRenaming, setIsRenaming] = useState(false)
   const [title, setTitle] = useState(savedCv.title)
@@ -30,9 +52,7 @@ function CvCard({ savedCv, busy, onEdit, onDuplicate, onRename, onDelete, onUseF
   return (
     <article className={`mycv-card${savedCv.isApplicationCv ? ' is-application-cv' : ''}`} aria-labelledby={`cv-${savedCv.id}`}>
       <button type="button" className="mycv-thumb" onClick={() => onEdit(savedCv)} aria-label={`Modifier ${savedCv.title}`} disabled={busy}>
-        <div className="mycv-thumb-inner" aria-hidden="true">
-          <CVPreview cv={savedCv.cv} chrome={false} showPlaceholders={false} />
-        </div>
+        <CvThumbnail cv={savedCv.cv} />
         {savedCv.isApplicationCv && (
           <span className="mycv-badge"><BadgeCheck size={14} aria-hidden="true" /> CV des candidatures</span>
         )}

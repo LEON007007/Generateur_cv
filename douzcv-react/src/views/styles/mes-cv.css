@@ -240,7 +240,8 @@
   border-bottom: 2px solid var(--m-ink);
   cursor: pointer;
 }
-.mycv-thumb-inner { pointer-events: none; padding-top: 8px; }
+.mycv-thumb-frame { position: absolute; inset: 0; overflow: hidden; background: #FFFFFF; }
+.mycv-thumb-inner { width: 794px; transform-origin: top left; pointer-events: none; }
 .mycv-thumb-inner .cv-preview-container { box-shadow: none !important; }
 .mycv-badge {
   position: absolute;
@@ -286,17 +287,21 @@
 .mycv-icon-btn:hover:not(:disabled) { color: var(--m-ink); background: rgba(11, 19, 32, 0.07); }
 .mycv-icon-btn--danger:hover:not(:disabled) { color: var(--m-alert); background: #FDECEA; }
 
+/* Téléphone : une carte par ligne, miniature à gauche, informations et actions à droite */
 @media (max-width: 600px) {
-  .mycv-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .mycv-card-body { padding: 10px; }
-  .mycv-title { font-size: 14px; }
-  .mycv-actions .app-btn { width: 100%; }
-  .mycv-actions-secondary { margin-left: 0; width: 100%; justify-content: space-between; }
+  .mycv-header { align-items: stretch; }
+  .mycv-header .app-btn { width: 100%; }
+  .mycv-grid { grid-template-columns: 1fr; gap: 14px; }
+  .mycv-card { flex-direction: row; box-shadow: 4px 4px 0 var(--m-ink); }
+  .mycv-card.is-application-cv { box-shadow: 0 0 0 3px var(--m-yellow), 4px 4px 0 var(--m-ink); }
+  .mycv-thumb { flex: none; width: 38%; max-width: 150px; border-bottom: 0; border-right: 2px solid var(--m-ink); }
+  .mycv-badge { top: auto; bottom: 6px; left: 6px; right: 6px; justify-content: center; padding: 3px 6px; font-size: 10.5px; }
+  .mycv-card-body { min-width: 0; padding: 12px; }
+  .mycv-title { font-size: 15px; }
+  .mycv-actions { flex-direction: column; align-items: stretch; gap: 6px; }
+  .mycv-actions .app-btn { width: 100%; min-height: 38px; }
+  .mycv-actions-secondary { margin-left: 0; justify-content: space-between; }
   .app-toast { bottom: 84px; font-size: 13px; }
-}
-
-@media (max-width: 380px) {
-  .mycv-grid { grid-template-columns: 1fr; }
 }
 
 /* ── Fenêtre d'envoi d'e-mail ────────────────────────────────── */
@@ -339,3 +344,10 @@
   .email-history-side { flex-direction: row; align-items: center; justify-content: space-between; }
   .email-history-head .app-btn { width: 100%; }
 }
+
+@media (max-width: 600px) {
+  .email-composer-from { flex-direction: column; align-items: stretch; gap: 6px; }
+  .app-dialog { padding: 18px 16px 14px; border-radius: 14px; }
+  .app-dialog-footer .app-btn { flex: 1; }
+}
+

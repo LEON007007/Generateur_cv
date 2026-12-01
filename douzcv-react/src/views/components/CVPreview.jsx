@@ -258,7 +258,9 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
     }
   }
 
-  const finalScale = fitScale * (zoomLevel || 1)
+  // Sans « chrome » (miniatures, rendu hors écran), la feuille garde sa taille réelle :
+  // c'est le conteneur qui la met à l'échelle.
+  const finalScale = chrome ? fitScale * (zoomLevel || 1) : 1
 
   return (
     <div 

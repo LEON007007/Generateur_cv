@@ -37,9 +37,19 @@ export function getGmailStatus(user) {
 export async function connectGmail(user, returnPath = window.location.pathname) {
   const redirectUrl = `${window.location.origin}${returnPath}`
   const account = getGoogleAccount(user)
-  const resource = account
-    ? await account.reauthorize({ additionalScopes: [GMAIL_SEND_SCOPE], redirectUrl })
-    : await user.createExternalAccount({ strategy: 'oauth_google', additionalScopes: [GMAIL_SEND_SCOPE], redirectUrl })
+  let resource
+  try {
+    resource = account
+      ? await account.reauthorize({ additionalScopes: [GMAIL_SEND_SCOPE], redirectUrl })
+      : await user.createExternalAccount({ strategy: 'oauth_google', additionalScopes: [GMAIL_SEND_SCOPE], redirectUrl })
+  } catch (error) {
+    const code = error?.errors?.[0]?.code
+    // Instance Clerk sans identifiants Google personnalisés (configuration du propriétaire du site).
+    if (code === 'oauth_additional_scopes_not_supported_for_shared_credentials') {
+      throw new Error('L’envoi via Gmail n’est pas encore activé sur douzCv : la connexion Google doit être configurée avec des identifiants propres au site (voir docs/gmail-mise-en-route.md, étapes 4 et 5).')
+    }
+    throw new Error(error?.errors?.[0]?.longMessage || error?.message || 'La connexion à Gmail a échoué.')
+  }
   const url = resource?.verification?.externalVerificationRedirectURL
   if (url) {
     window.location.assign(url.toString())

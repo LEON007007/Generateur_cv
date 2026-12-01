@@ -96,7 +96,7 @@ export default function Applications() {
 
   const tabs = [
     { id: 'offers', label: 'Offres', icon: Search },
-    { id: 'tracking', label: `Suivi de mes candidatures (${applications.length})`, icon: ClipboardList },
+    { id: 'tracking', label: <>Suivi<span className="hide-on-mobile"> de mes candidatures</span> ({applications.length})</>, icon: ClipboardList },
     { id: 'emails', label: 'E-mails', icon: Mail }
   ]
 

@@ -181,7 +181,7 @@ export default function JobOffersBoard({ applications, onTrack, onEmail }) {
                 <td data-label="Publiée" className="offers-date">{job.publishedAt ? relativeDay(job.publishedAt) : '—'}</td>
                 <td data-label="Email">
                   {job.contactEmails?.length ? (
-                    <button type="button" className="offers-mail-btn" onClick={() => onEmail(job)} title={`Écrire à ${job.contactEmails[0]} depuis Gmail`}>
+                    <button type="button" className="offers-mail-btn" onClick={() => onEmail(job)} title={`Écrire à ${job.contactEmails[0]}`}>
                       <Mail size={16} aria-hidden="true" /><span className="sr-only">Écrire à {job.contactEmails[0]}</span>
                     </button>
                   ) : <span className="offers-no-mail">—</span>}
