@@ -562,3 +562,31 @@
 .job-compat-blocked p { font-size: 13.5px; line-height: 1.5; color: #5B1A14; }
 .job-compat-blocked p:first-child { display: flex; align-items: flex-start; gap: 7px; font-weight: 800; color: #9F1D1D; }
 .job-compat-blocked svg { flex: none; margin-top: 2px; }
+
+/* ── Mes CV compact (ordinateur et tablette) : tout tient sur un écran ──────────
+   La miniature montre le haut du CV (nom, titre, résumé) au lieu de la page A4 entière,
+   les cartes sont plus étroites et l'en-tête plus court. */
+@media (min-width: 601px) {
+  .mycv-page { max-width: 1400px; padding-top: clamp(16px, 2.4vw, 26px); padding-bottom: 40px; }
+  .mycv-header { align-items: center; gap: 14px; margin-bottom: 18px; }
+  .mycv-eyebrow { margin-bottom: 2px; }
+  .mycv-header h1 { font-size: clamp(36px, 4.2vw, 50px); line-height: 1; }
+  .mycv-intro { margin-top: 6px; font-size: 14px; }
+  .mycv-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; }
+  .mycv-card { border-radius: 14px; }
+  .mycv-thumb { aspect-ratio: 210 / 190; }
+  .mycv-badge { top: 8px; left: 8px; padding: 3px 8px; font-size: 11px; }
+  .mycv-card-body { gap: 3px; padding: 10px 12px 10px; }
+  .mycv-title { font-size: 15px; line-height: 1.25; }
+  .mycv-meta { font-size: 12.5px; line-height: 1.35; }
+  .mycv-meta--soft { font-size: 11.5px; }
+  .mycv-actions { gap: 6px; padding-top: 8px; }
+  .mycv-actions .app-btn { min-height: 34px; padding: 6px 12px; font-size: 13px; }
+  .mycv-actions .app-btn--yellow { order: 3; flex: 1 1 100%; min-width: 0; justify-content: center; padding: 6px 10px; font-size: 12.5px; line-height: 1.2; white-space: normal; text-align: center; }
+  .mycv-icon-btn { width: 32px; height: 32px; }
+}
+
+/* Écrans peu hauts (portables 768 px) : encore un peu plus compact. */
+@media (min-width: 601px) and (max-height: 820px) {
+  .mycv-thumb { aspect-ratio: 210 / 165; }
+}
