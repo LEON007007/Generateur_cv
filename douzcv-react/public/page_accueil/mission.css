@@ -253,3 +253,25 @@ body.mission-theme {
   .mission-theme .hero-intro { margin-top: 16px; font-size: 16px; }
   .mission-theme .hero-actions .button { min-height: 54px; font-size: 16px; }
 }
+
+/* ─── Soulignement de « moins » : trait courbe façon feutre, qui se dessine ───────────── */
+.mission-theme .hero-title-underlined { z-index: 0; }
+.mission-theme .hero-title-underlined::after {
+  right: -.08em; bottom: -.3em; left: -.1em;
+  height: .36em; min-height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 34' preserveAspectRatio='none'%3E%3Cpath d='M5 19 C 46 7, 104 4, 150 9 S 205 21, 214 10' fill='none' stroke='%23FFE14D' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M34 28 C 80 21, 132 20, 182 24' fill='none' stroke='%23FFE14D' stroke-width='3.5' stroke-linecap='round' opacity='.85'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+  border-radius: 0;
+  transform: none;
+  filter: drop-shadow(0 2px 0 rgba(11, 19, 32, .55));
+  animation: swoosh-draw .9s cubic-bezier(.16, 1, .3, 1) .9s both;
+}
+@keyframes swoosh-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .mission-theme .hero-title-underlined::after { animation: none; } }
+
+/* Téléphone : lignes du titre plus aérées pour laisser respirer le soulignement. */
+@media (max-width: 760px) {
+  .mission-theme .hero-content .hero-title-reference { line-height: 1.14; }
+  .mission-theme .hero-title-line { margin-bottom: .04em; }
+  .mission-theme .hero-title-line + .hero-title-line { margin-top: .06em; }
+  .mission-theme .hero-title-underlined { margin-bottom: .12em; }
+}
