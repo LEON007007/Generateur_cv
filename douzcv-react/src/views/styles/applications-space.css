@@ -140,3 +140,26 @@
 .offers-chip:hover:not(:disabled) { background: #FFF6C2; }
 .offers-chip.is-active { color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D); }
 .offers-chip:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ── Mobile : en-tête de l'espace Candidatures réorganisé ─────────────────
+   1. Recherche pleine largeur
+   2. Périodes + bouton Actualiser sur la même ligne
+   3. Profil du CV en petite ligne
+   4. Résumé, puis filtres en une rangée défilante */
+@media (max-width: 640px) {
+  .offers-board { gap: 10px; margin-top: 14px; }
+
+  .offers-search-panel { padding: 12px; border-radius: 16px; }
+  .offers-search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+  .offers-search-field { grid-column: 1 / -1; min-height: 48px; padding: 0 12px; }
+  .offers-search-field input { font-size: 14.5px; }
+  .offers-periods { display: flex; min-width: 0; justify-content: space-between; }
+  .offers-period { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 0 4px; font-size: 12.5px; }
+  .offers-refresh { width: 46px; height: 46px; }
+  .offers-profile { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.4; }
+
+  .offers-summary { flex-direction: column; align-items: flex-start; gap: 8px; font-size: 12.5px; }
+  .offers-tools { flex-wrap: nowrap; gap: 8px; margin: 0 -14px; padding: 2px 14px 6px; overflow-x: auto; scrollbar-width: none; }
+  .offers-tools::-webkit-scrollbar { display: none; }
+  .offers-chip { flex: none; min-height: 38px; }
+}
