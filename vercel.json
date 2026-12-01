@@ -15,6 +15,10 @@
       "destination": "/page_accueil/$1"
     },
     {
+      "source": "/legal/(.*)",
+      "destination": "/legal/$1"
+    },
+    {
       "source": "/images2/(.*)",
       "destination": "/images2/$1"
     },

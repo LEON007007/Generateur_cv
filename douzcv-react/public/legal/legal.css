@@ -1,0 +1,84 @@
+/* Pages légales douzCv (confidentialité, conditions) — thème « dossier de mission » */
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap');
+
+:root { --ink: #0B1320; --ink-soft: #3B4757; --yellow: #FFE14D; --paper: #FFFDF8; --bg: #ECEBE7; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--ink);
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(11, 19, 32, 0.15) 1.3px, transparent 1.5px);
+  background-size: 26px 26px;
+}
+
+a { color: var(--ink); text-decoration-thickness: 2px; text-decoration-color: var(--yellow); text-underline-offset: 3px; }
+a:hover { background: var(--yellow); }
+
+.legal-top, .legal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 20px 20px;
+}
+.legal-top nav a, .legal-foot a { font-size: 14px; font-weight: 700; }
+.legal-foot { justify-content: center; gap: 24px; padding-bottom: 40px; }
+
+.legal-brand {
+  font-family: Anton, Impact, sans-serif;
+  font-size: 26px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.legal-brand span {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 2.5px solid var(--ink);
+  border-radius: 5px;
+  background: var(--yellow);
+  transform: rotate(-6deg);
+}
+.legal-brand:hover { background: none; }
+
+.legal {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 48px);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+@media (max-width: 900px) { .legal { margin: 0 14px; } }
+
+.legal-eyebrow { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.legal h1 {
+  margin: 6px 0 14px;
+  font-family: Anton, Impact, sans-serif;
+  font-size: clamp(34px, 6vw, 52px);
+  font-weight: 400;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.legal-lead { font-size: 17px; color: var(--ink-soft); }
+.legal h2 { margin: 30px 0 10px; font-size: 19px; font-weight: 800; }
+.legal p + p { margin-top: 10px; }
+.legal ul { margin: 8px 0 0 20px; }
+.legal li + li { margin-top: 6px; }
+.legal code { padding: 1px 6px; font-size: 13.5px; background: #F1EFE8; border-radius: 6px; overflow-wrap: anywhere; }
+.legal-callout {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: #FFF8D6;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
