@@ -12,9 +12,12 @@
   const W = 960
   const H = 540
   const DOUZCV_URL = 'https://generateur-cv-delta-coral.vercel.app/'
-  const NAME_KEY = 'licencie-par-sms:nom'
 
   const HERO = { speed: 250, maxHp: 6, pens: 36, invulnerable: 1.1 }
+  const JUMP_SPEED = 640 // vitesse verticale au départ du saut
+  const GRAVITY = 1900
+  const AIRBORNE = 46 // au-dessus de cette hauteur, Léon passe au-dessus des attaques
+  const RUN_AFTER = 0.55 // secondes de marche continue avant de courir
   // Bande de sol où marchent les personnages, selon le décor.
   const GROUNDS = { street: [440, 528], lobby: [350, 524] }
   // Hauteur à l'écran (au premier plan) de chaque personnage, mesurée sur sa pose de référence.
@@ -74,7 +77,7 @@
   const canvas = $('game')
   const ctx = canvas.getContext('2d')
   const ui = {
-    logo: $('screen-logo'), name: $('screen-name'), vn: $('vn'), hud: $('hud'), pause: $('screen-pause'), over: $('screen-over'), end: $('screen-end'),
+    logo: $('screen-logo'), vn: $('vn'), hud: $('hud'), pause: $('screen-pause'), over: $('screen-over'), end: $('screen-end'),
     hearts: $('hud-hearts'), pens: $('hud-pens'), stage: $('hud-stage'), score: $('hud-score'), heroName: $('hud-name'),
     bossBar: $('boss-bar'), bossLife: $('boss-life'), pad: $('pad')
   }
@@ -93,7 +96,7 @@
         throw: [520, 260, 0.08, 'triangle', 0.12], pens: [880, 440, 0.07, 'square', 0.05], hit: [180, 70, 0.12, 'sawtooth', 0.12],
         hurt: [140, 60, 0.25, 'square', 0.13], pickup: [600, 1200, 0.15, 'sine', 0.12], ko: [400, 90, 0.35, 'triangle', 0.13],
         boss: [90, 60, 0.5, 'sawtooth', 0.12], win: [520, 1040, 0.5, 'triangle', 0.14], type: [660, 640, 0.025, 'square', 0.025],
-        stamp: [120, 40, 0.3, 'sawtooth', 0.2], buzz: [95, 90, 0.18, 'sawtooth', 0.07]
+        stamp: [120, 40, 0.3, 'sawtooth', 0.2], buzz: [95, 90, 0.18, 'sawtooth', 0.07], jump: [300, 720, 0.16, 'square', 0.07], land: [140, 70, 0.08, 'triangle', 0.1]
       }
       const [from, to, duration, wave, volume] = presets[type] || presets.hit
       osc.type = wave
@@ -245,8 +248,9 @@
   }
 
   // ─── Nom du héros ────────────────────────────────────────────────────────
-  let playerName = 'Léon'
-  const fill = (text) => text.replaceAll('{nom}', playerName).replaceAll('{NOM}', playerName.toLocaleUpperCase('fr'))
+  const playerName = 'Léon'
+  const FULL_NAME = 'Léon Atangana'
+  const fill = (text) => text.replaceAll('{nomComplet}', FULL_NAME).replaceAll('{nom}', playerName).replaceAll('{NOM}', playerName.toLocaleUpperCase('fr'))
 
   // ─── Histoire : tous les dialogues ───────────────────────────────────────
   // Chaque réplique : { bg | cine, left, right, speak: 'left' | 'right' | 'narrator', text, sms?, shake?, sfx? }
@@ -264,13 +268,13 @@
 
   const SCRIPTS = {
     prologue: [
-      { cine: 'scene-morning', speak: 'narrator', text: 'Douala, 6 h 45. Comme chaque matin, {nom} prend le petit-déjeuner avec Grâce, sa femme, et leurs deux enfants, Maëlle et Junior.' },
+      { cine: 'scene-morning', speak: 'narrator', text: 'Douala, 6 h 45. Comme chaque matin, {nomComplet} prend le petit-déjeuner avec Grâce, sa femme, et leurs deux enfants, Maëlle et Junior.' },
       { bg: 'bg-home', left: 'hero:idle', right: 'grace', speak: 'right', text: 'Mange avant que la bouillie refroidisse, chéri ! C’est aujourd’hui ta grande présentation devant le directeur, non ?' },
       { speak: 'left', text: 'Oui ! Huit ans chez BigCorp… et aujourd’hui, je présente enfin mon projet. Je le sens bien, Grâce.' },
       { right: 'maelle', speak: 'right', text: 'Papa, papa ! Ce soir tu m’achètes le cartable avec les étoiles ? Tu avais promis !' },
       { left: 'hero:victory', speak: 'left', text: 'Promis, ma princesse. Ce soir, on fête ça en famille !' },
       { right: 'junior', speak: 'right', text: 'Et moi je veux des beignets ! Beaucoup de beignets !' },
-      { cine: 'scene-sms', speak: 'narrator', sfx: 'buzz', shake: true, text: 'Bzzz… Bzzz… Le téléphone de {nom} vibre sur la table. Un SMS de Monsieur RH.', sms: 'Bonjour M. {nom}. Suite à la réorganisation, votre contrat prend fin ce jour. Merci de ne plus vous présenter au bureau. Cordialement, Monsieur RH.' },
+      { cine: 'scene-sms', speak: 'narrator', sfx: 'buzz', shake: true, text: 'Bzzz… Bzzz… Le téléphone de {nom} vibre sur la table. Un SMS de Monsieur RH.', sms: 'Bonjour M. Atangana. Suite à la réorganisation, votre contrat prend fin ce jour. Merci de ne plus vous présenter au bureau. Cordialement, Monsieur RH.' },
       { bg: 'bg-home', left: 'hero:phone', right: 'grace', speak: 'left', text: '… Licencié. Par SMS. Après huit ans de loyaux services.' },
       { speak: 'right', text: 'Quoi ?! Ils n’ont même pas eu le courage de te le dire en face ? Et les enfants, {nom} ? L’école, le loyer…' },
       { left: 'hero:angry', speak: 'left', shake: true, text: 'Ils vont me le dire en face. Je vais à BigCorp. Tout de suite !' },
@@ -432,15 +436,14 @@
   $('vn-skip').addEventListener('click', endDialog)
 
   // ─── Commandes ───────────────────────────────────────────────────────────
-  const keys = { up: false, down: false, left: false, right: false, notebook: false, pens: false }
+  const keys = { up: false, down: false, left: false, right: false, notebook: false, pens: false, jump: false }
   const KEYMAP = {
     ArrowUp: 'up', KeyW: 'up', KeyZ: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', KeyQ: 'left',
-    ArrowRight: 'right', KeyD: 'right', KeyJ: 'notebook', Space: 'notebook', KeyK: 'pens', ShiftLeft: 'pens', ShiftRight: 'pens'
+    ArrowRight: 'right', KeyD: 'right', KeyJ: 'notebook', KeyK: 'pens', ShiftLeft: 'pens', ShiftRight: 'pens', Space: 'jump', KeyL: 'jump'
   }
   const keysReset = () => Object.keys(keys).forEach((key) => { keys[key] = false })
 
   window.addEventListener('keydown', (event) => {
-    if (state.mode === 'name') return // saisie du nom
     if (event.code === 'KeyM') { toggleSound(); return }
     if (state.mode === 'logo') { leaveLogo(); return }
     if (state.mode === 'dialog') {
@@ -455,6 +458,7 @@
   window.addEventListener('keyup', (event) => { const key = KEYMAP[event.code]; if (key) keys[key] = false })
   window.addEventListener('blur', () => { keysReset(); if (state.mode === 'play') togglePause() })
 
+  // Boutons d'action tactiles (appui maintenu).
   ui.pad.querySelectorAll('[data-key]').forEach((button) => {
     const key = button.dataset.key
     const press = (down) => (event) => { event.preventDefault(); keys[key] = down; button.classList.toggle('is-down', down) }
@@ -463,7 +467,52 @@
     button.addEventListener('pointercancel', press(false))
     button.addEventListener('pointerleave', press(false))
   })
-  const isTouch = window.matchMedia('(pointer: coarse)').matches
+
+  // Joystick virtuel : il apparaît là où le pouce se pose, dans la moitié gauche de l'écran.
+  const joystick = { id: null, x: 0, y: 0 }
+  const stickZone = $('stick-zone')
+  const stickBase = $('stick-base')
+  const stickKnob = $('stick-knob')
+  function moveStick(event) {
+    const rect = stickZone.getBoundingClientRect()
+    const radius = Math.max(40, rect.height * 0.16)
+    let dx = event.clientX - joystick.x
+    let dy = event.clientY - joystick.y
+    const length = Math.hypot(dx, dy)
+    if (length > radius) { dx = (dx / length) * radius; dy = (dy / length) * radius }
+    stickKnob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)'
+    const nx = dx / radius
+    const ny = dy / radius
+    keys.left = nx < -0.32; keys.right = nx > 0.32; keys.up = ny < -0.38; keys.down = ny > 0.38
+  }
+  stickZone.addEventListener('pointerdown', (event) => {
+    if (joystick.id !== null) return
+    event.preventDefault()
+    joystick.id = event.pointerId
+    joystick.x = event.clientX; joystick.y = event.clientY
+    const rect = stickZone.getBoundingClientRect()
+    stickBase.style.left = (event.clientX - rect.left) + 'px'
+    stickBase.style.top = (event.clientY - rect.top) + 'px'
+    stickBase.classList.add('is-active')
+    stickZone.setPointerCapture?.(event.pointerId)
+    moveStick(event)
+  })
+  stickZone.addEventListener('pointermove', (event) => { if (event.pointerId === joystick.id) moveStick(event) })
+  const releaseStick = (event) => {
+    if (event.pointerId !== joystick.id) return
+    joystick.id = null
+    keys.left = keys.right = keys.up = keys.down = false
+    stickKnob.style.transform = ''
+    stickBase.classList.remove('is-active')
+  }
+  stickZone.addEventListener('pointerup', releaseStick)
+  stickZone.addEventListener('pointercancel', releaseStick)
+
+  const isTouch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
+  document.body.classList.toggle('is-touch', isTouch)
+  // Téléphone en portrait : le jeu se met en pause et invite à tourner l'écran.
+  const portraitQuery = window.matchMedia('(orientation: portrait)')
+  portraitQuery.addEventListener?.('change', () => { if (portraitQuery.matches && isTouch && state.mode === 'play') togglePause() })
 
   // ─── État du jeu ─────────────────────────────────────────────────────────
   const state = {
@@ -522,11 +571,11 @@
 
   // ─── Dessin des personnages ──────────────────────────────────────────────
   // Image posée sur ses pieds (x, y = sol). baseFacing : sens de l'image d'origine (1 = droite).
-  function drawCharacter(name, family, x, y, facing, baseFacing, { alpha = 1, flash = false } = {}) {
+  function drawCharacter(name, family, x, y, facing, baseFacing, { alpha = 1, flash = false, groundY = y } = {}) {
     if (!ready(name)) return
     const img = images[name]
     const [ref, height] = SIZES[family]
-    const scale = (height / images[ref].naturalHeight) * depthScale(y)
+    const scale = (height / images[ref].naturalHeight) * depthScale(groundY)
     const w = img.naturalWidth * scale
     const h = img.naturalHeight * scale
     const anchor = (anchors[name] ?? 0.5) * w
@@ -544,12 +593,12 @@
     ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.2, 0, 0, Math.PI * 2); ctx.fill()
   }
 
-  function addEffect(type, x, y, text = '') { effects.push({ type, x, y, text, life: type === 'text' ? 0.9 : 0.5, age: 0 }) }
+  function addEffect(type, x, y, text = '') { effects.push({ type, x, y, text, life: type === 'text' ? 0.9 : type === 'dust' ? 0.35 : 0.5, age: 0 }) }
   function showBanner(text, duration = 1.6) { state.banner = { text: fill(text), life: duration } }
 
   // ─── Le héros ────────────────────────────────────────────────────────────
   function newHero() {
-    return { x: 120, y: 490, hp: HERO.maxHp, pens: HERO.pens, facing: 1, cooldown: 0, pose: 'idle', poseTime: 0, hurt: 0, walk: 0, moving: false }
+    return { x: 120, y: 490, z: 0, vz: 0, hp: HERO.maxHp, pens: HERO.pens, facing: 1, cooldown: 0, pose: 'idle', poseTime: 0, hurt: 0, walk: 0, moving: false, runTime: 0, jumpHeld: false }
   }
 
   function heroPose() {
@@ -558,7 +607,11 @@
     if (hero.pose === 'notebook') return 'hero-throw-notebook'
     if (hero.pose === 'pens') return 'hero-throw-pens'
     if (hero.pose === 'victory') return 'hero-victory'
+    if (hero.z > 4) return 'hero-jump'
+    if (hero.pose === 'angry') return 'hero-angry'
+    if (hero.runTime > RUN_AFTER) return 'hero-run'
     if (hero.moving) return Math.floor(hero.walk * 6) % 2 ? 'hero-walk-2' : 'hero-walk-1'
+    if (hero.hp <= 2) return 'hero-tired' // à bout de souffle
     return 'hero-idle'
   }
 
@@ -567,7 +620,10 @@
     const dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0)
     hero.moving = Boolean(dx || dy)
     const norm = dx && dy ? Math.SQRT1_2 : 1
-    hero.x += dx * HERO.speed * norm * dt
+    // Course : en avançant sans s'arrêter, Léon accélère.
+    hero.runTime = dx ? hero.runTime + dt : 0
+    const sprint = hero.runTime > RUN_AFTER ? 1.3 : 1
+    hero.x += dx * HERO.speed * sprint * norm * dt
     hero.y += dy * HERO.speed * 0.7 * norm * dt
     if (dx) hero.facing = dx
     hero.walk += hero.moving ? dt : 0
@@ -575,6 +631,15 @@
     const minX = state.camX + 50
     const maxX = state.scene === 'street' ? (state.waveActive ? state.camX + W - 50 : street.door + 40) : W - 60
     hero.x = clamp(hero.x, minX, maxX)
+
+    // Saut : esquive les gobelets, les lettres, le tampon et les charges.
+    if (keys.jump && !hero.jumpHeld && hero.z === 0 && hero.hp > 0) { hero.vz = JUMP_SPEED; sound('jump') }
+    hero.jumpHeld = keys.jump
+    if (hero.z > 0 || hero.vz > 0) {
+      hero.vz -= GRAVITY * dt
+      hero.z += hero.vz * dt
+      if (hero.z <= 0) { hero.z = 0; hero.vz = 0; addEffect('dust', hero.x, hero.y); sound('land') }
+    }
 
     hero.cooldown -= dt
     hero.poseTime -= dt
@@ -639,7 +704,7 @@
       if (e.state === 'charge' && e.timer <= 0) { e.state = 'walk'; e.timer = rand(1.2, 2) }
       if (Math.abs(dx) > reach - 10) { e.x += Math.sign(dx) * speed * dt; e.walk += dt }
       if (Math.abs(dy) > 8) { e.y += Math.sign(dy) * speed * 0.5 * dt; e.walk += dt * 0.5 }
-      if (Math.abs(dx) < reach && Math.abs(dy) < 24 && (e.attack <= 0 || e.state === 'charge')) {
+      if (Math.abs(dx) < reach && Math.abs(dy) < 24 && hero.z < AIRBORNE && (e.attack <= 0 || e.state === 'charge')) {
         damageHero(e.def.damage)
         e.attack = 1.1
         if (e.state === 'charge') { e.state = 'walk'; e.timer = 1.6 }
@@ -676,12 +741,12 @@
     hero.hp = HERO.maxHp // reprend son souffle avant le combat final
     hero.pens = Math.max(hero.pens, 18)
     enemies = []; shots = []; foeShots = []; pickups = []; effects = []
-    boss = { x: 800, y: 440, hp: 28, maxHp: 28, timer: 1.6, vy: 70, hit: 0, pose: 'idle', poseTime: 0, summon: 7, defeated: false, volley: 0, enraged: false }
+    boss = { x: 800, y: 440, hp: 18, maxHp: 18, timer: 1.6, vy: 70, hit: 0, pose: 'idle', poseTime: 0, summon: 7, defeated: false, volley: 0, enraged: false }
     ui.stage.textContent = 'Le hall'
     updateHud()
     render(0)
     setMusic('boss')
-    const fight = () => { state.mode = 'play'; showHud(); ui.bossBar.hidden = false; showBanner('MONSIEUR RH !', 1.8); sound('boss'); last = performance.now() }
+    const fight = () => { state.mode = 'play'; showHud(); Object.assign(hero, { pose: 'angry', poseTime: 1 }); ui.bossBar.hidden = false; showBanner('MONSIEUR RH !', 1.8); sound('boss'); last = performance.now() }
     if (withDialog && !state.seen.has('boss')) { state.seen.add('boss'); runDialog('boss', fight, { overGame: true }) } else fight()
   }
 
@@ -699,21 +764,21 @@
       if (Math.random() < 0.62) {
         boss.volley += 1
         const spread = enraged && boss.volley % 2 ? [0] : [-60, 60]
-        for (const lane of spread) foeShots.push({ kind: 'letter', x: boss.x - 60, y: clamp(boss.y + lane, state.groundTop, state.groundBottom), vx: -280, damage: 1, spin: 0, life: 3.6 })
+        for (const lane of spread) foeShots.push({ kind: 'letter', x: boss.x - 60, y: clamp(boss.y + lane, state.groundTop, state.groundBottom), vx: -250, damage: 1, spin: 0, life: 4 })
         boss.pose = 'letters'
       } else {
-        foeShots.push({ kind: 'stamp', x: boss.x - 60, y: hero.y, vx: -470, damage: 2, spin: 0, life: 3 })
+        foeShots.push({ kind: 'stamp', x: boss.x - 60, y: hero.y, vx: -420, damage: 1, spin: 0, life: 3 })
         boss.pose = 'stamp'
       }
       boss.poseTime = 0.45
-      boss.timer = enraged ? rand(1.1, 1.6) : rand(1.6, 2.3)
+      boss.timer = enraged ? rand(1.4, 1.9) : rand(1.9, 2.6)
       sound('throw')
     }
     boss.summon -= dt
     if (boss.summon <= 0) {
       spawnEnemy(Math.random() < 0.6 ? 'intern' : 'accountant')
       enemies[enemies.length - 1].x = W + 40
-      boss.summon = enraged ? 6.5 : 9
+      boss.summon = enraged ? 9 : 12
       boss.pose = 'sms'; boss.poseTime = 0.9
       addEffect('text', boss.x, boss.y - 260, 'Renforts !')
     }
@@ -753,13 +818,13 @@
         if (e.state === 'dizzy' || e.state === 'flee' || s.life <= 0) continue
         if (Math.abs(s.x - e.x) < 36 && Math.abs(s.y - e.y) < 26) { hitEnemy(e, s.damage); s.life = 0 }
       }
-      if (boss && !boss.defeated && s.life > 0 && Math.abs(s.x - boss.x) < 52 && Math.abs(s.y - boss.y) < 38) { hitBoss(s.damage); s.life = 0 }
+      if (boss && !boss.defeated && s.life > 0 && Math.abs(s.x - boss.x) < 56 && Math.abs(s.y - boss.y) < 46) { hitBoss(s.damage); s.life = 0 }
     }
     shots = shots.filter((s) => s.life > 0 && s.x > state.camX - 60 && s.x < state.camX + W + 60)
 
     for (const s of foeShots) {
       s.x += s.vx * dt; s.spin += dt * 9; s.life -= dt
-      if (Math.abs(s.x - hero.x) < 30 && Math.abs(s.y - hero.y) < 24) { damageHero(s.damage); s.life = 0 }
+      if (Math.abs(s.x - hero.x) < 30 && Math.abs(s.y - hero.y) < 24 && hero.z < AIRBORNE) { damageHero(s.damage); s.life = 0 }
     }
     foeShots = foeShots.filter((s) => s.life > 0)
 
@@ -789,6 +854,7 @@
       const run = state.run
       const go = () => {
         state.mode = 'play'; showHud(); last = performance.now()
+        Object.assign(hero, { pose: 'angry', poseTime: 0.9 })
         showBanner(wave.label.toUpperCase())
         wave.foes.forEach((type, i) => window.setTimeout(() => { if (state.run === run && state.waveActive) spawnEnemy(type) }, i * 650))
       }
@@ -841,8 +907,9 @@
   function drawHero() {
     const x = screenX(hero.x)
     const blink = hero.hurt > 0 && Math.floor(hero.hurt * 14) % 2 === 0
-    shadow(x, hero.y, 40 * depthScale(hero.y))
-    drawCharacter(heroPose(), 'hero', x, hero.y + 3, hero.facing, 1, { alpha: blink ? 0.4 : 1 })
+    shadow(x, hero.y, 40 * depthScale(hero.y) * Math.max(0.45, 1 - hero.z / 260))
+    const bob = hero.runTime > RUN_AFTER ? Math.abs(Math.sin(hero.walk * 14)) * 5 : 0
+    drawCharacter(heroPose(), 'hero', x, hero.y + 3 - hero.z - bob, hero.facing, 1, { alpha: blink ? 0.4 : 1, groundY: hero.y })
   }
 
   function drawEnemy(e) {
@@ -876,7 +943,10 @@
       const x = screenX(fx.x)
       const t = fx.age / fx.life
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - t)
-      if (fx.type === 'pow') {
+      if (fx.type === 'dust') {
+        ctx.fillStyle = 'rgba(200, 190, 170, .7)'
+        for (const dx of [-26, -12, 12, 26]) { ctx.beginPath(); ctx.arc(x + dx * (1 + t), fx.y - 4 - t * 10, 9 * (1 - t * 0.5), 0, Math.PI * 2); ctx.fill() }
+      } else if (fx.type === 'pow') {
         ctx.translate(x, fx.y); ctx.scale(0.7 + t * 0.8, 0.7 + t * 0.8)
         ctx.fillStyle = '#FFE14D'; ctx.strokeStyle = '#0B1320'; ctx.lineWidth = 3
         ctx.beginPath(); for (let p = 0; p < 16; p += 1) { const r = p % 2 ? 11 : 24; const a = (p * Math.PI) / 8; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) } ctx.closePath(); ctx.fill(); ctx.stroke()
@@ -968,12 +1038,12 @@
     ui.hearts.setAttribute('aria-label', `Vie : ${hero.hp / 2} cœurs sur ${HERO.maxHp / 2}`)
     ui.pens.textContent = hero.pens
     ui.score.textContent = state.score
-    ui.heroName.textContent = playerName
+    ui.heroName.textContent = FULL_NAME
     if (boss) ui.bossLife.style.width = `${(boss.hp / boss.maxHp) * 100}%`
   }
 
   // ─── Écrans ──────────────────────────────────────────────────────────────
-  function hideScreens() { [ui.logo, ui.name, ui.pause, ui.over, ui.end].forEach((s) => { s.hidden = true }); ui.vn.hidden = true }
+  function hideScreens() { [ui.logo, ui.pause, ui.over, ui.end].forEach((s) => { s.hidden = true }); ui.vn.hidden = true }
 
   function resetRun() {
     hero = newHero()
@@ -994,7 +1064,7 @@
     showBanner('EN ROUTE POUR BIGCORP ! ➜', 2.2)
     if (!state.seen.has('tuto')) {
       state.seen.add('tuto')
-      window.setTimeout(() => { if (hero) addEffect('text', hero.x + 150, hero.y - 210, isTouch ? 'Bouton jaune : carnet !' : 'J / Espace : carnet · K : stylos') }, 2300)
+      window.setTimeout(() => { if (hero) addEffect('text', hero.x + 150, hero.y - 210, isTouch ? 'Joystick à gauche · Carnet, Stylos, Saut à droite' : 'J : carnet · K : stylos · Espace : saut') }, 2300)
     }
     last = performance.now()
   }
@@ -1053,30 +1123,21 @@
   function leaveLogo() {
     if (state.mode !== 'logo' || !logoReady) return
     sound('stamp')
-    setMusic('story')
-    state.mode = 'name'
-    ui.logo.hidden = true
-    ui.name.hidden = false
-    const input = $('name-input')
-    try { input.value = localStorage.getItem(NAME_KEY) || '' } catch { input.value = '' }
-    input.focus()
+    enterFullscreen()
+    startStory()
   }
   ui.logo.addEventListener('click', leaveLogo)
 
-  $('name-form').addEventListener('submit', (event) => {
-    event.preventDefault()
-    const value = $('name-input').value.replace(/\s+/g, ' ').trim()
-    const hint = $('name-hint')
-    if (!/^[\p{L}][\p{L} '’-]{1,15}$/u.test(value)) {
-      hint.textContent = 'Entrez un prénom de 2 à 16 lettres (lettres, espaces, tirets).'
-      hint.classList.add('is-error')
-      return
-    }
-    playerName = value.charAt(0).toLocaleUpperCase('fr') + value.slice(1)
-    try { localStorage.setItem(NAME_KEY, playerName) } catch { /* stockage indisponible */ }
-    hint.classList.remove('is-error')
-    startStory()
-  })
+  // Téléphone : plein écran et paysage dès le premier appui (si le navigateur le permet).
+  function enterFullscreen() {
+    if (!isTouch) return
+    const root = document.documentElement
+    const request = root.requestFullscreen || root.webkitRequestFullscreen
+    if (!request || document.fullscreenElement) return
+    Promise.resolve(request.call(root, { navigationUI: 'hide' }))
+      .then(() => window.screen.orientation?.lock?.('landscape'))
+      .catch(() => { /* refusé : le jeu reste jouable */ })
+  }
 
   $('btn-resume').addEventListener('click', togglePause)
   $('btn-pause').addEventListener('click', togglePause)
@@ -1096,9 +1157,8 @@
 
   // Outils de test (console) : avancer la partie pas à pas, sauter aux étapes.
   window.__jeu = {
-    state, keys, step, startStory, startStreet, startBoss, runDialog, advanceDialog, endDialog, tickDialog, street, WAVES, vn, music, setMusic,
+    state, keys, step, startStory, startStreet, startBoss, runDialog, advanceDialog, endDialog, tickDialog, street, WAVES, vn, music, setMusic, joystick,
     get hero() { return hero }, get enemies() { return enemies }, get boss() { return boss }, get foeShots() { return foeShots },
-    setName(name) { playerName = name }
   }
 
   requestAnimationFrame(frame)

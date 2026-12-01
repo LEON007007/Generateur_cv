@@ -9,13 +9,13 @@
   --typed: 'Special Elite', 'Courier New', monospace;
 }
 * { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; background: #0A0E16; color: var(--paper); font-family: var(--body); overflow: hidden; }
+html, body { height: 100%; background: #0A0E16; color: var(--paper); font-family: var(--body); overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 button, input { font: inherit; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Scène 16:9 qui s'adapte à l'écran sans déformation */
-.stage { position: relative; width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); margin: 0 auto; top: 50%; translate: 0 -50%; overflow: hidden; container-type: size; background: #121826; }
+.stage { position: relative; width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); width: min(100vw, 177.78dvh); height: min(56.25vw, 100dvh); margin: 0 auto; top: 50%; translate: 0 -50%; overflow: hidden; container-type: size; background: #121826; }
 #game { display: block; width: 100%; height: 100%; }
 
 .screen { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6cqh; padding: 4cqh 5cqw; text-align: center; background: radial-gradient(circle at 50% 35%, rgba(27, 48, 65, .92), rgba(11, 19, 32, .97)); }
@@ -124,25 +124,38 @@ kbd { display: inline-block; min-width: 1.8em; margin: 0 2px; padding: 0 .4em; c
 .over-hero, .end-hero { height: 30cqh; filter: drop-shadow(0 1cqh 2cqh rgba(0, 0, 0, .5)); animation: pop .4s ease both; }
 .screen-end { background: linear-gradient(rgba(11, 19, 32, .78), rgba(11, 19, 32, .9)), url(assets/scene-ending.jpg) center / cover; }
 
-/* Commandes tactiles */
-.pad { position: absolute; inset: auto 0 0; z-index: 11; display: flex; justify-content: space-between; align-items: flex-end; padding: 2.4cqh 3cqw; pointer-events: none; }
-.pad button { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; color: var(--ink); background: rgba(255, 253, 248, .8); border: 3px solid var(--ink); }
-.pad-dir { display: grid; grid-template: repeat(3, 12cqh) / repeat(3, 12cqh); }
-.pad-dir button { font-size: 4cqh; border-radius: 1.6cqh; }
-.pad-dir [data-key="up"] { grid-area: 1 / 2; }
-.pad-dir [data-key="left"] { grid-area: 2 / 1; }
-.pad-dir [data-key="right"] { grid-area: 2 / 3; }
-.pad-dir [data-key="down"] { grid-area: 3 / 2; }
-.pad-act { display: flex; align-items: flex-end; gap: 3cqh; }
-.pad-act button { display: grid; width: 18cqh; height: 18cqh; place-items: center; border-radius: 50%; }
-.pad-act img { width: 62%; }
-.pad-act .pad-a { width: 22cqh; height: 22cqh; background: rgba(255, 225, 77, .9); }
-.pad button.is-down { transform: scale(.92); background: var(--yellow); }
+/* ─── Commandes tactiles ──────────────────────────────────────────────── */
+.pad { position: absolute; inset: 0; z-index: 11; pointer-events: none; }
+/* Zone du joystick : toute la moitié gauche sous la barre d'informations. */
+.stick-zone { position: absolute; top: 22cqh; bottom: 0; left: 0; width: 46%; pointer-events: auto; touch-action: none; }
+.stick-base { position: absolute; left: 16cqw; top: 70%; width: 26cqh; height: 26cqh; margin: -13cqh 0 0 -13cqh; background: rgba(255, 253, 248, .18); border: 3px solid rgba(255, 253, 248, .55); border-radius: 50%; opacity: .55; transition: opacity .15s ease; }
+.stick-base.is-active { opacity: 1; }
+.stick-knob { position: absolute; left: 50%; top: 50%; width: 12cqh; height: 12cqh; margin: -6cqh 0 0 -6cqh; background: var(--yellow); border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 .6cqh 0 var(--ink); }
+.pad-act { position: absolute; right: 3cqw; bottom: 4cqh; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; gap: 2.4cqh 2.6cqh; align-items: end; pointer-events: auto; }
+.pad-act button { position: relative; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; color: var(--ink); background: rgba(255, 253, 248, .85); border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 .7cqh 0 var(--ink); }
+.pad-act span { position: absolute; bottom: -3.4cqh; font-family: var(--display); font-size: 2.6cqh; letter-spacing: .04em; color: var(--paper); text-shadow: 0 .3cqh 0 var(--ink); }
+.pad-act img { width: 60%; pointer-events: none; }
+.pad-jump { grid-column: 1; grid-row: 1; width: 16cqh; height: 16cqh; background: rgba(36, 70, 201, .85) !important; }
+.pad-jump::before { content: '⤒'; font-size: 7cqh; font-weight: 800; color: var(--paper); }
+.pad-pens { grid-column: 1; grid-row: 2; width: 18cqh; height: 18cqh; }
+.pad-notebook { grid-column: 2; grid-row: 1 / 3; width: 26cqh; height: 26cqh; background: rgba(255, 225, 77, .95) !important; }
+.pad-act button.is-down { transform: translateY(.6cqh) scale(.95); box-shadow: 0 .1cqh 0 var(--ink); }
 
-.rotate-hint { display: none; }
-@media (orientation: portrait) and (max-width: 700px) {
-  .rotate-hint { position: fixed; inset: auto 0 6% 0; display: block; padding: 0 8%; font-weight: 800; font-size: 14px; color: var(--yellow); text-align: center; }
+/* Sur téléphone : boutons plus grands, aide clavier masquée. */
+.touch-help { display: none; }
+body.is-touch .touch-help { display: block; }
+body.is-touch .controls-help p:not(.touch-help) { display: none; }
+body.is-touch .hud-btn { width: 8cqh; height: 8cqh; font-size: 3.4cqh; }
+body.is-touch .vn-skip { padding: 1.6cqh 3cqh; font-size: 3cqh; }
+body.is-touch .vn-text { font-size: 4cqh; }
+
+/* Téléphone tenu en portrait : invitation à tourner l'écran. */
+.rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 10%; font-family: var(--display); font-size: 26px; line-height: 1.2; letter-spacing: .03em; text-align: center; text-transform: uppercase; color: var(--yellow); background: #0A0E16; }
+  .rotate-phone { width: 70px; height: 120px; border: 6px solid var(--paper); border-radius: 14px; animation: turn 1.8s ease-in-out infinite; }
 }
+@keyframes turn { 0%, 20% { rotate: 0deg; } 55%, 80% { rotate: -90deg; } 100% { rotate: 0deg; } }
 
 /* ─── Animations ───────────────────────────────────────────────────────── */
 @keyframes fade-in { from { opacity: 0; } }

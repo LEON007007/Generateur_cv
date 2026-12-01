@@ -2,7 +2,10 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0A0E16">
   <title>Licencié par SMS — le jeu DouzCV</title>
   <link rel="icon" href="assets/hero-angry.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,22 +32,7 @@
       <p class="logo-press" id="logo-press">Appuyez pour commencer</p>
     </section>
 
-    <!-- 2. Nom du héros -->
-    <section class="screen screen-name" id="screen-name" hidden>
-      <form class="name-card" id="name-form" autocomplete="off">
-        <img class="name-hero" src="assets/hero-idle.png" alt="">
-        <div class="name-body">
-          <p class="kicker">Avant de commencer</p>
-          <h2>Comment s’appelle<br>notre héros ?</h2>
-          <label class="sr-only" for="name-input">Prénom du héros</label>
-          <input id="name-input" maxlength="16" placeholder="Votre prénom" required>
-          <p class="name-hint" id="name-hint">Ce nom sera utilisé tout au long de l’histoire.</p>
-          <button type="submit" class="btn btn-primary">C’est parti ▸</button>
-        </div>
-      </form>
-    </section>
-
-    <!-- 3. Dialogues -->
+    <!-- 2. Dialogues -->
     <section class="vn" id="vn" hidden>
       <div class="vn-bg" id="vn-bg"></div>
       <div class="vn-portrait vn-left" id="vn-left"></div>
@@ -86,7 +74,8 @@
       <h2>Pause</h2>
       <div class="controls-help">
         <p><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> ou <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> se déplacer</p>
-        <p><kbd>J</kbd> / <kbd>Espace</kbd> lancer un carnet · <kbd>K</kbd> lancer des stylos · <kbd>P</kbd> pause</p>
+        <p><kbd>J</kbd> carnet · <kbd>K</kbd> stylos · <kbd>Espace</kbd> saut · <kbd>P</kbd> pause · <kbd>M</kbd> son</p>
+        <p class="touch-help">Joystick : pouce gauche n’importe où · Carnet, Stylos et Saut : boutons à droite</p>
       </div>
       <button type="button" class="btn btn-primary" id="btn-resume">Reprendre</button>
       <button type="button" class="btn btn-ghost" id="btn-quit">Recommencer depuis le début</button>
@@ -111,21 +100,22 @@
       <button type="button" class="btn btn-ghost" id="btn-replay">Rejouer</button>
     </section>
 
-    <!-- Commandes tactiles -->
+    <!-- Commandes tactiles : joystick à gauche, actions à droite -->
     <div class="pad" id="pad" hidden>
-      <div class="pad-dir">
-        <button type="button" data-key="up" aria-label="Haut">▲</button>
-        <button type="button" data-key="left" aria-label="Gauche">◀</button>
-        <button type="button" data-key="right" aria-label="Droite">▶</button>
-        <button type="button" data-key="down" aria-label="Bas">▼</button>
+      <div class="stick-zone" id="stick-zone" aria-label="Joystick de déplacement">
+        <div class="stick-base" id="stick-base"><div class="stick-knob" id="stick-knob"></div></div>
       </div>
       <div class="pad-act">
-        <button type="button" data-key="pens" class="pad-b" aria-label="Lancer des stylos"><img src="assets/pen-case.png" alt=""></button>
-        <button type="button" data-key="notebook" class="pad-a" aria-label="Lancer un carnet"><img src="assets/notebook.png" alt=""></button>
+        <button type="button" data-key="jump" class="pad-jump" aria-label="Sauter"><span>SAUT</span></button>
+        <button type="button" data-key="pens" class="pad-pens" aria-label="Lancer des stylos"><img src="assets/pen-case.png" alt=""><span>STYLOS</span></button>
+        <button type="button" data-key="notebook" class="pad-notebook" aria-label="Lancer un carnet"><img src="assets/notebook.png" alt=""><span>CARNET</span></button>
       </div>
     </div>
 
-    <p class="rotate-hint">Tournez votre téléphone en mode paysage pour jouer 📱↻</p>
+    <div class="rotate" id="rotate">
+      <div class="rotate-phone" aria-hidden="true"></div>
+      <p>Tournez votre téléphone<br>en mode paysage</p>
+    </div>
   </main>
 
   <script src="game.js"></script>
