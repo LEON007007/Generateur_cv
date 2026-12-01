@@ -89,7 +89,13 @@ export default function EmailComposer({ application, applicationCv, onClose, onS
         applicationId: application?.id || null,
         cvId: savedCv?.id || null
       })
-      setState({ busy: false, error: '', sentTo: form.to.trim() })
+      setState({
+        busy: false,
+        error: '',
+        sentTo: form.to.trim(),
+        sentSubject: form.subject,
+        sentFiles: attachments.map((file) => file.filename)
+      })
       onSent?.(application)
     } catch (error) {
       setState({ busy: false, error: error.message, sentTo: '' })
@@ -107,9 +113,44 @@ export default function EmailComposer({ application, applicationCv, onClose, onS
 
   if (state.sentTo) {
     return (
-      <AppDialog title="E-mail envoyé" onClose={onClose} footer={<button type="button" className="app-btn app-btn--primary" data-autofocus onClick={onClose}>Fermer</button>}>
-        <p className="app-success"><CheckCircle2 size={18} aria-hidden="true" /> Votre e-mail est parti à <strong>{state.sentTo}</strong> depuis {gmail.email}.</p>
-        <p className="app-dialog-text">Il apparaît dans vos « Envoyés » Gmail et dans l’onglet E-mails.</p>
+      <AppDialog
+        title="E-mail envoyé"
+        onClose={onClose}
+        footer={<button type="button" className="app-btn app-btn--primary email-sent-close" data-autofocus onClick={onClose}>Terminé</button>}
+      >
+        <div className="email-sent">
+          <div className="email-sent-badge" aria-hidden="true"><Send size={26} /></div>
+          <p className="email-sent-lead">Votre candidature est partie.</p>
+
+          <dl className="email-sent-route">
+            <div>
+              <dt>À</dt>
+              <dd>{state.sentTo}</dd>
+            </div>
+            <div>
+              <dt>De</dt>
+              <dd>{gmail.email}</dd>
+            </div>
+            {state.sentSubject && (
+              <div>
+                <dt>Objet</dt>
+                <dd>{state.sentSubject}</dd>
+              </div>
+            )}
+          </dl>
+
+          {state.sentFiles?.length > 0 && (
+            <ul className="email-sent-files" aria-label="Pièces jointes envoyées">
+              {state.sentFiles.map((name) => (
+                <li key={name}><FileText size={14} aria-hidden="true" /> {name}</li>
+              ))}
+            </ul>
+          )}
+
+          <p className="email-sent-note">
+            <CheckCircle2 size={15} aria-hidden="true" /> Retrouvez-le dans vos « Envoyés » Gmail et dans l’onglet E-mails.
+          </p>
+        </div>
       </AppDialog>
     )
   }

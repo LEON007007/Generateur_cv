@@ -351,3 +351,54 @@
   .app-dialog-footer .app-btn { flex: 1; }
 }
 
+
+/* ── Confirmation « E-mail envoyé » ──────────────────────────── */
+.email-sent { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.email-sent-badge {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--m-ink);
+  border-radius: 50%;
+  color: var(--m-ink);
+  background: var(--m-yellow);
+  box-shadow: 3px 3px 0 var(--m-ink);
+  transform: rotate(-8deg);
+  animation: email-sent-pop .45s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+@keyframes email-sent-pop { from { transform: scale(.4) rotate(-30deg); opacity: 0; } to { transform: rotate(-8deg); opacity: 1; } }
+.email-sent-lead { font-size: 17px; font-weight: 800; color: var(--m-ink); }
+
+.email-sent-route {
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  text-align: left;
+  background: #FFFFFF;
+  border: 1.5px solid rgba(11, 19, 32, 0.16);
+  border-radius: 12px;
+}
+.email-sent-route > div { display: flex; gap: 12px; padding: 10px 14px; }
+.email-sent-route > div + div { border-top: 1px solid rgba(11, 19, 32, 0.08); }
+.email-sent-route dt { flex: none; width: 46px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--m-ink-soft); padding-top: 1px; }
+.email-sent-route dd { min-width: 0; margin: 0; font-size: 14px; font-weight: 600; color: var(--m-ink); overflow-wrap: anywhere; }
+
+.email-sent-files { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; list-style: none; }
+.email-sent-files li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--m-ink);
+  background: #FFF4BF;
+  border-radius: 999px;
+  overflow-wrap: anywhere;
+}
+.email-sent-note { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.45; color: var(--m-ink-soft); text-align: left; }
+.email-sent-note svg { flex: none; margin-top: 2px; color: #2E7D4F; }
+.app-dialog-footer .email-sent-close { min-width: 140px; }
+@media (prefers-reduced-motion: reduce) { .email-sent-badge { animation: none; } }
