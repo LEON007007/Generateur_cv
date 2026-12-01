@@ -522,3 +522,43 @@ html.auth-route body {
 @media (prefers-reduced-motion: reduce) {
   .auth-backdrop, .auth-panel, .auth-brief, .auth-loading-dot { animation: none; }
 }
+
+/* ─── Téléphone : carte encore plus transparente, textes renforcés ───────────────────────
+   La photo se voit nettement à travers ; les textes posés sur le verre sont plus foncés et
+   entourés d'un halo clair plus marqué. Champs et boutons gardent leur fond plein. */
+@media (max-width: 760px) {
+  .auth-panel {
+    background: linear-gradient(170deg, rgba(255, 253, 248, 0.24) 0%, rgba(255, 253, 248, 0.14) 100%);
+    backdrop-filter: blur(3px) saturate(130%) brightness(1.04);
+    -webkit-backdrop-filter: blur(3px) saturate(130%) brightness(1.04);
+    border-color: rgba(255, 255, 255, 0.75);
+    box-shadow: 0 18px 40px -18px rgba(5, 10, 18, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  }
+  .auth-panel .login-main-title,
+  .auth-panel .login-main-subtitle,
+  .auth-panel .auth-privacy,
+  .auth-panel .cl-formFieldLabel,
+  .auth-panel .cl-dividerText,
+  .auth-panel .cl-footer,
+  .auth-panel .cl-footer *,
+  .auth-panel .cl-formFieldHintText,
+  .auth-panel .cl-formFieldErrorText {
+    text-shadow: 0 1px 0 rgba(255, 253, 248, 1), 0 0 6px rgba(255, 253, 248, 0.95), 0 0 14px rgba(255, 253, 248, 0.85);
+  }
+  .auth-panel .login-main-subtitle,
+  .auth-panel .cl-formFieldLabel,
+  .auth-panel .cl-dividerText { color: #0B1320 !important; font-weight: 700; }
+  .auth-panel .auth-privacy { color: #1F2A37; font-weight: 600; }
+  .auth-panel .cl-dividerLine { background-color: rgba(11, 19, 32, 0.35) !important; }
+  /* Champs et bouton Google bien opaques pour une saisie confortable. */
+  .auth-panel .cl-formFieldInput,
+  .auth-panel .cl-socialButtonsBlockButton { background-color: rgba(255, 255, 255, 0.96) !important; }
+}
+/* Textes du bas (pied Clerk, confidentialité) et « ou » : petite pastille claire pour rester lisibles
+   même sur les zones sombres de la photo. */
+@media (max-width: 760px) {
+  .auth-panel .cl-footer { padding: 6px 10px !important; background: rgba(255, 253, 248, 0.78) !important; border-radius: 12px; }
+  .auth-panel .auth-privacy { width: fit-content; margin-inline: auto; padding: 6px 12px; background: rgba(255, 253, 248, 0.82); border-radius: 999px; }
+  .auth-panel .cl-dividerText { padding: 2px 10px; background: rgba(255, 253, 248, 0.85); border-radius: 999px; }
+  .auth-panel .login-main-subtitle { width: fit-content; padding: 4px 10px; margin-left: -10px; background: rgba(255, 253, 248, 0.55); border-radius: 10px; }
+}
