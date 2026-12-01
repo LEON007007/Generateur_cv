@@ -44,13 +44,13 @@ function CvThumbnail({ cv }) {
   )
 }
 
-function CvCard({ savedCv, busy, onEdit, onDuplicate, onRename, onDelete, onUseForApplications }) {
+function CvCard({ savedCv, busy, flash, onEdit, onDuplicate, onRename, onDelete, onUseForApplications }) {
   const [isRenaming, setIsRenaming] = useState(false)
   const [title, setTitle] = useState(savedCv.title)
   const info = savedCv.cv.personalInfo
 
   return (
-    <article className={`mycv-card${savedCv.isApplicationCv ? ' is-application-cv' : ''}`} aria-labelledby={`cv-${savedCv.id}`}>
+    <article className={`mycv-card${savedCv.isApplicationCv ? ' is-application-cv' : ''}${flash ? ' is-flash' : ''}`} aria-labelledby={`cv-${savedCv.id}`}>
       <button type="button" className="mycv-thumb" onClick={() => onEdit(savedCv)} aria-label={`Modifier ${savedCv.title}`} disabled={busy}>
         <CvThumbnail cv={savedCv.cv} />
         {savedCv.isApplicationCv && (
@@ -117,6 +117,13 @@ export default function MyCvs() {
   const [notice, setNotice] = useState('')
   const [pendingEdit, setPendingEdit] = useState(null) // CV à ouvrir alors que le brouillon contient des données
   const [pendingDelete, setPendingDelete] = useState(null)
+  // Carte mise en valeur après une action réussie (retour visuel)
+  const [flashId, setFlashId] = useState('')
+  const flashCard = (id) => {
+    setFlashId('')
+    window.requestAnimationFrame(() => setFlashId(id))
+    window.setTimeout(() => setFlashId((current) => (current === id ? '' : current)), 1400)
+  }
 
   const load = useCallback(async () => {
     setError('')
@@ -166,14 +173,16 @@ export default function MyCvs() {
   }
 
   const handleDuplicate = (savedCv) => run(savedCv.id, async () => {
-    await duplicateSavedCv(savedCv, userId)
+    const copyId = await duplicateSavedCv(savedCv, userId)
     setNotice(`« ${savedCv.title} » dupliqué.`)
     await load()
+    flashCard(copyId)
   })
 
   const handleRename = (savedCv, title) => run(savedCv.id, async () => {
     const cleaned = await renameSavedCv(savedCv.id, title)
     setCvs((list) => list.map((item) => (item.id === savedCv.id ? { ...item, title: cleaned } : item)))
+    flashCard(savedCv.id)
     return true
   })
 
@@ -182,6 +191,7 @@ export default function MyCvs() {
     useCVStore.getState().setApplicationCv(applicationCv)
     setCvs((list) => list.map((item) => ({ ...item, isApplicationCv: item.id === savedCv.id })))
     setNotice(`« ${savedCv.title} » sera utilisé pour vos candidatures.`)
+    flashCard(savedCv.id)
   })
 
   const confirmDelete = () => {
@@ -237,6 +247,7 @@ export default function MyCvs() {
               key={savedCv.id}
               savedCv={savedCv}
               busy={busyId === savedCv.id}
+              flash={flashId === savedCv.id}
               onEdit={handleEdit}
               onDuplicate={handleDuplicate}
               onRename={handleRename}

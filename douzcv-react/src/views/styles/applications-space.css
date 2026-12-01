@@ -163,3 +163,16 @@
   .offers-tools::-webkit-scrollbar { display: none; }
   .offers-chip { flex: none; min-height: 38px; }
 }
+
+/* Mobile : « Voir les détails » sur toute la largeur, en bas de la carte */
+@media (max-width: 760px) {
+  .offers-board .offers-table td.offers-actions { flex-wrap: wrap; }
+  .offers-board .offers-table td:nth-child(6) { align-self: flex-start; }
+  .offers-board .offers-table .offers-details-btn {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 42px;
+    font-size: 13px;
+    background: #FFF6C2;
+  }
+}

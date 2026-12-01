@@ -65,6 +65,19 @@ function ClerkWithRouter({ children }) {
   )
 }
 
+// Retour visuel au toucher : chaque bouton touché fait un léger « rebond » (sauf mouvements réduits).
+const TAPPABLE = 'button:not(:disabled), a.app-btn, a.offers-link, a.mobile-tabbar-link, a.cv-lock-edit, a.cv-lock-select'
+if (typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.addEventListener('pointerdown', (event) => {
+    const target = event.target.closest?.(TAPPABLE)
+    if (!target) return
+    target.classList.remove('tap-pop')
+    void target.offsetWidth // relance l'animation si on retouche vite
+    target.classList.add('tap-pop')
+    window.setTimeout(() => target.classList.remove('tap-pop'), 380)
+  }, { passive: true })
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     {MISSING_ENV.length ? <MissingConfiguration /> : (

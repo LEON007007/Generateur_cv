@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, Download, ExternalLink, Loader2, Mail, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react'
+import { Check, Download, ExternalLink, Info, Loader2, Mail, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
 import { fetchJobOffers } from '../../controllers/jobSearchController'
 import { buildMatchProfile, normalizeText, scoreOffer } from '../../controllers/jobMatchController'
 import { relativeDay } from '../../models/applicationStatuses'
+import JobDetailsDialog from './JobDetailsDialog'
 
 const PERIODS = [
   { value: 1, label: '24 h' },
@@ -45,6 +46,8 @@ export default function JobOffersBoard({ applications, onTrack, onEmail }) {
   const [days, setDays] = useState(7)
   const [keyword, setKeyword] = useState('')
   const [showAll, setShowAll] = useState(false)
+  // Offre ouverte dans la fenêtre « Voir les détails »
+  const [detailsJob, setDetailsJob] = useState(null)
   const [onlyWithEmail, setOnlyWithEmail] = useState(false)
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(false)
@@ -193,6 +196,9 @@ export default function JobOffersBoard({ applications, onTrack, onEmail }) {
                   <a className="offers-link" href={job.url} target="_blank" rel="noreferrer" title="Voir l’annonce">
                     <ExternalLink size={15} aria-hidden="true" /><span className="sr-only">Voir l’annonce</span>
                   </a>
+                  <button type="button" className="offers-details-btn" onClick={() => setDetailsJob(job)}>
+                    <Info size={15} aria-hidden="true" /> <span>Voir les détails</span>
+                  </button>
                 </td>
               </tr>
             ))}
@@ -210,6 +216,15 @@ export default function JobOffersBoard({ applications, onTrack, onEmail }) {
           </div>
         )}
       </div>
+      {detailsJob && (
+        <JobDetailsDialog
+          job={detailsJob}
+          isTracked={tracked.has(detailsJob.url)}
+          onTrack={(job) => onTrack(job)}
+          onEmail={(job) => { setDetailsJob(null); onEmail(job) }}
+          onClose={() => setDetailsJob(null)}
+        />
+      )}
     </section>
   )
 }
