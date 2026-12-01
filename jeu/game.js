@@ -107,6 +107,143 @@
     } catch { /* son indisponible */ }
   }
 
+  // ─── Musique (style rétro, générée en direct, aucun fichier) ─────────────
+  // Séquenceur en doubles-croches : basse, mélodie et batterie, avec une programmation légèrement en
+  // avance sur l'horloge audio pour un rythme régulier.
+  const TRACKS = {
+    // Histoire : calme, arpèges doux.
+    story: {
+      bpm: 92, lead: 'triangle', bass: 'triangle', drums: false,
+      bassLine: [36, null, null, null, 43, null, null, null, 41, null, null, null, 39, null, 43, null],
+      melody: [
+        [60, 63, 67, 63, 60, 63, 67, 70, 65, 68, 72, 68, 63, 67, 70, 67],
+        [60, 63, 67, 63, 58, 62, 65, 62, 56, 60, 63, 60, 55, 58, 62, 67]
+      ]
+    },
+    // Rue : funky et entraînant (do mineur pentatonique).
+    street: {
+      bpm: 124, lead: 'square', bass: 'sawtooth', drums: true,
+      bassLine: [36, null, 36, 48, null, 36, 39, null, 41, null, 41, 53, null, 43, 39, null],
+      melody: [
+        [72, null, 75, null, 77, 75, null, 72, null, 70, 72, null, 67, null, null, null],
+        [72, null, 75, null, 77, 79, null, 82, null, 79, 77, null, 75, 77, 75, null],
+        [79, null, 77, null, 75, 77, null, 75, 72, null, 70, null, 72, null, null, null],
+        [67, 70, 72, null, 75, null, 72, 70, null, 67, null, 70, 72, null, null, null]
+      ]
+    },
+    // Monsieur RH : plus rapide et plus tendu (la mineur).
+    boss: {
+      bpm: 146, lead: 'square', bass: 'sawtooth', drums: true,
+      bassLine: [33, 33, null, 33, 36, null, 33, 45, 31, 31, null, 31, 34, null, 31, 43],
+      melody: [
+        [69, null, 72, null, 71, 69, null, 67, null, 69, null, null, 64, null, null, null],
+        [69, null, 72, null, 76, 74, null, 72, 71, null, 72, null, 74, null, 76, null],
+        [81, null, 79, null, 77, 76, null, 74, null, 72, null, 71, 69, null, null, null],
+        [64, 65, 67, null, 69, null, 71, 72, null, 74, 76, null, 77, 76, 74, 71]
+      ]
+    }
+  }
+  const music = { track: null, step: 0, bar: 0, nextTime: 0, timer: 0, out: null, noise: null }
+  const midi = (note) => 440 * 2 ** ((note - 69) / 12)
+
+  function musicOutput() {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)()
+    if (!music.out) {
+      music.out = audio.createGain()
+      music.out.gain.value = muted ? 0 : 0.5
+      music.out.connect(audio.destination)
+      const buffer = audio.createBuffer(1, audio.sampleRate * 0.3, audio.sampleRate)
+      const data = buffer.getChannelData(0)
+      for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1
+      music.noise = buffer
+    }
+    return music.out
+  }
+
+  function tone(note, time, duration, type, volume) {
+    const osc = audio.createOscillator()
+    const gain = audio.createGain()
+    osc.type = type
+    osc.frequency.setValueAtTime(midi(note), time)
+    gain.gain.setValueAtTime(0.0001, time)
+    gain.gain.exponentialRampToValueAtTime(volume, time + 0.01)
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration)
+    osc.connect(gain).connect(music.out)
+    osc.start(time)
+    osc.stop(time + duration + 0.02)
+  }
+
+  function drum(kind, time) {
+    if (kind === 'kick') {
+      const osc = audio.createOscillator()
+      const gain = audio.createGain()
+      osc.frequency.setValueAtTime(150, time)
+      osc.frequency.exponentialRampToValueAtTime(40, time + 0.12)
+      gain.gain.setValueAtTime(0.5, time)
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.16)
+      osc.connect(gain).connect(music.out)
+      osc.start(time); osc.stop(time + 0.18)
+      return
+    }
+    const src = audio.createBufferSource()
+    src.buffer = music.noise
+    const filter = audio.createBiquadFilter()
+    filter.type = kind === 'hat' ? 'highpass' : 'bandpass'
+    filter.frequency.value = kind === 'hat' ? 7000 : 1800
+    const gain = audio.createGain()
+    const length = kind === 'hat' ? 0.04 : 0.14
+    gain.gain.setValueAtTime(kind === 'hat' ? 0.08 : 0.22, time)
+    gain.gain.exponentialRampToValueAtTime(0.001, time + length)
+    src.connect(filter).connect(gain).connect(music.out)
+    src.start(time); src.stop(time + length + 0.02)
+  }
+
+  function scheduleMusic() {
+    const track = TRACKS[music.track]
+    if (!track || !audio) return
+    const sixteenth = 60 / track.bpm / 4
+    while (music.nextTime < audio.currentTime + 0.15) {
+      const s = music.step % 16
+      const t = music.nextTime
+      const bass = track.bassLine[s]
+      if (bass) tone(bass, t, sixteenth * 1.6, track.bass, 0.07)
+      const note = track.melody[music.bar % track.melody.length][s]
+      if (note) tone(note, t, sixteenth * (track.drums ? 1.4 : 3), track.lead, track.drums ? 0.035 : 0.05)
+      if (track.drums) {
+        if (s % 4 === 0 || s === 10) drum('kick', t)
+        if (s === 4 || s === 12) drum('snare', t)
+        if (s % 2 === 0) drum('hat', t)
+      }
+      music.nextTime += sixteenth
+      music.step += 1
+      if (music.step % 16 === 0) music.bar += 1
+    }
+  }
+
+  function setMusic(name) {
+    if (music.track === name) return
+    try {
+      musicOutput()
+      if (audio.state === 'suspended') audio.resume()
+      music.track = name
+      music.step = 0
+      music.bar = 0
+      music.nextTime = audio.currentTime + 0.08
+      if (!music.timer) music.timer = window.setInterval(scheduleMusic, 30)
+    } catch { /* audio indisponible */ }
+  }
+
+  function stopMusic() { music.track = null }
+
+  // Petit air de victoire joué une fois.
+  function jingle(notes) {
+    try {
+      musicOutput()
+      stopMusic()
+      notes.forEach((note, i) => tone(note, audio.currentTime + 0.05 + i * 0.13, i === notes.length - 1 ? 0.7 : 0.16, 'square', 0.06))
+    } catch { /* audio indisponible */ }
+  }
+
   // ─── Nom du héros ────────────────────────────────────────────────────────
   let playerName = 'Léon'
   const fill = (text) => text.replaceAll('{nom}', playerName).replaceAll('{NOM}', playerName.toLocaleUpperCase('fr'))
@@ -304,6 +441,7 @@
 
   window.addEventListener('keydown', (event) => {
     if (state.mode === 'name') return // saisie du nom
+    if (event.code === 'KeyM') { toggleSound(); return }
     if (state.mode === 'logo') { leaveLogo(); return }
     if (state.mode === 'dialog') {
       if (['Enter', 'Space', 'KeyJ', 'ArrowRight'].includes(event.code)) { event.preventDefault(); advanceDialog() }
@@ -471,9 +609,11 @@
   }
 
   // ─── Adversaires ─────────────────────────────────────────────────────────
-  function spawnEnemy(type, fromLeft = false) {
+  // Les adversaires arrivent toujours devant le héros (à droite, dans le sens de la marche),
+  // hors de l'écran et à bonne distance de lui.
+  function spawnEnemy(type) {
     const def = ENEMY_TYPES[type]
-    const x = fromLeft ? state.camX - 70 : state.camX + W + rand(50, 220)
+    const x = Math.max(state.camX + W + rand(50, 220), (hero ? hero.x : 0) + 320)
     enemies.push({ type, def, x, y: rand(state.groundTop, state.groundBottom), hp: def.hp, state: 'walk', timer: rand(0.5, 1.5), facing: -1, walk: rand(0, 1), hit: 0, attack: 0 })
   }
 
@@ -540,6 +680,7 @@
     ui.stage.textContent = 'Le hall'
     updateHud()
     render(0)
+    setMusic('boss')
     const fight = () => { state.mode = 'play'; showHud(); ui.bossBar.hidden = false; showBanner('MONSIEUR RH !', 1.8); sound('boss'); last = performance.now() }
     if (withDialog && !state.seen.has('boss')) { state.seen.add('boss'); runDialog('boss', fight, { overGame: true }) } else fight()
   }
@@ -596,11 +737,11 @@
       foeShots = []
       state.score += 2000
       hero.pose = 'victory'
-      sound('win')
+      jingle([72, 76, 79, 84, 79, 84, 88])
       showBanner('VICTOIRE !', 2)
       updateHud()
       const run = state.run
-      window.setTimeout(() => { if (state.run === run && state.mode === 'play') runDialog('ending', showEnd) }, 2200)
+      window.setTimeout(() => { if (state.run === run && state.mode === 'play') { setMusic('story'); runDialog('ending', showEnd) } }, 2600)
     }
   }
 
@@ -649,7 +790,7 @@
       const go = () => {
         state.mode = 'play'; showHud(); last = performance.now()
         showBanner(wave.label.toUpperCase())
-        wave.foes.forEach((type, i) => window.setTimeout(() => { if (state.run === run && state.waveActive) spawnEnemy(type, i === 3) }, i * 650))
+        wave.foes.forEach((type, i) => window.setTimeout(() => { if (state.run === run && state.waveActive) spawnEnemy(type) }, i * 650))
       }
       if (!state.seen.has(wave.dialog)) { state.seen.add(wave.dialog); keysReset(); render(0); runDialog(wave.dialog, go, { overGame: true }) } else go()
       return
@@ -849,6 +990,7 @@
     resetRun()
     state.mode = 'play'
     showHud()
+    setMusic('street')
     showBanner('EN ROUTE POUR BIGCORP ! ➜', 2.2)
     if (!state.seen.has('tuto')) {
       state.seen.add('tuto')
@@ -862,17 +1004,19 @@
     state.score = 0
     state.seen = new Set()
     resetRun()
+    setMusic('story')
     runDialog('prologue', startStreet)
   }
 
   function togglePause() {
-    if (state.mode === 'play') { state.mode = 'pause'; ui.pause.hidden = false; keysReset() } else if (state.mode === 'pause') { state.mode = 'play'; ui.pause.hidden = true; last = performance.now() }
+    if (state.mode === 'play') { state.mode = 'pause'; ui.pause.hidden = false; keysReset(); setVolume() } else if (state.mode === 'pause') { state.mode = 'play'; ui.pause.hidden = true; last = performance.now(); setVolume() }
   }
 
   function gameOver() {
     if (state.mode !== 'play') return
     state.mode = 'over'
     ui.pad.hidden = true
+    jingle([67, 66, 65, 64, 60])
     $('over-score').textContent = state.score
     $('over-text').textContent = fill(state.checkpoint === 'boss'
       ? 'Monsieur RH a eu le dernier mot… pour cette fois. Grâce et les enfants croient en vous, {nom} !'
@@ -909,6 +1053,7 @@
   function leaveLogo() {
     if (state.mode !== 'logo' || !logoReady) return
     sound('stamp')
+    setMusic('story')
     state.mode = 'name'
     ui.logo.hidden = true
     ui.name.hidden = false
@@ -939,15 +1084,19 @@
   $('btn-retry').addEventListener('click', retry)
   $('btn-restart').addEventListener('click', startStory)
   $('btn-replay').addEventListener('click', startStory)
-  $('btn-sound').addEventListener('click', (event) => {
+  function setVolume() { if (music.out) music.out.gain.value = muted ? 0 : state.mode === 'pause' ? 0.12 : 0.5 }
+  function toggleSound() {
     muted = !muted
-    event.currentTarget.textContent = muted ? '🔇' : '🔊'
-    event.currentTarget.setAttribute('aria-label', muted ? 'Activer le son' : 'Couper le son')
-  })
+    const button = $('btn-sound')
+    button.textContent = muted ? '🔇' : '🔊'
+    button.setAttribute('aria-label', muted ? 'Activer le son' : 'Couper le son')
+    setVolume()
+  }
+  $('btn-sound').addEventListener('click', toggleSound)
 
   // Outils de test (console) : avancer la partie pas à pas, sauter aux étapes.
   window.__jeu = {
-    state, keys, step, startStory, startStreet, startBoss, runDialog, advanceDialog, endDialog, tickDialog, street, WAVES, vn,
+    state, keys, step, startStory, startStreet, startBoss, runDialog, advanceDialog, endDialog, tickDialog, street, WAVES, vn, music, setMusic,
     get hero() { return hero }, get enemies() { return enemies }, get boss() { return boss }, get foeShots() { return foeShots },
     setName(name) { playerName = name }
   }
