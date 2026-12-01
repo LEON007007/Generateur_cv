@@ -523,17 +523,40 @@ html.auth-route body {
   .auth-backdrop, .auth-panel, .auth-brief, .auth-loading-dot { animation: none; }
 }
 
-/* ─── Téléphone : carte encore plus transparente, textes renforcés ───────────────────────
-   La photo se voit nettement à travers ; les textes posés sur le verre sont plus foncés et
-   entourés d'un halo clair plus marqué. Champs et boutons gardent leur fond plein. */
+
+/* ─── Téléphone : carte « verre liquide » ──────────────────────────────────────────────
+   Verre clair très transparent (la photo se voit à travers), textes blancs, champs
+   translucides bordés de blanc, bouton principal en contour : comme une plaque de verre
+   posée sur la photo. Un léger voile sombre derrière garde les textes blancs lisibles. */
 @media (max-width: 760px) {
-  .auth-panel {
-    background: linear-gradient(170deg, rgba(255, 253, 248, 0.24) 0%, rgba(255, 253, 248, 0.14) 100%);
-    backdrop-filter: blur(3px) saturate(130%) brightness(1.04);
-    -webkit-backdrop-filter: blur(3px) saturate(130%) brightness(1.04);
-    border-color: rgba(255, 255, 255, 0.75);
-    box-shadow: 0 18px 40px -18px rgba(5, 10, 18, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  .auth-backdrop::after {
+    background: linear-gradient(180deg, rgba(8, 14, 24, 0.55) 0%, rgba(8, 14, 24, 0.25) 30%, rgba(8, 14, 24, 0.3) 65%, rgba(8, 14, 24, 0.65) 100%);
   }
+
+  .auth-panel {
+    color: #FFFFFF;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.07) 55%, rgba(255, 255, 255, 0.12) 100%);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    border-radius: 26px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+      0 24px 50px -20px rgba(0, 0, 0, 0.6);
+  }
+  /* Reflet de lumière en haut à gauche de la plaque */
+  .auth-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(120% 60% at 0% 0%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 60%);
+    pointer-events: none;
+  }
+  .auth-panel-scroll { position: relative; }
+
+  /* Tous les textes de la carte en blanc, avec une ombre douce pour le contraste. */
   .auth-panel .login-main-title,
   .auth-panel .login-main-subtitle,
   .auth-panel .auth-privacy,
@@ -542,23 +565,82 @@ html.auth-route body {
   .auth-panel .cl-footer,
   .auth-panel .cl-footer *,
   .auth-panel .cl-formFieldHintText,
-  .auth-panel .cl-formFieldErrorText {
-    text-shadow: 0 1px 0 rgba(255, 253, 248, 1), 0 0 6px rgba(255, 253, 248, 0.95), 0 0 14px rgba(255, 253, 248, 0.85);
+  .auth-panel .cl-formFieldAction,
+  .auth-panel .cl-identityPreviewText,
+  .auth-panel .cl-formResendCodeLink,
+  .auth-panel .cl-headerSubtitle {
+    color: #FFFFFF !important;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
   }
-  .auth-panel .login-main-subtitle,
-  .auth-panel .cl-formFieldLabel,
-  .auth-panel .cl-dividerText { color: #0B1320 !important; font-weight: 700; }
-  .auth-panel .auth-privacy { color: #1F2A37; font-weight: 600; }
-  .auth-panel .cl-dividerLine { background-color: rgba(11, 19, 32, 0.35) !important; }
-  /* Champs et bouton Google bien opaques pour une saisie confortable. */
+  .auth-panel .login-main-title { letter-spacing: 0.02em; }
+  .auth-panel .login-main-subtitle { font-weight: 500; color: rgba(255, 255, 255, 0.88) !important; }
+  .auth-panel .cl-formFieldLabel { font-weight: 600; }
+  .auth-panel .cl-formFieldErrorText { color: #FFB4A9 !important; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
+
+  /* Onglets : capsule de verre, onglet actif en blanc plein */
+  .auth-tabs {
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .auth-tab { color: rgba(255, 255, 255, 0.85); }
+  .auth-tab:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.12); }
+  .auth-tab.is-active { color: #0B1320; background: #FFFFFF; box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.45); }
+
+  /* Champs translucides bordés de blanc */
   .auth-panel .cl-formFieldInput,
-  .auth-panel .cl-socialButtonsBlockButton { background-color: rgba(255, 255, 255, 0.96) !important; }
-}
-/* Textes du bas (pied Clerk, confidentialité) et « ou » : petite pastille claire pour rester lisibles
-   même sur les zones sombres de la photo. */
-@media (max-width: 760px) {
-  .auth-panel .cl-footer { padding: 6px 10px !important; background: rgba(255, 253, 248, 0.78) !important; border-radius: 12px; }
-  .auth-panel .auth-privacy { width: fit-content; margin-inline: auto; padding: 6px 12px; background: rgba(255, 253, 248, 0.82); border-radius: 999px; }
-  .auth-panel .cl-dividerText { padding: 2px 10px; background: rgba(255, 253, 248, 0.85); border-radius: 999px; }
-  .auth-panel .login-main-subtitle { width: fit-content; padding: 4px 10px; margin-left: -10px; background: rgba(255, 253, 248, 0.55); border-radius: 10px; }
+  .auth-panel .cl-otpCodeFieldInput {
+    color: #FFFFFF !important;
+    caret-color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45) !important;
+    border-radius: 12px !important;
+  }
+  .auth-panel .cl-formFieldInput::placeholder { color: rgba(255, 255, 255, 0.72); }
+  .auth-panel .cl-formFieldInput:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7) !important; }
+  .auth-panel .cl-formFieldInput:focus,
+  .auth-panel .cl-otpCodeFieldInput:focus {
+    background: rgba(255, 255, 255, 0.2) !important;
+    box-shadow: inset 0 0 0 1.5px #FFFFFF, 0 0 0 3px rgba(255, 225, 77, 0.55) !important;
+  }
+  /* Remplissage automatique du navigateur : garder le texte blanc sur fond translucide */
+  .auth-panel .cl-formFieldInput:-webkit-autofill {
+    -webkit-text-fill-color: #FFFFFF;
+    -webkit-box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), inset 0 0 0 100px rgba(40, 52, 70, 0.6) !important;
+    transition: background-color 9999s ease;
+  }
+  .auth-panel .cl-formFieldInputShowPasswordButton { color: rgba(255, 255, 255, 0.85) !important; }
+
+  /* Bouton Google : verre un peu plus clair */
+  .auth-panel .cl-socialButtonsBlockButton {
+    background: rgba(255, 255, 255, 0.16) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5) !important;
+  }
+  .auth-panel .cl-socialButtonsBlockButton:hover { background: rgba(255, 255, 255, 0.26) !important; }
+  .auth-panel .cl-socialButtonsBlockButtonText { color: #FFFFFF !important; }
+  .auth-panel .cl-lastAuthenticationStrategyBadge,
+  .auth-panel .cl-badge { color: #0B1320 !important; background: rgba(255, 255, 255, 0.9) !important; text-shadow: none !important; }
+
+  /* Séparateur « ou » */
+  .auth-panel .cl-dividerLine { background-color: rgba(255, 255, 255, 0.35) !important; }
+
+  /* Bouton principal en contour blanc, comme une capsule de verre */
+  .auth-panel .cl-formButtonPrimary {
+    color: #FFFFFF !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.85) !important;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+  }
+  .auth-panel .cl-formButtonPrimary:hover { background: rgba(255, 255, 255, 0.2) !important; }
+  .auth-panel .cl-formButtonPrimary:focus-visible { box-shadow: inset 0 0 0 1.5px #FFFFFF, 0 0 0 3px rgba(255, 225, 77, 0.6) !important; }
+  .auth-panel .cl-formButtonPrimary svg { color: #FFE14D; }
+
+  /* Pied Clerk et confidentialité : discrets, sans fond */
+  .auth-panel .cl-footer { background: transparent !important; }
+  .auth-panel .cl-footer svg, .auth-panel .cl-footer img { filter: brightness(0) invert(1); }
+
+  .auth-panel .cl-footerPagesLink { color: rgba(255, 255, 255, 0.85) !important; }
+  .auth-panel .auth-privacy { color: rgba(255, 255, 255, 0.9) !important; font-weight: 500; }
+  .auth-panel .auth-privacy svg { color: #7EE2A8; }
+
+  .auth-loading { color: #FFFFFF; }
 }
