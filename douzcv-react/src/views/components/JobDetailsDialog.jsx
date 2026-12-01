@@ -51,13 +51,21 @@ function CompatibilityPanel({ job, savedCv, onCvAdapted }) {
     try {
       const title = `CV – ${job.title}`.slice(0, 70) + ' (adapté)'
       const adaptation = await adaptCvToOffer({ cv: savedCv.cv, offer: job, analysis: state.analysis })
-      const newId = await duplicateSavedCv(savedCv, userId, { cv: buildAdaptedCv(savedCv.cv, adaptation), title })
+      const adaptedCv = buildAdaptedCv(savedCv.cv, adaptation)
+      const newId = await duplicateSavedCv(savedCv, userId, { cv: adaptedCv, title })
       onCvAdapted?.()
       await flush()
       const draft = useCVStore.getState()
       // L'éditeur contient un travail en cours : on ne l'écrase pas, le CV adapté reste dans Mes CV.
       if (draftHasContent(draft)) {
-        setAdapt({ status: 'done', error: '', title })
+        // Ce qui a changé, pour que l'utilisateur sache quoi relire.
+        const changes = [
+          adaptedCv.personalInfo.title !== savedCv.cv.personalInfo?.title && `titre : « ${adaptedCv.personalInfo.title} »`,
+          'résumé réécrit pour le poste',
+          adaptation.experienceRewrites.length && `${adaptation.experienceRewrites.length} expérience${adaptation.experienceRewrites.length > 1 ? 's' : ''} reformulée${adaptation.experienceRewrites.length > 1 ? 's' : ''}`,
+          adaptation.addedSkills.length && `compétences ajoutées (prouvées par votre CV) : ${adaptation.addedSkills.join(', ')}`
+        ].filter(Boolean)
+        setAdapt({ status: 'done', error: '', title, changes })
         return
       }
       // Éditeur vide : le CV adapté s'y ouvre directement pour relecture.
@@ -116,9 +124,14 @@ function CompatibilityPanel({ job, savedCv, onCvAdapted }) {
               <p>Votre CV est trop éloigné de cette offre pour être adapté honnêtement : il faudrait inventer des expériences ou des compétences. Complétez d’abord votre CV avec les éléments manquants ci-dessus (si vous les avez réellement), ou choisissez une offre plus proche de votre profil.</p>
             </div>
           ) : adapt.status === 'done' ? (
-            <p className="app-success" role="status">
-              <CheckCircle2 size={16} aria-hidden="true" /> « {adapt.title} » est prêt dans <Link to="/mes-cv">Mes CV</Link>.
-            </p>
+            <div className="job-compat-done" role="status">
+              <p className="app-success">
+                <CheckCircle2 size={16} aria-hidden="true" /> « {adapt.title} » est prêt dans <Link to="/mes-cv">Mes CV</Link>.
+              </p>
+              {adapt.changes?.length > 0 && (
+                <ul className="job-compat-changes">{adapt.changes.map((change) => <li key={change}>{change}</li>)}</ul>
+              )}
+            </div>
           ) : (
             <button type="button" className="app-btn app-btn--primary job-compat-adapt" onClick={runAdapt} disabled={adapt.status === 'loading'}>
               {adapt.status === 'loading' ? <Loader2 size={16} className="spin-animate" /> : <Wand2 size={16} aria-hidden="true" />}

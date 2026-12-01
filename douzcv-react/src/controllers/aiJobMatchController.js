@@ -119,6 +119,16 @@ export async function testCompatibility({ cv, offer }) {
   return analyzeJobMatch({ application: offerForAnalysis(offer), profile: buildCandidateProfile(cv) })
 }
 
+// Texte comparable : sans balises, accents, ponctuation ni majuscules.
+const plain = (value = '') => String(value).replace(/<[^>]*>/g, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .toLowerCase().replace(/[^a-z0-9+#]+/g, ' ').replace(/\s+/g, ' ').trim()
+
+// La compétence est-elle décrite par la preuve ? (au moins un mot significatif en commun, à la racine près)
+function sharesStem(skill, proof) {
+  const stems = new Set(plain(proof).split(' ').filter((word) => word.length >= 3).map((word) => word.slice(0, 6)))
+  return plain(skill).split(' ').filter((word) => word.length >= 3).some((word) => stems.has(word.slice(0, 6)))
+}
+
 const toParagraphHtml = (text = '') => String(text)
   .split(/\n{2,}/).map((part) => part.trim()).filter(Boolean)
   .map((part) => `<p>${part.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>`).join('')
@@ -157,12 +167,13 @@ export async function adaptCvToOffer({ cv, offer, analysis }) {
 RÈGLES :
 - N'invente AUCUN fait : pas de nouvel employeur, diplôme, chiffre, outil, compétence ni responsabilité absente du CV.
 - Tu peux : reformuler avec le vocabulaire de l'offre, mettre en avant ce qui est pertinent, retirer l'accent sur ce qui ne l'est pas.
-- "titre" : intitulé professionnel aligné sur le poste visé, seulement s'il reste vrai au vu du CV (sinon garde le titre actuel).
-- "resume" : 3 à 4 phrases NOUVELLES orientées vers ce poste (n'écris pas le même texte que le résumé actuel).
+- "titre" : reprends l'intitulé exact du poste de l'offre s'il reste vrai au vu du CV (même métier) ; sinon garde le titre actuel.
+- "resume" : 3 à 4 phrases NOUVELLES, style CV sans pronom (ni « je », ni « il/elle »), qui reprennent les mots-clés de l'offre que le CV justifie. Ne cite pas le nom de l'entreprise qui recrute.
 - "competences" : les compétences du CV, copiées à l'identique, triées de la plus utile à la moins utile pour ce poste.
-- "experiences" : pour chaque expérience, 2 à 4 puces qui reformulent sa description actuelle en valorisant ce qui sert ce poste ; si la description est vide ou vague, reformule seulement l'intitulé du poste sans ajouter de tâche.
+- "competences_prouvees" : 0 à 5 compétences DEMANDÉES par l'offre, absentes de la liste "competences", mais clairement prouvées par une expérience ou une formation du CV. Pour chacune, "preuve" = extrait COPIÉ MOT POUR MOT du CV qui la démontre.
+- "experiences" : pour chaque expérience, 2 à 6 puces qui reformulent sa description actuelle avec le vocabulaire de l'offre, les plus utiles pour ce poste en premier. CONSERVE TOUTES les tâches de la description : aucune ne doit disparaître (tu peux en regrouper deux proches dans une même puce). Chaque puce correspond à une tâche réellement écrite dans le CV : n'ajoute aucune tâche, aucun verbe d'action qui élargit le rôle (« participation au développement » pour une simple correction de bugs est interdit), et aucun outil, technologie ou qualité technique absent de CETTE expérience (ex. : n'écris pas « responsive » ou « Git » si la description ne les mentionne pas, même si l'offre les demande). Si la description est vide ou vague, reformule seulement l'intitulé du poste.
 ${analysis?.gaps?.length ? `- Points faibles déjà identifiés (ne les comble PAS en inventant) : ${analysis.gaps.join(' ; ')}\n` : ''}
-Réponds UNIQUEMENT en JSON : {"titre": "...", "resume": "...", "competences": ["..."], "experiences": [{"index": 0, "puces": ["...", "..."]}]}
+Réponds UNIQUEMENT en JSON : {"titre": "...", "resume": "...", "competences": ["..."], "competences_prouvees": [{"competence": "...", "preuve": "..."}], "experiences": [{"index": 0, "puces": ["...", "..."]}]}
 
 CV ACTUEL :
 ${JSON.stringify(candidate)}
@@ -181,6 +192,20 @@ Description : ${short(target.description, 3000)}`
   })
   const result = parseJsonObject(response)
   const lower = (value) => String(value).toLocaleLowerCase('fr').trim()
+
+  // Compétences ajoutées : gardées seulement si leur preuve figure vraiment dans le CV
+  // et si la compétence est bien décrite par cette preuve (contrôle dans le code, pas par l'IA).
+  const cvText = plain([
+    candidate.titre, candidate.resume, ...experiences.map((item) => `${item.poste} ${item.description}`),
+    ...candidate.formations, ...skills
+  ].join(' '))
+  const addedSkills = (Array.isArray(result.competences_prouvees) ? result.competences_prouvees : [])
+    .map((item) => ({ skill: String(item?.competence || '').trim().slice(0, 60), proof: plain(item?.preuve) }))
+    .filter(({ skill, proof }) => skill && proof.length >= 6 && cvText.includes(proof) && sharesStem(skill, proof))
+    .filter(({ skill }) => !skills.some((existing) => lower(existing) === lower(skill)))
+    .map(({ skill }) => skill.charAt(0).toLocaleUpperCase('fr') + skill.slice(1))
+    .slice(0, 5)
+
   return {
     suggestedTitle: String(result.titre || ''),
     suggestedSummary: String(result.resume || ''),
@@ -188,6 +213,7 @@ Description : ${short(target.description, 3000)}`
     suggestedSkills: (Array.isArray(result.competences) ? result.competences : [])
       .map((skill) => skills.find((existing) => lower(existing) === lower(skill)))
       .filter(Boolean),
+    addedSkills: [...new Set(addedSkills)],
     experienceRewrites: (Array.isArray(result.experiences) ? result.experiences : [])
       .filter((item) => Number.isInteger(item?.index) && item.index >= 0 && item.index < experiences.length && Array.isArray(item.puces))
       .map((item) => ({ index: item.index, text: item.puces.map(String).filter(Boolean).join('\n') }))
@@ -202,7 +228,9 @@ Description : ${short(target.description, 3000)}`
 export function buildAdaptedCv(cv, analysis) {
   const skills = cv.skills || []
   const highlighted = [...new Set((analysis.suggestedSkills || []).filter((skill) => skills.includes(skill)))]
-  const reordered = [...highlighted, ...skills.filter((skill) => !highlighted.includes(skill))]
+  // Compétences prouvées par le CV et demandées par l'offre : placées juste après les plus utiles.
+  const added = (analysis.addedSkills || []).filter((skill) => !skills.includes(skill))
+  const reordered = [...highlighted, ...added, ...skills.filter((skill) => !highlighted.includes(skill))]
   const rewrites = new Map((analysis.experienceRewrites || []).map((item) => [item.index, item.text]))
 
   return {

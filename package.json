@@ -7,7 +7,8 @@
     "build": "cd douzcv-react && npm run build",
     "dev": "cd douzcv-react && npm run dev",
     "start": "node server/index.js",
-    "test:server": "node --test --experimental-test-module-mocks \"server/**/*.test.js\""
+    "test:server": "node --test --experimental-test-module-mocks \"server/**/*.test.js\"",
+    "eval:adaptation": "node --experimental-test-module-mocks server/scripts/eval-adaptation.mjs"
   },
   "dependencies": {
     "@clerk/backend": "^3.34.0",
