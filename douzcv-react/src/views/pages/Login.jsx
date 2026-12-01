@@ -117,44 +117,29 @@ export default function Login({ mode = 'sign-in' }) {
   const redirectTo = typeof location.state?.from === 'string' && location.state.from.startsWith('/') ? location.state.from : '/modeles'
   const showAuthTabs = isLoaded && !isSignedIn && !isClerkStep
 
+  // Page entière : la photo occupe tout le fond, le formulaire flotte par-dessus
+  // dans une carte translucide qui laisse deviner l'image.
   return (
     <div className="auth-page">
-      <div className="auth-shell">
-        {/* ── Panneau « dossier » ─────────────────────────────────── */}
-        <aside className="auth-brief" aria-label="douzCv en bref">
-          <a href="/page_accueil/index.html" className="auth-brief-logo login-brand-logo" aria-label="douzCv, accueil">
-            <BrandLogo size={36} variant="dark" />
-          </a>
+      <div className="auth-backdrop" aria-hidden="true" />
 
-          <div className="auth-brief-body">
-            <p className="auth-brief-eyebrow">Dossier n° 01 · Candidature</p>
-            <h2 className="auth-brief-title">
-              Votre parcours mérite un CV <mark>à la hauteur.</mark>
-            </h2>
-            <ul className="auth-brief-perks">
-              {AUTH_PERKS.map(({ icon: Icon, text }) => (
-                <li key={text}>
-                  <span className="auth-brief-perk-icon" aria-hidden="true"><Icon size={17} strokeWidth={2.4} /></span>
-                  <span>{text}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+      <header className="auth-topbar">
+        <a href="/page_accueil/index.html" className="login-brand-logo" aria-label="douzCv, accueil">
+          <BrandLogo size={34} variant="dark" />
+        </a>
+        <a href="/page_accueil/index.html" className="auth-back-link">
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span>Accueil</span>
+        </a>
+      </header>
 
-          <div className="auth-brief-stamp" aria-hidden="true">
+      <div className="auth-layout">
+        {/* ── Formulaire flottant ────────────────────────────────── */}
+        <main className="auth-panel">
+          {/* Tampon posé sur le coin du dossier */}
+          <div className="auth-stamp" aria-hidden="true">
             <span>Prêt</span>
             <span>à envoyer</span>
-          </div>
-        </aside>
-
-        {/* ── Formulaire ──────────────────────────────────────────── */}
-        <main className="auth-panel">
-          <div className="auth-panel-top">
-            <a href="/page_accueil/index.html" className="auth-back-link">
-              <ArrowLeft size={15} aria-hidden="true" />
-              <span>Accueil</span>
-            </a>
-            <span className="auth-panel-logo"><BrandLogo size={28} /></span>
           </div>
 
           <div className="auth-panel-body">
@@ -218,6 +203,22 @@ export default function Login({ mode = 'sign-in' }) {
             <span>Vos données sont privées : vous seul y avez accès.</span>
           </p>
         </main>
+
+        {/* ── Accroche posée sur la photo ────────────────────────── */}
+        <aside className="auth-brief" aria-label="douzCv en bref">
+          <p className="auth-brief-eyebrow">Dossier n° 01 · Candidature</p>
+          <h2 className="auth-brief-title">
+            Votre parcours mérite un CV <mark>à la hauteur.</mark>
+          </h2>
+          <ul className="auth-brief-perks">
+            {AUTH_PERKS.map(({ icon: Icon, text }) => (
+              <li key={text}>
+                <span className="auth-brief-perk-icon" aria-hidden="true"><Icon size={16} strokeWidth={2.4} /></span>
+                <span>{text}</span>
+              </li>
+            ))}
+          </ul>
+        </aside>
       </div>
     </div>
   )

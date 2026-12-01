@@ -1,204 +1,189 @@
 /* ─────────────────────────────────────────────────────────────
    Connexion / inscription · thème « dossier de mission »
-   Panneau gauche : le dossier (encre, jaune, tampon).
-   Panneau droit : feuille « papier » avec le formulaire Clerk.
+   La photo occupe tout le fond de la page ; le formulaire flotte
+   par-dessus dans une carte en verre dépoli qui laisse deviner
+   l'image. L'accroche est posée sur le mur sombre de la photo,
+   à côté de la carte, sans masquer la personne (à droite).
    ───────────────────────────────────────────────────────────── */
 
 .auth-page {
+  position: relative;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(16px, 3vw, 40px);
-  background-color: var(--color-background);
-  background-image: var(--m-dots);
-  background-size: 26px 26px;
-}
-
-.auth-shell {
-  width: 100%;
-  max-width: 1080px;
-  min-height: min(680px, calc(100dvh - 48px));
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  border: 2px solid var(--m-ink);
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--m-paper);
-  box-shadow: 0 2px 0 var(--m-ink), 0 40px 70px -34px rgba(11, 19, 32, 0.55);
-  animation: auth-rise .5s cubic-bezier(.32, .72, 0, 1) both;
-}
-
-@keyframes auth-rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
-
-/* ── Panneau « dossier » ─────────────────────────────────────── */
-.auth-brief {
-  position: relative;
-  display: flex;
   flex-direction: column;
-  gap: 32px;
-  padding: clamp(28px, 4vw, 48px);
-  color: #F6F1E4;
-  background:
-    linear-gradient(180deg, rgba(11, 19, 32, 0.78) 0%, rgba(11, 19, 32, 0.92) 70%),
-    url('/images/login-bg.jpg') center / cover no-repeat,
-    var(--m-ink);
-  overflow: hidden;
-  isolation: isolate;
+  color: #FFFDF8;
+  background: var(--m-ink);
+  overflow-x: hidden;
 }
 
-/* Trame de points discrète, comme le fond de l'application */
-.auth-brief::before {
+/* ── Photo plein écran ───────────────────────────────────────── */
+/* Couche 1 : la même photo sur TOUT le fond, floutée et assombrie (visible à travers la carte) */
+.auth-page::before {
+  content: '';
+  position: fixed;
+  inset: -40px;
+  z-index: 0;
+  background: url('/images/login-bg.jpg') 40% 30% / cover no-repeat;
+  filter: blur(26px) brightness(0.62) saturate(1.15);
+}
+
+/* Couche 2 : la photo nette, calée à droite (voir ::before) */
+.auth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  animation: auth-backdrop-in 1.2s cubic-bezier(.32, .72, 0, 1) both;
+}
+
+/* La photo, calée à droite ; son bord gauche se fond dans le bleu nuit */
+.auth-backdrop::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: max(64vw, 82vh);
+  background: url('/images/login-bg.jpg') 50% 24% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
+}
+
+/* Voiles de lisibilité : en haut (logo), en bas, et derrière l'accroche */
+.auth-backdrop::after {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(255, 225, 77, 0.16) 1.2px, transparent 1.4px);
-  background-size: 22px 22px;
-  mask-image: linear-gradient(160deg, #000 0%, transparent 55%);
-  z-index: -1;
-  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(12, 22, 34, 0.55) 0%, rgba(12, 22, 34, 0.2) 45%, rgba(12, 22, 34, 0) 62%),
+    linear-gradient(180deg, rgba(12, 22, 34, 0.45) 0%, rgba(12, 22, 34, 0) 16%, rgba(12, 22, 34, 0) 80%, rgba(12, 22, 34, 0.55) 100%);
 }
 
-.auth-brief-logo { align-self: flex-start; }
-
-.auth-brief-body {
-  margin-top: auto;
-  margin-bottom: auto;
-  max-width: 460px;
+@keyframes auth-backdrop-in {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: none; }
 }
 
-.auth-brief-eyebrow {
-  margin-bottom: 18px;
-  font-family: var(--m-typed);
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  color: var(--m-yellow);
-}
-
-.auth-brief-title {
-  font-family: var(--m-display);
-  font-weight: 400;
-  font-size: clamp(36px, 4.4vw, 54px);
-  line-height: 0.98;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-  color: #FFFDF8;
-}
-
-.auth-brief-title mark {
-  color: var(--m-ink);
-  background: linear-gradient(transparent 8%, var(--m-yellow) 8%, var(--m-yellow) 92%, transparent 92%);
-  padding: 0 0.12em;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-.auth-brief-perks {
-  list-style: none;
-  margin-top: 30px;
-  display: grid;
-  gap: 14px;
-}
-
-.auth-brief-perks li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: rgba(255, 253, 248, 0.9);
-}
-
-.auth-brief-perk-icon {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  color: var(--m-ink);
-  background: var(--m-yellow);
-  box-shadow: 0 0 0 3px rgba(255, 225, 77, 0.18);
-}
-
-/* Tampon « Prêt à envoyer » */
-.auth-brief-stamp {
-  position: absolute;
-  right: clamp(20px, 4vw, 44px);
-  bottom: clamp(22px, 4vw, 40px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 10px 18px 8px;
-  border: 3px solid var(--m-yellow);
-  border-radius: 8px;
-  outline: 1.5px dashed rgba(255, 225, 77, 0.55);
-  outline-offset: 4px;
-  font-family: var(--m-display);
-  text-transform: uppercase;
-  line-height: 0.95;
-  color: var(--m-yellow);
-  transform: rotate(-9deg);
-  opacity: 0.92;
-  pointer-events: none;
-}
-
-.auth-brief-stamp span:first-child { font-size: 30px; letter-spacing: 1px; }
-.auth-brief-stamp span:last-child { font-size: 15px; letter-spacing: 1.5px; }
-
-/* ── Panneau formulaire ─────────────────────────────────────── */
-.auth-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: clamp(24px, 4vw, 48px) clamp(22px, 4.5vw, 56px);
-  background: var(--m-paper);
-}
-
-.auth-panel-top {
+/* ── Barre du haut ───────────────────────────────────────────── */
+.auth-topbar {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+  padding: clamp(16px, 2.4vw, 28px) clamp(18px, 4.5vw, 64px);
 }
 
 .auth-back-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px 7px 10px;
-  border: 1.5px solid rgba(11, 19, 32, 0.16);
+  padding: 8px 15px 8px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 999px;
   font-size: 13px;
   font-weight: 700;
+  color: #FFFDF8;
+  background: rgba(11, 19, 32, 0.35);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background-color .18s ease, border-color .18s ease;
+}
+
+.auth-back-link:hover { background: rgba(11, 19, 32, 0.6); border-color: var(--m-yellow); }
+
+/* ── Mise en page : carte flottante + accroche ───────────────── */
+.auth-layout {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: clamp(32px, 4vw, 64px);
+  padding: 8px clamp(18px, 4.5vw, 64px) clamp(28px, 4vw, 48px);
+}
+
+/* ── Carte du formulaire (verre dépoli, flottante) ───────────── */
+.auth-panel {
+  position: relative;
+  flex: none;
+  width: min(100%, 448px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: clamp(24px, 3vw, 36px) clamp(22px, 3vw, 36px) 24px;
   color: var(--m-ink);
-  transition: border-color .18s ease, background-color .18s ease;
+  /* Verre dépoli : la photo se devine à travers */
+  background: linear-gradient(160deg, rgba(255, 253, 248, 0.82) 0%, rgba(255, 253, 248, 0.7) 100%);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 2px 0 rgba(11, 19, 32, 0.25),
+    0 40px 80px -28px rgba(0, 0, 0, 0.65);
+  animation:
+    auth-rise .7s cubic-bezier(.32, .72, 0, 1) .1s both,
+    auth-float 9s ease-in-out 1s infinite;
 }
 
-.auth-back-link:hover { border-color: var(--m-ink); background: #FFF6C7; }
-
-/* Le logo n'est répété à droite que sur mobile (le panneau gauche est alors réduit) */
-.auth-panel-logo { display: none; }
-
-.auth-panel-body {
-  width: 100%;
-  max-width: 420px;
-  margin: auto;
+/* Flottement irrégulier (léger roulis) ; il s'arrête dès que l'utilisateur interagit */
+@keyframes auth-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-0.25deg); }
+  30% { transform: translate3d(0, -9px, 0) rotate(0.2deg); }
+  55% { transform: translate3d(0, -4px, 0) rotate(-0.1deg); }
+  80% { transform: translate3d(0, -11px, 0) rotate(0.3deg); }
 }
+
+@keyframes auth-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+.auth-panel:hover,
+.auth-panel:focus-within { animation-play-state: running, paused; }
+
+/* Tampon posé sur le coin de la carte */
+.auth-stamp {
+  position: absolute;
+  top: -22px;
+  right: -18px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 14px 6px;
+  border: 3px solid var(--m-ink);
+  border-radius: 8px;
+  outline: 1.5px dashed rgba(11, 19, 32, 0.45);
+  outline-offset: 3px;
+  font-family: var(--m-display);
+  text-transform: uppercase;
+  line-height: 0.95;
+  color: var(--m-ink);
+  background: var(--m-yellow);
+  box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.6);
+  transform: rotate(9deg);
+  pointer-events: none;
+}
+
+.auth-stamp span:first-child { font-size: 24px; letter-spacing: 1px; }
+.auth-stamp span:last-child { font-size: 11px; letter-spacing: 1.4px; }
+
+.auth-panel-body { width: 100%; }
 
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 4px;
-  margin-bottom: 30px;
+  margin-bottom: 24px;
   border: 2px solid var(--m-ink);
   border-radius: 999px;
-  background: #FFFFFF;
+  background: rgba(255, 255, 255, 0.85);
 }
 
 .auth-tab {
@@ -213,19 +198,90 @@
   transition: background-color .2s ease, color .2s ease;
 }
 
-.auth-tab:hover { color: var(--m-ink); background: rgba(11, 19, 32, 0.05); }
+.auth-tab:hover { color: var(--m-ink); background: rgba(11, 19, 32, 0.06); }
 .auth-tab.is-active { color: var(--m-yellow); background: var(--m-ink); }
 
 .auth-panel .login-main-title {
-  font-size: clamp(38px, 4vw, 48px);
-  margin-bottom: 10px;
+  font-size: clamp(36px, 3.4vw, 46px);
+  margin-bottom: 8px;
 }
 
 .auth-panel .login-main-subtitle {
-  margin-bottom: 26px;
+  margin-bottom: 22px;
   font-size: 15px;
   line-height: 1.5;
   color: var(--m-ink-soft);
+}
+
+/* ── Accroche sur la photo ───────────────────────────────────── */
+.auth-brief {
+  align-self: flex-start;
+  max-width: 340px;
+  margin-top: clamp(8px, 3vh, 40px);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+  animation: auth-rise .8s cubic-bezier(.32, .72, 0, 1) .25s both;
+}
+
+.auth-brief-eyebrow {
+  margin-bottom: 14px;
+  font-family: var(--m-typed);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: var(--m-yellow);
+}
+
+.auth-brief-title {
+  font-family: var(--m-display);
+  font-weight: 400;
+  font-size: clamp(32px, 3vw, 46px);
+  line-height: 0.98;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: #FFFDF8;
+}
+
+.auth-brief-title mark {
+  color: var(--m-ink);
+  text-shadow: none;
+  background: linear-gradient(transparent 8%, var(--m-yellow) 8%, var(--m-yellow) 92%, transparent 92%);
+  padding: 0 0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.auth-brief-perks {
+  list-style: none;
+  margin-top: 24px;
+  display: grid;
+  gap: 10px;
+}
+
+.auth-brief-perks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: rgba(255, 253, 248, 0.95);
+  background: rgba(11, 19, 32, 0.42);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  text-shadow: none;
+}
+
+.auth-brief-perk-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--m-ink);
+  background: var(--m-yellow);
 }
 
 /* ── Formulaire Clerk aux couleurs du thème ─────────────────── */
@@ -234,6 +290,7 @@
 .auth-panel .cl-cardBox,
 .auth-panel .cl-card,
 .auth-panel .cl-main { overflow: visible !important; }
+
 .auth-panel .cl-socialButtonsBlockButton {
   min-height: 50px;
   border-radius: 999px !important;
@@ -244,7 +301,7 @@
 .auth-panel .cl-socialButtonsBlockButton:hover { background: #FFF6C7 !important; transform: translateY(-1px); }
 .auth-panel .cl-socialButtonsBlockButtonText { font-size: 15px; font-weight: 700; color: var(--m-ink); }
 
-.auth-panel .cl-dividerLine { background: rgba(11, 19, 32, 0.14); }
+.auth-panel .cl-dividerLine { background: rgba(11, 19, 32, 0.16); }
 .auth-panel .cl-dividerText { font-size: 13px; color: var(--m-ink-soft); }
 
 .auth-panel .cl-formFieldLabel { font-size: 13px; font-weight: 700; color: var(--m-ink); }
@@ -280,7 +337,7 @@
 .auth-panel .cl-footerActionLink,
 .auth-panel .cl-identityPreviewEditButton { color: var(--m-ink); font-weight: 700; }
 
-.auth-panel .cl-footer { margin-top: 2px; }
+.auth-panel .cl-footer { margin-top: 2px; background: transparent !important; }
 
 .auth-loading {
   display: flex;
@@ -309,50 +366,57 @@
   justify-content: center;
   gap: 7px;
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--m-ink-soft);
   text-align: center;
 }
 
 .auth-privacy svg { flex: none; color: #2E7D4F; }
 
-/* ── Tablette et mobile ──────────────────────────────────────── */
-@media (max-width: 880px) {
-  .auth-page { align-items: flex-start; padding: 16px 12px 28px; }
+/* ── Écrans moyens : l'accroche laisserait trop peu de place à la photo ── */
+@media (max-width: 1180px) {
+  .auth-brief { display: none; }
+}
 
-  .auth-shell {
-    grid-template-columns: 1fr;
-    min-height: 0;
-    max-width: 520px;
+/* ── Mobile et tablette portrait ─────────────────────────────── */
+@media (max-width: 1180px) {
+  /* La photo occupe toute la largeur ; la carte flotte sur la partie gauche (mur sombre) */
+  .auth-backdrop::before {
+    width: 100%;
+    background-position: 70% 22%;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+@media (max-width: 760px) {
+  /* La personne au centre, voile plus marqué en bas sous la carte */
+  /* Photo un peu agrandie et remontée : le visage reste visible au-dessus de la carte */
+  .auth-backdrop::before { background-size: auto 122%; background-position: 72% 100%; }
+  .auth-backdrop::after {
+    background: linear-gradient(180deg, rgba(12, 22, 34, 0.5) 0%, rgba(12, 22, 34, 0) 22%, rgba(12, 22, 34, 0.15) 45%, rgba(12, 22, 34, 0.72) 100%);
   }
 
-  .auth-brief {
-    gap: 18px;
-    padding: 22px 22px 26px;
+  .auth-layout {
+    align-items: flex-end;
+    justify-content: center;
+    /* On laisse voir le visage avant la carte */
+    padding: 32vh 12px 20px;
   }
 
-  .auth-brief-logo { display: none; }
-  .auth-brief-eyebrow { margin-bottom: 10px; font-size: 12.5px; }
-  .auth-brief-title { font-size: clamp(30px, 8vw, 40px); padding-right: 92px; }
-  .auth-brief-perks { display: none; }
-
-  .auth-brief-stamp {
-    right: 18px;
-    bottom: 18px;
-    padding: 7px 11px 6px;
-    border-width: 2.5px;
+  .auth-panel {
+    width: 100%;
+    max-width: 480px;
+    padding: 24px 18px 20px;
+    border-radius: 22px;
+    background: rgba(255, 253, 248, 0.86);
   }
-  .auth-brief-stamp span:first-child { font-size: 20px; }
-  .auth-brief-stamp span:last-child { font-size: 10px; }
 
-  .auth-shell > .auth-panel { order: -1; }
-  .auth-shell > .auth-brief { order: 0; }
-
-  .auth-panel { gap: 18px; padding: 20px 20px 24px; }
-  .auth-panel-logo { display: block; }
-  .auth-tabs { margin-bottom: 24px; }
+  .auth-stamp { top: -18px; right: -6px; padding: 6px 10px 5px; }
+  .auth-stamp span:first-child { font-size: 18px; }
+  .auth-stamp span:last-child { font-size: 9px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-shell, .auth-loading-dot { animation: none; }
+  .auth-backdrop, .auth-panel, .auth-brief, .auth-loading-dot { animation: none; }
 }
