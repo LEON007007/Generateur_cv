@@ -40,7 +40,7 @@ const Navigation = () => {
     <nav className="header-nav">
       {/* 1. Bouton Retour à la Page d'accueil HTML/CSS/JS */}
       <a 
-        href="/page_accueil/index.html"
+        href="/"
           className="header-nav-link header-home-link"
         style={{ 
           color: 'var(--color-text-main)', 
@@ -179,7 +179,7 @@ const Header = () => {
     <header className="app-header">
       <div className="header-left">
         {/* Logo links back to HTML/CSS/JS Landing page */}
-        <a href="/page_accueil/index.html" className="header-logo" title="Retourner à l'accueil" aria-label="douzCv, accueil">
+        <a href="/" className="header-logo" title="Retourner à l'accueil" aria-label="douzCv, accueil">
           <BrandLogo size={38} />
         </a>
         <Navigation />
@@ -249,7 +249,7 @@ const Header = () => {
 
 const HomeRedirect = () => {
   React.useEffect(() => {
-    window.location.replace('/page_accueil/index.html')
+    window.location.replace('/')
   }, [])
   return null
 }

@@ -64,10 +64,10 @@ export default function Login({ mode = 'sign-in' }) {
       <div className="auth-backdrop" aria-hidden="true" />
 
       <header className="auth-topbar">
-        <a href="/page_accueil/index.html" className="login-brand-logo" aria-label="douzCv, accueil">
+        <a href="/" className="login-brand-logo" aria-label="douzCv, accueil">
           <BrandLogo size={34} variant="dark" />
         </a>
-        <a href="/page_accueil/index.html" className="auth-back-link">
+        <a href="/" className="auth-back-link">
           <ArrowLeft size={15} aria-hidden="true" />
           <span>Accueil</span>
         </a>

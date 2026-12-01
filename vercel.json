@@ -3,12 +3,8 @@
   "outputDirectory": "douzcv-react/dist",
   "rewrites": [
     {
-      "source": "/",
-      "destination": "/page_accueil/index.html"
-    },
-    {
       "source": "/accueil",
-      "destination": "/page_accueil/index.html"
+      "destination": "/index.html"
     },
     {
       "source": "/page_accueil/(.*)",
@@ -44,7 +40,24 @@
     },
     {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/page_accueil",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/page_accueil/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/page_accueil/index.html",
+      "destination": "/",
+      "permanent": true
     }
   ]
 }
