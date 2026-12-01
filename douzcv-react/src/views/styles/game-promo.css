@@ -1,0 +1,74 @@
+/* ─── Bouton « JOUER » (même esprit que le bouton « ? » de l'en-tête) ───── */
+.game-promo { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.game-promo-arrow { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--m-ink, #0B1320); animation: promo-arrow 1.1s ease-in-out infinite; }
+.game-promo-label { font-family: var(--m-typed, 'Courier New', monospace); font-size: 13px; color: var(--color-accent-ink, #8A5A00); white-space: nowrap; }
+.game-promo-arrow svg { color: var(--m-ink, #0B1320); filter: drop-shadow(0 2px 0 var(--m-yellow, #FFE14D)); }
+.game-promo-button {
+  display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 18px 0 14px;
+  font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 19px; letter-spacing: .06em;
+  color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D);
+  border: 2px solid var(--m-ink, #0B1320); border-radius: 999px; box-shadow: 3px 3px 0 var(--m-ink, #0B1320);
+  cursor: pointer; transition: transform .15s ease, box-shadow .15s ease;
+  animation: promo-pulse 2.4s ease-in-out infinite;
+}
+.game-promo-button:hover { transform: translateY(-2px) rotate(-2deg); box-shadow: 4px 5px 0 var(--m-ink, #0B1320); }
+.game-promo-button:active { transform: scale(.94); box-shadow: 1px 1px 0 var(--m-ink, #0B1320); }
+.game-promo-button:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 3px; }
+
+@keyframes promo-arrow { 0%, 100% { transform: translateX(-10px); opacity: .55; } 50% { transform: translateX(6px); opacity: 1; } }
+@keyframes promo-pulse { 0%, 82%, 100% { box-shadow: 3px 3px 0 var(--m-ink, #0B1320), 0 0 0 0 rgba(255, 225, 77, .7); } 90% { box-shadow: 3px 3px 0 var(--m-ink, #0B1320), 0 0 0 10px rgba(255, 225, 77, 0); } }
+
+/* ─── Fenêtre : Léon et sa bulle ───────────────────────────────────────── */
+.game-dialog-layer { position: fixed; inset: 0; z-index: 3500; display: grid; place-items: center; padding: 20px; background: rgba(11, 19, 32, .72); animation: promo-fade .2s ease both; }
+.game-dialog { position: relative; display: flex; align-items: flex-end; width: min(860px, 100%); }
+.game-dialog-avatar { flex: none; width: min(330px, 40vw); margin-right: -40px; filter: drop-shadow(0 16px 24px rgba(0, 0, 0, .45)); transform-origin: 50% 90%; animation: promo-avatar-in .45s cubic-bezier(.2, .9, .3, 1.3) both, promo-tremble .14s linear .45s infinite; }
+.game-dialog-bubble {
+  position: relative; z-index: 1; flex: 1; margin-bottom: 70px; padding: 26px 26px 20px;
+  color: var(--m-ink, #0B1320); background: var(--m-paper, #FFFDF8);
+  border: 3px solid var(--m-ink, #0B1320); border-radius: 22px; box-shadow: 8px 8px 0 var(--m-ink, #0B1320);
+  animation: promo-bubble-in .4s cubic-bezier(.2, .9, .3, 1.25) .15s both;
+}
+.game-dialog-bubble::before { content: ''; position: absolute; left: -22px; bottom: 34px; width: 34px; height: 30px; background: var(--m-paper, #FFFDF8); border-left: 3px solid var(--m-ink, #0B1320); border-bottom: 3px solid var(--m-ink, #0B1320); transform: skewY(-24deg) rotate(8deg); }
+.game-dialog-close { position: absolute; top: 10px; right: 10px; display: grid; width: 34px; height: 34px; place-items: center; color: var(--m-ink, #0B1320); background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
+.game-dialog-close:hover { background: rgba(11, 19, 32, .08); }
+.game-dialog-name { display: inline-block; margin-bottom: 10px; padding: 3px 12px; font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 20px; letter-spacing: .05em; text-transform: uppercase; color: var(--m-paper, #FFFDF8); background: #2446C9; border: 2px solid var(--m-ink, #0B1320); border-radius: 8px; box-shadow: 2px 2px 0 var(--m-ink, #0B1320); }
+.game-dialog-text { min-height: 4.2em; font-size: 20px; font-weight: 700; line-height: 1.45; cursor: default; }
+.game-dialog-rest { visibility: hidden; }
+.game-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; opacity: .35; transition: opacity .3s ease; }
+.game-dialog-actions.is-ready { opacity: 1; }
+.game-dialog-play {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 24px;
+  font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 22px; letter-spacing: .05em; text-decoration: none; text-transform: uppercase;
+  color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D); border: 3px solid var(--m-ink, #0B1320); border-radius: 999px; box-shadow: 4px 4px 0 var(--m-ink, #0B1320);
+  transition: transform .15s ease;
+}
+.game-dialog-actions.is-ready .game-dialog-play { animation: promo-pulse 1.6s ease-in-out infinite; }
+.game-dialog-play:hover { transform: translateY(-2px); background: #FFD21A; }
+.game-dialog-play:focus-visible, .game-dialog-later:focus-visible, .game-dialog-close:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 3px; }
+.game-dialog-later { min-height: 44px; padding: 0 10px; font-weight: 700; font-size: 15px; color: var(--m-ink-soft, #3B4757); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.game-dialog-count { position: absolute; right: 18px; bottom: 12px; font-family: var(--m-mono, monospace); font-size: 12px; font-weight: 700; color: var(--m-ink-soft, #3B4757); }
+
+@keyframes promo-fade { from { opacity: 0; } }
+@keyframes promo-avatar-in { from { opacity: 0; transform: translateY(40px) scale(.85); } }
+@keyframes promo-bubble-in { from { opacity: 0; transform: translateX(-20px) scale(.9); } }
+/* Petite vibration continue de Léon (il est remonté !). */
+@keyframes promo-tremble { 0% { transform: translate(0, 0) rotate(0deg); } 25% { transform: translate(-1.5px, .5px) rotate(-.6deg); } 50% { transform: translate(1px, -1px) rotate(.4deg); } 75% { transform: translate(1.5px, .5px) rotate(.6deg); } 100% { transform: translate(0, 0) rotate(0deg); } }
+
+/* Téléphone : Léon au-dessus de la bulle. */
+@media (max-width: 640px) {
+  .game-promo-label { display: none; }
+  .game-dialog { flex-direction: column; align-items: center; }
+  .game-dialog-avatar { width: min(220px, 58vw); margin: 0 0 -26px; }
+  .game-dialog-bubble { width: 100%; margin-bottom: 0; padding: 22px 18px 18px; }
+  .game-dialog-bubble::before { left: 50%; top: -20px; bottom: auto; margin-left: -16px; border-left: 3px solid var(--m-ink, #0B1320); border-bottom: 0; border-top: 3px solid var(--m-ink, #0B1320); transform: rotate(45deg); width: 28px; height: 28px; }
+  .game-dialog-text { font-size: 17px; }
+  .game-dialog-actions { justify-content: center; }
+  .game-dialog-play { flex: 1 1 100%; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-promo-arrow, .game-promo-button, .game-dialog-avatar, .game-dialog-bubble, .game-dialog-actions.is-ready .game-dialog-play { animation: none; }
+}
+
+/* Colonne droite de l’en-tête des modèles : bouton JOUER puis le nombre de modèles. */
+.templates-heading-side { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }

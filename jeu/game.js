@@ -11,7 +11,8 @@
   // ─── Réglages ────────────────────────────────────────────────────────────
   const W = 960
   const H = 540
-  const DOUZCV_URL = 'https://generateur-cv-delta-coral.vercel.app/'
+  // Dans le site : retour aux modèles ; joué à part (serveur du jeu) : le site en ligne.
+  const DOUZCV_URL = location.port === '5180' ? 'https://generateur-cv-delta-coral.vercel.app/' : '/modeles'
 
   const HERO = { speed: 250, maxHp: 6, pens: 36, invulnerable: 1.1 }
   const JUMP_SPEED = 640 // vitesse verticale au départ du saut

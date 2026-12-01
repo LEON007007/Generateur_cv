@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCVStore } from '../../models/cvStore'
 import { Check } from 'lucide-react'
+import GamePromo from '../components/GamePromo'
 
 const TemplateThumbnail = ({ id, accentColor }) => {
   // Determine layout based on template ID
@@ -334,9 +335,12 @@ export default function Templates() {
           <h1 id="templates-heading">Choisissez un <span>modèle</span></h1>
           <p className="templates-intro">Sélectionnez une mise en page, puis personnalisez votre CV.</p>
         </div>
-        <p className="templates-result-count" aria-live="polite">
-          <strong>{filteredTemplates.length}</strong> modèles
-        </p>
+        <div className="templates-heading-side">
+          <GamePromo />
+          <p className="templates-result-count" aria-live="polite">
+            <strong>{filteredTemplates.length}</strong> modèles
+          </p>
+        </div>
       </header>
 
       <section className="templates-catalog" aria-label="Catalogue de modèles">

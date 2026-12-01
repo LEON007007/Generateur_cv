@@ -23,6 +23,18 @@
       "destination": "/sequences/$1"
     },
     {
+      "source": "/jeu",
+      "destination": "/jeu/index.html"
+    },
+    {
+      "source": "/jeu/",
+      "destination": "/jeu/index.html"
+    },
+    {
+      "source": "/jeu/(.*)",
+      "destination": "/jeu/$1"
+    },
+    {
       "source": "/guide/(.*)",
       "destination": "/guide/$1"
     },
