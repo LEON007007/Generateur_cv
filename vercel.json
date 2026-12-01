@@ -23,6 +23,10 @@
       "destination": "/images2/$1"
     },
     {
+      "source": "/guide/(.*)",
+      "destination": "/guide/$1"
+    },
+    {
       "source": "/images/(.*)",
       "destination": "/images/$1"
     },

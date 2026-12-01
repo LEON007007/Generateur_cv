@@ -1,12 +1,15 @@
 import React from 'react'
 import { Routes, Route, Link, Navigate, useLocation } from 'react-router-dom'
-import { useAuth } from '@clerk/react'
-import { HelpCircle, User, ArrowLeft, LayoutGrid, PencilLine, FileText, BriefcaseBusiness, Files, Lock, LockOpen } from 'lucide-react'
+import { useAuth, useUser } from '@clerk/react'
+import { User, ArrowLeft, LayoutGrid, PencilLine, FileText, BriefcaseBusiness, Files, Lock, LockOpen } from 'lucide-react'
 import { useCVStore } from '../models/cvStore'
 import { useSyncStatus } from '../models/syncStatusStore'
 import './styles/mobile-navigation.css'
 import './styles/mes-cv.css'
 import BrandLogo from './components/BrandLogo'
+import Guide from './components/Guide'
+import { hasSeenTour, markTourSeen, useGuide } from '../models/guideStore'
+import { tourForPath, WELCOME_TOUR_ID } from '../models/guideTours'
 
 import Templates from './pages/Templates'
 import Editor from './pages/Editor'
@@ -167,6 +170,10 @@ const Header = () => {
   const syncStatus = useSyncStatus((state) => state.status)
   const guestUser = useCVStore((state) => state.guestUser)
   const userName = guestUser?.name || 'Invité'
+  const location = useLocation()
+  const applicationsLocked = useCVStore(selectApplicationsLocked)
+  const startGuide = useGuide((state) => state.start)
+  const openGuide = () => startGuide(tourForPath(location.pathname, { applicationsLocked })?.id || WELCOME_TOUR_ID)
 
   return (
     <header className="app-header">
@@ -178,15 +185,20 @@ const Header = () => {
         <Navigation />
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
-        <button
-          title="Aide"
-          className="header-help-button"
-          style={{ color: 'var(--color-text-main)', padding: '6px', borderRadius: '50%', display: 'flex', alignItems: 'center' }}
-        >
-          <HelpCircle size={20} />
-        </button>
-
         <SyncIndicator />
+
+        {/* Aide : relance le guide de la page (ou la visite complète). */}
+        {syncStatus !== 'signed-out' && (
+          <button
+            type="button"
+            className="guide-help-button"
+            onClick={openGuide}
+            title="Aide : lancer le guide"
+            aria-label="Aide : lancer le guide de cette page"
+          >
+            ?
+          </button>
+        )}
 
         {/* User Guest Account Badge with Name */}
         <Link
@@ -286,6 +298,44 @@ const RequireAccount = ({ children }) => {
   return children
 }
 
+// Guide automatique : visite complète pour un compte tout neuf, puis guide de chaque page à la
+// première visite. Une seule fois par compte et par guide (mémorisé dans ce navigateur).
+const NEW_ACCOUNT_MS = 3 * 24 * 60 * 60 * 1000
+const GuideAutoStart = () => {
+  const location = useLocation()
+  const { isLoaded, isSignedIn, user } = useUser()
+  const hydrated = useSyncStatus((state) => state.hydrated)
+  const applicationsLocked = useCVStore(selectApplicationsLocked)
+  const tourId = useGuide((state) => state.tourId)
+  const startGuide = useGuide((state) => state.start)
+  // Une page déjà traitée ne relance pas de guide (ex. : après la fermeture d'un guide).
+  const handled = React.useRef('')
+
+  React.useEffect(() => {
+    if (!isLoaded || !isSignedIn || !user || !hydrated || tourId) return undefined
+    const key = `${location.pathname}:${applicationsLocked}`
+    if (handled.current === key) return undefined
+    const timer = window.setTimeout(() => {
+      if (useGuide.getState().tourId) return
+      handled.current = key
+      const createdAt = user.createdAt ? new Date(user.createdAt).getTime() : 0
+      if (Date.now() - createdAt < NEW_ACCOUNT_MS && !hasSeenTour(user.id, WELCOME_TOUR_ID)) {
+        markTourSeen(user.id, WELCOME_TOUR_ID)
+        startGuide(WELCOME_TOUR_ID)
+        return
+      }
+      const pageTour = tourForPath(location.pathname, { applicationsLocked })
+      if (pageTour && !hasSeenTour(user.id, pageTour.id)) {
+        markTourSeen(user.id, pageTour.id)
+        startGuide(pageTour.id)
+      }
+    }, 1200)
+    return () => window.clearTimeout(timer)
+  }, [isLoaded, isSignedIn, user, hydrated, tourId, location.pathname, applicationsLocked, startGuide])
+
+  return null
+}
+
 const AppContent = () => {
   const location = useLocation()
   // Les étapes Clerk (retour Google, vérifications…) sont des sous-chemins : /connexion/…, /inscription/…
@@ -296,6 +346,8 @@ const AppContent = () => {
     <div className={isAuthPage ? undefined : 'app-shell'} style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {!isAuthPage && <Header />}
       {!isAuthPage && <MobileTabBar />}
+      {!isAuthPage && <GuideAutoStart />}
+      {!isAuthPage && <Guide />}
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <Routes>
           <Route path="/" element={<HomeRedirect />} />

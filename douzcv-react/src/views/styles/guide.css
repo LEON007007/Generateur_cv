@@ -1,0 +1,159 @@
+/* ─── Guide animé (avatar de Léon) ─────────────────────────────────────────── */
+.guide-layer {
+  --g-ink: var(--m-ink, #0B1320);
+  --g-paper: var(--m-paper, #FFFDF8);
+  --g-yellow: var(--m-yellow, #FFE14D);
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+}
+
+/* Mise en lumière : un cadre jaune, tout le reste de l'écran assombri. */
+.guide-spot {
+  position: fixed;
+  border: 3px solid var(--g-yellow);
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(11, 19, 32, 0.62), 0 0 26px 4px rgba(255, 225, 77, 0.45);
+  pointer-events: none;
+  transition: left .9s cubic-bezier(.5, 0, .2, 1), top .9s cubic-bezier(.5, 0, .2, 1),
+    width .9s cubic-bezier(.5, 0, .2, 1), height .9s cubic-bezier(.5, 0, .2, 1), border-color .4s ease, box-shadow .4s ease;
+}
+.guide-spot.is-empty { border-width: 0; border-color: transparent; box-shadow: 0 0 0 9999px rgba(11, 19, 32, 0.62); }
+
+/* Le fil jaune entre deux notes. */
+.guide-thread { position: fixed; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+.guide-thread-line { fill: none; stroke: var(--g-yellow); stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 2px 0 rgba(11, 19, 32, 0.45)); }
+.guide-thread-head { fill: var(--g-yellow); stroke: var(--g-ink); stroke-width: 2.5; }
+
+/* Note : avatar à gauche, papier punaisé à droite. */
+.guide-card {
+  position: fixed;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 180px 330px;
+  align-items: end;
+  width: 510px;
+  rotate: var(--rot, 0deg);
+}
+.guide-card.is-pending { visibility: hidden; pointer-events: none; }
+.guide-card.is-entering { animation: guide-card-in .55s cubic-bezier(.2, .8, .2, 1) backwards; }
+.guide-card.is-entering .guide-pin { animation: guide-pin-drop .6s cubic-bezier(.2, .8, .2, 1) backwards; }
+.guide-card.is-entering .guide-avatar img { animation: guide-avatar-in .6s cubic-bezier(.2, .8, .2, 1) .08s backwards; }
+
+.guide-avatar { position: relative; z-index: 2; height: 190px; margin-right: -40px; pointer-events: none; }
+.guide-avatar img {
+  position: absolute;
+  bottom: 0;
+  left: -30px;
+  width: 300px;
+  max-width: none;
+  height: auto;
+  -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+  filter: drop-shadow(0 10px 14px rgba(11, 19, 32, 0.35));
+}
+.guide-avatar img.is-hidden { visibility: hidden; }
+.guide-avatar.is-speaking { animation: guide-talk .6s ease-in-out infinite; }
+
+.guide-paper {
+  position: relative;
+  z-index: 1;
+  padding: 26px 22px 18px 34px;
+  color: var(--g-ink);
+  background: var(--g-paper);
+  border: 2px solid var(--g-ink);
+  border-radius: 8px;
+  box-shadow: 6px 6px 0 var(--g-ink), 0 24px 44px -20px rgba(0, 0, 0, 0.55);
+}
+.guide-pin {
+  position: absolute;
+  z-index: 2;
+  top: -11px;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border-radius: 50%;
+  background: var(--g-yellow);
+  box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.25), 0 4px 6px rgba(0, 0, 0, 0.35);
+}
+.guide-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  color: var(--g-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.guide-close:hover { background: rgba(11, 19, 32, 0.08); }
+
+.guide-kicker { font-family: var(--m-mono, monospace); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--m-ink-soft, #3B4757); }
+.guide-title { margin: 6px 0 0; padding-right: 22px; font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 26px; font-weight: 400; line-height: 1.05; text-transform: uppercase; }
+.guide-text { margin: 10px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--m-ink-soft, #3B4757); cursor: default; }
+.guide-text-rest { visibility: hidden; }
+
+.guide-dots { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
+.guide-dot { width: 8px; height: 8px; padding: 0; border: 1.5px solid var(--g-ink); border-radius: 50%; background: transparent; cursor: pointer; transition: width .3s ease, background .3s ease; }
+.guide-dot.is-done { background: var(--g-ink); }
+.guide-dot.is-active { width: 22px; border-radius: 999px; background: var(--g-yellow); }
+
+.guide-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.guide-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; font-size: 14px; font-weight: 800; border-radius: 999px; cursor: pointer; transition: transform .15s ease, background .2s ease; }
+.guide-btn:active { transform: scale(.96); }
+.guide-btn--primary { color: var(--g-ink); background: var(--g-yellow); border: 2px solid var(--g-ink); box-shadow: 3px 3px 0 var(--g-ink); }
+.guide-btn--primary:hover { background: #FFD21A; }
+.guide-btn--ghost { color: var(--g-ink); background: transparent; border: 2px solid rgba(11, 19, 32, 0.25); }
+.guide-btn--link { min-height: 40px; padding: 0 4px; color: var(--m-ink-soft, #3B4757); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; }
+.guide-btn:focus-visible, .guide-close:focus-visible, .guide-tour-link:focus-visible { outline: 3px solid var(--g-ink); outline-offset: 2px; }
+.guide-tour-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 0; font-size: 13px; font-weight: 700; color: var(--g-ink); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+@keyframes guide-card-in { from { opacity: 0; translate: 0 -18px; scale: .96; } }
+@keyframes guide-pin-drop { from { opacity: 0; translate: 0 -26px; scale: 1.4; } }
+@keyframes guide-avatar-in { from { opacity: 0; translate: 0 22px; } }
+@keyframes guide-talk { 50% { translate: 0 -3px; } }
+
+/* Téléphone : avatar au-dessus de la note. */
+@media (max-width: 640px) {
+  .guide-card { grid-template-columns: minmax(0, 1fr); width: min(370px, calc(100vw - 24px)); }
+  .guide-avatar { height: 128px; margin: 0 0 -14px; }
+  .guide-avatar img { left: 50%; width: 220px; margin-left: -110px; }
+  .guide-paper { padding: 22px 16px 14px; }
+  .guide-title { font-size: 22px; }
+  .guide-text { font-size: 14px; }
+  .guide-actions .guide-btn { flex: 1 1 auto; justify-content: center; }
+  .guide-actions .guide-btn--link { flex: 0 0 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-spot { transition: none; }
+  .guide-card.is-entering, .guide-card.is-entering .guide-pin, .guide-card.is-entering .guide-avatar img, .guide-avatar.is-speaking { animation: none; }
+}
+
+/* Bouton « ? » à côté du profil. */
+.guide-help-button {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  font-family: var(--m-display, 'Anton', Impact, sans-serif);
+  font-size: 17px;
+  line-height: 1;
+  color: var(--m-ink, #0B1320);
+  background: var(--m-yellow, #FFE14D);
+  border: 2px solid var(--m-ink, #0B1320);
+  border-radius: 50%;
+  box-shadow: 2px 2px 0 var(--m-ink, #0B1320);
+  cursor: pointer;
+  transition: transform .15s ease;
+}
+.guide-help-button:hover { transform: translateY(-1px) rotate(-8deg); }
+.guide-help-button:active { transform: scale(.92); }
+.guide-help-button:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 2px; }
