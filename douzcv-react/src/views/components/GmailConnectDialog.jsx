@@ -55,7 +55,8 @@ export default function GmailConnectDialog({ returnPath, onClose }) {
           </p>
           <ol className="gmail-connect-steps">
             <li>Cliquez sur <strong>Paramètres avancés</strong> (en bas à gauche).</li>
-            <li>Cliquez sur <strong>Accéder à DouzCv</strong>.</li>
+            {/* Google affiche le domaine technique de la connexion (Clerk) : accounts.dev en développement */}
+            <li>Cliquez sur le lien <strong>« Accéder à accounts.dev (non sécurisé) »</strong> en bas : c’est bien douzCv.</li>
             <li>Cochez <strong>« Envoyer des e-mails en votre nom »</strong>, puis <strong>Continuer</strong>.</li>
           </ol>
         </div>
