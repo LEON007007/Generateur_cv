@@ -1,3 +1,4 @@
+import { safeHtml } from '../../../models/safeHtml'
 import React from 'react'
 import { Mail, Phone, MapPin, Briefcase, GraduationCap, User } from 'lucide-react'
 
@@ -114,7 +115,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
                 À Propos de moi
               </h3>
             </div>
-            <div style={{ fontSize: '13.5px', lineHeight: '1.6', color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: personalInfo.summary }} />
+            <div style={{ fontSize: '13.5px', lineHeight: '1.6', color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
           </section>
         )}
 
@@ -146,7 +147,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
                 <div style={{ fontSize: '13px', fontWeight: '600', color: accentColor, marginBottom: '6px' }}>
                   {exp.company}
                 </div>
-                <div style={{ fontSize: '13px', lineHeight: '1.55', color: '#4B5563', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: exp.description }} />
+                <div style={{ fontSize: '13px', lineHeight: '1.55', color: '#4B5563', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />
               </div>
             ))}
           </div>

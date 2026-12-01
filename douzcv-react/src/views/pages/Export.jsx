@@ -20,6 +20,10 @@ import CVPreview from '../components/CVPreview'
 import { generateNativeDocx } from '../../controllers/docxExportController'
 import { exportPreviewToPdf } from '../../controllers/pdfExportController'
 import { saveAs } from 'file-saver'
+import { safeHtml } from '../../models/safeHtml'
+
+// Texte simple échappé pour le fichier Word de secours.
+const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 export default function Export() {
   const { 
@@ -112,7 +116,7 @@ export default function Export() {
       <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
       <head>
         <meta charset="utf-8">
-        <title>CV - ${displayName}</title>
+        <title>CV - ${esc(displayName)}</title>
         <style>
           body { font-family: 'Calibri', 'Arial', sans-serif; font-size: 11pt; color: #1E293B; line-height: 1.4; }
           h1 { font-size: 22pt; color: ${accentColor || '#1B3041'}; text-transform: uppercase; margin-bottom: 2pt; }
@@ -121,12 +125,12 @@ export default function Export() {
         </style>
       </head>
       <body>
-        <h1>${displayName}</h1>
-        <div class="subtitle">${personalInfo.title || ''}</div>
-        <p>${[personalInfo.email, personalInfo.phone, personalInfo.location].filter(Boolean).join(' | ')}</p>
-        ${personalInfo.summary ? `<div class="section">PROFIL</div><p>${personalInfo.summary}</p>` : ''}
-        ${experiences?.length ? `<div class="section">EXPÉRIENCES</div>${experiences.map(e => `<p><strong>${e.title}</strong> - ${e.company} (${e.startDate}-${e.endDate})<br>${e.description}</p>`).join('')}` : ''}
-        ${education?.length ? `<div class="section">FORMATION</div>${education.map(ed => `<p><strong>${ed.degree}</strong> - ${ed.school} (${ed.startDate}-${ed.endDate})</p>`).join('')}` : ''}
+        <h1>${esc(displayName)}</h1>
+        <div class="subtitle">${esc(personalInfo.title)}</div>
+        <p>${esc([personalInfo.email, personalInfo.phone, personalInfo.location].filter(Boolean).join(' | '))}</p>
+        ${personalInfo.summary ? `<div class="section">PROFIL</div><p>${safeHtml(personalInfo.summary)}</p>` : ''}
+        ${experiences?.length ? `<div class="section">EXPÉRIENCES</div>${experiences.map(e => `<p><strong>${esc(e.title)}</strong> - ${esc(e.company)} (${esc(e.startDate)}-${esc(e.endDate)})<br>${safeHtml(e.description)}</p>`).join('')}` : ''}
+        ${education?.length ? `<div class="section">FORMATION</div>${education.map(ed => `<p><strong>${esc(ed.degree)}</strong> - ${esc(ed.school)} (${esc(ed.startDate)}-${esc(ed.endDate)})</p>`).join('')}` : ''}
       </body>
       </html>
     `

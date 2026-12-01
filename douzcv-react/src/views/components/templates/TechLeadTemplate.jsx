@@ -1,3 +1,4 @@
+import { safeHtml } from '../../../models/safeHtml'
 import React from 'react'
 import { Terminal, Mail, Phone, MapPin } from 'lucide-react'
 
@@ -50,7 +51,7 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
             <h3 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, marginBottom: '8px' }}>
               // Résumé Professionnel
             </h3>
-            <div style={{ color: '#334155', lineHeight: '1.6', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: personalInfo.summary }} />
+            <div style={{ color: '#334155', lineHeight: '1.6', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
           </section>
         )}
 
@@ -69,7 +70,7 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
                     <span style={{ fontSize: '11.5px', color: '#64748B', fontFamily: 'monospace' }}>{exp.startDate} – {exp.endDate}</span>
                   </div>
                   <div style={{ fontSize: '12.5px', color: accentColor, fontWeight: '600', marginBottom: '4px' }}>{exp.company}</div>
-                  <div style={{ color: '#475569', lineHeight: '1.5', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: exp.description }} />
+                  <div style={{ color: '#475569', lineHeight: '1.5', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />
                 </div>
               ))}
             </div>

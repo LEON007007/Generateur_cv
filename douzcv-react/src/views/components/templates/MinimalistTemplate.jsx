@@ -1,3 +1,4 @@
+import { safeHtml } from '../../../models/safeHtml'
 import React from 'react'
 
 export default function MinimalistTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
@@ -34,7 +35,7 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
           }}>
             Résumé Professionnel
           </h2>
-          <div style={{ lineHeight: '1.6', color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: personalInfo.summary }} />
+          <div style={{ lineHeight: '1.6', color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
         </section>
       )}
 
@@ -62,7 +63,7 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
                 {exp.startDate} – {exp.endDate}
               </span>
             </div>
-            <div style={{ marginTop: '4px', lineHeight: '1.55', color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: exp.description }} />
+            <div style={{ marginTop: '4px', lineHeight: '1.55', color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />
           </div>
         ))}
       </section>

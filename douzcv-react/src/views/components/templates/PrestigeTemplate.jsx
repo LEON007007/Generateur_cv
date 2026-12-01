@@ -1,3 +1,4 @@
+import { safeHtml } from '../../../models/safeHtml'
 import React from 'react'
 import { Mail, Phone, MapPin } from 'lucide-react'
 
@@ -33,7 +34,7 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
             <div
               className="rich-text-content cv-quote"
               style={{ fontStyle: 'italic', fontSize: '13.5px', lineHeight: '1.65', color: '#3F3F46' }}
-              dangerouslySetInnerHTML={{ __html: personalInfo.summary }}
+              dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }}
             />
           </section>
         )}
@@ -52,7 +53,7 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
                   <span style={{ fontSize: '12px', color: '#71717A' }}>{exp.startDate} – {exp.endDate}</span>
                 </div>
                 <div style={{ fontSize: '13px', color: accentColor, fontWeight: '500', fontStyle: 'italic', marginBottom: '6px' }}>{exp.company}</div>
-                <div style={{ color: '#52525B', fontSize: '13px', lineHeight: '1.55', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: exp.description }} />
+                <div style={{ color: '#52525B', fontSize: '13px', lineHeight: '1.55', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />
               </div>
             ))}
           </section>
