@@ -27,6 +27,7 @@ export const isGuideSoundMuted = () => muted
 export function setGuideSoundMuted(value) {
   muted = Boolean(value)
   try { window.localStorage.setItem(STORAGE_KEY, muted ? 'off' : 'on') } catch { /* stockage indisponible */ }
+  if (muted) stopGuideVoice()
   listeners.forEach((listener) => listener(muted))
 }
 
@@ -230,4 +231,93 @@ export const guideSounds = {
     tone(ac, { freq: 659.25, length: 0.18, volume: 0.05 })
     tone(ac, { freq: 987.77, at: 0.07, length: 0.25, volume: 0.045 })
   }
+}
+
+// ─── Voix enregistrée de Léon (Gemini TTS, fichiers de public/guide/voix) ──────────────
+// Générée une fois par « npm run voice:guide » ; une étape sans fichier garde la voix inventée.
+const VOICE_DIR = '/guide/voix/'
+let manifestPromise = null
+const voices = new Map() // clé d'étape → { element, analyser }
+let currentVoice = null
+
+export function loadGuideVoices() {
+  if (!manifestPromise) {
+    manifestPromise = fetch(`${VOICE_DIR}manifest.json`)
+      .then((response) => (response.ok ? response.json() : {}))
+      .catch(() => ({}))
+  }
+  return manifestPromise
+}
+
+function voiceElement(key, entry) {
+  let voice = voices.get(key)
+  if (!voice) {
+    const element = new Audio(`${VOICE_DIR}${entry.file}`)
+    element.preload = 'auto'
+    voice = { element, analyser: null }
+    voices.set(key, voice)
+  }
+  return voice
+}
+
+/** Charge à l'avance la voix d'une étape (la suivante, par exemple). */
+export async function preloadGuideVoice(key) {
+  const entry = (await loadGuideVoices())[key]
+  if (entry) voiceElement(key, entry)
+}
+
+/** Arrête la voix en cours (ou seulement celle de cette étape). */
+export function stopGuideVoice(key) {
+  if (!currentVoice || (key && currentVoice.key !== key)) return
+  currentVoice.voice.element.pause()
+  currentVoice = null
+}
+
+/**
+ * Joue la voix d'une étape. Renvoie { duration, element, level } ou null (pas de fichier,
+ * son coupé, ou lecture refusée par le navigateur avant tout clic).
+ * level() : volume instantané de la voix (0 → 1), pour faire bouger la bouche de l'avatar.
+ */
+export async function playGuideVoice(key) {
+  stopGuideVoice()
+  if (muted) return null
+  const entry = (await loadGuideVoices())[key]
+  if (!entry || muted) return null
+  const voice = voiceElement(key, entry)
+  const { element } = voice
+  const token = { key, voice }
+  currentVoice = token
+
+  // Analyse du volume : la voix passe par le contexte audio (une seule fois par élément).
+  const ac = audio()
+  if (ac && !voice.analyser) {
+    try {
+      const source = ac.createMediaElementSource(element)
+      const analyser = ac.createAnalyser()
+      analyser.fftSize = 512
+      source.connect(analyser)
+      analyser.connect(ac.destination)
+      voice.analyser = analyser
+    } catch { /* lecture simple, sans analyse */ }
+  }
+
+  element.currentTime = 0
+  element.volume = 1
+  try {
+    await element.play()
+  } catch {
+    if (currentVoice === token) currentVoice = null
+    return null
+  }
+  if (currentVoice !== token) { element.pause(); return null }
+
+  const data = voice.analyser ? new Uint8Array(voice.analyser.fftSize) : null
+  const level = () => {
+    if (!data) return null
+    voice.analyser.getByteTimeDomainData(data)
+    let sum = 0
+    for (const value of data) sum += ((value - 128) / 128) ** 2
+    return Math.sqrt(sum / data.length)
+  }
+  return { duration: entry.duration || element.duration || 0, element, level }
 }

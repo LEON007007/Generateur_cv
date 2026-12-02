@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Compass, Volume2, VolumeX, X } from 'lucide-react'
 import { useGuide } from '../../models/guideStore'
 import { getTour, POSES, WELCOME_TOUR_ID } from '../../models/guideTours'
-import { guideSounds, isGuideSoundMuted, onGuideSoundChange, setGuideSoundMuted } from '../../models/guideSounds'
+import { guideSounds, isGuideSoundMuted, loadGuideVoices, onGuideSoundChange, playGuideVoice, preloadGuideVoice, setGuideSoundMuted, stopGuideVoice } from '../../models/guideSounds'
 import '../styles/guide.css'
 
 /**
@@ -97,21 +97,23 @@ function threadPath(a, b) {
 }
 
 // Texte tapé au fil de la parole de l'avatar.
-function useTyping(text, enabled) {
-  const [count, setCount] = useState(enabled ? 0 : text.length)
+//  mode « wait » : rien d'affiché (la voix se prépare) ; « type » : le texte s'écrit en totalMs ;
+//  « full » : texte affiché d'un coup.
+function useTyping(text, mode, totalMs) {
+  const [count, setCount] = useState(mode === 'full' ? text.length : 0)
   useEffect(() => {
-    if (!enabled) { setCount(text.length); return undefined }
+    if (mode === 'full') { setCount(text.length); return undefined }
     setCount(0)
-    const perTick = Math.max(1, Math.ceil(text.length / 70))
+    if (mode === 'wait') return undefined
+    const perTick = Math.max(0.5, (text.length * 22) / Math.max(600, totalMs))
+    let shown = 0
     const timer = window.setInterval(() => {
-      setCount((value) => {
-        const next = Math.min(text.length, value + perTick)
-        if (next >= text.length) window.clearInterval(timer)
-        return next
-      })
+      shown = Math.min(text.length, shown + perTick)
+      setCount((value) => Math.max(value, Math.floor(shown)))
+      if (shown >= text.length) window.clearInterval(timer)
     }, 22)
     return () => window.clearInterval(timer)
-  }, [text, enabled])
+  }, [text, mode, totalMs])
   return [count, () => setCount(text.length)]
 }
 
@@ -126,21 +128,51 @@ function useGuideSound() {
   return [muted, toggle]
 }
 
-function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, locked, onPrev, onNext, onGoTo, onClose, onFinish, onCta, onWelcome }) {
+// Durée d'écriture du texte quand Léon n'a pas de voix enregistrée.
+const DEFAULT_TYPING_MS = 1540
+
+function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, locked, voiceDelay = 0, onPrev, onNext, onGoTo, onClose, onFinish, onCta, onWelcome }) {
   const pose = POSES[step.pose] || POSES.neutre
-  const animate = !pending && !prefersReducedMotion()
-  const [typed, finishTyping] = useTyping(step.text, animate)
-  const speaking = typed < step.text.length
-  const [mouthOpen, setMouthOpen] = useState(false)
+  const reduced = prefersReducedMotion()
   const [muted, toggleSound] = useGuideSound()
   const primaryRef = useRef(null)
 
-  // Léon « parle » : syllabes inventées tant que le texte s'écrit, avec de courtes pauses
+  // Voix enregistrée de l'étape : 'loading' → 'playing' → 'done', ou 'none' (voix inventée).
+  const voiceKey = `${tour.id}-${pad2(index + 1)}`
+  const [voice, setVoice] = useState({ state: pending ? 'none' : 'loading', ms: DEFAULT_TYPING_MS })
+  const voiceRef = useRef(null)
+  const startDelay = useRef(voiceDelay) // figé à l’apparition de la note
+  useEffect(() => {
+    if (pending) return undefined
+    let alive = true
+    const timer = window.setTimeout(() => {
+      playGuideVoice(voiceKey).then((result) => {
+        if (!alive) return
+        if (!result) { setVoice({ state: 'none', ms: DEFAULT_TYPING_MS }); return }
+        voiceRef.current = result
+        result.element.onended = () => { if (alive) setVoice((current) => ({ ...current, state: 'done' })) }
+        setVoice({ state: 'playing', ms: Math.max(800, result.duration * 1000 * 0.92) })
+      })
+    }, startDelay.current)
+    return () => { alive = false; window.clearTimeout(timer); stopGuideVoice(voiceKey); voiceRef.current = null }
+  }, [pending, voiceKey])
+  // Son coupé pendant que Léon parle : on passe au texte complet.
+  useEffect(() => { if (muted && voice.state === 'playing') setVoice((current) => ({ ...current, state: 'done' })) }, [muted, voice.state])
+
+  const typingMode = pending || reduced ? 'full' : voice.state === 'loading' ? 'wait' : 'type'
+  const [typed, finishTyping] = useTyping(step.text, typingMode, voice.ms)
+  const typing = typed < step.text.length
+  const recorded = voice.state === 'playing'
+  const speaking = recorded || (voice.state === 'none' && typing && !pending)
+  const [mouthOpen, setMouthOpen] = useState(false)
+
+  // Sans voix enregistrée : syllabes inventées tant que le texte s'écrit, avec de courtes pauses
   // entre les « mots » ; la voix descend doucement vers la fin de la phrase.
   const progressRef = useRef(0)
   progressRef.current = step.text.length ? typed / step.text.length : 1
+  const babbling = voice.state === 'none' && typing && !pending && !reduced
   useEffect(() => {
-    if (!speaking || pending) return undefined
+    if (!babbling) return undefined
     let timer = 0
     let inWord = 0
     const next = () => {
@@ -152,14 +184,21 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
     }
     next()
     return () => window.clearTimeout(timer)
-  }, [speaking, pending])
+  }, [babbling])
 
-  // Bouche qui s'ouvre et se ferme tant que le texte s'écrit.
+  // Bouche : suit le volume de la voix enregistrée, sinon s'ouvre et se ferme en rythme.
   useEffect(() => {
     if (!speaking || !pose.talk) { setMouthOpen(false); return undefined }
+    if (recorded) {
+      const timer = window.setInterval(() => {
+        const level = voiceRef.current?.level?.()
+        setMouthOpen((open) => (level == null ? !open : level > 0.035))
+      }, 90)
+      return () => window.clearInterval(timer)
+    }
     const timer = window.setInterval(() => setMouthOpen((open) => !open), 150)
     return () => window.clearInterval(timer)
-  }, [speaking, pose.talk])
+  }, [speaking, recorded, pose.talk])
 
   useEffect(() => {
     if (!pending && pos) primaryRef.current?.focus({ preventScroll: true })
@@ -276,8 +315,17 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
     })
   }, [steps])
 
-  // Léon apparaît : petit son d'entrée.
-  useEffect(() => { guideSounds.appear() }, [])
+  // Léon apparaît : petit son d'entrée ; sa voix commence juste après son « Hé-ho ! ».
+  const openedAt = useRef(Date.now())
+  useEffect(() => {
+    guideSounds.appear()
+    loadGuideVoices()
+    return () => stopGuideVoice()
+  }, [])
+  // La voix de l'étape suivante se charge pendant qu'on lit celle-ci.
+  useEffect(() => {
+    if (active.index + 1 < steps.length) preloadGuideVoice(`${tour.id}-${pad2(active.index + 2)}`)
+  }, [active.index, steps.length, tour.id])
 
   // La page derrière ne défile plus pendant le guide.
   useEffect(() => {
@@ -420,6 +468,7 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
         index={active.index}
         pos={active.pos}
         entering={active.entering !== false}
+        voiceDelay={Date.now() - openedAt.current < 700 ? 650 : 0}
         onPrev={() => goTo(active.index - 1)}
         onNext={() => goTo(active.index + 1)}
         {...common}

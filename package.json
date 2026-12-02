@@ -8,12 +8,16 @@
     "dev": "cd douzcv-react && npm run dev",
     "start": "node server/index.js",
     "test:server": "node --test --experimental-test-module-mocks \"server/**/*.test.js\"",
-    "eval:adaptation": "node --experimental-test-module-mocks server/scripts/eval-adaptation.mjs"
+    "eval:adaptation": "node --experimental-test-module-mocks server/scripts/eval-adaptation.mjs",
+    "voice:guide": "node --env-file=.env server/scripts/generate-guide-voice.mjs"
   },
   "dependencies": {
     "@clerk/backend": "^3.34.0",
     "cheerio": "^1.2.0",
     "dotenv": "^17.0.1",
     "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7"
   }
 }
