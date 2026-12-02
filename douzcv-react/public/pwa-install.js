@@ -11,7 +11,8 @@
     })
   }
 
-  var DISMISS_KEY = 'douzcv-install-dismissed'
+  // Clé sans le préfixe « douzcv » : l'application efface au démarrage les anciennes clés douzcv*.
+  var DISMISS_KEY = 'pwa-install-dismissed'
   var DISMISS_DAYS = 7
   var ua = navigator.userAgent || ''
   var isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
