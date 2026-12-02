@@ -1,8 +1,8 @@
 /**
  * Effets sonores doux du guide, synthétisés avec WebAudio (aucun fichier à charger).
  *  - appear  : Léon apparaît à l’ouverture du guide (petit « pop » et deux notes qui montent)
- *  - thread  : le fil se tend vers la note suivante (souffle léger qui monte)
- *  - land    : la nouvelle note se pose et la punaise se plante (« toc » feutré)
+ *  - thread  : le fil se tend vers la note suivante (souffle léger et glissé doux)
+ *  - land    : la nouvelle note se pose (carillon clair, une note de plus à chaque étape)
  *  - success : guide terminé (petit carillon)
  *  - close   : guide fermé avant la fin (deux notes qui descendent)
  * Le son peut être coupé depuis le guide ; le choix est mémorisé dans le navigateur.
@@ -108,6 +108,23 @@ function breath(ac, { at = 0, length = 0.5, from = 500, to = 2200, volume = 0.05
   source.stop(start + length + 0.05)
 }
 
+// Cloche douce : fondamentale + harmoniques de cloche qui s'éteignent plus vite.
+function bell(ac, { freq, at = 0, volume = 0.1, length = 1.5 }) {
+  tone(ac, { freq, at, attack: 0.008, length, volume })
+  tone(ac, { freq: freq * 2.76, at, attack: 0.004, length: length * 0.35, volume: volume * 0.18 })
+  tone(ac, { freq: freq * 5.4, at, attack: 0.003, length: length * 0.15, volume: volume * 0.06 })
+}
+
+// Notes des transitions : la mélodie monte doucement d'une étape à l'autre puis recommence.
+const CHIMES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5]
+let chimeIndex = -1
+function nextChime(advance) {
+  const next = (chimeIndex + 1) % CHIMES.length
+  if (advance) chimeIndex = next
+  const freq = CHIMES[advance ? chimeIndex : next]
+  return [freq * 0.75, freq]
+}
+
 export const guideSounds = {
   appear() {
     const ac = audio(); if (!ac) return
@@ -120,12 +137,18 @@ export const guideSounds = {
   },
   thread() {
     const ac = audio(); if (!ac) return
-    breath(ac, { length: 0.6, from: 450, to: 2400, volume: 0.04, q: 1.6 })
+    // Le fil se tend : souffle très léger et glissement doux vers la note suivante.
+    breath(ac, { length: 0.45, from: 600, to: 1800, volume: 0.022, q: 2 })
+    const [low, high] = nextChime(false)
+    tone(ac, { freq: low, to: high, at: 0.05, attack: 0.06, length: 0.4, volume: 0.035 })
   },
   land() {
     const ac = audio(); if (!ac) return
-    tone(ac, { freq: 180, to: 90, type: 'sine', length: 0.12, volume: 0.09, attack: 0.004 })
-    tone(ac, { freq: 1046.5, type: 'triangle', at: 0.01, length: 0.09, volume: 0.025, attack: 0.003 })
+    // La note se pose : carillon clair et apaisant, une note différente à chaque étape (gamme pentatonique).
+    const [, freq] = nextChime(true)
+    bell(ac, { freq, volume: 0.13 })
+    bell(ac, { freq: freq * 1.5, at: 0.11, volume: 0.06, length: 1.1 })
+    tone(ac, { freq: 140, to: 95, length: 0.1, volume: 0.05, attack: 0.004 })
   },
   success() {
     const ac = audio(); if (!ac) return
