@@ -18,7 +18,8 @@ import {
   Palette,
   Camera,
   Loader2,
-  Upload
+  Upload,
+  Download
 } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
 import CVPreview from '../components/CVPreview'
@@ -259,7 +260,6 @@ export default function Editor() {
             onClick={() => importCVInputRef.current?.click()}
             disabled={isImportingCV}
             className="btn-subheader-action btn-import-cv"
-            style={{ padding: '6px 14px', fontSize: '13px' }}
           >
             {isImportingCV ? <Loader2 size={15} className="spin-animate" /> : <Upload size={15} />}
             {isImportingCV ? 'Import...' : <span>Importer<span className="hide-on-mobile"> un CV</span></span>}
@@ -269,10 +269,10 @@ export default function Editor() {
 
           <button
             onClick={() => navigate('/exporter')}
-            className="btn-subheader-action btn-primary" 
-            style={{ padding: '6px 14px', fontSize: '13px' }}
+            className="btn-subheader-action btn-primary"
           >
-            Exporter
+            <Download size={15} />
+            <span>Exporter</span>
           </button>
         </div>
         {importCVStatus && (

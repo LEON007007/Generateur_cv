@@ -808,3 +808,33 @@
     transition: none;
   }
 }
+
+/* Boutons de l'éditeur (Importer, Enregistrer, Exporter) : même hauteur, même bordure,
+   même largeur minimale, en desktop comme en mobile */
+.app-shell .editor-subheader-actions .btn-subheader-action {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  min-height: 38px;
+  min-width: 158px;
+  padding: 0 16px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  border: 2px solid var(--m-ink) !important;
+  border-radius: 999px !important;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .app-shell .editor-subheader-actions .btn-subheader-action {
+    flex: 1 1 0 !important;
+    min-width: 0;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 10px !important;
+  }
+}
