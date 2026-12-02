@@ -135,11 +135,23 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
   const [muted, toggleSound] = useGuideSound()
   const primaryRef = useRef(null)
 
-  // Léon « parle » : petits sons très discrets tant que le texte s'écrit.
+  // Léon « parle » : syllabes inventées tant que le texte s'écrit, avec de courtes pauses
+  // entre les « mots » ; la voix descend doucement vers la fin de la phrase.
+  const progressRef = useRef(0)
+  progressRef.current = step.text.length ? typed / step.text.length : 1
   useEffect(() => {
     if (!speaking || pending) return undefined
-    const timer = window.setInterval(() => guideSounds.blip(), 95)
-    return () => window.clearInterval(timer)
+    let timer = 0
+    let inWord = 0
+    const next = () => {
+      guideSounds.speak(progressRef.current)
+      inWord += 1
+      const pause = inWord >= 2 + Math.floor(Math.random() * 3)
+      if (pause) inWord = 0
+      timer = window.setTimeout(next, pause ? 210 + Math.random() * 90 : 115 + Math.random() * 35)
+    }
+    next()
+    return () => window.clearTimeout(timer)
   }, [speaking, pending])
 
   // Bouche qui s'ouvre et se ferme tant que le texte s'écrit.
