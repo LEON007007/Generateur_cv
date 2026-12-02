@@ -137,7 +137,7 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
   const [muted, toggleSound] = useGuideSound()
   const primaryRef = useRef(null)
 
-  // Voix enregistrée de l'étape : 'loading' → 'playing' → 'done', ou 'none' (voix inventée).
+  // Voix enregistrée de l'étape : 'loading' → 'playing' → 'done', ou 'none' (pas de voix : seulement les effets sonores).
   const voiceKey = `${tour.id}-${pad2(index + 1)}`
   const [voice, setVoice] = useState({ state: pending ? 'none' : 'loading', ms: DEFAULT_TYPING_MS })
   const voiceRef = useRef(null)
@@ -165,26 +165,6 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
   const recorded = voice.state === 'playing'
   const speaking = recorded || (voice.state === 'none' && typing && !pending)
   const [mouthOpen, setMouthOpen] = useState(false)
-
-  // Sans voix enregistrée : syllabes inventées tant que le texte s'écrit, avec de courtes pauses
-  // entre les « mots » ; la voix descend doucement vers la fin de la phrase.
-  const progressRef = useRef(0)
-  progressRef.current = step.text.length ? typed / step.text.length : 1
-  const babbling = voice.state === 'none' && typing && !pending && !reduced
-  useEffect(() => {
-    if (!babbling) return undefined
-    let timer = 0
-    let inWord = 0
-    const next = () => {
-      guideSounds.speak(progressRef.current)
-      inWord += 1
-      const pause = inWord >= 2 + Math.floor(Math.random() * 3)
-      if (pause) inWord = 0
-      timer = window.setTimeout(next, pause ? 210 + Math.random() * 90 : 115 + Math.random() * 35)
-    }
-    next()
-    return () => window.clearTimeout(timer)
-  }, [babbling])
 
   // Bouche : suit le volume de la voix enregistrée, sinon s'ouvre et se ferme en rythme.
   useEffect(() => {
@@ -315,7 +295,7 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
     })
   }, [steps])
 
-  // Léon apparaît : petit son d'entrée ; sa voix commence juste après son « Hé-ho ! ».
+  // Léon apparaît : petit son d'entrée ; sa voix (première note) commence juste après.
   const openedAt = useRef(Date.now())
   useEffect(() => {
     guideSounds.appear()

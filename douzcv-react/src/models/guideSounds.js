@@ -1,9 +1,8 @@
 /**
  * Effets sonores doux du guide, synthétisés avec WebAudio (aucun fichier à charger).
- *  - appear  : Léon apparaît à l’ouverture du guide (petit « pop », puis il salue : « Hé-ho ! »)
+ *  - appear  : Léon apparaît à l’ouverture du guide (petit « pop » et deux notes qui montent)
  *  - thread  : le fil se tend vers la note suivante (souffle léger qui monte)
  *  - land    : la nouvelle note se pose et la punaise se plante (« toc » feutré)
- *  - speak   : Léon parle pendant que le texte s’écrit (syllabes inventées, voix d’homme)
  *  - success : guide terminé (petit carillon)
  *  - close   : guide fermé avant la fin (deux notes qui descendent)
  * Le son peut être coupé depuis le guide ; le choix est mémorisé dans le navigateur.
@@ -109,100 +108,15 @@ function breath(ac, { at = 0, length = 0.5, from = 500, to = 2200, volume = 0.05
   source.stop(start + length + 0.05)
 }
 
-// ─── Voix de Léon : syllabes inventées, façon personnages de jeux vidéo ─────────────────
-// Une voix d'homme (fondamentale ~120 Hz) passe par trois filtres « formants » qui
-// sculptent une voyelle (a, é, i, o, ou). Une petite consonne soufflée précède parfois la voyelle.
-const VOWELS = {
-  a: [[730, 1], [1090, 0.5], [2440, 0.18]],
-  e: [[530, 1], [1840, 0.45], [2480, 0.18]],
-  i: [[300, 1], [2200, 0.35], [2950, 0.15]],
-  o: [[570, 1], [840, 0.6], [2410, 0.12]],
-  u: [[320, 1], [870, 0.45], [2240, 0.1]]
-}
-const VOWEL_KEYS = Object.keys(VOWELS)
-const VOICE_PITCH = 118
-
-function syllable(ac, { at = 0, vowel, pitch = VOICE_PITCH, bend = 0.9, length = 0.13, volume = 0.16, consonant = Math.random() < 0.55 }) {
-  const start = ac.currentTime + at
-  const formants = VOWELS[vowel] || VOWELS.a
-
-  // Source : onde en dents de scie avec un léger vibrato (timbre de voix).
-  const source = ac.createOscillator()
-  source.type = 'sawtooth'
-  source.frequency.setValueAtTime(pitch, start)
-  source.frequency.exponentialRampToValueAtTime(pitch * bend, start + length)
-  const vibrato = ac.createOscillator()
-  const vibratoDepth = ac.createGain()
-  vibrato.frequency.value = 6 + Math.random() * 2
-  vibratoDepth.gain.value = pitch * 0.025
-  vibrato.connect(vibratoDepth).connect(source.frequency)
-
-  // Enveloppe : la syllabe s'ouvre vite et se referme en douceur.
-  const env = ac.createGain()
-  env.gain.setValueAtTime(0.0001, start)
-  env.gain.exponentialRampToValueAtTime(volume, start + 0.022)
-  env.gain.setValueAtTime(volume, start + length * 0.6)
-  env.gain.exponentialRampToValueAtTime(0.0001, start + length)
-
-  const soften = ac.createBiquadFilter()
-  soften.type = 'lowpass'
-  soften.frequency.value = 3200
-  env.connect(soften).connect(master)
-
-  formants.forEach(([freq, gainValue]) => {
-    const filter = ac.createBiquadFilter()
-    filter.type = 'bandpass'
-    filter.frequency.value = freq
-    filter.Q.value = freq / 90
-    const gain = ac.createGain()
-    gain.gain.value = gainValue * 2.2
-    source.connect(filter).connect(gain).connect(env)
-  })
-
-  source.start(start); vibrato.start(start)
-  source.stop(start + length + 0.05); vibrato.stop(start + length + 0.05)
-
-  // Consonne : petit souffle bref avant la voyelle (« ch », « s », « p »…).
-  if (consonant) {
-    const burst = noise(ac)
-    const filter = ac.createBiquadFilter()
-    filter.type = 'bandpass'
-    filter.frequency.value = 1800 + Math.random() * 2600
-    filter.Q.value = 1.4
-    const gain = ac.createGain()
-    const burstAt = Math.max(ac.currentTime, start - 0.005)
-    gain.gain.setValueAtTime(0.0001, burstAt)
-    gain.gain.exponentialRampToValueAtTime(volume * 0.22, burstAt + 0.005)
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.035)
-    burst.connect(filter).connect(gain).connect(master)
-    burst.start(burstAt, Math.random() * 0.5)
-    burst.stop(start + 0.05)
-  }
-}
-
-const randomVowel = () => VOWEL_KEYS[Math.floor(Math.random() * VOWEL_KEYS.length)]
-
 export const guideSounds = {
   appear() {
     const ac = audio(); if (!ac) return
-    // Petit « pop » d'apparition, puis Léon salue : « Hé-ho ! » (voix qui monte puis retombe).
-    breath(ac, { length: 0.3, from: 300, to: 1600, volume: 0.03 })
-    tone(ac, { freq: 220, to: 440, at: 0.02, length: 0.14, volume: 0.05 })
-    syllable(ac, { at: 0.12, vowel: 'e', pitch: VOICE_PITCH * 1.15, bend: 1.35, length: 0.17, volume: 0.17, consonant: true })
-    syllable(ac, { at: 0.31, vowel: 'o', pitch: VOICE_PITCH * 1.5, bend: 0.72, length: 0.26, volume: 0.17, consonant: false })
-  },
-  // Une syllabe de « charabia » : appelée régulièrement pendant que Léon parle.
-  // phrase : 0 → 1, position dans la phrase (la voix descend doucement vers la fin).
-  speak(phrase = 0) {
-    const ac = audio(); if (!ac) return
-    const pitch = VOICE_PITCH * (1.18 - phrase * 0.2) * (0.92 + Math.random() * 0.2)
-    syllable(ac, {
-      vowel: randomVowel(),
-      pitch,
-      bend: Math.random() < 0.3 ? 1.12 : 0.9,
-      length: 0.09 + Math.random() * 0.06,
-      volume: 0.3 + Math.random() * 0.06
-    })
+    // Léon apparaît : petit « pop » et deux notes qui montent.
+    breath(ac, { length: 0.35, from: 300, to: 1600, volume: 0.035 })
+    tone(ac, { freq: 220, to: 440, at: 0.02, length: 0.16, volume: 0.07 })
+    tone(ac, { freq: 523.25, at: 0.12, length: 0.42, volume: 0.07 })
+    tone(ac, { freq: 783.99, at: 0.22, length: 0.55, volume: 0.06 })
+    tone(ac, { freq: 1567.98, at: 0.22, length: 0.4, volume: 0.012 })
   },
   thread() {
     const ac = audio(); if (!ac) return
@@ -234,7 +148,7 @@ export const guideSounds = {
 }
 
 // ─── Voix enregistrée de Léon (Gemini TTS, fichiers de public/guide/voix) ──────────────
-// Générée une fois par « npm run voice:guide » ; une étape sans fichier garde la voix inventée.
+// Générée une fois par « npm run voice:guide » (première note du guide) ; les autres étapes sont sans voix.
 const VOICE_DIR = '/guide/voix/'
 let manifestPromise = null
 const voices = new Map() // clé d'étape → { element, analyser }
