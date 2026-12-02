@@ -92,7 +92,8 @@ export default function Export() {
         skills,
         languages,
         accentColor,
-        selectedTemplate
+        selectedTemplate,
+        fontFamily
       })
 
       triggerDownload(blob, filename)
@@ -433,7 +434,7 @@ export default function Export() {
                 <FileText size={16} color="#2563EB" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <div>
                   <strong style={{ color: '#1E3A8A' }}>Fichier Microsoft Word (.docx) natif :</strong><br />
-                  Document OpenXML 100% éditable généré avec tous vos textes, couleurs d'accent, puces et typographies (compatible Microsoft Word, Office 365, LibreOffice et Google Docs).
+                  Document 100% modifiable qui reprend la mise en page de votre modèle (en-tête, colonnes, couleurs, photo et étiquettes), compatible Microsoft Word, Office 365, LibreOffice et Google Docs.
                 </div>
               </div>
             )}
