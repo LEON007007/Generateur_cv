@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Compass, Volume2, VolumeX, X } from 'lucide-react'
 import { useGuide } from '../../models/guideStore'
 import { getTour, POSES, WELCOME_TOUR_ID } from '../../models/guideTours'
-import { guideSounds, isGuideSoundMuted, loadGuideVoices, onGuideSoundChange, playGuideVoice, preloadGuideVoice, setGuideSoundMuted, stopGuideVoice } from '../../models/guideSounds'
+import { guideSounds, hasGuideVoice, isGuideSoundMuted, loadGuideVoices, onGuideSoundChange, playGuideVoice, preloadGuideVoice, setGuideSoundMuted, stopGuideVoice } from '../../models/guideSounds'
 import '../styles/guide.css'
 
 /**
@@ -13,7 +13,7 @@ import '../styles/guide.css'
  * où il atteint la nouvelle note, qui se pose alors (même esprit que le tableau de la page d'accueil).
  */
 
-const THREAD_MS = 650
+const THREAD_MS = 380
 const MARGIN = 12
 const GAP = 18
 
@@ -129,7 +129,7 @@ function useGuideSound() {
 }
 
 // Durée d'écriture du texte quand Léon n'a pas de voix enregistrée.
-const DEFAULT_TYPING_MS = 1540
+const DEFAULT_TYPING_MS = 850
 
 function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, locked, voiceDelay = 0, onPrev, onNext, onGoTo, onClose, onFinish, onCta, onWelcome }) {
   const pose = POSES[step.pose] || POSES.neutre
@@ -139,11 +139,12 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
 
   // Voix enregistrée de l'étape : 'loading' → 'playing' → 'done', ou 'none' (pas de voix : seulement les effets sonores).
   const voiceKey = `${tour.id}-${pad2(index + 1)}`
-  const [voice, setVoice] = useState({ state: pending ? 'none' : 'loading', ms: DEFAULT_TYPING_MS })
+  const [voice, setVoice] = useState({ state: pending || hasGuideVoice(voiceKey) === false ? 'none' : 'loading', ms: DEFAULT_TYPING_MS })
   const voiceRef = useRef(null)
   const startDelay = useRef(voiceDelay) // figé à l’apparition de la note
   useEffect(() => {
-    if (pending) return undefined
+    // Étape sans voix : le texte s'écrit tout de suite, sans attendre.
+    if (pending || hasGuideVoice(voiceKey) === false) return undefined
     let alive = true
     const timer = window.setTimeout(() => {
       playGuideVoice(voiceKey).then((result) => {

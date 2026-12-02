@@ -177,13 +177,21 @@ let manifestPromise = null
 const voices = new Map() // clé d'étape → { element, analyser }
 let currentVoice = null
 
+let manifest = null // liste des voix, une fois chargée
+
 export function loadGuideVoices() {
   if (!manifestPromise) {
     manifestPromise = fetch(`${VOICE_DIR}manifest.json`)
       .then((response) => (response.ok ? response.json() : {}))
       .catch(() => ({}))
+      .then((data) => { manifest = data; return data })
   }
   return manifestPromise
+}
+
+/** L'étape a-t-elle une voix ? null tant que la liste n'est pas chargée. */
+export function hasGuideVoice(key) {
+  return manifest ? Boolean(manifest[key]) && !muted : null
 }
 
 function voiceElement(key, entry) {
