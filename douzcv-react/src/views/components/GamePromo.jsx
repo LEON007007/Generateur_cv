@@ -5,9 +5,9 @@ import '../styles/game-promo.css'
 /**
  * Bouton « JOUER » (page Modèles) : une flèche animée le désigne ; au clic, Léon Atangana apparaît,
  * un peu tremblant, avec une bulle de dialogue (un seul message, qui donne envie de jouer).
- * « Relever le défi » lance le jeu « Licencié par SMS ».
+ * « Je te suis ! » lance le jeu « Licencié par SMS ».
  */
-const MESSAGE = 'Mon RH m’a viré… par SMS ! Aide-moi à traverser BigCorp à coups de carnets et à lui dire deux mots en face. Une partie rapide… et je parie que tu ne bats pas Monsieur RH du premier coup. Chiche ?'
+const MESSAGE = 'Huit ans de boulot… et Monsieur RH me licencie par SMS ! Viens m’aider à lui faire ravaler son message. Tu me suis ?'
 const GAME_URL = '/jeu/'
 
 function GameDialog({ onClose }) {
@@ -49,7 +49,7 @@ function GameDialog({ onClose }) {
           </p>
           <div className={`game-dialog-actions${done ? ' is-ready' : ''}`}>
             <a ref={playRef} className="game-dialog-play" href={GAME_URL}>
-              <Play size={18} fill="currentColor" aria-hidden="true" /> Relever le défi
+              <Play size={18} fill="currentColor" aria-hidden="true" /> Je te suis !
             </a>
             <button type="button" className="game-dialog-later" onClick={onClose}>Plus tard</button>
           </div>
