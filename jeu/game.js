@@ -119,14 +119,15 @@
   const TRACKS = {
     // Écran titre : paisible et aérien (do majeur 7).
     title: {
-      bpm: 66, pad: [[48, 55, 59, 64], [45, 52, 55, 60], [41, 48, 52, 57], [43, 50, 55, 57]], padWave: 'sine', padVol: 0.045,
-      lead: 'sine', leadVol: 0.04, leadLen: 7,
+      // Accords une octave plus haut et ondes plus riches : bien audibles sur un haut-parleur de téléphone.
+      bpm: 66, pad: [[60, 67, 71, 76], [57, 64, 67, 72], [53, 60, 64, 69], [55, 62, 67, 69]], padWave: 'triangle', padVol: 0.075,
+      lead: 'triangle', leadVol: 0.12, leadLen: 7,
       melody: [bar16({ 0: 76, 6: 74, 10: 71 }), bar16({ 0: 72, 8: 69, 12: 72 }), bar16({ 0: 69, 6: 72, 10: 76 }), bar16({ 0: 74, 8: 71 })]
     },
     // Petit-déjeuner en famille : chaleureux (fa majeur), arpèges doux.
     family: {
-      bpm: 88, pad: [[41, 53, 57, 60], [38, 50, 53, 57], [34, 50, 53, 58], [36, 48, 52, 55]], padWave: 'sine', padVol: 0.035,
-      lead: 'triangle', leadVol: 0.045, leadLen: 2.5, drums: 'light',
+      bpm: 88, pad: [[41, 53, 57, 60], [38, 50, 53, 57], [34, 50, 53, 58], [36, 48, 52, 55]], padWave: 'triangle', padVol: 0.05,
+      lead: 'triangle', leadVol: 0.075, leadLen: 2.5, drums: 'light',
       melody: [
         bar16({ 0: 65, 2: 69, 4: 72, 6: 77, 8: 76, 10: 72, 12: 69, 14: 72 }),
         bar16({ 0: 62, 2: 65, 4: 69, 6: 74, 8: 72, 10: 69, 12: 65, 14: 69 }),
@@ -136,14 +137,14 @@
     },
     // Le SMS arrive : suspense, nappe dissonante et battements de cœur.
     tension: {
-      bpm: 60, pad: [[38, 45, 51], [38, 44, 51], [38, 45, 52], [37, 44, 50]], padWave: 'triangle', padVol: 0.04,
-      lead: 'sine', leadVol: 0.03, leadLen: 10, drums: 'heart',
+      bpm: 60, pad: [[38, 45, 51], [38, 44, 51], [38, 45, 52], [37, 44, 50]], padWave: 'triangle', padVol: 0.06,
+      lead: 'triangle', leadVol: 0.05, leadLen: 10, drums: 'heart',
       melody: [bar16({ 0: 86 }), bar16({ 8: 85 }), bar16({ 0: 86, 12: 87 }), bar16({ 4: 85 })]
     },
     // Licencié : triste et lent (la mineur).
     sad: {
-      bpm: 64, pad: [[45, 52, 57, 60], [41, 53, 57, 60], [36, 52, 55, 60], [40, 52, 56, 59]], padWave: 'sine', padVol: 0.045,
-      lead: 'triangle', leadVol: 0.04, leadLen: 6,
+      bpm: 64, pad: [[45, 52, 57, 60], [41, 53, 57, 60], [36, 52, 55, 60], [40, 52, 56, 59]], padWave: 'triangle', padVol: 0.06,
+      lead: 'triangle', leadVol: 0.07, leadLen: 6,
       melody: [bar16({ 0: 76, 6: 74, 8: 72, 12: 71 }), bar16({ 0: 72, 6: 69, 12: 65 }), bar16({ 0: 67, 4: 69, 8: 72, 12: 71 }), bar16({ 0: 68, 8: 71, 12: 69 })]
     },
     // Léon se relève : déterminé, basse qui pousse (ré mineur).
@@ -184,7 +185,7 @@
     },
     // Fin heureuse : lumineux (do majeur).
     joy: {
-      bpm: 104, pad: [[48, 52, 55, 60], [45, 52, 57, 60], [41, 53, 57, 60], [43, 50, 55, 59]], padWave: 'sine', padVol: 0.03,
+      bpm: 104, pad: [[48, 52, 55, 60], [45, 52, 57, 60], [41, 53, 57, 60], [43, 50, 55, 59]], padWave: 'triangle', padVol: 0.045,
       bass: 'triangle', bassVol: 0.06, bassLine: [36, null, null, 43, null, null, 36, null, 36, null, null, 43, null, 40, null, null],
       lead: 'triangle', leadVol: 0.05, leadLen: 2, drums: 'light',
       melody: [bar16({ 0: 72, 2: 76, 4: 79, 6: 84, 8: 83, 10: 79, 12: 76, 14: 79 }), bar16({ 0: 72, 2: 76, 4: 81, 8: 79, 12: 76 }), bar16({ 0: 77, 2: 81, 4: 84, 6: 81, 8: 77, 12: 72 }), bar16({ 0: 74, 2: 79, 4: 83, 8: 86, 12: 84 })]
