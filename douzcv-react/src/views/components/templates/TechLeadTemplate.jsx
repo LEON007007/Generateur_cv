@@ -1,7 +1,7 @@
 import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
 import React from 'react'
-import { Terminal, Mail, Phone, MapPin } from 'lucide-react'
+import { Mail, Phone, MapPin } from 'lucide-react'
 
 export default function TechLeadTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
   return (
@@ -16,10 +16,6 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
               </div>
             )}
             <div>
-              <div className="flex items-center gap-2" style={{ color: accentColor, fontSize: '12px', fontWeight: '700', fontFamily: 'monospace', marginBottom: '4px' }}>
-                <Terminal size={14} />
-                <span>~/developer-profile</span>
-              </div>
             <h2 style={{ fontSize: '22px', fontWeight: '800', color: '#FFFFFF', letterSpacing: '-0.02em', margin: 0, lineHeight: 1.15 }}>
               {personalInfo.title || 'Titre professionnel'}
             </h2>
