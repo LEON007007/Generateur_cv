@@ -147,8 +147,8 @@ export const guideSounds = {
   }
 }
 
-// ─── Voix enregistrée de Léon (Gemini TTS, fichiers de public/guide/voix) ──────────────
-// Générée une fois par « npm run voice:guide » (première note du guide) ; les autres étapes sont sans voix.
+// ─── Voix enregistrée de Léon (fichiers MP3 de public/guide/voix, listés dans manifest.json) ──────────────
+// Seule la première note du guide a une voix (enregistrement ElevenLabs) ; les autres étapes sont sans voix.
 const VOICE_DIR = '/guide/voix/'
 let manifestPromise = null
 const voices = new Map() // clé d'étape → { element, analyser }
