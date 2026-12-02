@@ -1263,14 +1263,18 @@
   ui.logo.addEventListener('click', leaveLogo)
 
   // Téléphone : plein écran et paysage dès le premier appui (si le navigateur le permet).
+  // Dans l'application installée (écran d'accueil), on bascule aussi en paysage, même sans plein écran.
+  function lockLandscape() {
+    try { return Promise.resolve(window.screen.orientation?.lock?.('landscape')).catch(() => {}) } catch { return Promise.resolve() }
+  }
   function enterFullscreen() {
     if (!isTouch) return
     const root = document.documentElement
     const request = root.requestFullscreen || root.webkitRequestFullscreen
-    if (!request || document.fullscreenElement) return
+    if (!request || document.fullscreenElement) { lockLandscape(); return }
     Promise.resolve(request.call(root, { navigationUI: 'hide' }))
-      .then(() => window.screen.orientation?.lock?.('landscape'))
-      .catch(() => { /* refusé : le jeu reste jouable */ })
+      .then(lockLandscape)
+      .catch(lockLandscape)
   }
 
   $('btn-resume').addEventListener('click', togglePause)
