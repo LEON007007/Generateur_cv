@@ -1,8 +1,8 @@
 /**
- * Génère la voix de Léon pour chaque étape du guide, avec Gemini TTS (offre gratuite).
+ * Génère la voix de Léon pour la première note du guide (voir VOICED_STEPS), avec Gemini TTS (offre gratuite).
  *
- *   npm run voice:guide            → génère seulement les étapes nouvelles ou dont le texte a changé
- *   npm run voice:guide -- --force → régénère tout
+ *   npm run voice:guide            → génère la voix si elle manque ou si son texte a changé
+ *   npm run voice:guide -- --force → la régénère dans tous les cas
  *
  * Les textes viennent de douzcv-react/src/models/guideTours.js. Chaque étape devient un MP3 dans
  * douzcv-react/public/guide/voix/ ; manifest.json associe chaque étape à son fichier, sa durée et
@@ -124,11 +124,15 @@ async function speak(text) {
 const manifest = fs.existsSync(MANIFEST) ? JSON.parse(fs.readFileSync(MANIFEST, 'utf8')) : {}
 fs.mkdirSync(OUT_DIR, { recursive: true })
 
+// Étapes qui ont une vraie voix : seulement l'accueil de la visite complète (la toute première
+// note du guide). Les autres étapes gardent les effets sonores et la voix inventée de Léon.
+const VOICED_STEPS = new Set(['bienvenue-01'])
+
 const jobs = []
 for (const tour of TOURS) {
   tour.steps({}).forEach((step, index) => {
     const key = `${tour.id}-${String(index + 1).padStart(2, '0')}`
-    jobs.push({ key, text: step.text, hash: hashOf(step.text) })
+    if (VOICED_STEPS.has(key)) jobs.push({ key, text: step.text, hash: hashOf(step.text) })
   })
 }
 
