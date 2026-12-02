@@ -34,8 +34,7 @@
 .game-dialog-name { display: inline-block; margin-bottom: 10px; padding: 3px 12px; font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 20px; letter-spacing: .05em; text-transform: uppercase; color: var(--m-paper, #FFFDF8); background: #2446C9; border: 2px solid var(--m-ink, #0B1320); border-radius: 8px; box-shadow: 2px 2px 0 var(--m-ink, #0B1320); }
 .game-dialog-text { min-height: 4.2em; font-size: 20px; font-weight: 700; line-height: 1.45; cursor: default; }
 .game-dialog-rest { visibility: hidden; }
-.game-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; opacity: .35; transition: opacity .3s ease; }
-.game-dialog-actions.is-ready { opacity: 1; }
+.game-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
 .game-dialog-play {
   display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 24px;
   font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 22px; letter-spacing: .05em; text-decoration: none; text-transform: uppercase;

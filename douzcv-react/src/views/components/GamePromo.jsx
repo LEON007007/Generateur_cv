@@ -11,6 +11,18 @@ import '../styles/game-promo.css'
 const MESSAGE = 'Huit ans de boulot… et Monsieur RH me licencie par SMS ! Viens m’aider à lui faire ravaler son message. Tu me suis ?'
 const GAME_URL = '/jeu/'
 const VOICE_URL = '/guide/voix/jouer-leon.mp3' // voix de Léon qui lit le message
+const VOICE_RATE = 1.15 // voix légèrement accélérée (même timbre)
+const TYPE_SHARE = 0.6 // le texte est entièrement écrit à 60 % de la voix : on peut lire et cliquer tôt
+
+// Voix chargée dès l'affichage du bouton JOUER : elle démarre sans attente au clic.
+let voiceElement = null
+function getVoice() {
+  if (!voiceElement) {
+    voiceElement = new Audio(VOICE_URL)
+    voiceElement.preload = 'auto'
+  }
+  return voiceElement
+}
 
 function GameDialog({ onClose }) {
   const text = MESSAGE
@@ -29,15 +41,20 @@ function GameDialog({ onClose }) {
       }), stepMs)
     }
     setTyped(reduced ? text.length : 0)
-    const voice = isGuideSoundMuted() ? null : new Audio(VOICE_URL)
+    const voice = isGuideSoundMuted() ? null : getVoice()
+    const paceOnVoice = () => {
+      if (!reduced && Number.isFinite(voice.duration)) typeAt(Math.max(20, (voice.duration / VOICE_RATE * 1000 * TYPE_SHARE) / text.length))
+    }
     if (voice) {
-      voice.addEventListener('loadedmetadata', () => {
-        if (!reduced && Number.isFinite(voice.duration)) typeAt(Math.max(24, (voice.duration * 1000 * 0.9) / text.length))
-      })
+      voice.currentTime = 0
+      voice.playbackRate = VOICE_RATE
+      voice.preservesPitch = true
+      if (voice.readyState >= 1) paceOnVoice()
+      else voice.addEventListener('loadedmetadata', paceOnVoice, { once: true })
       voice.play().catch(() => { if (!reduced) typeAt(24) })
     }
-    if (!reduced) typeAt(voice ? 60 : 24)
-    return () => { window.clearInterval(timer); if (voice) { voice.pause(); voice.src = '' } }
+    if (!reduced && !(voice && voice.readyState >= 1)) typeAt(40)
+    return () => { window.clearInterval(timer); if (voice) { voice.removeEventListener('loadedmetadata', paceOnVoice); voice.pause() } }
   }, [text])
 
   useEffect(() => {
@@ -75,6 +92,7 @@ function GameDialog({ onClose }) {
 
 export default function GamePromo() {
   const [isOpen, setIsOpen] = useState(false)
+  useEffect(() => { if (!isGuideSoundMuted()) getVoice() }, [])
   return (
     <>
       <div className="game-promo">
