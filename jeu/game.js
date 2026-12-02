@@ -191,6 +191,8 @@
       melody: [bar16({ 0: 72, 2: 76, 4: 79, 6: 84, 8: 83, 10: 79, 12: 76, 14: 79 }), bar16({ 0: 72, 2: 76, 4: 81, 8: 79, 12: 76 }), bar16({ 0: 77, 2: 81, 4: 84, 6: 81, 8: 77, 12: 72 }), bar16({ 0: 74, 2: 79, 4: 83, 8: 86, 12: 84 })]
     }
   }
+  // Volume de chaque morceau, mesuré pour être au même niveau sonore que la musique d'action (rue, boss).
+  const TRACK_GAIN = { title: 1.5, family: 2.15, tension: 2.9, sad: 2.35, determined: 2.9, villain: 3.7, joy: 2.3, street: 1, boss: 1 }
   const music = { track: null, step: 0, bar: 0, nextTime: 0, timer: 0, out: null, bus: null, noise: null }
   const midi = (note) => 440 * 2 ** ((note - 69) / 12)
 
@@ -199,7 +201,13 @@
     if (!music.out) {
       music.out = audio.createGain()
       music.out.gain.value = muted ? 0 : 0.5
-      music.out.connect(audio.destination)
+      // Limiteur : aucun morceau ne sature, même relevé.
+      const limiter = audio.createDynamicsCompressor()
+      limiter.threshold.value = -8
+      limiter.ratio.value = 8
+      limiter.attack.value = 0.003
+      limiter.release.value = 0.2
+      music.out.connect(limiter).connect(audio.destination)
       const buffer = audio.createBuffer(1, audio.sampleRate * 0.3, audio.sampleRate)
       const data = buffer.getChannelData(0)
       for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1
@@ -219,11 +227,11 @@
     window.setTimeout(() => old.disconnect(), seconds * 1000 + 200)
     music.bus = null
   }
-  function newBus(fadeIn) {
+  function newBus(fadeIn, level = 1) {
     const bus = audio.createGain()
     const t = audio.currentTime
-    bus.gain.setValueAtTime(fadeIn ? 0.0001 : 1, t)
-    if (fadeIn) bus.gain.linearRampToValueAtTime(1, t + fadeIn)
+    bus.gain.setValueAtTime(fadeIn ? 0.0001 : level, t)
+    if (fadeIn) bus.gain.linearRampToValueAtTime(level, t + fadeIn)
     bus.connect(music.out)
     music.bus = bus
     return bus
@@ -308,7 +316,7 @@
       musicOutput()
       if (audio.state === 'suspended') audio.resume()
       fadeOutBus(1.2)
-      newBus(name === 'street' || name === 'boss' ? 0.3 : 1.5)
+      newBus(name === 'street' || name === 'boss' ? 0.3 : 1.5, TRACK_GAIN[name] || 1)
       music.track = name
       music.step = 0
       music.bar = 0
