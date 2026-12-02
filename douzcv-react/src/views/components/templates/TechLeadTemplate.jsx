@@ -1,3 +1,4 @@
+import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
 import React from 'react'
 import { Terminal, Mail, Phone, MapPin } from 'lucide-react'
@@ -67,7 +68,7 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
                 <div key={exp.id} style={{ marginBottom: '16px', borderLeft: `2px solid ${accentColor}`, paddingLeft: '12px' }}>
                   <div className="flex justify-between items-baseline flex-wrap gap-1">
                     <strong style={{ fontSize: '14px', color: '#0F172A' }}>{exp.title}</strong>
-                    <span style={{ fontSize: '11.5px', color: '#64748B', fontFamily: 'monospace' }}>{exp.startDate} – {exp.endDate}</span>
+                    <span style={{ fontSize: '11.5px', color: '#64748B', fontFamily: 'monospace' }}>{dateRange(exp)}</span>
                   </div>
                   <div style={{ fontSize: '12.5px', color: accentColor, fontWeight: '600', marginBottom: '4px' }}>{exp.company}</div>
                   <div style={{ color: '#475569', lineHeight: '1.5', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />
@@ -86,7 +87,7 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
                 <div key={edu.id} style={{ marginBottom: '10px' }}>
                   <div style={{ fontWeight: '700', fontSize: '13px', color: '#0F172A' }}>{edu.degree}</div>
                   <div style={{ fontSize: '12px', color: '#64748B' }}>{edu.school}</div>
-                  <div style={{ fontSize: '11px', color: '#94A3B8', fontFamily: 'monospace' }}>{edu.startDate} – {edu.endDate}</div>
+                  <div style={{ fontSize: '11px', color: '#94A3B8', fontFamily: 'monospace' }}>{dateRange(edu)}</div>
                 </div>
               ))}
             </section>

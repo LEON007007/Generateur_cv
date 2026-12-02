@@ -1,3 +1,4 @@
+import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
 import React from 'react'
 import { Mail, Phone, MapPin } from 'lucide-react'
@@ -50,7 +51,7 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
               <div key={exp.id} style={{ marginBottom: '18px' }}>
                 <div className="flex justify-between items-baseline flex-wrap">
                   <strong style={{ fontSize: '14.5px', color: '#09090B' }}>{exp.title}</strong>
-                  <span style={{ fontSize: '12px', color: '#71717A' }}>{exp.startDate} – {exp.endDate}</span>
+                  <span style={{ fontSize: '12px', color: '#71717A' }}>{dateRange(exp)}</span>
                 </div>
                 <div style={{ fontSize: '13px', color: accentColor, fontWeight: '500', fontStyle: 'italic', marginBottom: '6px' }}>{exp.company}</div>
                 <div style={{ color: '#52525B', fontSize: '13px', lineHeight: '1.55', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />
@@ -68,7 +69,7 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
                 <div key={edu.id} style={{ marginBottom: '12px' }}>
                   <div style={{ fontWeight: '700', fontSize: '13px', color: '#09090B' }}>{edu.degree}</div>
                   <div style={{ fontSize: '12px', color: '#52525B' }}>{edu.school}</div>
-                  <div style={{ fontSize: '11px', color: '#A1A1AA' }}>{edu.startDate} – {edu.endDate}</div>
+                  <div style={{ fontSize: '11px', color: '#A1A1AA' }}>{dateRange(edu)}</div>
                 </div>
               ))}
             </section>

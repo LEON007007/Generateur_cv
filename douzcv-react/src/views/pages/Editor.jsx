@@ -30,6 +30,7 @@ import SaveToMyCvsButton from '../components/SaveToMyCvsButton'
 import RichTextEditor from '../components/RichTextEditor'
 import { generateWithGemini } from '../../controllers/geminiController'
 import { importCVFile } from '../../controllers/cvImportController'
+import AppDialog from '../components/AppDialog'
 
 const Accordion = ({ title, icon: Icon, badgeCount, children, defaultOpen = false, sectionId }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen)
@@ -124,7 +125,8 @@ export default function Editor() {
   const [isSuggestingSkills, setIsSuggestingSkills] = useState(false)
   const [skillsAiError, setSkillsAiError] = useState('')
   const [isImportingCV, setIsImportingCV] = useState(false)
-  const [importCVStatus, setImportCVStatus] = useState('')
+  const [importCVStatus, setImportCVStatus] = useState(null) // { type: 'info' | 'success' | 'error', text }
+  const [pendingImport, setPendingImport] = useState(null) // fichier en attente de confirmation
   const importCVInputRef = useRef(null)
 
   const colorPalette = [
@@ -148,22 +150,35 @@ export default function Editor() {
     updatePersonalInfo(name, value)
   }
 
-  const handleImportCV = async (event) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
+  // Le CV contient déjà quelque chose : l'import le remplace, on demande confirmation.
+  const cvHasContent = Boolean(personalInfo.summary || experiences.length || education.length || skills.length || languages.length)
 
+  const runImportCV = async (file) => {
+    setPendingImport(null)
     setIsImportingCV(true)
-    setImportCVStatus('Lecture du CV...')
+    setImportCVStatus({ type: 'info', text: `Lecture et analyse de « ${file.name} »… (quelques secondes)` })
     try {
-      const importedData = await importCVFile(file)
-      mergeImportedCV(importedData)
-      setImportCVStatus(`CV importé : ${file.name}. Vérifiez les champs reconnus et modifiez-les dans le formulaire.`)
+      const { data, method } = await importCVFile(file)
+      mergeImportedCV(data)
+      setImportCVStatus({
+        type: 'success',
+        text: method === 'simple'
+          ? `CV importé : ${file.name}. L’analyse IA n’étant pas disponible, une lecture simple a été faite : vérifiez bien chaque section.`
+          : `CV importé : ${file.name}. Vérifiez les informations reconnues et modifiez-les librement dans le formulaire.`
+      })
     } catch (error) {
-      setImportCVStatus(error.message || 'Impossible de lire ce CV. Essayez un fichier PDF, DOCX, TXT ou JSON douzCv.')
+      setImportCVStatus({ type: 'error', text: error.message || 'Impossible de lire ce CV. Essayez un fichier PDF, DOCX, TXT ou JSON douzCv.' })
     } finally {
       setIsImportingCV(false)
     }
+  }
+
+  const handleImportCV = (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (cvHasContent) setPendingImport(file)
+    else runImportCV(file)
   }
 
   const handleAddSkill = (e) => {
@@ -261,9 +276,24 @@ export default function Editor() {
           </button>
         </div>
         {importCVStatus && (
-          <p role="status" aria-live="polite" style={{ flexBasis: '100%', margin: '0', color: importCVStatus.startsWith('Impossible') || importCVStatus.startsWith('Format') || importCVStatus.startsWith('Aucune') ? '#B42318' : 'var(--color-text-muted)', fontSize: '12px' }}>
-            {importCVStatus}
+          <p role={importCVStatus.type === 'error' ? 'alert' : 'status'} aria-live="polite" style={{ flexBasis: '100%', margin: '0', color: importCVStatus.type === 'error' ? '#B42318' : importCVStatus.type === 'success' ? '#1F5135' : 'var(--color-text-muted)', fontSize: '12px', fontWeight: importCVStatus.type === 'info' ? 400 : 600 }}>
+            {importCVStatus.text}
           </p>
+        )}
+        {pendingImport && (
+          <AppDialog
+            title="Remplacer le CV actuel ?"
+            description={`Les informations de « ${pendingImport.name} » vont remplacer le contenu de ce CV (votre photo est conservée). Pour garder la version actuelle, enregistrez-la d’abord dans Mes CV.`}
+            onClose={() => setPendingImport(null)}
+            footer={(
+              <>
+                <button type="button" className="app-btn app-btn--ghost" data-autofocus onClick={() => setPendingImport(null)}>Annuler</button>
+                <button type="button" className="app-btn app-btn--primary" onClick={() => runImportCV(pendingImport)}>
+                  <Upload size={16} aria-hidden="true" /> Importer et remplacer
+                </button>
+              </>
+            )}
+          />
         )}
       </div>
 

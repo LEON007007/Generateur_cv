@@ -106,16 +106,18 @@ export const useCVStore = create(
         lastSavedAt: new Date().toISOString()
       })),
 
+      // Import d'un CV : son contenu remplace celui de l'éditeur (sinon deux CV se mélangeraient).
+      // La photo est conservée ; un champ d'identité absent du fichier garde sa valeur actuelle.
       mergeImportedCV: (data) => set((state) => {
         const personalInfo = Object.fromEntries(
-          Object.entries(data.personalInfo || {}).filter(([, value]) => value !== '' && value != null)
+          Object.entries(data.personalInfo || {}).filter(([key, value]) => value !== '' && value != null && key !== 'avatar' && key !== 'avatarPath')
         )
         return {
-          personalInfo: { ...state.personalInfo, ...personalInfo },
-          experiences: data.experiences?.length ? data.experiences : state.experiences,
-          education: data.education?.length ? data.education : state.education,
-          skills: data.skills?.length ? [...new Set(data.skills)] : state.skills,
-          languages: data.languages?.length ? data.languages : state.languages,
+          personalInfo: { ...state.personalInfo, summary: '', ...personalInfo },
+          experiences: Array.isArray(data.experiences) ? data.experiences : [],
+          education: Array.isArray(data.education) ? data.education : [],
+          skills: Array.isArray(data.skills) ? [...new Set(data.skills)] : [],
+          languages: Array.isArray(data.languages) ? data.languages : [],
           lastSavedAt: new Date().toISOString()
         }
       }),

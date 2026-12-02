@@ -1,3 +1,4 @@
+import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
 import React from 'react'
 
@@ -41,7 +42,7 @@ export default function AcademicTemplate({ personalInfo, experiences, education,
           <div key={edu.id} style={{ marginBottom: '10px' }}>
             <div className="flex justify-between items-baseline flex-wrap">
               <strong>{edu.degree}</strong>
-              <span style={{ fontSize: '12px', color: '#6B7280' }}>{edu.startDate} – {edu.endDate}</span>
+              <span style={{ fontSize: '12px', color: '#6B7280' }}>{dateRange(edu)}</span>
             </div>
             <div style={{ fontStyle: 'italic', color: '#4B5563', fontSize: '12.5px' }}>{edu.school}</div>
           </div>
@@ -57,7 +58,7 @@ export default function AcademicTemplate({ personalInfo, experiences, education,
           <div key={exp.id} style={{ marginBottom: '14px' }}>
             <div className="flex justify-between items-baseline flex-wrap">
               <strong>{exp.title}</strong>
-              <span style={{ fontSize: '12px', color: '#6B7280' }}>{exp.startDate} – {exp.endDate}</span>
+              <span style={{ fontSize: '12px', color: '#6B7280' }}>{dateRange(exp)}</span>
             </div>
             <div style={{ color: accentColor, fontStyle: 'italic', fontSize: '12.5px', marginBottom: '4px' }}>{exp.company}</div>
             <div style={{ color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />

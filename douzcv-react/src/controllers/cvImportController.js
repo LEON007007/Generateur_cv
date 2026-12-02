@@ -1,102 +1,17 @@
-const SECTION_LABELS = {
-  experience: /^(exp[eé]riences?|parcours professionnel|work experience|professional experience)\b/i,
-  education: /^(formations?|[eé]ducation|cursus|education)\b/i,
-  skills: /^(comp[eé]tences?|skills|expertise)\b/i,
-  languages: /^(langues?|languages)\b/i,
-  summary: /^(profil|r[eé]sum[eé]|about|profile|summary|objectif professionnel)\b/i
-}
+/**
+ * Import d'un CV existant (PDF, Word .docx, texte ou JSON douzCv) dans l'éditeur.
+ *  1. Extraction du texte en gardant les lignes et les puces (PDF reconstruit ligne par ligne).
+ *  2. Structuration par l'IA (Gemini) : chaque information va dans le bon champ, sans rien inventer.
+ *  3. Si l'IA est indisponible : lecture « simple » par règles (models/cvImportParser).
+ */
+import { generateWithGemini } from './geminiController'
+import { buildImportPrompt, hasContent, IMPORT_SYSTEM_INSTRUCTION, normalizeImportedCv, parseResumeText } from '../models/cvImportParser'
 
-const cleanLine = (line) => line.replace(/^\s*(?:[•*\-–—▪◦]|\d+[.)])\s*/, '').trim()
+const MAX_FILE_SIZE = 10 * 1024 * 1024
+const MIN_TEXT_LENGTH = 40
 
-const findSection = (lines, expression) => {
-  const index = lines.findIndex((line) => expression.test(line.trim()))
-  if (index < 0) return []
-
-  const content = []
-  for (const line of lines.slice(index + 1)) {
-    if (Object.values(SECTION_LABELS).some((label) => label.test(line.trim()))) break
-    if (line.trim()) content.push(cleanLine(line))
-  }
-  return content
-}
-
-const parseResumeText = (text) => {
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-  const normalizedText = lines.join('\n')
-  const email = normalizedText.match(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/)?.[0] || ''
-  const phone = normalizedText.match(/(?:\+?\d[\d\s()./-]{7,}\d)/)?.[0]?.trim() || ''
-  const emailLine = email ? lines.findIndex((line) => line.includes(email)) : -1
-  const nameLine = lines.find((line, index) => index < 8 && index !== emailLine && !/@|\d{3,}|https?:|linkedin|portfolio/i.test(line) && line.split(/\s+/).length >= 2)
-  const nameParts = nameLine ? nameLine.split(/\s+/) : []
-  const firstName = nameParts.shift() || ''
-  const lastName = nameParts.join(' ')
-  const title = nameLine
-    ? lines.slice(lines.indexOf(nameLine) + 1).find((line) => line !== email && line !== phone && !/@|\d{3,}|https?:/i.test(line) && line.split(/\s+/).length <= 12) || ''
-    : ''
-
-  const summaryLines = findSection(lines, SECTION_LABELS.summary)
-  const skillLines = findSection(lines, SECTION_LABELS.skills)
-  const languageLines = findSection(lines, SECTION_LABELS.languages)
-  const experienceLines = findSection(lines, SECTION_LABELS.experience)
-  const educationLines = findSection(lines, SECTION_LABELS.education)
-
-  const experiences = []
-  for (let index = 0; index < experienceLines.length;) {
-    const heading = experienceLines[index]
-    const dateMatch = heading.match(/(\d{4}\s*[-–—]\s*(?:\d{4}|pr[eé]sent|actuel))\s*$/i)
-    const titleCompany = (dateMatch ? heading.slice(0, dateMatch.index) : heading).split(/\s+[|•—-]\s+/)
-    if (titleCompany[0]) {
-      experiences.push({
-        id: Date.now() + index,
-        title: titleCompany[0].trim(),
-        company: titleCompany[1]?.trim() || '',
-        startDate: dateMatch?.[1]?.split(/[-–—]/)[0]?.trim() || '',
-        endDate: dateMatch?.[1]?.split(/[-–—]/)[1]?.trim() || '',
-        description: experienceLines[index + 1] || ''
-      })
-    }
-    index += 2
-  }
-
-  const education = educationLines.filter(Boolean).map((line, index) => ({
-    id: Date.now() + 1000 + index,
-    degree: line,
-    school: '',
-    startDate: '',
-    endDate: '',
-    description: ''
-  }))
-
-  const skills = skillLines.flatMap((line) => line.split(/[,;|•]/)).map(cleanLine).filter(Boolean)
-  const languages = languageLines.map((line, index) => {
-    const parts = line.split(/\s*[-–—:|]\s*/)
-    return { id: Date.now() + 2000 + index, name: parts[0], level: parts[1] || '' }
-  })
-
-  const location = lines.find((line) => /\b(?:Paris|Lyon|Marseille|Dakar|Yaound[eé]|Montr[eé]al|Bruxelles|Gen[eè]ve)\b/i.test(line) && line !== nameLine) || ''
-
-  if (!firstName && !lastName && !email && !phone && !title && !summaryLines.length && !experiences.length && !education.length && !skills.length) {
-    throw new Error('Aucune information de CV lisible n’a été trouvée dans ce fichier.')
-  }
-
-  return {
-    personalInfo: {
-      firstName,
-      lastName,
-      title,
-      email,
-      phone,
-      location,
-      summary: summaryLines.join('\n')
-    },
-    experiences,
-    education,
-    skills,
-    languages
-  }
-}
-
-const extractPdfText = async (file) => {
+// PDF : les morceaux de texte sont regroupés en lignes d'après leur position verticale.
+async function extractPdfText(file) {
   const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist')
   GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
   const pdf = await getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
@@ -104,13 +19,76 @@ const extractPdfText = async (file) => {
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber)
     const content = await page.getTextContent()
-    pages.push(content.items.map((item) => item.str).join(' '))
+    const lines = []
+    let line = ''
+    let lastY = null
+    let lastEnd = null
+    for (const item of content.items) {
+      if (typeof item.str !== 'string') continue
+      const [, , , , x, y] = item.transform
+      const height = Math.abs(item.transform[3]) || item.height || 10
+      // Nouvelle ligne quand la position verticale change nettement.
+      if (lastY !== null && Math.abs(y - lastY) > height * 0.5) {
+        if (line.trim()) lines.push(line.trim())
+        line = ''
+        lastEnd = null
+      }
+      // Espace entre deux morceaux séparés horizontalement.
+      if (line && lastEnd !== null && x - lastEnd > height * 0.15 && !line.endsWith(' ') && !item.str.startsWith(' ')) line += ' '
+      line += item.str
+      lastY = y
+      lastEnd = x + (item.width || 0)
+      if (item.hasEOL) {
+        if (line.trim()) lines.push(line.trim())
+        line = ''
+        lastEnd = null
+      }
+    }
+    if (line.trim()) lines.push(line.trim())
+    pages.push(lines.join('\n'))
   }
   return pages.join('\n')
 }
 
+// Word : le HTML de mammoth garde les titres, paragraphes et puces (perdus avec le texte brut).
+async function extractDocxText(file) {
+  const mammothModule = await import('mammoth/mammoth.browser')
+  const mammoth = mammothModule.default || mammothModule
+  const { value: html } = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() })
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const lines = []
+  doc.body.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, td').forEach((element) => {
+    // Une cellule de tableau qui contient des paragraphes est lue par ses paragraphes.
+    if (element.tagName === 'TD' && element.querySelector('p, li')) return
+    const text = element.textContent.replace(/\s+/g, ' ').trim()
+    if (text) lines.push(element.tagName === 'LI' ? `• ${text}` : text)
+  })
+  return lines.join('\n')
+}
+
+export async function extractText(file, extension) {
+  if (extension === 'pdf') return extractPdfText(file)
+  if (extension === 'docx') return extractDocxText(file)
+  return file.text()
+}
+
+async function structureWithAi(text) {
+  const answer = await generateWithGemini({
+    prompt: buildImportPrompt(text),
+    systemInstruction: IMPORT_SYSTEM_INSTRUCTION,
+    maxOutputTokens: 8192,
+    json: true
+  })
+  return normalizeImportedCv(answer)
+}
+
+/**
+ * Lit un fichier de CV et renvoie { data, method } :
+ * data au format de l'éditeur ; method = 'ia' (analyse Gemini) ou 'simple' (lecture par règles).
+ */
 export async function importCVFile(file) {
   const extension = file.name.split('.').pop()?.toLowerCase()
+  if (file.size > MAX_FILE_SIZE) throw new Error('Ce fichier dépasse 10 Mo. Choisissez un CV plus léger.')
 
   if (extension === 'json') {
     const data = JSON.parse(await file.text())
@@ -118,23 +96,39 @@ export async function importCVFile(file) {
       throw new Error('Ce JSON ne contient pas les données d’un CV douzCv.')
     }
     return {
-      personalInfo: data.personalInfo,
-      experiences: Array.isArray(data.experiences) ? data.experiences : [],
-      education: Array.isArray(data.education) ? data.education : [],
-      skills: Array.isArray(data.skills) ? data.skills : [],
-      languages: Array.isArray(data.languages) ? data.languages : []
+      method: 'json',
+      data: {
+        personalInfo: data.personalInfo,
+        experiences: Array.isArray(data.experiences) ? data.experiences : [],
+        education: Array.isArray(data.education) ? data.education : [],
+        skills: Array.isArray(data.skills) ? data.skills : [],
+        languages: Array.isArray(data.languages) ? data.languages : []
+      }
     }
   }
 
-  if (extension === 'docx') {
-    const mammothModule = await import('mammoth/mammoth.browser')
-    const mammoth = mammothModule.default || mammothModule
-    const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })
-    return parseResumeText(result.value)
+  if (extension === 'doc') throw new Error('Les anciens fichiers Word (.doc) ne sont pas lus. Ouvrez-le dans Word et enregistrez-le en .docx ou en PDF.')
+  if (!['pdf', 'docx', 'txt'].includes(extension)) {
+    throw new Error('Format non pris en charge. Choisissez un fichier PDF, DOCX, TXT ou JSON douzCv.')
   }
 
-  if (extension === 'pdf') return parseResumeText(await extractPdfText(file))
-  if (extension === 'txt') return parseResumeText(await file.text())
+  let text = ''
+  try {
+    text = (await extractText(file, extension)).trim()
+  } catch {
+    throw new Error('Impossible de lire ce fichier. Vérifiez qu’il n’est pas protégé par un mot de passe ou endommagé.')
+  }
+  if (text.replace(/\s/g, '').length < MIN_TEXT_LENGTH) {
+    throw new Error(extension === 'pdf'
+      ? 'Ce PDF ne contient pas de texte lisible (c’est sans doute une image ou un scan). Importez plutôt la version Word de votre CV.'
+      : 'Ce fichier ne contient presque pas de texte.')
+  }
 
-  throw new Error('Format non pris en charge. Choisissez un fichier PDF, DOCX, TXT ou JSON douzCv.')
+  try {
+    const data = await structureWithAi(text)
+    if (hasContent(data)) return { data, method: 'ia' }
+  } catch {
+    // IA indisponible (quota, réseau…) : lecture simple ci-dessous.
+  }
+  return { data: parseResumeText(text), method: 'simple' }
 }

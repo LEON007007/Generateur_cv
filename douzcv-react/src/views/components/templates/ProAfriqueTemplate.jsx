@@ -1,3 +1,4 @@
+import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
 import React from 'react'
 import { Mail, Phone, MapPin } from 'lucide-react'
@@ -47,7 +48,7 @@ export default function ProAfriqueTemplate({ personalInfo, experiences, educatio
             <div key={exp.id} style={{ marginBottom: '18px' }}>
               <div className="flex justify-between items-baseline flex-wrap">
                 <strong style={{ fontSize: '14.5px', color: '#1B3041' }}>{exp.title}</strong>
-                <span style={{ fontSize: '12px', color: '#6B7280', fontWeight: '600' }}>{exp.startDate} – {exp.endDate}</span>
+                <span style={{ fontSize: '12px', color: '#6B7280', fontWeight: '600' }}>{dateRange(exp)}</span>
               </div>
               <div style={{ fontSize: '13px', fontWeight: '600', color: accentColor, marginBottom: '4px' }}>{exp.company}</div>
               <div style={{ color: '#4B5563', lineHeight: '1.55', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />
@@ -65,7 +66,7 @@ export default function ProAfriqueTemplate({ personalInfo, experiences, educatio
               <div key={edu.id} style={{ marginBottom: '10px' }}>
                 <div style={{ fontWeight: '700', fontSize: '13px' }}>{edu.degree}</div>
                 <div style={{ fontSize: '12px', color: '#4B5563' }}>{edu.school}</div>
-                <div style={{ fontSize: '11px', color: '#6B7280' }}>{edu.startDate} – {edu.endDate}</div>
+                <div style={{ fontSize: '11px', color: '#6B7280' }}>{dateRange(edu)}</div>
               </div>
             ))}
           </section>

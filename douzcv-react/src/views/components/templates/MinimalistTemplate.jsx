@@ -1,3 +1,4 @@
+import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
 import React from 'react'
 
@@ -60,7 +61,7 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
                 {exp.title} <span style={{ fontWeight: '400', color: '#4B5563' }}>— {exp.company}</span>
               </span>
               <span style={{ fontSize: '12.5px', fontWeight: '600', color: '#4B5563' }}>
-                {exp.startDate} – {exp.endDate}
+                {dateRange(exp)}
               </span>
             </div>
             <div style={{ marginTop: '4px', lineHeight: '1.55', color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />
@@ -88,7 +89,7 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
               <strong style={{ color: '#111827' }}>{edu.degree}</strong>, <span style={{ color: '#4B5563' }}>{edu.school}</span>
             </div>
             <div style={{ fontSize: '12.5px', color: '#4B5563' }}>
-              {edu.startDate} – {edu.endDate}
+              {dateRange(edu)}
             </div>
           </div>
         ))}

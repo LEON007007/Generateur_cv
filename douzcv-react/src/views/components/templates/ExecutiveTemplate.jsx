@@ -1,3 +1,4 @@
+import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
 import React from 'react'
 import { Mail, Phone, MapPin } from 'lucide-react'
@@ -91,7 +92,7 @@ export default function ExecutiveTemplate({ personalInfo, experiences, education
                 <div key={exp.id} style={{ marginBottom: '18px' }}>
                   <div className="flex justify-between items-baseline flex-wrap gap-1" style={{ marginBottom: '2px' }}>
                     <div style={{ fontSize: '15px', fontWeight: '700', color: '#111827' }}>{exp.title}</div>
-                    <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: '500' }}>{exp.startDate} – {exp.endDate}</div>
+                    <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: '500' }}>{dateRange(exp)}</div>
                   </div>
                   <div style={{ fontSize: '13px', fontStyle: 'italic', marginBottom: '6px', color: accentColor }}>
                     {exp.company}
@@ -158,7 +159,7 @@ export default function ExecutiveTemplate({ personalInfo, experiences, education
                 <div key={edu.id} style={{ marginBottom: '12px' }}>
                   <div style={{ fontSize: '14px', fontWeight: '700', color: '#111827' }}>{edu.degree}</div>
                   <div style={{ fontSize: '13px', color: '#4B5563' }}>{edu.school}</div>
-                  <div style={{ fontSize: '12px', color: '#6B7280' }}>{edu.startDate} – {edu.endDate}</div>
+                  <div style={{ fontSize: '12px', color: '#6B7280' }}>{dateRange(edu)}</div>
                 </div>
               ))}
             </div>

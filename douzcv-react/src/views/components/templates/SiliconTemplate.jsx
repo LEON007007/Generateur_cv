@@ -1,3 +1,4 @@
+import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
 import React from 'react'
 import { Mail, Phone, MapPin } from 'lucide-react'
@@ -48,7 +49,7 @@ export default function SiliconTemplate({ personalInfo, experiences, education, 
                 <div key={exp.id} style={{ marginBottom: '18px' }}>
                   <div className="flex justify-between items-baseline flex-wrap gap-1">
                     <strong style={{ fontSize: '14.5px', color: '#0F172A' }}>{exp.title}</strong>
-                    <span style={{ fontSize: '12px', color: '#64748B', fontWeight: '500' }}>{exp.startDate} – {exp.endDate}</span>
+                    <span style={{ fontSize: '12px', color: '#64748B', fontWeight: '500' }}>{dateRange(exp)}</span>
                   </div>
                   <div style={{ fontSize: '13px', fontWeight: '600', color: accentColor, marginBottom: '6px' }}>
                     {exp.company}
@@ -85,7 +86,7 @@ export default function SiliconTemplate({ personalInfo, experiences, education, 
               <div key={edu.id} style={{ marginBottom: '12px' }}>
                 <div style={{ fontWeight: '700', fontSize: '13px', color: '#0F172A' }}>{edu.degree}</div>
                 <div style={{ fontSize: '12.5px', color: '#475569' }}>{edu.school}</div>
-                <div style={{ fontSize: '11.5px', color: '#94A3B8' }}>{edu.startDate} – {edu.endDate}</div>
+                <div style={{ fontSize: '11.5px', color: '#94A3B8' }}>{dateRange(edu)}</div>
               </div>
             ))}
           </section>
