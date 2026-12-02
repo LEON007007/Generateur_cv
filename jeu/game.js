@@ -111,22 +111,58 @@
     } catch { /* son indisponible */ }
   }
 
-  // ─── Musique (style rétro, générée en direct, aucun fichier) ─────────────
-  // Séquenceur en doubles-croches : basse, mélodie et batterie, avec une programmation légèrement en
-  // avance sur l'horloge audio pour un rythme régulier.
+  // ─── Musique (générée en direct, aucun fichier) ──────────────────────────
+  // Séquenceur en doubles-croches : nappes d'accords, basse, mélodie et batterie, programmés
+  // légèrement en avance sur l'horloge audio pour un rythme régulier. Chaque changement de
+  // morceau se fait en fondu enchaîné ; l'histoire change de musique selon l'émotion de la scène.
+  const bar16 = (notes) => Array.from({ length: 16 }, (_, i) => notes[i] ?? null)
   const TRACKS = {
-    // Histoire : calme, arpèges doux.
-    story: {
-      bpm: 92, lead: 'triangle', bass: 'triangle', drums: false,
-      bassLine: [36, null, null, null, 43, null, null, null, 41, null, null, null, 39, null, 43, null],
+    // Écran titre : paisible et aérien (do majeur 7).
+    title: {
+      bpm: 66, pad: [[48, 55, 59, 64], [45, 52, 55, 60], [41, 48, 52, 57], [43, 50, 55, 57]], padWave: 'sine', padVol: 0.045,
+      lead: 'sine', leadVol: 0.04, leadLen: 7,
+      melody: [bar16({ 0: 76, 6: 74, 10: 71 }), bar16({ 0: 72, 8: 69, 12: 72 }), bar16({ 0: 69, 6: 72, 10: 76 }), bar16({ 0: 74, 8: 71 })]
+    },
+    // Petit-déjeuner en famille : chaleureux (fa majeur), arpèges doux.
+    family: {
+      bpm: 88, pad: [[41, 53, 57, 60], [38, 50, 53, 57], [34, 50, 53, 58], [36, 48, 52, 55]], padWave: 'sine', padVol: 0.035,
+      lead: 'triangle', leadVol: 0.045, leadLen: 2.5, drums: 'light',
       melody: [
-        [60, 63, 67, 63, 60, 63, 67, 70, 65, 68, 72, 68, 63, 67, 70, 67],
-        [60, 63, 67, 63, 58, 62, 65, 62, 56, 60, 63, 60, 55, 58, 62, 67]
+        bar16({ 0: 65, 2: 69, 4: 72, 6: 77, 8: 76, 10: 72, 12: 69, 14: 72 }),
+        bar16({ 0: 62, 2: 65, 4: 69, 6: 74, 8: 72, 10: 69, 12: 65, 14: 69 }),
+        bar16({ 0: 58, 2: 62, 4: 65, 6: 70, 8: 69, 10: 65, 12: 62, 14: 65 }),
+        bar16({ 0: 60, 2: 64, 4: 67, 6: 72, 8: 76, 12: 79 })
       ]
+    },
+    // Le SMS arrive : suspense, nappe dissonante et battements de cœur.
+    tension: {
+      bpm: 60, pad: [[38, 45, 51], [38, 44, 51], [38, 45, 52], [37, 44, 50]], padWave: 'triangle', padVol: 0.04,
+      lead: 'sine', leadVol: 0.03, leadLen: 10, drums: 'heart',
+      melody: [bar16({ 0: 86 }), bar16({ 8: 85 }), bar16({ 0: 86, 12: 87 }), bar16({ 4: 85 })]
+    },
+    // Licencié : triste et lent (la mineur).
+    sad: {
+      bpm: 64, pad: [[45, 52, 57, 60], [41, 53, 57, 60], [36, 52, 55, 60], [40, 52, 56, 59]], padWave: 'sine', padVol: 0.045,
+      lead: 'triangle', leadVol: 0.04, leadLen: 6,
+      melody: [bar16({ 0: 76, 6: 74, 8: 72, 12: 71 }), bar16({ 0: 72, 6: 69, 12: 65 }), bar16({ 0: 67, 4: 69, 8: 72, 12: 71 }), bar16({ 0: 68, 8: 71, 12: 69 })]
+    },
+    // Léon se relève : déterminé, basse qui pousse (ré mineur).
+    determined: {
+      bpm: 108, pad: [[38, 50, 53, 57], [34, 50, 53, 58], [36, 48, 52, 55], [33, 49, 52, 57]], padWave: 'triangle', padVol: 0.03,
+      bass: 'sawtooth', bassVol: 0.05, bassLine: [26, null, 26, 38, null, 26, null, 26, 26, null, 26, 38, null, 26, 38, null],
+      lead: 'square', leadVol: 0.025, leadLen: 1.6, drums: 'light',
+      melody: [bar16({ 0: 74, 3: 72, 6: 69, 8: 74, 12: 77 }), bar16({ 0: 77, 3: 74, 6: 70, 10: 74 }), bar16({ 0: 72, 3: 76, 6: 79, 8: 76, 12: 72 }), bar16({ 0: 73, 4: 76, 8: 81, 12: 79 })]
+    },
+    // Monsieur RH dans son hall : sournois, basse chromatique.
+    villain: {
+      bpm: 84, pad: [[33, 45, 48, 52], [34, 46, 49, 53], [33, 45, 48, 52], [32, 44, 47, 51]], padWave: 'triangle', padVol: 0.03,
+      bass: 'triangle', bassVol: 0.07, bassLine: [33, null, null, 36, null, null, 35, null, 34, null, null, 33, null, 32, null, null],
+      lead: 'sawtooth', leadVol: 0.018, leadLen: 2, drums: 'soft',
+      melody: [bar16({ 0: 69, 3: 72, 6: 71, 10: 68 }), bar16({ 2: 70, 6: 73, 8: 72 }), bar16({ 0: 69, 3: 72, 6: 75, 8: 74, 12: 72 }), bar16({ 0: 71, 4: 68, 8: 64 })]
     },
     // Rue : funky et entraînant (do mineur pentatonique).
     street: {
-      bpm: 124, lead: 'square', bass: 'sawtooth', drums: true,
+      bpm: 124, lead: 'square', leadVol: 0.035, leadLen: 1.4, bass: 'sawtooth', bassVol: 0.07, drums: 'full',
       bassLine: [36, null, 36, 48, null, 36, 39, null, 41, null, 41, 53, null, 43, 39, null],
       melody: [
         [72, null, 75, null, 77, 75, null, 72, null, 70, 72, null, 67, null, null, null],
@@ -137,7 +173,7 @@
     },
     // Monsieur RH : plus rapide et plus tendu (la mineur).
     boss: {
-      bpm: 146, lead: 'square', bass: 'sawtooth', drums: true,
+      bpm: 146, lead: 'square', leadVol: 0.035, leadLen: 1.4, bass: 'sawtooth', bassVol: 0.07, drums: 'full',
       bassLine: [33, 33, null, 33, 36, null, 33, 45, 31, 31, null, 31, 34, null, 31, 43],
       melody: [
         [69, null, 72, null, 71, 69, null, 67, null, 69, null, null, 64, null, null, null],
@@ -145,9 +181,16 @@
         [81, null, 79, null, 77, 76, null, 74, null, 72, null, 71, 69, null, null, null],
         [64, 65, 67, null, 69, null, 71, 72, null, 74, 76, null, 77, 76, 74, 71]
       ]
+    },
+    // Fin heureuse : lumineux (do majeur).
+    joy: {
+      bpm: 104, pad: [[48, 52, 55, 60], [45, 52, 57, 60], [41, 53, 57, 60], [43, 50, 55, 59]], padWave: 'sine', padVol: 0.03,
+      bass: 'triangle', bassVol: 0.06, bassLine: [36, null, null, 43, null, null, 36, null, 36, null, null, 43, null, 40, null, null],
+      lead: 'triangle', leadVol: 0.05, leadLen: 2, drums: 'light',
+      melody: [bar16({ 0: 72, 2: 76, 4: 79, 6: 84, 8: 83, 10: 79, 12: 76, 14: 79 }), bar16({ 0: 72, 2: 76, 4: 81, 8: 79, 12: 76 }), bar16({ 0: 77, 2: 81, 4: 84, 6: 81, 8: 77, 12: 72 }), bar16({ 0: 74, 2: 79, 4: 83, 8: 86, 12: 84 })]
     }
   }
-  const music = { track: null, step: 0, bar: 0, nextTime: 0, timer: 0, out: null, noise: null }
+  const music = { track: null, step: 0, bar: 0, nextTime: 0, timer: 0, out: null, bus: null, noise: null }
   const midi = (note) => 440 * 2 ** ((note - 69) / 12)
 
   function musicOutput() {
@@ -164,28 +207,49 @@
     return music.out
   }
 
-  function tone(note, time, duration, type, volume) {
+  // Chaque morceau joue dans son propre bus : l'ancien s'éteint pendant que le nouveau monte.
+  function fadeOutBus(seconds = 1.2) {
+    const old = music.bus
+    if (!old) return
+    const t = audio.currentTime
+    old.gain.cancelScheduledValues(t)
+    old.gain.setValueAtTime(old.gain.value, t)
+    old.gain.linearRampToValueAtTime(0, t + seconds)
+    window.setTimeout(() => old.disconnect(), seconds * 1000 + 200)
+    music.bus = null
+  }
+  function newBus(fadeIn) {
+    const bus = audio.createGain()
+    const t = audio.currentTime
+    bus.gain.setValueAtTime(fadeIn ? 0.0001 : 1, t)
+    if (fadeIn) bus.gain.linearRampToValueAtTime(1, t + fadeIn)
+    bus.connect(music.out)
+    music.bus = bus
+    return bus
+  }
+
+  function tone(note, time, duration, type, volume, attack = 0.01) {
     const osc = audio.createOscillator()
     const gain = audio.createGain()
     osc.type = type
     osc.frequency.setValueAtTime(midi(note), time)
     gain.gain.setValueAtTime(0.0001, time)
-    gain.gain.exponentialRampToValueAtTime(volume, time + 0.01)
-    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration)
-    osc.connect(gain).connect(music.out)
+    gain.gain.exponentialRampToValueAtTime(volume, time + attack)
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(duration, attack + 0.05))
+    osc.connect(gain).connect(music.bus)
     osc.start(time)
-    osc.stop(time + duration + 0.02)
+    osc.stop(time + Math.max(duration, attack + 0.05) + 0.02)
   }
 
-  function drum(kind, time) {
+  function drum(kind, time, level = 1) {
     if (kind === 'kick') {
       const osc = audio.createOscillator()
       const gain = audio.createGain()
       osc.frequency.setValueAtTime(150, time)
       osc.frequency.exponentialRampToValueAtTime(40, time + 0.12)
-      gain.gain.setValueAtTime(0.5, time)
+      gain.gain.setValueAtTime(0.5 * level, time)
       gain.gain.exponentialRampToValueAtTime(0.001, time + 0.16)
-      osc.connect(gain).connect(music.out)
+      osc.connect(gain).connect(music.bus)
       osc.start(time); osc.stop(time + 0.18)
       return
     }
@@ -196,27 +260,40 @@
     filter.frequency.value = kind === 'hat' ? 7000 : 1800
     const gain = audio.createGain()
     const length = kind === 'hat' ? 0.04 : 0.14
-    gain.gain.setValueAtTime(kind === 'hat' ? 0.08 : 0.22, time)
+    gain.gain.setValueAtTime((kind === 'hat' ? 0.08 : 0.22) * level, time)
     gain.gain.exponentialRampToValueAtTime(0.001, time + length)
-    src.connect(filter).connect(gain).connect(music.out)
+    src.connect(filter).connect(gain).connect(music.bus)
     src.start(time); src.stop(time + length + 0.02)
   }
 
   function scheduleMusic() {
     const track = TRACKS[music.track]
-    if (!track || !audio) return
+    if (!track || !audio || !music.bus) return
     const sixteenth = 60 / track.bpm / 4
     while (music.nextTime < audio.currentTime + 0.15) {
       const s = music.step % 16
       const t = music.nextTime
-      const bass = track.bassLine[s]
-      if (bass) tone(bass, t, sixteenth * 1.6, track.bass, 0.07)
-      const note = track.melody[music.bar % track.melody.length][s]
-      if (note) tone(note, t, sixteenth * (track.drums ? 1.4 : 3), track.lead, track.drums ? 0.035 : 0.05)
-      if (track.drums) {
+      if (track.pad && s === 0) {
+        const chord = track.pad[music.bar % track.pad.length]
+        chord.forEach((note) => tone(note, t, sixteenth * 17, track.padWave, track.padVol, sixteenth * 5))
+      }
+      const bass = track.bassLine?.[s]
+      if (bass) tone(bass, t, sixteenth * 1.6, track.bass, track.bassVol)
+      const note = track.melody?.[music.bar % track.melody.length][s]
+      if (note) tone(note, t, sixteenth * track.leadLen, track.lead, track.leadVol, track.leadLen > 4 ? 0.06 : 0.01)
+      if (track.drums === 'full') {
         if (s % 4 === 0 || s === 10) drum('kick', t)
         if (s === 4 || s === 12) drum('snare', t)
         if (s % 2 === 0) drum('hat', t)
+      } else if (track.drums === 'light') {
+        if (s === 0 || s === 8) drum('kick', t, 0.45)
+        if (s % 4 === 2) drum('hat', t, 0.6)
+      } else if (track.drums === 'soft') {
+        if (s === 0 || s === 10) drum('kick', t, 0.4)
+        if (s === 8) drum('snare', t, 0.25)
+      } else if (track.drums === 'heart') {
+        if (s === 0) drum('kick', t, 0.55)
+        if (s === 2) drum('kick', t, 0.35)
       }
       music.nextTime += sixteenth
       music.step += 1
@@ -229,6 +306,8 @@
     try {
       musicOutput()
       if (audio.state === 'suspended') audio.resume()
+      fadeOutBus(1.2)
+      newBus(name === 'street' || name === 'boss' ? 0.3 : 1.5)
       music.track = name
       music.step = 0
       music.bar = 0
@@ -237,15 +316,30 @@
     } catch { /* audio indisponible */ }
   }
 
-  function stopMusic() { music.track = null }
+  function stopMusic() {
+    music.track = null
+    if (audio) fadeOutBus(0.4)
+  }
 
   // Petit air de victoire joué une fois.
   function jingle(notes) {
     try {
       musicOutput()
       stopMusic()
+      newBus(0)
       notes.forEach((note, i) => tone(note, audio.currentTime + 0.05 + i * 0.13, i === notes.length - 1 ? 0.7 : 0.16, 'square', 0.06))
     } catch { /* audio indisponible */ }
+  }
+
+  // Musique de l'écran titre : dès que le navigateur l'autorise (au premier geste au plus tard).
+  const TITLE_EVENTS = ['pointerdown', 'keydown', 'touchstart']
+  function startTitleMusic() {
+    if (state.mode !== 'logo') { TITLE_EVENTS.forEach((type) => window.removeEventListener(type, startTitleMusic, true)); return }
+    if (music.track === 'title' && audio) audio.resume().catch(() => {})
+    else setMusic('title')
+    if (audio && audio.state === 'running') {
+      TITLE_EVENTS.forEach((type) => window.removeEventListener(type, startTitleMusic, true))
+    }
   }
 
   // ─── Nom du héros ────────────────────────────────────────────────────────
@@ -269,20 +363,20 @@
 
   const SCRIPTS = {
     prologue: [
-      { cine: 'scene-morning', speak: 'narrator', text: 'Douala, 6 h 45. Comme chaque matin, {nomComplet} prend le petit-déjeuner avec Grâce, sa femme, et leurs deux enfants, Maëlle et Junior.' },
+      { music: 'family', cine: 'scene-morning', speak: 'narrator', text: 'Douala, 6 h 45. Comme chaque matin, {nomComplet} prend le petit-déjeuner avec Grâce, sa femme, et leurs deux enfants, Maëlle et Junior.' },
       { bg: 'bg-home', left: 'hero:idle', right: 'grace', speak: 'right', text: 'Mange avant que la bouillie refroidisse, chéri ! C’est aujourd’hui ta grande présentation devant le directeur, non ?' },
       { speak: 'left', text: 'Oui ! Huit ans chez BigCorp… et aujourd’hui, je présente enfin mon projet. Je le sens bien, Grâce.' },
       { right: 'maelle', speak: 'right', text: 'Papa, papa ! Ce soir tu m’achètes le cartable avec les étoiles ? Tu avais promis !' },
       { left: 'hero:victory', speak: 'left', text: 'Promis, ma princesse. Ce soir, on fête ça en famille !' },
       { right: 'junior', speak: 'right', text: 'Et moi je veux des beignets ! Beaucoup de beignets !' },
-      { cine: 'scene-sms', speak: 'narrator', sfx: 'buzz', shake: true, text: 'Bzzz… Bzzz… Le téléphone de {nom} vibre sur la table. Un SMS de Monsieur RH.', sms: 'Bonjour M. Atangana. Suite à la réorganisation, votre contrat prend fin ce jour. Merci de ne plus vous présenter au bureau. Cordialement, Monsieur RH.' },
-      { bg: 'bg-home', left: 'hero:phone', right: 'grace', speak: 'left', text: '… Licencié. Par SMS. Après huit ans de loyaux services.' },
+      { music: 'tension', cine: 'scene-sms', speak: 'narrator', sfx: 'buzz', shake: true, text: 'Bzzz… Bzzz… Le téléphone de {nom} vibre sur la table. Un SMS de Monsieur RH.', sms: 'Bonjour M. Atangana. Suite à la réorganisation, votre contrat prend fin ce jour. Merci de ne plus vous présenter au bureau. Cordialement, Monsieur RH.' },
+      { music: 'sad', bg: 'bg-home', left: 'hero:phone', right: 'grace', speak: 'left', text: '… Licencié. Par SMS. Après huit ans de loyaux services.' },
       { speak: 'right', text: 'Quoi ?! Ils n’ont même pas eu le courage de te le dire en face ? Et les enfants, {nom} ? L’école, le loyer…' },
-      { left: 'hero:angry', speak: 'left', shake: true, text: 'Ils vont me le dire en face. Je vais à BigCorp. Tout de suite !' },
+      { music: 'determined', left: 'hero:angry', speak: 'left', shake: true, text: 'Ils vont me le dire en face. Je vais à BigCorp. Tout de suite !' },
       { speak: 'right', text: 'Alors prends ton sac : il est plein de carnets et de stylos. Montre-leur ce que vaut {nom} !' },
       { right: 'maelle', speak: 'right', text: 'Vas-y papa ! Tu es le plus fort !' },
       { cine: 'scene-angry', speak: 'narrator', text: 'Furieux, {nom} fonce vers BigCorp, son sac de carnets en bandoulière…' },
-      { bg: 'bg-lobby', left: 'rh:sms', right: 'intern:idle', speak: 'left', text: 'Allô, l’accueil ? Le licencié arrive. Il n’entre pas dans mon bureau. Envoyez TOUT le monde l’arrêter !' },
+      { music: 'villain', bg: 'bg-lobby', left: 'rh:sms', right: 'intern:idle', speak: 'left', text: 'Allô, l’accueil ? Le licencié arrive. Il n’entre pas dans mon bureau. Envoyez TOUT le monde l’arrêter !' },
       { speak: 'right', text: 'Mais… monsieur, c’était le meilleur collègue de l’étage. C’est lui qui m’a appris à faire les photocopies recto verso…' },
       { left: 'rh:angry', speak: 'left', shake: true, text: 'Tu veux garder ton stage ? Alors obéis ! Et dis aux autres que le premier qui l’arrête aura une prime !' }
     ],
@@ -305,19 +399,19 @@
       { left: 'hero:angry', speak: 'left', text: 'Ma famille compte sur moi. L’entrée est juste là… je ne recule plus !' }
     ],
     boss: [
-      { bg: 'bg-lobby', left: 'hero:angry', right: 'rh:idle', speak: 'right', text: 'Tiens donc… {nom}. Vous n’avez pas reçu mon SMS ? Je l’ai pourtant envoyé avec un émoji poli.' },
+      { music: 'villain', bg: 'bg-lobby', left: 'hero:angry', right: 'rh:idle', speak: 'right', text: 'Tiens donc… {nom}. Vous n’avez pas reçu mon SMS ? Je l’ai pourtant envoyé avec un émoji poli.' },
       { speak: 'left', text: 'Si. C’est pour ça que je suis là. Huit ans de travail, et vous me virez par texto ?!' },
       { speak: 'right', text: 'La réorganisation, mon cher. C’est la vie de l’entreprise. Rien de personnel.' },
       { speak: 'left', text: 'Alors réorganisons cette conversation. En face, comme des adultes !' },
-      { right: 'rh:angry', speak: 'right', shake: true, text: 'Sécurité ! … Personne ? Très bien. Je vais m’occuper de vous MOI-MÊME !' }
+      { music: 'boss', right: 'rh:angry', speak: 'right', shake: true, text: 'Sécurité ! … Personne ? Très bien. Je vais m’occuper de vous MOI-MÊME !' }
     ],
     ending: [
-      { bg: 'bg-lobby', left: 'hero:victory', right: 'rh:surrender', speak: 'right', text: 'D’accord, d’accord ! Je retire le SMS ! Revenez demain, on oublie tout, d’accord ?' },
+      { music: 'joy', bg: 'bg-lobby', left: 'hero:victory', right: 'rh:surrender', speak: 'right', text: 'D’accord, d’accord ! Je retire le SMS ! Revenez demain, on oublie tout, d’accord ?' },
       { speak: 'left', text: 'Non. Je ne reviendrai pas travailler pour quelqu’un qui méprise ses employés.' },
       { speak: 'right', text: 'Mais… qui va présenter le projet au directeur cet après-midi ?' },
       { left: 'hero:idle', speak: 'left', text: 'Envoyez-lui un SMS. Moi, je vais refaire mon CV et rejoindre une entreprise qui respecte ses équipes.' },
       { cine: 'scene-ending', speak: 'narrator', text: 'Les employés se relèvent en riant. Ils raccompagnent {nom} jusqu’à la sortie… sous les applaudissements.' },
-      { bg: 'bg-home', left: 'hero:victory', right: 'grace', speak: 'narrator', text: 'Quelques semaines plus tard, grâce à un CV impeccable créé sur DouzCV, {nom} décroche un poste encore meilleur.' },
+      { music: 'family', bg: 'bg-home', left: 'hero:victory', right: 'grace', speak: 'narrator', text: 'Quelques semaines plus tard, grâce à un CV impeccable créé sur DouzCV, {nom} décroche un poste encore meilleur.' },
       { speak: 'right', text: 'Je suis tellement fière de toi, {nom}. Tu ne t’es jamais laissé abattre.' },
       { right: 'maelle', speak: 'right', text: 'Et mon cartable avec les étoiles, alors ?' },
       { speak: 'left', text: 'Deux cartables, ma princesse ! Et des beignets pour Junior !' }
@@ -389,6 +483,7 @@
 
     vnEls.phone.hidden = !step.sms
     if (step.sms) vnEls.bubble.textContent = fill(step.sms)
+    if (step.music) setMusic(step.music)
     if (step.sfx) sound(step.sfx)
     if (step.shake) { ui.vn.classList.remove('is-shaking'); void ui.vn.offsetWidth; ui.vn.classList.add('is-shaking') }
 
@@ -746,8 +841,7 @@
     ui.stage.textContent = 'Le hall'
     updateHud()
     render(0)
-    setMusic('boss')
-    const fight = () => { state.mode = 'play'; showHud(); Object.assign(hero, { pose: 'angry', poseTime: 1 }); ui.bossBar.hidden = false; showBanner('MONSIEUR RH !', 1.8); sound('boss'); last = performance.now() }
+    const fight = () => { setMusic('boss'); state.mode = 'play'; showHud(); Object.assign(hero, { pose: 'angry', poseTime: 1 }); ui.bossBar.hidden = false; showBanner('MONSIEUR RH !', 1.8); sound('boss'); last = performance.now() }
     if (withDialog && !state.seen.has('boss')) { state.seen.add('boss'); runDialog('boss', fight, { overGame: true }) } else fight()
   }
 
@@ -842,7 +936,7 @@
       showBanner('VICTOIRE !', 2)
       updateHud()
       const run = state.run
-      window.setTimeout(() => { if (state.run === run && state.mode === 'play') { setMusic('story'); runDialog('ending', showEnd) } }, 2600)
+      window.setTimeout(() => { if (state.run === run && state.mode === 'play') { setMusic('joy'); runDialog('ending', showEnd) } }, 2600)
     }
   }
 
@@ -1110,7 +1204,7 @@
     state.score = 0
     state.seen = new Set()
     resetRun()
-    setMusic('story')
+    setMusic('family')
     runDialog('prologue', startStreet)
   }
 
@@ -1155,6 +1249,10 @@
     logoReady = true
   })
   ui.logo.classList.add('is-shaking')
+
+  // Musique d'ambiance dès l'écran titre (les navigateurs attendent parfois un premier geste).
+  startTitleMusic()
+  TITLE_EVENTS.forEach((type) => window.addEventListener(type, startTitleMusic, true))
 
   function leaveLogo() {
     if (state.mode !== 'logo' || !logoReady) return

@@ -14,9 +14,11 @@ button, input { font: inherit; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Scène 16:9 qui s'adapte à l'écran sans déformation */
-.stage { position: relative; width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); width: min(100vw, 177.78dvh); height: min(56.25vw, 100dvh); margin: 0 auto; top: 50%; translate: 0 -50%; overflow: hidden; container-type: size; background: #121826; }
-#game { display: block; width: 100%; height: 100%; }
+/* Scène plein écran : en paysage (téléphone ou ordinateur), elle remplit tout l'écran.
+   La zone de jeu (16:9) est rognée en haut si l'écran est plus allongé : le sol et les personnages restent visibles.
+   Bandes noires seulement pour les formats extrêmes. */
+.stage { position: relative; width: min(100vw, 240vh); height: min(100vh, 62.5vw); width: min(100vw, 240dvh); height: min(100dvh, 62.5vw); margin: 0 auto; top: 50%; translate: 0 -50%; overflow: hidden; container-type: size; background: #121826; }
+#game { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
 
 .screen { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6cqh; padding: 4cqh 5cqw; text-align: center; background: radial-gradient(circle at 50% 35%, rgba(27, 48, 65, .92), rgba(11, 19, 32, .97)); }
 .kicker { font-family: var(--typed); color: var(--yellow); font-size: 2.4cqh; }
