@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Play, X } from 'lucide-react'
+import { isGuideSoundMuted } from '../../models/guideSounds'
 import '../styles/game-promo.css'
 
 /**
@@ -9,21 +10,34 @@ import '../styles/game-promo.css'
  */
 const MESSAGE = 'Huit ans de boulot… et Monsieur RH me licencie par SMS ! Viens m’aider à lui faire ravaler son message. Tu me suis ?'
 const GAME_URL = '/jeu/'
+const VOICE_URL = '/guide/voix/jouer-leon.mp3' // voix de Léon qui lit le message
 
 function GameDialog({ onClose }) {
   const text = MESSAGE
   const [typed, setTyped] = useState(0)
   const playRef = useRef(null)
 
-  // Texte qui s'écrit lettre par lettre.
+  // Léon lit le message (le clic sur JOUER autorise le son) ; le texte s'écrit au rythme de sa voix.
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setTyped(text.length); return undefined }
-    setTyped(0)
-    const timer = window.setInterval(() => setTyped((count) => {
-      if (count >= text.length) { window.clearInterval(timer); return count }
-      return count + 1
-    }), 24)
-    return () => window.clearInterval(timer)
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let timer = 0
+    const typeAt = (stepMs) => {
+      window.clearInterval(timer)
+      timer = window.setInterval(() => setTyped((count) => {
+        if (count >= text.length) { window.clearInterval(timer); return count }
+        return count + 1
+      }), stepMs)
+    }
+    setTyped(reduced ? text.length : 0)
+    const voice = isGuideSoundMuted() ? null : new Audio(VOICE_URL)
+    if (voice) {
+      voice.addEventListener('loadedmetadata', () => {
+        if (!reduced && Number.isFinite(voice.duration)) typeAt(Math.max(24, (voice.duration * 1000 * 0.9) / text.length))
+      })
+      voice.play().catch(() => { if (!reduced) typeAt(24) })
+    }
+    if (!reduced) typeAt(voice ? 60 : 24)
+    return () => { window.clearInterval(timer); if (voice) { voice.pause(); voice.src = '' } }
   }, [text])
 
   useEffect(() => {
