@@ -13,7 +13,8 @@ export const POSES = {
   presente: { src: '/guide/presente.png', talk: '/guide/presente-parle.png' },
   astuce: { src: '/guide/astuce.png', talk: '/guide/astuce-parle.png' },
   pointe: { src: '/guide/pointe.png', talk: '/guide/pointe-parle.png' },
-  salut: { src: '/guide/salut.png' },
+  // Salut : l'image d'origine a la bouche ouverte ; salut-ferme.png est la même avec la bouche fermée.
+  salut: { src: '/guide/salut-ferme.png', talk: '/guide/salut.png' },
   bravo: { src: '/guide/bravo.png' },
   reflechit: { src: '/guide/reflechit.png' },
   fete: { src: '/guide/fete.png' }

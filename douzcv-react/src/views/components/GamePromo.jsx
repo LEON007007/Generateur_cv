@@ -4,32 +4,14 @@ import '../styles/game-promo.css'
 
 /**
  * Bouton « JOUER » (page Modèles) : une flèche animée le désigne ; au clic, Léon Atangana apparaît,
- * un peu tremblant, avec une bulle de dialogue. À chaque ouverture, un message différent (5 au total).
- * « C'est parti ! » lance le jeu « Licencié par SMS ».
+ * un peu tremblant, avec une bulle de dialogue (un seul message, qui donne envie de jouer).
+ * « Relever le défi » lance le jeu « Licencié par SMS ».
  */
-const MESSAGES = [
-  'Moi, c’est Léon Atangana. Ce matin, mon RH m’a viré… par SMS ! Tu viens m’aider à lui dire deux mots en face ?',
-  'Huit ans de maison, et licencié par texto ?! Léon Atangana ne se laisse pas faire. Prends tes carnets, on y va !',
-  'Le stagiaire, la comptable, le vigile… Monsieur RH a envoyé tout le monde contre moi. Tu me couvres, partenaire ?',
-  'Ton CV peut attendre cinq minutes ! Viens défouler Léon Atangana à coups de carnets et de stylos.',
-  'Monsieur RH est dans son bureau et il croit qu’il a gagné. Allons lui montrer qui est Léon Atangana !'
-]
-const STORAGE_KEY = 'douzcv:jeu:message'
+const MESSAGE = 'Mon RH m’a viré… par SMS ! Aide-moi à traverser BigCorp à coups de carnets et à lui dire deux mots en face. Une partie rapide… et je parie que tu ne bats pas Monsieur RH du premier coup. Chiche ?'
 const GAME_URL = '/jeu/'
 
-// Message suivant (différent du précédent), mémorisé dans le navigateur.
-function nextMessageIndex() {
-  let index = 0
-  try {
-    const last = Number(window.localStorage.getItem(STORAGE_KEY))
-    index = Number.isInteger(last) && last >= 0 ? (last + 1) % MESSAGES.length : 0
-    window.localStorage.setItem(STORAGE_KEY, String(index))
-  } catch { /* stockage indisponible : premier message */ }
-  return index
-}
-
-function GameDialog({ messageIndex, onClose }) {
-  const text = MESSAGES[messageIndex]
+function GameDialog({ onClose }) {
+  const text = MESSAGE
   const [typed, setTyped] = useState(0)
   const playRef = useRef(null)
 
@@ -67,11 +49,10 @@ function GameDialog({ messageIndex, onClose }) {
           </p>
           <div className={`game-dialog-actions${done ? ' is-ready' : ''}`}>
             <a ref={playRef} className="game-dialog-play" href={GAME_URL}>
-              <Play size={18} fill="currentColor" aria-hidden="true" /> C’est parti !
+              <Play size={18} fill="currentColor" aria-hidden="true" /> Relever le défi
             </a>
             <button type="button" className="game-dialog-later" onClick={onClose}>Plus tard</button>
           </div>
-          <p className="game-dialog-count" aria-hidden="true">{messageIndex + 1} / {MESSAGES.length}</p>
         </div>
       </div>
     </div>
@@ -79,7 +60,7 @@ function GameDialog({ messageIndex, onClose }) {
 }
 
 export default function GamePromo() {
-  const [messageIndex, setMessageIndex] = useState(null)
+  const [isOpen, setIsOpen] = useState(false)
   return (
     <>
       <div className="game-promo">
@@ -87,12 +68,12 @@ export default function GamePromo() {
           <span className="game-promo-label">Une pause ?</span>
           <svg viewBox="0 0 64 24" width="56" height="22"><path d="M2 12h50M40 2l14 10-14 10" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </span>
-        <button type="button" className="game-promo-button" onClick={() => setMessageIndex(nextMessageIndex())} aria-label="Jouer au jeu Licencié par SMS">
+        <button type="button" className="game-promo-button" onClick={() => setIsOpen(true)} aria-label="Jouer au jeu Licencié par SMS">
           <Play size={16} fill="currentColor" aria-hidden="true" />
           <span>JOUER</span>
         </button>
       </div>
-      {messageIndex !== null && <GameDialog messageIndex={messageIndex} onClose={() => setMessageIndex(null)} />}
+      {isOpen && <GameDialog onClose={() => setIsOpen(false)} />}
     </>
   )
 }

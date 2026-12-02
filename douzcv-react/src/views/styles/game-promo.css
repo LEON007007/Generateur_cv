@@ -46,7 +46,6 @@
 .game-dialog-play:hover { transform: translateY(-2px); background: #FFD21A; }
 .game-dialog-play:focus-visible, .game-dialog-later:focus-visible, .game-dialog-close:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 3px; }
 .game-dialog-later { min-height: 44px; padding: 0 10px; font-weight: 700; font-size: 15px; color: var(--m-ink-soft, #3B4757); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.game-dialog-count { position: absolute; right: 18px; bottom: 12px; font-family: var(--m-mono, monospace); font-size: 12px; font-weight: 700; color: var(--m-ink-soft, #3B4757); }
 
 @keyframes promo-fade { from { opacity: 0; } }
 @keyframes promo-avatar-in { from { opacity: 0; transform: translateY(40px) scale(.85); } }
