@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, Compass, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Compass, Volume2, VolumeX, X } from 'lucide-react'
 import { useGuide } from '../../models/guideStore'
 import { getTour, POSES, WELCOME_TOUR_ID } from '../../models/guideTours'
+import { guideSounds, isGuideSoundMuted, onGuideSoundChange, setGuideSoundMuted } from '../../models/guideSounds'
 import '../styles/guide.css'
 
 /**
@@ -114,13 +115,32 @@ function useTyping(text, enabled) {
   return [count, () => setCount(text.length)]
 }
 
+// Son du guide activé ou coupé (partagé entre toutes les notes).
+function useGuideSound() {
+  const [muted, setMuted] = useState(isGuideSoundMuted)
+  useEffect(() => onGuideSoundChange(setMuted), [])
+  const toggle = () => {
+    setGuideSoundMuted(!muted)
+    if (muted) guideSounds.toggleOn()
+  }
+  return [muted, toggle]
+}
+
 function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, locked, onPrev, onNext, onGoTo, onClose, onFinish, onCta, onWelcome }) {
   const pose = POSES[step.pose] || POSES.neutre
   const animate = !pending && !prefersReducedMotion()
   const [typed, finishTyping] = useTyping(step.text, animate)
   const speaking = typed < step.text.length
   const [mouthOpen, setMouthOpen] = useState(false)
+  const [muted, toggleSound] = useGuideSound()
   const primaryRef = useRef(null)
+
+  // Léon « parle » : petits sons très discrets tant que le texte s'écrit.
+  useEffect(() => {
+    if (!speaking || pending) return undefined
+    const timer = window.setInterval(() => guideSounds.blip(), 95)
+    return () => window.clearInterval(timer)
+  }, [speaking, pending])
 
   // Bouche qui s'ouvre et se ferme tant que le texte s'écrit.
   useEffect(() => {
@@ -152,6 +172,17 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
 
       <div className="guide-paper">
         <span className="guide-pin" aria-hidden="true" />
+        <button
+          type="button"
+          className={`guide-sound${(!locked || isLast) ? '' : ' is-alone'}`}
+          onClick={toggleSound}
+          aria-label={muted ? 'Activer le son du guide' : 'Couper le son du guide'}
+          aria-pressed={!muted}
+          title={muted ? 'Activer le son' : 'Couper le son'}
+          tabIndex={pending ? -1 : 0}
+        >
+          {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+        </button>
         {/* Première fois : pas de fermeture avant la dernière étape. */}
         {(!locked || isLast) && (
           <button type="button" className="guide-close" onClick={isLast ? onFinish : onClose} aria-label="Fermer le guide" tabIndex={pending ? -1 : 0}>
@@ -233,6 +264,9 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
     })
   }, [steps])
 
+  // Léon apparaît : petit son d'entrée.
+  useEffect(() => { guideSounds.appear() }, [])
+
   // La page derrière ne défile plus pendant le guide.
   useEffect(() => {
     const root = document.documentElement
@@ -269,6 +303,7 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
   useEffect(() => {
     if (!pending?.pos) return undefined
     const finish = () => {
+      guideSounds.land()
       setActive({ index: pending.index, pos: pending.pos, entering: true })
       setPending(null)
       busy.current = false
@@ -279,6 +314,7 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
     const path = pathRef.current
     if (prefersReducedMotion() || !from || !to || !path) { finish(); return undefined }
 
+    guideSounds.thread()
     path.setAttribute('d', threadPath(from, to))
     const length = path.getTotalLength()
     const card = activeRef.current
@@ -333,7 +369,7 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
   // Clavier : Échap ferme, flèches pour naviguer.
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === 'Escape') { if (!mandatory) onClose() }
+      if (event.key === 'Escape') { if (!mandatory) { guideSounds.close(); onClose() } }
       else if (event.key === 'ArrowRight') goTo(active.index + 1)
       else if (event.key === 'ArrowLeft') goTo(active.index - 1)
     }
@@ -342,10 +378,11 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
   }, [active.index, goTo, onClose, mandatory])
 
   // Guide terminé (dernière étape) : il est marqué « vu » et devient facultatif.
-  const finish = () => onClose({ completed: true })
+  const finish = () => { guideSounds.success(); onClose({ completed: true }) }
+  const dismiss = () => { guideSounds.close(); onClose() }
   const handleCta = (cta) => { finish(); navigate(cta.to) }
   const common = {
-    total: steps.length, tour, locked: mandatory, onClose, onFinish: finish, onGoTo: goTo, onCta: handleCta,
+    total: steps.length, tour, locked: mandatory, onClose: dismiss, onFinish: finish, onGoTo: goTo, onCta: handleCta,
     onWelcome: () => { finish(); onStart(WELCOME_TOUR_ID) }
   }
 

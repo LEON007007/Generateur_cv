@@ -1,0 +1,152 @@
+/**
+ * Effets sonores doux du guide, synthétisés avec WebAudio (aucun fichier à charger).
+ *  - appear  : Léon apparaît à l'ouverture du guide (petit « pop » et deux notes qui montent)
+ *  - thread  : le fil se tend vers la note suivante (souffle léger qui monte)
+ *  - land    : la nouvelle note se pose et la punaise se plante (« toc » feutré)
+ *  - blip    : Léon parle pendant que le texte s'écrit (petits sons très discrets)
+ *  - success : guide terminé (petit carillon)
+ *  - close   : guide fermé avant la fin (deux notes qui descendent)
+ * Le son peut être coupé depuis le guide ; le choix est mémorisé dans le navigateur.
+ */
+
+const STORAGE_KEY = 'douzcv:guide:son'
+const MASTER_VOLUME = 0.55
+
+let ctx = null
+let master = null
+let noiseBuffer = null
+let muted = readMuted()
+const listeners = new Set()
+
+function readMuted() {
+  try { return window.localStorage.getItem(STORAGE_KEY) === 'off' } catch { return false }
+}
+
+export const isGuideSoundMuted = () => muted
+
+export function setGuideSoundMuted(value) {
+  muted = Boolean(value)
+  try { window.localStorage.setItem(STORAGE_KEY, muted ? 'off' : 'on') } catch { /* stockage indisponible */ }
+  listeners.forEach((listener) => listener(muted))
+}
+
+export function onGuideSoundChange(listener) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+// Contexte audio créé à la demande ; les navigateurs ne l'autorisent qu'après un geste de l'utilisateur.
+function audio() {
+  if (muted || typeof window === 'undefined') return null
+  const AudioCtx = window.AudioContext || window.webkitAudioContext
+  if (!AudioCtx) return null
+  if (!ctx) {
+    ctx = new AudioCtx()
+    master = ctx.createGain()
+    master.gain.value = MASTER_VOLUME
+    // Compresseur léger : aucun son ne dépasse, même superposé.
+    const limiter = ctx.createDynamicsCompressor()
+    limiter.threshold.value = -18
+    limiter.ratio.value = 6
+    master.connect(limiter).connect(ctx.destination)
+  }
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+  return ctx.state === 'running' ? ctx : null
+}
+
+// Débloque l'audio au premier geste (clic, touche, toucher).
+if (typeof window !== 'undefined') {
+  const unlock = () => {
+    if (!muted) audio()
+    if (ctx?.state === 'running') ['pointerdown', 'keydown', 'touchstart'].forEach((type) => window.removeEventListener(type, unlock, true))
+  }
+  ;['pointerdown', 'keydown', 'touchstart'].forEach((type) => window.addEventListener(type, unlock, true))
+}
+
+function noise(ac) {
+  if (!noiseBuffer) {
+    noiseBuffer = ac.createBuffer(1, ac.sampleRate, ac.sampleRate)
+    const data = noiseBuffer.getChannelData(0)
+    for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1
+  }
+  const source = ac.createBufferSource()
+  source.buffer = noiseBuffer
+  return source
+}
+
+// Note douce : attaque progressive puis extinction exponentielle (aucun clic audible).
+function tone(ac, { freq, to, type = 'sine', at = 0, attack = 0.012, length = 0.25, volume = 0.1 }) {
+  const start = ac.currentTime + at
+  const osc = ac.createOscillator()
+  const gain = ac.createGain()
+  osc.type = type
+  osc.frequency.setValueAtTime(freq, start)
+  if (to) osc.frequency.exponentialRampToValueAtTime(to, start + length * 0.8)
+  gain.gain.setValueAtTime(0.0001, start)
+  gain.gain.exponentialRampToValueAtTime(volume, start + attack)
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + length)
+  osc.connect(gain).connect(master)
+  osc.start(start)
+  osc.stop(start + length + 0.05)
+}
+
+// Souffle filtré (fil qui se tend, apparition).
+function breath(ac, { at = 0, length = 0.5, from = 500, to = 2200, volume = 0.05, q = 1.2 }) {
+  const start = ac.currentTime + at
+  const source = noise(ac)
+  const filter = ac.createBiquadFilter()
+  const gain = ac.createGain()
+  filter.type = 'bandpass'
+  filter.Q.value = q
+  filter.frequency.setValueAtTime(from, start)
+  filter.frequency.exponentialRampToValueAtTime(to, start + length)
+  gain.gain.setValueAtTime(0.0001, start)
+  gain.gain.exponentialRampToValueAtTime(volume, start + length * 0.45)
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + length)
+  source.connect(filter).connect(gain).connect(master)
+  source.start(start, Math.random() * 0.4)
+  source.stop(start + length + 0.05)
+}
+
+export const guideSounds = {
+  appear() {
+    const ac = audio(); if (!ac) return
+    breath(ac, { length: 0.35, from: 300, to: 1600, volume: 0.035 })
+    tone(ac, { freq: 220, to: 440, at: 0.02, length: 0.16, volume: 0.07 })
+    tone(ac, { freq: 523.25, at: 0.12, length: 0.42, volume: 0.07 })
+    tone(ac, { freq: 783.99, at: 0.22, length: 0.55, volume: 0.06 })
+    tone(ac, { freq: 1567.98, at: 0.22, length: 0.4, volume: 0.012 })
+  },
+  thread() {
+    const ac = audio(); if (!ac) return
+    breath(ac, { length: 0.6, from: 450, to: 2400, volume: 0.04, q: 1.6 })
+  },
+  land() {
+    const ac = audio(); if (!ac) return
+    tone(ac, { freq: 180, to: 90, type: 'sine', length: 0.12, volume: 0.09, attack: 0.004 })
+    tone(ac, { freq: 1046.5, type: 'triangle', at: 0.01, length: 0.09, volume: 0.025, attack: 0.003 })
+  },
+  blip() {
+    const ac = audio(); if (!ac) return
+    const freq = 330 + Math.random() * 160
+    tone(ac, { freq, to: freq * 1.08, type: 'triangle', length: 0.06, volume: 0.018, attack: 0.006 })
+  },
+  success() {
+    const ac = audio(); if (!ac) return
+    ;[523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      tone(ac, { freq, at: i * 0.085, length: 0.6, volume: 0.06 })
+      tone(ac, { freq: freq * 2, at: i * 0.085, length: 0.3, volume: 0.008 })
+    })
+  },
+  close() {
+    const ac = audio(); if (!ac) return
+    tone(ac, { freq: 659.25, length: 0.2, volume: 0.05 })
+    tone(ac, { freq: 493.88, at: 0.09, length: 0.3, volume: 0.05 })
+  },
+  // Petit son de confirmation quand on réactive le son.
+  toggleOn() {
+    const ac = audio(); if (!ac) return
+    tone(ac, { freq: 659.25, length: 0.18, volume: 0.05 })
+    tone(ac, { freq: 987.77, at: 0.07, length: 0.25, volume: 0.045 })
+  }
+}

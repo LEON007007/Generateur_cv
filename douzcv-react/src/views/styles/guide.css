@@ -93,8 +93,8 @@
 }
 .guide-close:hover { background: rgba(11, 19, 32, 0.08); }
 
-.guide-kicker { font-family: var(--m-mono, monospace); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--m-ink-soft, #3B4757); }
-.guide-title { margin: 6px 0 0; padding-right: 22px; font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 26px; font-weight: 400; line-height: 1.05; text-transform: uppercase; }
+.guide-kicker { padding-right: 64px; font-family: var(--m-mono, monospace); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--m-ink-soft, #3B4757); }
+.guide-title { margin: 6px 0 0; padding-right: 48px; font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 26px; font-weight: 400; line-height: 1.05; text-transform: uppercase; }
 .guide-text { margin: 10px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--m-ink-soft, #3B4757); cursor: default; }
 .guide-text-rest { visibility: hidden; }
 
@@ -160,3 +160,23 @@
 
 /* Guide obligatoire (première fois) : mention à la place de « Passer ». */
 .guide-required { font-family: var(--m-mono, monospace); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--m-ink-soft, #3B4757); }
+
+/* Bouton son : à gauche du bouton fermer (ou seul dans le coin quand la fermeture est masquée). */
+.guide-sound {
+  position: absolute;
+  top: 8px;
+  right: 42px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  color: var(--m-ink-soft, #3B4757);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.guide-sound.is-alone { right: 8px; }
+.guide-sound:hover { color: var(--g-ink); background: rgba(11, 19, 32, 0.08); }
+.guide-sound:focus-visible { outline: 3px solid var(--g-ink); outline-offset: 2px; }
