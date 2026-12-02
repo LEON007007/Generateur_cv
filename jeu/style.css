@@ -176,3 +176,10 @@ body.is-touch .vn-text { font-size: 4cqh; }
 @keyframes slide-left { from { opacity: 0; translate: -14cqw 0; } }
 @keyframes slide-right { from { opacity: 0; translate: 14cqw 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; } }
+
+/* Commandes d'attaque toujours visibles en haut sur ordinateur */
+.hud-mid { display: flex; flex-direction: column; align-items: center; gap: 1cqh; }
+.hud-keys { display: flex; gap: 1.2cqh; margin: 0; padding: .8cqh 2cqh; font-size: 2.8cqh; font-weight: 800; color: var(--paper); background: rgba(11, 19, 32, .72); border-radius: 999px; white-space: nowrap; }
+.hud-keys span { display: inline-flex; align-items: center; gap: .5cqh; }
+.hud-keys kbd { font-size: 2.6cqh; }
+body.is-touch .hud-keys { display: none; }
