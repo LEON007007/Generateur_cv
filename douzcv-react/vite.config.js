@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // En développement, sert l'API Express (server/app.js) directement sous /api.
@@ -86,10 +86,50 @@ function gamePlugin() {
   }
 }
 
-export default defineConfig({
-  plugins: [react(), devApiPlugin(), landingAtRootPlugin(), gamePlugin()],
-  server: {
-    host: '0.0.0.0',
-    port: 5173
+// Connexions anticipées : dès la lecture de la page, le navigateur ouvre en parallèle les connexions
+// vers Clerk (connexion), Supabase (données), Google Fonts et cdnjs (icônes), au lieu de les
+// découvrir une à une plus tard. Gain surtout sensible sur un nouveau navigateur ou un réseau lent.
+function clerkHost(publishableKey = '') {
+  try {
+    const encoded = publishableKey.split('_')[2] || ''
+    const host = Buffer.from(encoded, 'base64').toString('utf8').replace(/\$$/, '')
+    return /^[a-z0-9.-]+$/i.test(host) ? 'https://' + host : ''
+  } catch { return '' }
+}
+
+function preconnectPlugin(env) {
+  const origin = (url) => { try { return new URL(url).origin } catch { return '' } }
+  const clerk = clerkHost(env.VITE_CLERK_PUBLISHABLE_KEY)
+  const supabase = origin(env.VITE_SUPABASE_URL)
+  const links = [
+    // Clerk charge son script en mode anonyme et ses appels avec cookies : deux connexions distinctes.
+    clerk && { href: clerk, crossorigin: true },
+    clerk && { href: clerk },
+    supabase && { href: supabase, crossorigin: true },
+    { href: 'https://fonts.googleapis.com' },
+    { href: 'https://fonts.gstatic.com', crossorigin: true },
+    { href: 'https://cdnjs.cloudflare.com', crossorigin: true }
+  ].filter(Boolean)
+  return {
+    name: 'douzcv-preconnect',
+    transformIndexHtml() {
+      return links.map(({ href, crossorigin }) => ({
+        tag: 'link',
+        attrs: { rel: 'preconnect', href, ...(crossorigin ? { crossorigin: '' } : {}) },
+        injectTo: 'head-prepend'
+      }))
+    }
+  }
+}
+
+export default defineConfig(({ mode }) => {
+  // Variables du fichier .env en local, ou de l'environnement Vercel au moment du build.
+  const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('VITE_'))) }
+  return {
+    plugins: [react(), devApiPlugin(), landingAtRootPlugin(), gamePlugin(), preconnectPlugin(env)],
+    server: {
+      host: '0.0.0.0',
+      port: 5173
+    }
   }
 })
