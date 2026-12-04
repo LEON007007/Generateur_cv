@@ -296,8 +296,7 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
     })
   }, [steps])
 
-  // Léon apparaît : petit son d'entrée ; sa voix (première note) commence juste après.
-  const openedAt = useRef(Date.now())
+  // Léon apparaît : petit son d'entrée, et sa voix (déjà chargée) démarre au même instant.
   useEffect(() => {
     guideSounds.appear()
     loadGuideVoices()
@@ -449,7 +448,7 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
         index={active.index}
         pos={active.pos}
         entering={active.entering !== false}
-        voiceDelay={Date.now() - openedAt.current < 700 ? 300 : 0}
+        voiceDelay={0}
         onPrev={() => goTo(active.index - 1)}
         onNext={() => goTo(active.index + 1)}
         {...common}

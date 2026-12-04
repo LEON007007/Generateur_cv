@@ -212,35 +212,51 @@ export async function preloadGuideVoice(key) {
 }
 
 /**
- * Prépare le guide pendant que l'application charge : liste des voix, voix de la première note
- * (mise en cache du navigateur + lecteur prêt) et images de l'avatar, déjà décodées.
- * Ainsi, à l'ouverture du guide, Léon apparaît et parle tout de suite.
+ * Prépare le guide pendant que l'application charge : liste des voix, voix des notes (téléchargées
+ * une fois, gardées en mémoire, lecteur prêt) et images de l'avatar, déjà décodées.
+ * Renvoie une promesse tenue quand tout ce qui est demandé est prêt : le guide peut alors
+ * s'ouvrir et Léon parler au même instant.
  */
-const warmed = new Set()
-const warming = new Map() // clé de voix → téléchargement en cours
-export function warmUpGuide({ voiceKeys = [], images = [] } = {}) {
-  if (typeof window === 'undefined') return
-  images.filter((src) => src && !warmed.has(src)).forEach((src) => {
-    warmed.add(src)
-    const image = new Image()
-    image.decoding = 'async'
-    image.src = src
-    image.decode?.().catch(() => {})
+const imageReady = new Map() // image → promesse « décodée »
+const voiceReady = new Map() // clé de voix → promesse « prête à jouer »
+
+function waitPlayable(element) {
+  if (element.readyState >= 3) return Promise.resolve()
+  return new Promise((resolve) => {
+    const done = () => { element.removeEventListener('canplaythrough', done); element.removeEventListener('error', done); resolve() }
+    element.addEventListener('canplaythrough', done)
+    element.addEventListener('error', done)
+    element.load()
+    // Certains navigateurs (iPhone) ne préparent pas le son avant un geste : on n'attend pas plus.
+    window.setTimeout(done, 1200)
   })
-  loadGuideVoices().then((list) => {
-    voiceKeys.forEach((key) => {
-      const entry = list[key]
-      if (!entry || warmed.has(key)) return
-      warmed.add(key)
+}
+
+export function warmUpGuide({ voiceKeys = [], images = [] } = {}) {
+  if (typeof window === 'undefined') return Promise.resolve()
+  const imagePromises = images.filter(Boolean).map((src) => {
+    if (!imageReady.has(src)) {
+      const image = new Image()
+      image.decoding = 'async'
+      image.src = src
+      imageReady.set(src, (image.decode ? image.decode() : Promise.resolve()).catch(() => {}))
+    }
+    return imageReady.get(src)
+  })
+  const voicesPromise = loadGuideVoices().then((list) => Promise.all(voiceKeys.map((key) => {
+    const entry = list[key]
+    if (!entry) return null
+    if (!voiceReady.has(key)) {
       // Fichier téléchargé une fois et gardé en mémoire (iOS ignore preload="auto") : le lecteur
       // le lit ensuite sans repasser par le réseau.
-      warming.set(key, fetch(`${VOICE_DIR}${entry.file}`)
+      voiceReady.set(key, fetch(`${VOICE_DIR}${entry.file}`)
         .then((response) => (response.ok ? response.blob() : null))
         .catch(() => null)
-        .then((blob) => { if (blob) voiceElement(key, entry, URL.createObjectURL(blob)) })
-        .finally(() => warming.delete(key)))
-    })
-  })
+        .then((blob) => (blob ? waitPlayable(voiceElement(key, entry, URL.createObjectURL(blob)).element) : null)))
+    }
+    return voiceReady.get(key)
+  })))
+  return Promise.all([voicesPromise, ...imagePromises]).then(() => {})
 }
 
 /** Arrête la voix en cours (ou seulement celle de cette étape). */
@@ -261,7 +277,7 @@ export async function playGuideVoice(key) {
   const entry = (await loadGuideVoices())[key]
   if (!entry || muted) return null
   // Voix déjà en cours de préchargement : on attend ce téléchargement plutôt que d'en lancer un second.
-  if (warming.has(key)) await warming.get(key)
+  if (voiceReady.has(key)) await voiceReady.get(key)
   if (muted) return null
   const voice = voiceElement(key, entry)
   const { element } = voice

@@ -167,6 +167,24 @@ const SyncIndicator = () => {
   )
 }
 
+// Guide prêt = voix de la première note et images de Léon chargées. Le guide ne s'ouvre qu'à ce
+// moment-là : la note apparaît et Léon parle au même instant (au plus 4 s d'attente sur un réseau lent).
+const GUIDE_READY_MAX_MS = 4000
+const prepareTour = (tour) => {
+  if (!tour) return Promise.resolve()
+  const steps = tour.steps()
+  const first = POSES[steps[0]?.pose]
+  const rest = steps.slice(1).flatMap((step) => [POSES[step.pose]?.src, POSES[step.pose]?.talk])
+  warmUpGuide({ voiceKeys: [`${tour.id}-02`], images: rest }) // la suite, sans attendre
+  return warmUpGuide({ voiceKeys: [`${tour.id}-01`], images: [first?.src, first?.talk] })
+}
+const openTourWhenReady = (startGuide, tourId, options) => {
+  const cap = new Promise((resolve) => { window.setTimeout(resolve, GUIDE_READY_MAX_MS) })
+  return Promise.race([prepareTour(getTour(tourId)), cap]).then(() => {
+    if (!useGuide.getState().tourId) startGuide(tourId, options)
+  })
+}
+
 const Header = () => {
   const syncStatus = useSyncStatus((state) => state.status)
   const guestUser = useCVStore((state) => state.guestUser)
@@ -174,7 +192,7 @@ const Header = () => {
   const location = useLocation()
   const applicationsLocked = useCVStore(selectApplicationsLocked)
   const startGuide = useGuide((state) => state.start)
-  const openGuide = () => startGuide(tourForPath(location.pathname, { applicationsLocked })?.id || WELCOME_TOUR_ID)
+  const openGuide = () => openTourWhenReady(startGuide, tourForPath(location.pathname, { applicationsLocked })?.id || WELCOME_TOUR_ID)
 
   return (
     <header className="app-header">
@@ -335,8 +353,7 @@ const GuideAutoStart = () => {
     if (createdAt < GUIDE_ACCOUNT_MEMORY_SINCE || Date.now() - createdAt > NEW_ACCOUNT_MS) return
     const tour = hasSeenTour(user, WELCOME_TOUR_ID) ? tourForPath(location.pathname, { applicationsLocked }) : getTour(WELCOME_TOUR_ID)
     if (!tour || hasSeenTour(user, tour.id)) return
-    const images = tour.steps().flatMap((step) => [POSES[step.pose]?.src, POSES[step.pose]?.talk])
-    warmUpGuide({ voiceKeys: [`${tour.id}-01`, `${tour.id}-02`], images })
+    prepareTour(tour)
   }, [isLoaded, isSignedIn, user, location.pathname, applicationsLocked])
 
   React.useEffect(() => {
@@ -350,12 +367,12 @@ const GuideAutoStart = () => {
       const createdAt = user.createdAt ? new Date(user.createdAt).getTime() : 0
       if (createdAt < GUIDE_ACCOUNT_MEMORY_SINCE || Date.now() - createdAt > NEW_ACCOUNT_MS) return
       if (!hasSeenTour(user, WELCOME_TOUR_ID)) {
-        startGuide(WELCOME_TOUR_ID, { mandatory: true, user })
+        openTourWhenReady(startGuide, WELCOME_TOUR_ID, { mandatory: true, user })
         return
       }
       const pageTour = tourForPath(location.pathname, { applicationsLocked })
       if (pageTour && !hasSeenTour(user, pageTour.id)) {
-        startGuide(pageTour.id, { mandatory: true, user })
+        openTourWhenReady(startGuide, pageTour.id, { mandatory: true, user })
       }
     }, 400)
     return () => window.clearTimeout(timer)
