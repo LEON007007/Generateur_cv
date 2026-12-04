@@ -12,15 +12,14 @@ import { hasSeenTour, syncSeenToursToAccount, useGuide } from '../models/guideSt
 import { getTour, POSES, tourForPath, WELCOME_TOUR_ID } from '../models/guideTours'
 import { loadGuideVoices, warmUpGuide } from '../models/guideSounds'
 
-// Chaque page est téléchargée seulement quand on l'ouvre : l'application démarre plus vite.
-const Templates = React.lazy(() => import('./pages/Templates'))
-const Editor = React.lazy(() => import('./pages/Editor'))
-const Export = React.lazy(() => import('./pages/Export'))
-const CoverLetter = React.lazy(() => import('./pages/CoverLetter'))
-const Login = React.lazy(() => import('./pages/Login'))
-const Applications = React.lazy(() => import('./pages/Applications'))
-const MyCvs = React.lazy(() => import('./pages/MyCvs'))
-const Settings = React.lazy(() => import('./pages/Settings'))
+import Templates from './pages/Templates'
+import Editor from './pages/Editor'
+import Export from './pages/Export'
+import CoverLetter from './pages/CoverLetter'
+import Login from './pages/Login'
+import Applications from './pages/Applications'
+import MyCvs from './pages/MyCvs'
+import Settings from './pages/Settings'
 
 // Cadenas de l'espace Candidatures : fermé tant que les conditions ne sont pas remplies, ouvert et vert ensuite.
 const ApplicationsLockIcon = ({ locked, size }) => (
@@ -397,7 +396,6 @@ const AppContent = () => {
       {!isAuthPage && <GuideAutoStart />}
       {!isAuthPage && <Guide />}
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <React.Suspense fallback={<LoadingGate label="Chargement de la page…" />}>
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
           <Route path="/accueil" element={<HomeRedirect />} />
@@ -414,7 +412,6 @@ const AppContent = () => {
           <Route path="/inscription/*" element={<Login mode="sign-up" />} />
           <Route path="/login" element={<Navigate to="/connexion" replace />} />
         </Routes>
-        </React.Suspense>
       </main>
     </div>
   )

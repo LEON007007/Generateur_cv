@@ -17,6 +17,7 @@ import { Link } from 'react-router-dom'
 import { useCVStore } from '../../models/cvStore'
 import { documentName } from '../../models/documentName'
 import CVPreview from '../components/CVPreview'
+import { generateNativeDocx } from '../../controllers/docxExportController'
 import { exportPreviewToPdf } from '../../controllers/pdfExportController'
 import { saveAs } from 'file-saver'
 import { safeHtml } from '../../models/safeHtml'
@@ -84,8 +85,6 @@ export default function Export() {
     const filename = getExportFilename('docx')
 
     try {
-      // Générateur Word (≈ 1 Mo) chargé seulement au moment de l'export.
-      const { generateNativeDocx } = await import('../../controllers/docxExportController')
       const blob = await generateNativeDocx({
         personalInfo,
         experiences,
