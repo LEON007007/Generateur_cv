@@ -6,6 +6,7 @@ import { useCVStore } from '../models/cvStore'
 import { useSyncStatus } from '../models/syncStatusStore'
 import './styles/mobile-navigation.css'
 import './styles/mes-cv.css'
+import './styles/loading.css'
 import BrandLogo from './components/BrandLogo'
 import Guide from './components/Guide'
 import { hasSeenTour, syncSeenToursToAccount, useGuide } from '../models/guideStore'
@@ -280,13 +281,47 @@ const gateStyle = { flex: 1, display: 'flex', flexDirection: 'column', alignItem
 // Chargement trop long (service de connexion injoignable, réseau coupé…) : au lieu d'un écran
 // « Chargement… » sans fin, on explique et on propose de recharger.
 const SLOW_LOADING_MS = 15000
+// Lignes de la feuille animée : largeur et moment où chacune s'écrit.
+const LOADER_LINES = [
+  { w: '52%', d: '.12s', title: true }, { w: '92%', d: '.26s' }, { w: '80%', d: '.4s' },
+  { w: '46%', d: '.54s', title: true }, { w: '88%', d: '.68s' }, { w: '70%', d: '.82s' }
+]
+
+// Animation de chargement : une feuille de CV s'écrit au crayon, puis la page tourne.
+const CvLoader = ({ label }) => {
+  const text = label.replace(/…$/, '')
+  return (
+    <div className="cv-loader">
+      <div className="cv-loader-stage" aria-hidden="true">
+        <div className="cv-loader-stack" />
+        <div className="cv-loader-stack" />
+        <div className="cv-loader-sheet">
+          <div className="cv-loader-head"><span className="cv-loader-photo" /><span className="cv-loader-name" /></div>
+          {LOADER_LINES.map((line) => (
+            <div key={line.d} className={`cv-loader-line${line.title ? ' is-title' : ''}`} style={{ '--w': line.w, '--d': line.d }} />
+          ))}
+        </div>
+        <svg className="cv-loader-pen" viewBox="0 0 34 34">
+          <g transform="rotate(45 17 17)">
+            <rect x="13" y="1" width="8" height="22" rx="1.5" fill="#FFE14D" stroke="#0B1320" strokeWidth="2" />
+            <rect x="13" y="1" width="8" height="5" rx="1.5" fill="#F28B82" stroke="#0B1320" strokeWidth="2" />
+            <path d="M13 23 L17 31 L21 23 Z" fill="#F6E7C8" stroke="#0B1320" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M15.6 28.2 L17 31 L18.4 28.2 Z" fill="#0B1320" />
+          </g>
+        </svg>
+      </div>
+      <p className="cv-loader-label">{text}<span className="cv-loader-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p>
+    </div>
+  )
+}
+
 export const LoadingGate = ({ label = 'Chargement…' }) => {
   const [isSlow, setIsSlow] = React.useState(false)
   React.useEffect(() => {
     const timer = window.setTimeout(() => setIsSlow(true), SLOW_LOADING_MS)
     return () => window.clearTimeout(timer)
   }, [])
-  if (!isSlow) return <div style={gateStyle} role="status">{label}</div>
+  if (!isSlow) return <div style={gateStyle} role="status" aria-label={label}><CvLoader label={label} /></div>
   return (
     <div style={gateStyle} role="alert">
       <p style={{ fontWeight: 700 }}>Le chargement prend plus de temps que prévu.</p>
