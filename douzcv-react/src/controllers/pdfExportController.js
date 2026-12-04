@@ -1,4 +1,5 @@
-import html2pdf from 'html2pdf.js'
+// html2pdf (≈ 1 Mo) est chargé seulement au moment d'un export PDF, pas au démarrage de l'application.
+const loadHtml2pdf = () => import('html2pdf.js').then((module) => module.default)
 import { saveAs } from 'file-saver'
 import { A4_WIDTH, A4_HEIGHT } from './cvPaginationController'
 
@@ -112,6 +113,7 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
   }
 
   try {
+    const html2pdf = await loadHtml2pdf()
     const pdf = await html2pdf().set(opt).from(clone).toPdf().get('pdf')
     // Sécurité : un arrondi ne doit jamais ajouter une page blanche à la fin.
     if (pageCount) {

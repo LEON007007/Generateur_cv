@@ -18,6 +18,7 @@ import {
   VerticalAlignTable,
   WidthType
 } from 'docx'
+import { Briefcase, Globe, GraduationCap, Mail, MapPin, Phone, User } from 'lucide-react'
 import { buildTemplateLayout } from './docxTemplateLayouts'
 import { PAGE, WORD_FONTS, eighths, filled, halfPoints, hex, mix, px } from './docxUnits'
 
@@ -167,10 +168,9 @@ function buildInitials(text, { shape, fill, border, color }) {
 async function buildIcons(colors) {
   if (!canBuildImages()) return {}
   try {
-    const [{ createElement }, { renderToStaticMarkup }, lucide] = await Promise.all([
-      import('react'), import('react-dom/server'), import('lucide-react')
-    ])
-    const names = { mail: lucide.Mail, phone: lucide.Phone, pin: lucide.MapPin, globe: lucide.Globe, user: lucide.User, briefcase: lucide.Briefcase, graduation: lucide.GraduationCap }
+    // Seulement les 7 icônes utiles (importer tout lucide-react chargeait ~1 700 icônes dans l'application).
+    const [{ createElement }, { renderToStaticMarkup }] = await Promise.all([import('react'), import('react-dom/server')])
+    const names = { mail: Mail, phone: Phone, pin: MapPin, globe: Globe, user: User, briefcase: Briefcase, graduation: GraduationCap }
     const icons = {}
     for (const color of colors) {
       for (const [name, Icon] of Object.entries(names)) {

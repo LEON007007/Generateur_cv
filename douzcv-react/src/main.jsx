@@ -10,6 +10,17 @@ import App from './views/App.jsx'
 import './views/styles/mobile-polish.css'
 import CloudSync from './views/components/CloudSync.jsx'
 
+// Les pages sont chargées à la demande. Si une nouvelle version a été mise en ligne pendant que
+// l'application était ouverte, l'ancien morceau n'existe plus : on recharge la page une fois.
+window.addEventListener('vite:preloadError', (event) => {
+  const KEY = 'reload-after-update'
+  const last = Number(sessionStorage.getItem(KEY) || 0)
+  if (Date.now() - last < 30000) return
+  event.preventDefault()
+  sessionStorage.setItem(KEY, String(Date.now()))
+  window.location.reload()
+})
+
 const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
 // Variables lues au moment du build : sur Vercel, elles doivent exister AVANT le déploiement.
