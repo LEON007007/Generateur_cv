@@ -9,7 +9,8 @@ import './styles/mes-cv.css'
 import BrandLogo from './components/BrandLogo'
 import Guide from './components/Guide'
 import { hasSeenTour, syncSeenToursToAccount, useGuide } from '../models/guideStore'
-import { tourForPath, WELCOME_TOUR_ID } from '../models/guideTours'
+import { getTour, POSES, tourForPath, WELCOME_TOUR_ID } from '../models/guideTours'
+import { loadGuideVoices, warmUpGuide } from '../models/guideSounds'
 
 import Templates from './pages/Templates'
 import Editor from './pages/Editor'
@@ -322,10 +323,27 @@ const GuideAutoStart = () => {
     if (isLoaded && isSignedIn && user) syncSeenToursToAccount(user)
   }, [isLoaded, isSignedIn, user])
 
+  // Liste des voix (quelques octets) lue dès le démarrage, en parallèle de la connexion :
+  // la voix de Léon peut se télécharger dès que le compte est connu.
+  React.useEffect(() => { loadGuideVoices() }, [])
+
+  // Nouveau compte : la voix et les images du guide se chargent pendant que l'application
+  // récupère les données, pour que Léon apparaisse et parle dès que la page est prête.
+  React.useEffect(() => {
+    if (!isLoaded || !isSignedIn || !user) return
+    const createdAt = user.createdAt ? new Date(user.createdAt).getTime() : 0
+    if (createdAt < GUIDE_ACCOUNT_MEMORY_SINCE || Date.now() - createdAt > NEW_ACCOUNT_MS) return
+    const tour = hasSeenTour(user, WELCOME_TOUR_ID) ? tourForPath(location.pathname, { applicationsLocked }) : getTour(WELCOME_TOUR_ID)
+    if (!tour || hasSeenTour(user, tour.id)) return
+    const images = tour.steps().flatMap((step) => [POSES[step.pose]?.src, POSES[step.pose]?.talk])
+    warmUpGuide({ voiceKeys: [`${tour.id}-01`, `${tour.id}-02`], images })
+  }, [isLoaded, isSignedIn, user, location.pathname, applicationsLocked])
+
   React.useEffect(() => {
     if (!isLoaded || !isSignedIn || !user || !hydrated || tourId) return undefined
     const key = `${location.pathname}:${applicationsLocked}`
     if (handled.current === key) return undefined
+    // Court délai : la page a le temps d'afficher les éléments que le guide montre.
     const timer = window.setTimeout(() => {
       if (useGuide.getState().tourId) return
       handled.current = key
@@ -339,7 +357,7 @@ const GuideAutoStart = () => {
       if (pageTour && !hasSeenTour(user, pageTour.id)) {
         startGuide(pageTour.id, { mandatory: true, user })
       }
-    }, 1200)
+    }, 400)
     return () => window.clearTimeout(timer)
   }, [isLoaded, isSignedIn, user, hydrated, tourId, location.pathname, applicationsLocked, startGuide])
 

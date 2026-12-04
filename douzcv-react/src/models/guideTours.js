@@ -9,15 +9,15 @@
 
 // Poses de l'avatar ; « talk » = version bouche ouverte pour l'animation de parole.
 export const POSES = {
-  neutre: { src: '/guide/neutre.png', talk: '/guide/neutre-parle.png' },
-  presente: { src: '/guide/presente.png', talk: '/guide/presente-parle.png' },
-  astuce: { src: '/guide/astuce.png', talk: '/guide/astuce-parle.png' },
-  pointe: { src: '/guide/pointe.png', talk: '/guide/pointe-parle.png' },
-  // Salut : l'image d'origine a la bouche ouverte ; salut-ferme.png est la même avec la bouche fermée.
-  salut: { src: '/guide/salut-ferme.png', talk: '/guide/salut.png' },
-  bravo: { src: '/guide/bravo.png' },
-  reflechit: { src: '/guide/reflechit.png' },
-  fete: { src: '/guide/fete.png' }
+  neutre: { src: '/guide/neutre.webp', talk: '/guide/neutre-parle.webp' },
+  presente: { src: '/guide/presente.webp', talk: '/guide/presente-parle.webp' },
+  astuce: { src: '/guide/astuce.webp', talk: '/guide/astuce-parle.webp' },
+  pointe: { src: '/guide/pointe.webp', talk: '/guide/pointe-parle.webp' },
+  // Salut : l'image d'origine a la bouche ouverte ; salut-ferme.webp est la même avec la bouche fermée.
+  salut: { src: '/guide/salut-ferme.webp', talk: '/guide/salut.webp' },
+  bravo: { src: '/guide/bravo.webp' },
+  reflechit: { src: '/guide/reflechit.webp' },
+  fete: { src: '/guide/fete.webp' }
 }
 
 // Lien de navigation, en-tête (ordinateur) ou barre d'onglets (mobile).

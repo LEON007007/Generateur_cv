@@ -194,10 +194,10 @@ export function hasGuideVoice(key) {
   return manifest ? Boolean(manifest[key]) && !muted : null
 }
 
-function voiceElement(key, entry) {
+function voiceElement(key, entry, src = `${VOICE_DIR}${entry.file}`) {
   let voice = voices.get(key)
   if (!voice) {
-    const element = new Audio(`${VOICE_DIR}${entry.file}`)
+    const element = new Audio(src)
     element.preload = 'auto'
     voice = { element, analyser: null }
     voices.set(key, voice)
@@ -209,6 +209,38 @@ function voiceElement(key, entry) {
 export async function preloadGuideVoice(key) {
   const entry = (await loadGuideVoices())[key]
   if (entry) voiceElement(key, entry)
+}
+
+/**
+ * Prépare le guide pendant que l'application charge : liste des voix, voix de la première note
+ * (mise en cache du navigateur + lecteur prêt) et images de l'avatar, déjà décodées.
+ * Ainsi, à l'ouverture du guide, Léon apparaît et parle tout de suite.
+ */
+const warmed = new Set()
+const warming = new Map() // clé de voix → téléchargement en cours
+export function warmUpGuide({ voiceKeys = [], images = [] } = {}) {
+  if (typeof window === 'undefined') return
+  images.filter((src) => src && !warmed.has(src)).forEach((src) => {
+    warmed.add(src)
+    const image = new Image()
+    image.decoding = 'async'
+    image.src = src
+    image.decode?.().catch(() => {})
+  })
+  loadGuideVoices().then((list) => {
+    voiceKeys.forEach((key) => {
+      const entry = list[key]
+      if (!entry || warmed.has(key)) return
+      warmed.add(key)
+      // Fichier téléchargé une fois et gardé en mémoire (iOS ignore preload="auto") : le lecteur
+      // le lit ensuite sans repasser par le réseau.
+      warming.set(key, fetch(`${VOICE_DIR}${entry.file}`)
+        .then((response) => (response.ok ? response.blob() : null))
+        .catch(() => null)
+        .then((blob) => { if (blob) voiceElement(key, entry, URL.createObjectURL(blob)) })
+        .finally(() => warming.delete(key)))
+    })
+  })
 }
 
 /** Arrête la voix en cours (ou seulement celle de cette étape). */
@@ -228,6 +260,9 @@ export async function playGuideVoice(key) {
   if (muted) return null
   const entry = (await loadGuideVoices())[key]
   if (!entry || muted) return null
+  // Voix déjà en cours de préchargement : on attend ce téléchargement plutôt que d'en lancer un second.
+  if (warming.has(key)) await warming.get(key)
+  if (muted) return null
   const voice = voiceElement(key, entry)
   const { element } = voice
   const token = { key, voice }

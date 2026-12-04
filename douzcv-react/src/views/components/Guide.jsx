@@ -449,7 +449,7 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
         index={active.index}
         pos={active.pos}
         entering={active.entering !== false}
-        voiceDelay={Date.now() - openedAt.current < 700 ? 650 : 0}
+        voiceDelay={Date.now() - openedAt.current < 700 ? 300 : 0}
         onPrev={() => goTo(active.index - 1)}
         onNext={() => goTo(active.index + 1)}
         {...common}
