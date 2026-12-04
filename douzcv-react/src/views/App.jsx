@@ -168,8 +168,10 @@ const SyncIndicator = () => {
 }
 
 // Guide prêt = voix de la première note et images de Léon chargées. Le guide ne s'ouvre qu'à ce
-// moment-là : la note apparaît et Léon parle au même instant (au plus 4 s d'attente sur un réseau lent).
-const GUIDE_READY_MAX_MS = 4000
+// moment-là : la note apparaît et Léon parle au même instant. Sur une connexion lente, on n'attend pas
+// indéfiniment : 10 s pour l'ouverture automatique, 2,5 s après un clic sur « ? » (Léon écrit alors sans voix).
+const GUIDE_READY_AUTO_MS = 10000
+const GUIDE_READY_CLICK_MS = 2500
 const prepareTour = (tour) => {
   if (!tour) return Promise.resolve()
   const steps = tour.steps()
@@ -178,8 +180,8 @@ const prepareTour = (tour) => {
   warmUpGuide({ voiceKeys: [`${tour.id}-02`], images: rest }) // la suite, sans attendre
   return warmUpGuide({ voiceKeys: [`${tour.id}-01`], images: [first?.src, first?.talk] })
 }
-const openTourWhenReady = (startGuide, tourId, options) => {
-  const cap = new Promise((resolve) => { window.setTimeout(resolve, GUIDE_READY_MAX_MS) })
+const openTourWhenReady = (startGuide, tourId, options, maxWait = GUIDE_READY_AUTO_MS) => {
+  const cap = new Promise((resolve) => { window.setTimeout(resolve, maxWait) })
   return Promise.race([prepareTour(getTour(tourId)), cap]).then(() => {
     if (!useGuide.getState().tourId) startGuide(tourId, options)
   })
@@ -192,7 +194,7 @@ const Header = () => {
   const location = useLocation()
   const applicationsLocked = useCVStore(selectApplicationsLocked)
   const startGuide = useGuide((state) => state.start)
-  const openGuide = () => openTourWhenReady(startGuide, tourForPath(location.pathname, { applicationsLocked })?.id || WELCOME_TOUR_ID)
+  const openGuide = () => openTourWhenReady(startGuide, tourForPath(location.pathname, { applicationsLocked })?.id || WELCOME_TOUR_ID, undefined, GUIDE_READY_CLICK_MS)
 
   return (
     <header className="app-header">

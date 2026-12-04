@@ -92,7 +92,11 @@ function GameDialog({ onClose }) {
 
 export default function GamePromo() {
   const [isOpen, setIsOpen] = useState(false)
-  useEffect(() => { if (!isGuideSoundMuted()) getVoice() }, [])
+  // Voix préchargée un peu plus tard : sur une connexion lente, elle ne ralentit pas le guide de bienvenue.
+  useEffect(() => {
+    const timer = window.setTimeout(() => { if (!isGuideSoundMuted()) getVoice() }, 6000)
+    return () => window.clearTimeout(timer)
+  }, [])
   return (
     <>
       <div className="game-promo">

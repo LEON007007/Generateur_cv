@@ -7,6 +7,11 @@
  *  - cta    : { label, to } bouton qui mène à une page et ferme le guide
  */
 
+// Avatar de la note de bienvenue intégré à l'application (≈ 12 Ko chacun) : il s'affiche même
+// sur une connexion très lente, sans attendre un téléchargement.
+import salutFermeInline from '../assets/guide/salut-ferme.webp?inline'
+import salutInline from '../assets/guide/salut.webp?inline'
+
 // Poses de l'avatar ; « talk » = version bouche ouverte pour l'animation de parole.
 export const POSES = {
   neutre: { src: '/guide/neutre.webp', talk: '/guide/neutre-parle.webp' },
@@ -14,7 +19,7 @@ export const POSES = {
   astuce: { src: '/guide/astuce.webp', talk: '/guide/astuce-parle.webp' },
   pointe: { src: '/guide/pointe.webp', talk: '/guide/pointe-parle.webp' },
   // Salut : l'image d'origine a la bouche ouverte ; salut-ferme.webp est la même avec la bouche fermée.
-  salut: { src: '/guide/salut-ferme.webp', talk: '/guide/salut.webp' },
+  salut: { src: salutFermeInline, talk: salutInline },
   bravo: { src: '/guide/bravo.webp' },
   reflechit: { src: '/guide/reflechit.webp' },
   fete: { src: '/guide/fete.webp' }

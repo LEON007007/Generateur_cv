@@ -217,6 +217,9 @@ export async function preloadGuideVoice(key) {
  * Renvoie une promesse tenue quand tout ce qui est demandé est prêt : le guide peut alors
  * s'ouvrir et Léon parler au même instant.
  */
+const VOICE_GRACE_MS = 250
+const PLAY_START_MAX_MS = 1500
+const wait = (ms) => new Promise((resolve) => { window.setTimeout(resolve, ms) })
 const imageReady = new Map() // image → promesse « décodée »
 const voiceReady = new Map() // clé de voix → promesse « prête à jouer »
 
@@ -276,8 +279,12 @@ export async function playGuideVoice(key) {
   if (muted) return null
   const entry = (await loadGuideVoices())[key]
   if (!entry || muted) return null
-  // Voix déjà en cours de préchargement : on attend ce téléchargement plutôt que d'en lancer un second.
-  if (voiceReady.has(key)) await voiceReady.get(key)
+  // Voix en cours de préchargement : on l'attend un très court instant. Si elle n'est pas là (connexion
+  // lente), Léon écrit sans voix plutôt que de laisser la note vide.
+  if (voiceReady.has(key)) {
+    const ready = await Promise.race([voiceReady.get(key).then(() => true), wait(VOICE_GRACE_MS).then(() => false)])
+    if (!ready) return null
+  }
   if (muted) return null
   const voice = voiceElement(key, entry)
   const { element } = voice
@@ -300,8 +307,11 @@ export async function playGuideVoice(key) {
   element.currentTime = 0
   element.volume = 1
   try {
-    await element.play()
+    // Lecture qui ne démarre pas (son encore en chargement) : on n'attend pas plus.
+    const started = await Promise.race([element.play().then(() => true), wait(PLAY_START_MAX_MS).then(() => false)])
+    if (!started) throw new Error('lecture trop lente')
   } catch {
+    element.pause()
     if (currentVoice === token) currentVoice = null
     return null
   }
