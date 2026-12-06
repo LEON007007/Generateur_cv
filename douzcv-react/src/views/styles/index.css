@@ -715,6 +715,20 @@ input, textarea, select {
   color: currentColor;
 }
 
+/* Aucun texte ne sort de la feuille : un mot très long (lien, adresse e-mail) passe à la ligne,
+   et les colonnes peuvent rétrécir sous la largeur de leur plus long mot. */
+.cv-preview-container {
+  overflow-wrap: break-word;
+}
+.cv-preview-container .rich-text-content,
+.cv-preview-container .rich-text-content * {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.cv-preview-container .cv-preview-grid > * {
+  min-width: 0;
+}
+
 /* Citation (modèle Prestige) : guillemets français autour du résumé */
 .cv-quote > :first-child::before { content: '« '; }
 .cv-quote > :last-child::after { content: ' »'; }
