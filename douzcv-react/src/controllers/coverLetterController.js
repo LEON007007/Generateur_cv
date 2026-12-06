@@ -11,6 +11,7 @@ Règles :
 const TONE_BY_TEMPLATE = {
   "L'Exécutif": 'Leadership, résultats chiffrés, vision stratégique, registre formel.',
   'Le Minimaliste (ATS)': 'Phrases courtes, mots-clés de l\'offre, ton direct.',
+  "L'ATS Bleu": 'Sobre et structuré, mots-clés de l\'offre, résultats concrets.',
   "L'Académique & Recherche": 'Rigueur, méthode, projets et publications mentionnés dans le CV.',
   'Le Tech Lead': 'Impact technique, delivery, équipe, technologies citées dans le CV.',
   'Le Silicon Valley': 'Impact produit, growth mindset, concision.',

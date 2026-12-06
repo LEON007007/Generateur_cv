@@ -15,6 +15,7 @@ import PortfolioTemplate from './templates/PortfolioTemplate'
 import CompactOnePageTemplate from './templates/CompactOnePageTemplate'
 import InternationalTemplate from './templates/InternationalTemplate'
 import ProAfriqueTemplate from './templates/ProAfriqueTemplate'
+import AtsBlueTemplate from './templates/AtsBlueTemplate'
 
 /**
  * Aperçu A4 du CV.
@@ -161,7 +162,7 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
     }
   }
 
-  // Template renderer for all 12 templates
+  // Template renderer for all 13 templates
   const renderTemplateContent = () => {
     // Champ vide : le texte d'aide du champ s'affiche en gris à sa place, puis disparaît dès la saisie.
     // À l'export (showPlaceholders = false), seules les vraies saisies sont imprimées.
@@ -251,6 +252,8 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
       case 'Le Polyvalent Pro-Afrique':
       case 'Pro-Afrique':
         return <ProAfriqueTemplate {...props} />
+      case "L'ATS Bleu":
+        return <AtsBlueTemplate {...props} />
       case "L'Exécutif":
       case "L'Exécutif Standard":
       default:

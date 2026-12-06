@@ -2,7 +2,7 @@ import { AlignmentType, BorderStyle, PageBorderDisplay, PageBorderOffsetFrom, Pa
 import { MONO, PAGE, SERIF, filled, mix, px, tint } from './docxUnits'
 
 /**
- * Mises en page Word des 12 modèles de CV (voir views/components/templates/*.jsx).
+ * Mises en page Word des 13 modèles de CV (voir views/components/templates/*.jsx).
  * Chaque fonction reçoit la boîte à outils Word (k) et le contenu du CV (cv), et renvoie
  * { children, margin?, pageBorders? }. Tailles en px CSS, comme dans les modèles.
  */
@@ -21,7 +21,8 @@ const TEMPLATE_KEYS = {
   'Le Portfolio Visuel': 'portfolio', 'Le Portfolio': 'portfolio',
   'Le Condensé 1-Page': 'compact', 'Le Condensé': 'compact',
   "L'International / Expat": 'international', "L'International": 'international',
-  'Le Polyvalent Pro-Afrique': 'proafrique', 'Pro-Afrique': 'proafrique'
+  'Le Polyvalent Pro-Afrique': 'proafrique', 'Pro-Afrique': 'proafrique',
+  "L'ATS Bleu": 'atsbleu'
 }
 export const templateKey = (name) => TEMPLATE_KEYS[name] || 'executive'
 
@@ -596,7 +597,62 @@ function proafrique(k, cv) {
   }
 }
 
-const LAYOUTS = { executive, creative, minimalist, academic, techlead, silicon, engineer, prestige, portfolio, compact, international, proafrique }
+// ─── 13. L'ATS Bleu : une colonne, grands titres du modèle Word « CV ATS bleu » ──────────────
+const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const htmlList = (items) => (items.length ? `<ul>${items.join('')}</ul>` : '')
+
+function atsbleu(k, cv) {
+  const a = k.accent
+  const h = { size: 13, letter: 1.3, rule: { color: tint(a, 0.2) }, after: 10, before: 22 }
+  const body = { size: 13, color: '374151' }
+  const header = [
+    ...titleLine(k, cv, { size: 25, bold: true, color: a }, { after: 10, line: 1.2 }),
+    ...nameLine(k, cv, { size: 16, bold: true, color: '334155' }, { after: 8 }),
+    ...k.contactsInline(cv.info, { size: 13, color: '4B5563', iconColor: a, iconSize: 14 })
+  ]
+  const half = Math.ceil(cv.skills.length / 2)
+  const skillColumn = (list) => k.rich(htmlList(list.map((skill) => `<li>${escapeHtml(skill)}</li>`)), body, { line: 1.4, after: 3 })
+  const skills = cv.skills.length
+    ? [grid(k, CONTENT, [1, 1], 28, [() => skillColumn(cv.skills.slice(0, half)), () => skillColumn(cv.skills.slice(half))])]
+    : []
+  const languages = k.rich(htmlList(cv.languages.map((lang) => {
+    const level = filled(lang.level) ? ` : ${escapeHtml(lang.level.trim())}` : ''
+    return `<li><strong>${escapeHtml(lang.name.trim())}</strong>${level}</li>`
+  })), body, { line: 1.4, after: 3 })
+  const education = []
+  cv.education.forEach((edu, index) => {
+    const degree = filled(edu.degree) ? edu.degree.trim() : ''
+    const school = filled(edu.school) ? edu.school.trim() : ''
+    const period = cv.period(edu)
+    if (degree) education.push(k.para([k.run(degree, { size: 14, bold: true, color: '111827' })], { before: index ? 10 : 0, keepNext: true }))
+    if (school || period) {
+      education.push(k.para([
+        school ? k.run(school, { size: 13, color: '4B5563' }) : null,
+        period ? k.run(`${school ? ' | ' : ''}${period}`, { size: 13, color: '6B7280' }) : null
+      ].filter(Boolean), { before: degree ? 0 : (index ? 10 : 0) }))
+    }
+    education.push(...k.rich(edu.description, { size: 12.5, color: '4B5563' }, { line: 1.4 }))
+  })
+
+  return {
+    children: [
+      ...k.withAvatar(CONTENT, avatar(k, 'circle', 92), header, { gap: 22 }),
+      rule(k, a, 3, 18, 22),
+      ...sections(k, h, [
+        ['Profil professionnel', k.rich(cv.info.summary, { size: 13.5, color: '374151' }, { line: 1.6 })],
+        ['Expériences professionnelles', experienceList(k, cv, CONTENT, {
+          title: { size: 15, bold: true, color: '111827' }, date: { size: 12, bold: true, color: '6B7280' },
+          company: { size: 13, bold: true, color: a }, desc: body, gap: 16, line: 1.55
+        })],
+        ['Formation', education],
+        ['Compétences', skills],
+        ['Langues', languages]
+      ])
+    ]
+  }
+}
+
+const LAYOUTS = { executive, creative, minimalist, academic, techlead, silicon, engineer, prestige, portfolio, compact, international, proafrique, atsbleu }
 
 export function buildTemplateLayout(templateName, kit, cv) {
   return LAYOUTS[templateKey(templateName)](kit, cv)

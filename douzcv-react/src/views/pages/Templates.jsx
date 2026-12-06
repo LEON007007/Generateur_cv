@@ -126,6 +126,7 @@ const TemplateThumbnail = ({ id, accentColor }) => {
 const templatePreviewPaths = {
   "L'Exécutif": '/templates/cv_executive.jpg',
   'Le Minimaliste (ATS)': '/templates/cv_minimalist.jpg',
+  "L'ATS Bleu": '/templates/cv_atsbleu.jpg',
   "L'Académique & Recherche": '/templates/cv_academic.jpg',
   'Le Tech Lead': '/templates/cv_techlead.jpg',
   'Le Silicon Valley': '/templates/cv_silicon.jpg',
@@ -208,6 +209,15 @@ export default function Templates() {
       description: "Structure 100% linéaire et épurée. Taux de lecture et de succès maximal auprès des robots ATS.",
       badge: "100% ATS",
       accentColor: "#334155"
+    },
+    {
+      id: "L'ATS Bleu",
+      title: "L'ATS Bleu",
+      category: "ATS & Classique",
+      categoryKey: "ats",
+      description: "Une seule colonne aux grands titres bleus, pensée pour passer les logiciels de recrutement sans perdre en élégance.",
+      badge: "ATS",
+      accentColor: "#0F4761"
     },
     {
       id: "L'Académique & Recherche",

@@ -5,6 +5,7 @@ import path from 'path'
 const templates = [
   { value: "L'Exécutif", filename: 'cv_executive.jpg' },
   { value: "Le Minimaliste (ATS)", filename: 'cv_minimalist.jpg' },
+  { value: "L'ATS Bleu", filename: 'cv_atsbleu.jpg' },
   { value: "L'Académique & Recherche", filename: 'cv_academic.jpg' },
   { value: "Le Tech Lead", filename: 'cv_techlead.jpg' },
   { value: "Le Silicon Valley", filename: 'cv_silicon.jpg' },

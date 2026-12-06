@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const steps = [
     { title: 'Ton parcours', body: 'Tout part de toi : tes expériences, tes compétences, tes envies. L’IA ne réinvente pas ton parcours, elle t’aide à le dire.', cta: 'Commencer mon profil' },
-    { title: '12 modèles', body: 'Choisis une mise en page adaptée à ton secteur et à ton parcours, puis remplis-la à ton rythme.', cta: 'Voir les modèles' },
+    { title: '13 modèles', body: 'Choisis une mise en page adaptée à ton secteur et à ton parcours, puis remplis-la à ton rythme.', cta: 'Voir les modèles' },
     { title: 'Adaptée à l’offre', body: 'L’assistant reprend les infos de ton CV et t’aide à formuler une lettre personnelle, prête à être retravaillée.', cta: 'Rédiger une lettre' },
     { title: 'L’objectif', body: 'Un CV lisible par les ATS, une lettre ciblée, un PDF propre : tout pour décrocher la convocation.', cta: 'Créer mon CV' }
   ];

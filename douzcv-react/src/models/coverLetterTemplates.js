@@ -1,7 +1,8 @@
-/** Modèles de lettre alignés sur les 12 modèles CV douzCv */
+/** Modèles de lettre alignés sur les 13 modèles CV douzCv */
 export const COVER_LETTER_TEMPLATES = [
   { id: "L'Exécutif", label: "L'Exécutif", layout: 'classic', accentColor: '#1B3041', fontFamily: 'Inter, sans-serif' },
   { id: 'Le Minimaliste (ATS)', label: 'Minimaliste ATS', layout: 'minimal', accentColor: '#334155', fontFamily: 'Inter, sans-serif' },
+  { id: "L'ATS Bleu", label: 'ATS Bleu', layout: 'classic', accentColor: '#0F4761', fontFamily: 'Inter, sans-serif' },
   { id: "L'Académique & Recherche", label: 'Académique', layout: 'classic', accentColor: '#0F766E', fontFamily: 'Merriweather, serif' },
   { id: 'Le Tech Lead', label: 'Tech Lead', layout: 'techBand', accentColor: '#2563EB', fontFamily: 'Plus Jakarta Sans, sans-serif' },
   { id: 'Le Silicon Valley', label: 'Silicon Valley', layout: 'techBand', accentColor: '#4338CA', fontFamily: 'Plus Jakarta Sans, sans-serif' },
