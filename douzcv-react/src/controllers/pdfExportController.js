@@ -22,8 +22,107 @@ function replaceEditableFieldsWithText(root) {
   })
 }
 
+// ─── Calque de texte invisible (lecture par les logiciels de recrutement, ATS) ─────────────
+// Le PDF est une image de l'aperçu : sans texte, un ATS ne peut rien lire. On pose donc par-dessus
+// chaque ligne de texte, invisible, à la même place et à la même largeur que sur l'image : le CV
+// reste identique à l'écran, mais il devient lisible, sélectionnable et consultable (Ctrl+F).
+
+// Caractères en plus du Latin-1 que les polices standard du PDF (WinAnsi) savent écrire.
+const WIN_ANSI_EXTRA = 'ŒœŠšŸŽžƒˆ˜–—‘’‚“”„†‡•…‰‹›€™'
+const SYMBOLS = { '→': '->', '←': '<-', '⇒': '=>', '−': '-', '‐': '-', '‑': '-', '‒': '-', '″': '"', '′': "'" }
+
+/** Une ligne contenant un seul caractère hors WinAnsi serait illisible : on le remplace. */
+function toWinAnsi(text) {
+  return text
+    .normalize('NFC')
+    .replace(/[\s   ]+/g, ' ')
+    .replace(/[^\x20-\x7e\xa0-\xff]/g, (ch) => {
+      if (WIN_ANSI_EXTRA.includes(ch)) return ch
+      if (ch in SYMBOLS) return SYMBOLS[ch]
+      const base = ch.normalize('NFKD').replace(/[̀-ͯ]/g, '')
+      return /^[\x20-\x7e\xa0-\xff]+$/.test(base) ? base : ''
+    })
+}
+
+/**
+ * Lignes de texte de l'aperçu avec leur position (px, depuis le coin haut gauche de `root`).
+ * Chaque nœud de texte est découpé en mots, puis les mots sont regroupés par ligne affichée.
+ */
+function collectTextLines(root) {
+  const origin = root.getBoundingClientRect()
+  const range = document.createRange()
+  const lines = []
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+
+  while (walker.nextNode()) {
+    const node = walker.currentNode
+    const value = node.nodeValue
+    if (!value || !value.trim() || !node.parentElement) continue
+    const style = getComputedStyle(node.parentElement)
+    if (style.visibility === 'hidden' || style.display === 'none') continue
+    const fontSize = parseFloat(style.fontSize) || 12
+    const upper = style.textTransform === 'uppercase'
+
+    // Un mot très long (adresse e-mail, lien) peut être coupé sur deux lignes à l'écran : il est
+    // gardé entier, sur sa première ligne, pour qu'un ATS le lise d'un seul tenant.
+    const pieces = []
+    const words = /\S+/g
+    let match
+    while ((match = words.exec(value))) {
+      range.setStart(node, match.index)
+      range.setEnd(node, match.index + match[0].length)
+      const rect = [...range.getClientRects()].find((r) => r.width > 0)
+      if (rect) pieces.push({ text: match[0], rect })
+    }
+
+    let line = null
+    for (const piece of pieces) {
+      const { rect } = piece
+      const sameLine = line && Math.abs(rect.top - line.top) < fontSize * 0.5
+      if (sameLine) {
+        line.text += ' ' + piece.text
+        line.right = Math.max(line.right, rect.right)
+        line.bottom = Math.max(line.bottom, rect.bottom)
+      } else {
+        if (line) lines.push(line)
+        line = { text: piece.text, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, fontSize, upper }
+      }
+    }
+    if (line) lines.push(line)
+  }
+
+  return lines.map((l) => ({
+    text: l.upper ? l.text.toLocaleUpperCase('fr-FR') : l.text,
+    x: l.left - origin.left,
+    top: l.top - origin.top,
+    // Ligne de base : environ un quart de la hauteur du texte au-dessus du bas
+    baseline: l.bottom - origin.top - (l.bottom - l.top) * 0.25,
+    width: l.right - l.left,
+    fontSize: l.fontSize
+  }))
+}
+
+/** Écrit les lignes, invisibles, sur les pages du PDF (même découpage que l'image : 1 page = A4_HEIGHT px). */
+function addInvisibleTextLayer(pdf, lines) {
+  const pages = pdf.internal.getNumberOfPages()
+  const pointsPerUnit = pdf.internal.scaleFactor
+  pdf.setFont('helvetica', 'normal')
+  for (const line of lines) {
+    const text = toWinAnsi(line.text).trim()
+    if (!text) continue
+    const page = Math.floor((line.top + 1) / A4_HEIGHT) + 1
+    if (page < 1 || page > pages) continue
+    pdf.setPage(page)
+    pdf.setFontSize(line.fontSize * pointsPerUnit)
+    const natural = pdf.getTextWidth(text)
+    const horizontalScale = natural > 0 ? Math.min(3, Math.max(0.3, line.width / natural)) : 1
+    pdf.text(text, line.x, line.baseline - (page - 1) * A4_HEIGHT, { renderingMode: 'invisible', horizontalScale })
+  }
+}
+
 /**
  * Rend un élément DOM (aperçu A4) en PDF et renvoie le fichier (Blob), sans le télécharger.
+ * Le PDF contient l'image de l'aperçu et, par-dessus, son texte invisible (lisible par les ATS).
  *
  * CV : l'aperçu est déjà paginé (data-page-count, blocs repoussés par cvPaginationController).
  * Le clone garde la même largeur, les mêmes marges et les mêmes décalages : le PDF est découpé
@@ -32,7 +131,7 @@ function replaceEditableFieldsWithText(root) {
  * Pour une pièce jointe d'e-mail, une échelle de 1,5 et une qualité JPEG de 0,85
  * gardent le fichier léger.
  */
-export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality = 0.98 } = {}) {
+export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality = 0.98, title = '' } = {}) {
   if (!sourceElement) {
     throw new Error('Aucun aperçu à exporter.')
   }
@@ -95,6 +194,9 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
 
   await new Promise((resolve) => setTimeout(resolve, 200))
 
+  // Positions du texte relevées sur le clone, tel qu'il sera photographié
+  const textLines = collectTextLines(clone)
+
   const opt = {
     margin: 0,
     image: { type: 'jpeg', quality },
@@ -117,6 +219,8 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
     if (pageCount) {
       while (pdf.internal.getNumberOfPages() > pageCount) pdf.deletePage(pdf.internal.getNumberOfPages())
     }
+    addInvisibleTextLayer(pdf, textLines)
+    if (title) pdf.setProperties({ title, creator: 'douzCv' })
     return pdf.output('blob')
   } finally {
     document.body.removeChild(offScreenContainer)
@@ -127,6 +231,6 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
  * Exporte un élément DOM (aperçu A4) en PDF et le télécharge.
  */
 export async function exportPreviewToPdf(sourceElement, filename) {
-  const pdfBlob = await renderPreviewToPdfBlob(sourceElement)
+  const pdfBlob = await renderPreviewToPdfBlob(sourceElement, { title: String(filename || '').replace(/\.pdf$/i, '') })
   saveAs(pdfBlob, filename)
 }
