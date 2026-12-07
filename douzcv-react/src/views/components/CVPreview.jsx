@@ -156,9 +156,12 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
         return "'Lora', Georgia, serif"
       case 'Merriweather':
         return "'Merriweather', Georgia, serif"
+      // Police du modèle Word « CV bleu » ; les CV enregistrés avec l'ancienne police par défaut
+      // (Inter) passent aussi en Poppins.
+      case 'Poppins':
       case 'Inter':
       default:
-        return "'Inter', 'Segoe UI', sans-serif"
+        return "'Poppins', 'Segoe UI', sans-serif"
     }
   }
 

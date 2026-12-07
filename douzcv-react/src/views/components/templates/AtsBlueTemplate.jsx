@@ -1,5 +1,6 @@
 import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
+import { inkOn } from '../../../models/cvColors'
 import React from 'react'
 import { Mail, Phone, MapPin } from 'lucide-react'
 
@@ -9,13 +10,13 @@ import { Mail, Phone, MapPin } from 'lucide-react'
  * professionnelles, Formation, Compétences, Langues. En-tête identique aux autres modèles
  * douzCv : intitulé du poste en grand, puis le nom, puis les coordonnées.
  */
-const sectionTitle = (accentColor) => ({
-  fontSize: '13px',
-  fontWeight: '800',
-  letterSpacing: '0.1em',
+// Grands titres comme dans le modèle Word : majuscules, graisse normale, sans espacement de lettres
+const sectionTitle = (ink) => ({
+  fontSize: '15px',
+  fontWeight: '400',
   textTransform: 'uppercase',
-  color: accentColor,
-  borderBottom: `1.5px solid ${accentColor}33`,
+  color: ink,
+  borderBottom: `1.5px solid ${ink}33`,
   paddingBottom: '4px',
   margin: '0 0 12px'
 })
@@ -23,7 +24,9 @@ const sectionTitle = (accentColor) => ({
 const listStyle = { margin: 0, paddingLeft: '18px', listStyleType: 'disc', fontSize: '13px', lineHeight: 1.55, color: '#374151' }
 
 export default function AtsBlueTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
-  const h = sectionTitle(accentColor)
+  // Couleur d'accent assombrie si besoin pour rester lisible sur la feuille blanche
+  const ink = inkOn(accentColor)
+  const h = sectionTitle(ink)
   const contacts = [
     [personalInfo.email, Mail],
     [personalInfo.phone, Phone],
@@ -40,16 +43,16 @@ export default function AtsBlueTemplate({ personalInfo, experiences, education, 
           </div>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h2 style={{ fontSize: '25px', fontWeight: '800', lineHeight: 1.2, color: accentColor, margin: '0 0 10px' }}>
+          <h2 style={{ fontSize: '25px', fontWeight: '600', lineHeight: 1.2, color: ink, margin: '0 0 10px' }}>
             {personalInfo.title || 'Titre professionnel'}
           </h2>
-          <h1 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 10px', color: '#334155' }}>
+          <h1 style={{ fontSize: '16px', fontWeight: '400', margin: '0 0 10px', color: '#334155' }}>
             {personalInfo.firstName || 'Prénom'} {personalInfo.lastName || 'Nom'}
           </h1>
           <div className="flex flex-wrap items-center" style={{ gap: '6px 18px', fontSize: '13px', color: '#4B5563' }}>
             {contacts.map(([value, Icon], index) => (
               <div key={index} className="flex items-center gap-2" style={{ minWidth: 0 }}>
-                <Icon size={14} color={accentColor} style={{ flexShrink: 0 }} />
+                <Icon size={14} color={ink} style={{ flexShrink: 0 }} />
                 <span>{value}</span>
               </div>
             ))}
@@ -75,9 +78,9 @@ export default function AtsBlueTemplate({ personalInfo, experiences, education, 
             <div key={exp.id} style={{ marginBottom: '16px' }}>
               <div className="flex justify-between items-baseline flex-wrap" style={{ gap: '2px 12px' }}>
                 <div style={{ fontSize: '15px', fontWeight: '700', color: '#111827' }}>{exp.title}</div>
-                <div style={{ fontSize: '12px', fontWeight: '600', color: '#6B7280' }}>{dateRange(exp)}</div>
+                <div style={{ fontSize: '12px', fontWeight: '400', color: '#6B7280' }}>{dateRange(exp)}</div>
               </div>
-              <div style={{ fontSize: '13px', fontWeight: '600', color: accentColor, margin: '1px 0 5px' }}>{exp.company}</div>
+              <div style={{ fontSize: '13px', fontWeight: '400', color: ink, margin: '1px 0 5px', fontStyle: 'italic' }}>{exp.company}</div>
               <div style={{ fontSize: '13px', lineHeight: 1.55, color: '#374151' }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />
             </div>
           ))}

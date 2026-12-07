@@ -368,13 +368,13 @@ export default function Editor() {
                 <label className="label">Typographie</label>
                 <div style={{ position: 'relative' }}>
                   <select 
-                    value={fontFamily} 
+                    value={fontFamily === 'Inter' ? 'Poppins' : fontFamily} 
                     onChange={(e) => setFontFamily(e.target.value)}
                     className="input-field"
                     style={{ appearance: 'none', paddingRight: '32px', cursor: 'pointer' }}
                   >
                     <optgroup label="Sans empattement (moderne)">
-                      <option value="Inter">Inter (Moderne, recommandé)</option>
+                      <option value="Poppins">Poppins (Recommandé)</option>
                       <option value="Source Sans 3">Source Sans 3 (Classique pro)</option>
                       <option value="Lato">Lato (Chaleureux)</option>
                       <option value="Plus Jakarta Sans">Plus Jakarta (Tech)</option>

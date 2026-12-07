@@ -1,8 +1,11 @@
 import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
+import { inkOn } from '../../../models/cvColors'
 import React from 'react'
 
 export default function MinimalistTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
+  // Couleur d'accent assombrie si besoin pour rester lisible sur la feuille blanche
+  const ink = inkOn(accentColor)
   return (
     <div style={{ color: '#111827', maxWidth: '100%', margin: '0 auto', fontSize: '13.5px' }}>
       {/* Centered ATS Header */}
@@ -12,8 +15,8 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
             <img src={personalInfo.avatar} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           </div>
         )}
-        <div style={{ fontSize: '23px', fontWeight: '800', color: accentColor, lineHeight: 1.15, marginBottom: '4px' }}>{personalInfo.title || 'Titre professionnel'}</div>
-        <h1 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 8px', color: '#374151' }}>{personalInfo.firstName || 'Prénom'} {personalInfo.lastName || 'Nom'}</h1>
+        <div style={{ fontSize: '23px', fontWeight: '600', color: ink, lineHeight: 1.15, marginBottom: '4px' }}>{personalInfo.title || 'Titre professionnel'}</div>
+        <h1 style={{ fontSize: '14px', fontWeight: '400', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 8px', color: '#374151' }}>{personalInfo.firstName || 'Prénom'} {personalInfo.lastName || 'Nom'}</h1>
         <div className="flex justify-center flex-wrap gap-3" style={{ fontSize: '12.5px', color: '#4B5563' }}>
           {personalInfo.email && <span>{personalInfo.email}</span>}
           {personalInfo.phone && <span>• {personalInfo.phone}</span>}
@@ -25,14 +28,14 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
       {personalInfo.summary && (
         <section style={{ marginBottom: '24px' }}>
           <h2 style={{ 
-            fontSize: '13px', 
-            fontWeight: '800', 
+            fontSize: '15px', 
+            fontWeight: '400', 
             textTransform: 'uppercase', 
-            letterSpacing: '0.08em', 
+ 
             borderBottom: '1px solid #D1D5DB', 
             paddingBottom: '3px',
             marginBottom: '8px',
-            color: accentColor
+            color: ink
           }}>
             Profil professionnel
           </h2>
@@ -43,14 +46,14 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
       {/* Experience */}
       <section style={{ marginBottom: '24px' }}>
         <h2 style={{ 
-          fontSize: '13px', 
-          fontWeight: '800', 
+          fontSize: '15px', 
+          fontWeight: '400', 
           textTransform: 'uppercase', 
-          letterSpacing: '0.08em', 
+ 
           borderBottom: '1px solid #D1D5DB', 
           paddingBottom: '3px',
           marginBottom: '12px',
-          color: accentColor
+          color: ink
         }}>
           Expériences professionnelles
         </h2>
@@ -60,7 +63,7 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
               <span style={{ fontSize: '14.5px', fontWeight: '700', color: '#111827' }}>
                 {exp.title} <span style={{ fontWeight: '400', color: '#4B5563' }}>— {exp.company}</span>
               </span>
-              <span style={{ fontSize: '12.5px', fontWeight: '600', color: '#4B5563' }}>
+              <span style={{ fontSize: '12.5px', fontWeight: '400', color: '#4B5563' }}>
                 {dateRange(exp)}
               </span>
             </div>
@@ -72,14 +75,14 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
       {/* Education */}
       <section style={{ marginBottom: '24px' }}>
         <h2 style={{ 
-          fontSize: '13px', 
-          fontWeight: '800', 
+          fontSize: '15px', 
+          fontWeight: '400', 
           textTransform: 'uppercase', 
-          letterSpacing: '0.08em', 
+ 
           borderBottom: '1px solid #D1D5DB', 
           paddingBottom: '3px',
           marginBottom: '12px',
-          color: accentColor
+          color: ink
         }}>
           Formation
         </h2>
@@ -99,14 +102,14 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px' }}>
         <div>
           <h2 style={{ 
-            fontSize: '13px', 
-            fontWeight: '800', 
+            fontSize: '15px', 
+            fontWeight: '400', 
             textTransform: 'uppercase', 
-            letterSpacing: '0.08em', 
+ 
             borderBottom: '1px solid #D1D5DB', 
             paddingBottom: '3px',
             marginBottom: '8px',
-            color: accentColor
+            color: ink
           }}>
             Compétences
           </h2>
@@ -117,14 +120,14 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
 
         <div>
           <h2 style={{ 
-            fontSize: '13px', 
-            fontWeight: '800', 
+            fontSize: '15px', 
+            fontWeight: '400', 
             textTransform: 'uppercase', 
-            letterSpacing: '0.08em', 
+ 
             borderBottom: '1px solid #D1D5DB', 
             paddingBottom: '3px',
             marginBottom: '8px',
-            color: accentColor
+            color: ink
           }}>
             Langues
           </h2>

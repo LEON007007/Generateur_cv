@@ -34,9 +34,10 @@ const rule = (k, color, width, before = 0, after = 0, style = BorderStyle.SINGLE
   children: []
 })
 
+// Grands titres repris du modèle Word « CV bleu » : majuscules, graisse normale, sans espacement de lettres.
 const heading = (k, text, h, first) => k.para([
   ...(h.icon ? [k.icon(h.icon, h.color || k.accent, 16), k.run('  ', { size: h.size })] : []),
-  k.run(`${h.prefix || ''}${text}`, { size: h.size, color: h.color || k.accent, bold: true, caps: h.caps !== false, letter: h.letter, font: h.font, italics: h.italics })
+  k.run(`${h.prefix || ''}${text}`, { size: Math.max(h.size || 0, h.minSize ?? 15), color: h.color || k.accent, caps: h.caps !== false, font: h.font, italics: h.italics })
 ], {
   before: first ? 0 : (h.before ?? 22),
   after: h.after ?? 8,
@@ -156,7 +157,7 @@ function executive(k, cv) {
   const h = { size: 13, letter: 1.3, rule: { color: 'E5E7EB' }, after: 10, before: 26 }
   const header = [
     ...titleLine(k, cv, { size: 25, bold: true, color: a }, { after: 10, line: 1.15 }),
-    ...nameLine(k, cv, { size: 16, bold: true, color: '334155' }, { after: 8 }),
+    ...nameLine(k, cv, { size: 16, color: '334155' }, { after: 8 }),
     ...k.contactsInline(cv.info, { size: 13, color: '4B5563', iconColor: a, iconSize: 14 })
   ]
   return {
@@ -184,7 +185,7 @@ function executive(k, cv) {
 function creative(k, cv) {
   const a = k.accent
   const soft = (alpha) => mix(a, 'FFFFFF', alpha) // blanc transparent posé sur la couleur
-  const sideHeading = { size: 11, letter: 1.3, color: soft(0.7), bold: true, rule: { color: soft(0.2) }, after: 8, before: 22 }
+  const sideHeading = { size: 13, minSize: 13, color: 'FFFFFF', rule: { color: soft(0.2) }, after: 8, before: 22 }
   const mainHeading = { size: 14, letter: 1.1, after: 10, before: 26 }
   const photo = k.assets.avatars?.circle || k.assets.initials?.creative
   const center = { align: AlignmentType.CENTER }
@@ -196,7 +197,7 @@ function creative(k, cv) {
         ['Profil professionnel', k.rich(cv.info.summary, { size: 13.5, color: '374151' }, { line: 1.6 }), { icon: 'user' }],
         ['Expériences professionnelles', experienceList(k, cv, w, {
           title: { size: 15, bold: true, color: '111827' }, date: { size: 12, color: '6B7280' },
-          company: { size: 13, bold: true, color: a }, desc: { size: 13, color: '4B5563' }, gap: 20, rail
+          company: { size: 13, italics: true, color: a }, desc: { size: 13, color: '4B5563' }, gap: 20, rail
         }), { icon: 'briefcase' }],
         ['Formation', educationList(k, cv, w, {
           degree: { size: 14, bold: true, color: '111827' }, school: { size: 13, color: '4B5563' }, date: { size: 12, color: '6B7280' }, gap: 12
@@ -205,11 +206,11 @@ function creative(k, cv) {
       (w) => [
         ...(photo ? [k.para([k.image(photo, 72)], { ...center, after: 10 })] : []),
         ...titleLine(k, cv, { size: 15, bold: true, color: 'FFFFFF' }, { ...center, after: 4, line: 1.25 }),
-        ...nameLine(k, cv, { size: 12, bold: true, color: soft(0.82) }, { ...center, after: 6 }),
+        ...nameLine(k, cv, { size: 12, color: 'FFFFFF' }, { ...center, after: 6 }),
         ...sections(k, sideHeading, [
           ['Contact', k.contactsStacked(cv.info, { size: 12, color: 'FFFFFF', iconColor: 'FFFFFF' }, { after: 5 })],
           ['Compétences', k.chips(cv.skills, { size: 11, color: 'FFFFFF', fill: soft(0.15) })],
-          ['Langues', languageRows(k, cv, w, { name: { size: 12, color: 'FFFFFF' }, level: { size: 11, color: soft(0.75) }, after: 5 })]
+          ['Langues', languageRows(k, cv, w, { name: { size: 12, color: 'FFFFFF' }, level: { size: 11, color: 'FFFFFF' }, after: 5 })]
         ]).map((paragraph, index) => (index === 0 ? [k.spacer(14), paragraph] : [paragraph])).flat()
       ],
       { sideFirst: true, sideFill: a, sidePadding: [32, 20, 32, 20], mainPadding: [32, 28, 32, 28], minHeight: PAGE.height - 2 * PAGE.margin - px(64) - 200 })]
@@ -227,7 +228,7 @@ function minimalist(k, cv) {
     children: [
       ...(photo ? [k.para([k.image(photo, 70)], { ...center, after: 10 })] : []),
       ...titleLine(k, cv, { size: 23, bold: true, color: a }, { ...center, after: 4, line: 1.15 }),
-      ...nameLine(k, cv, { size: 14, bold: true, color: '374151', caps: true, letter: 0.7 }, { ...center, after: 6 }),
+      ...nameLine(k, cv, { size: 14, color: '374151', caps: true, letter: 0.7 }, { ...center, after: 6 }),
       ...textLine(k, contacts, { size: 12.5, color: '4B5563' }, center),
       rule(k, '111827', 1, 14, 24),
       ...sections(k, h, [
@@ -289,17 +290,17 @@ function techlead(k, cv) {
   const contactWidth = px(230)
   const identity = [
     ...titleLine(k, cv, { size: 22, bold: true, color: 'FFFFFF' }, { line: 1.15 }),
-    ...nameLine(k, cv, { size: 14, bold: true, color: '94A3B8' }, { before: 4 })
+    ...nameLine(k, cv, { size: 14, color: '94A3B8' }, { before: 4 })
   ]
   const band = k.columns([{
     width: CONTENT,
     fill: dark,
     padding: [28, 32, 28, 32],
-    borders: { bottom: k.border(a, 4, BorderStyle.SINGLE, 0) },
+    borders: { bottom: k.border(k.bandAccent || a, 4, BorderStyle.SINGLE, 0) },
     children: [
       k.columns([
         { width: bandInner - contactWidth, children: k.withAvatar(bandInner - contactWidth, avatar(k, 'rounded', 80), identity) },
-        { width: contactWidth, children: k.contactsStacked(cv.info, { size: 12, color: 'CBD5E1', iconColor: a }, { align: AlignmentType.RIGHT }) }
+        { width: contactWidth, children: k.contactsStacked(cv.info, { size: 12, color: 'CBD5E1', iconColor: k.bandAccent || a }, { align: AlignmentType.RIGHT }) }
       ])
     ]
   }])
@@ -313,11 +314,11 @@ function techlead(k, cv) {
     split(k, bandInner, 240, 28,
         (w) => sections(k, h, [['Expériences professionnelles', experienceList(k, cv, w, {
           title: { size: 14, bold: true, color: dark }, date: { size: 11.5, color: '64748B', font: MONO },
-          company: { size: 12.5, bold: true, color: a }, desc: { size: 13, color: '475569' }, gap: 16, rail: { color: a, width: 2, gap: 12 }
+          company: { size: 12.5, italics: true, color: a }, desc: { size: 13, color: '475569' }, gap: 16, rail: { color: a, width: 2, gap: 12 }
         })]]),
         (w) => sections(k, h, [
           ['Compétences', k.chips(cv.skills, { size: 11, color: dark, fill: 'F1F5F9', borderColor: 'E2E8F0', font: MONO, prefix: '#' })],
-          ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: dark }, school: { size: 12, color: '64748B' }, date: { size: 11, color: '94A3B8', font: MONO }, gap: 10 })],
+          ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: dark }, school: { size: 12, color: '64748B' }, date: { size: 11, color: '64748B', font: MONO }, gap: 10 })],
           ['Langues', languageRows(k, cv, w, { name: { size: 12, color: dark }, level: { size: 12, color: '64748B', font: MONO } })]
         ]), { indent: px(32) })
   ]
@@ -331,7 +332,7 @@ function silicon(k, cv) {
   const contactWidth = px(240)
   const identity = [
     ...titleLine(k, cv, { size: 24, bold: true, color: a }, { line: 1.1 }),
-    ...nameLine(k, cv, { size: 14, bold: true, color: '475569' }, { before: 4 })
+    ...nameLine(k, cv, { size: 14, color: '475569' }, { before: 4 })
   ]
   return {
     children: [
@@ -345,12 +346,12 @@ function silicon(k, cv) {
           ['Profil professionnel', k.rich(cv.info.summary, { size: 13, color: '334155' }, { line: 1.6 })],
           ['Expériences professionnelles', experienceList(k, cv, w, {
             title: { size: 14.5, bold: true, color: '0F172A' }, date: { size: 12, color: '64748B' },
-            company: { size: 13, bold: true, color: a }, desc: { size: 13, color: '475569' }, gap: 18
+            company: { size: 13, italics: true, color: a }, desc: { size: 13, color: '475569' }, gap: 18
           })]
         ]),
         (w) => sections(k, h, [
           ['Compétences', k.chips(cv.skills, { size: 12, color: '1E293B', fill: 'F1F5F9', borderColor: 'E2E8F0' })],
-          ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: '0F172A' }, school: { size: 12.5, color: '475569' }, date: { size: 11.5, color: '94A3B8' }, gap: 12 })],
+          ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: '0F172A' }, school: { size: 12.5, color: '475569' }, date: { size: 11.5, color: '64748B' }, gap: 12 })],
           ['Langues', languageRows(k, cv, w, { name: { size: 12.5, color: '1E293B' }, level: { size: 11.5, color: '64748B' }, after: 6 })]
         ]))
     ]
@@ -364,7 +365,7 @@ function engineer(k, cv) {
   const contactWidth = px(230)
   const identity = [
     ...titleLine(k, cv, { size: 21, bold: true, color: a }, { line: 1.12 }),
-    ...nameLine(k, cv, { size: 14, bold: true, color: '334155' }, { before: 4 })
+    ...nameLine(k, cv, { size: 14, color: '334155' }, { before: 4 })
   ]
   const languages = languageText(cv).join(', ')
   return {
@@ -384,7 +385,7 @@ function engineer(k, cv) {
       ] : []),
       ...sections(k, h, [['Expériences professionnelles', experienceList(k, cv, CONTENT, {
         title: { size: 14, bold: true, color: '0F172A' }, date: { size: 12, bold: true, color: '64748B' },
-        company: { size: 12.5, bold: true, color: a }, desc: { size: 13, color: '475569' }, gap: 14
+        company: { size: 12.5, italics: true, color: a }, desc: { size: 13, color: '475569' }, gap: 14
       })]]),
       ...(cv.education.length || cv.skills.length || cv.languages.length ? [k.spacer(22), grid(k, CONTENT, [1, 1], 20, [
         (w) => sections(k, h, [['Formation', educationList(k, cv, w, { variant: 'engineer', degree: { size: 13, bold: true, color: '1E293B' }, school: { size: 12, color: '64748B' }, gap: 8 })]]),
@@ -412,7 +413,7 @@ function prestige(k, cv) {
     children: [
       ...(photo ? [k.para([k.image(photo, 80)], { ...center, after: 14 })] : []),
       ...titleLine(k, cv, { size: 24, bold: true, italics: true, color: a, font: SERIF }, { ...center, after: 4, line: 1.15 }),
-      ...nameLine(k, cv, { size: 14, bold: true, color: '52525B', caps: true, letter: 1.1 }, { ...center, after: 10 }),
+      ...nameLine(k, cv, { size: 14, color: '52525B', caps: true, letter: 1.1 }, { ...center, after: 10 }),
       ...k.contactsInline(cv.info, { size: 12, color: '71717A', iconColor: a }, center),
       k.spacer(8),
       k.columns([{ width: px(60), borders: { bottom: k.border(a, 2, BorderStyle.SINGLE, 0) }, children: [k.spacer(10)] }], { align: AlignmentType.CENTER }),
@@ -428,7 +429,7 @@ function prestige(k, cv) {
           company: { size: 13, italics: true, color: a }, desc: { size: 13, color: '52525B' }, gap: 18
         })]]),
         (w) => sections(k, h, [
-          ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: '09090B' }, school: { size: 12, color: '52525B' }, date: { size: 11, color: 'A1A1AA' }, gap: 12 })],
+          ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: '09090B' }, school: { size: 12, color: '52525B' }, date: { size: 11, color: '71717A' }, gap: 12 })],
           ['Compétences', k.chips(cv.skills, { size: 11.5, color: '27272A', borderColor: tint(a, 0.25) })],
           ['Langues', languageRows(k, cv, w, { name: { size: 12, color: '18181B' }, level: { size: 12, italics: true, color: '71717A' } })]
         ]))
@@ -444,7 +445,7 @@ function portfolio(k, cv) {
   const photo = k.assets.avatars?.['rounded-lg'] || k.assets.initials?.portfolio
   const identity = [
     ...titleLine(k, cv, { size: 24, bold: true, color: a }, { line: 1.1 }),
-    ...nameLine(k, cv, { size: 14, bold: true, color: '52525B' }, { before: 4 }),
+    ...nameLine(k, cv, { size: 14, color: '52525B' }, { before: 4 }),
     ...k.contactsInline(cv.info, { size: 12, color: '71717A', iconColor: a }, { before: 8 })
   ]
   const frame = k.border(tint(a, 0.12), 1, BorderStyle.SINGLE, 0)
@@ -462,12 +463,12 @@ function portfolio(k, cv) {
       ...(filled(cv.info.summary) ? [k.spacer(24)] : []),
       split(k, CONTENT, 240, 28,
         (w) => sections(k, h, [['Expériences professionnelles', experienceList(k, cv, w, {
-          title: { size: 14.5, bold: true, color: '09090B' }, date: { size: 11.5, color: 'A1A1AA' },
-          company: { size: 13, bold: true, color: a }, desc: { size: 13, color: '52525B' }, gap: 14, dashed: 'E4E4E7'
+          title: { size: 14.5, bold: true, color: '09090B' }, date: { size: 11.5, color: '71717A' },
+          company: { size: 13, italics: true, color: a }, desc: { size: 13, color: '52525B' }, gap: 14, dashed: 'E4E4E7'
         })]]),
         (w) => sections(k, h, [
           ['Compétences', k.chips(cv.skills, { size: 11.5, bold: true, color: a, fill: tint(a, 0.07) })],
-          ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: '18181B' }, school: { size: 12, color: '71717A' }, date: { size: 11, color: 'A1A1AA' }, gap: 10 })],
+          ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: '18181B' }, school: { size: 12, color: '71717A' }, date: { size: 11, color: '71717A' }, gap: 10 })],
           ['Langues', languageRows(k, cv, w, { name: { size: 12, color: '18181B' }, level: { size: 12, color: '71717A' } })]
         ]))
     ]
@@ -480,10 +481,10 @@ function compact(k, cv) {
   const contactWidth = px(260)
   const identity = [
     ...titleLine(k, cv, { size: 17, bold: true, color: a }, { line: 1.15 }),
-    ...nameLine(k, cv, { size: 14, bold: true, color: '334155' }, { before: 3 })
+    ...nameLine(k, cv, { size: 14, color: '334155' }, { before: 3 })
   ]
   const contactTop = [cv.info.email, cv.info.phone].filter(filled).map((part) => part.trim()).join(' • ')
-  const columnHeading = { size: 11.5, after: 4, before: 0 }
+  const columnHeading = { size: 13, minSize: 13, after: 4, before: 0 }
   return {
     children: [
       k.columns([
@@ -498,8 +499,8 @@ function compact(k, cv) {
         }
       ]),
       rule(k, a, 2, 8, 12),
-      ...(filled(cv.info.summary) ? [heading(k, 'Profil professionnel', { size: 12, rule: { color: 'CBD5E1' }, after: 6 }, true), ...k.rich(cv.info.summary, { size: 11.5, color: '334155' }, { line: 1.4 }), k.spacer(10)] : []),
-      ...sections(k, { size: 12, rule: { color: 'CBD5E1' }, after: 6 }, [['Expériences professionnelles', experienceList(k, cv, CONTENT, {
+      ...(filled(cv.info.summary) ? [heading(k, 'Profil professionnel', { size: 13, minSize: 13, rule: { color: 'CBD5E1' }, after: 6 }, true), ...k.rich(cv.info.summary, { size: 11.5, color: '334155' }, { line: 1.4 }), k.spacer(10)] : []),
+      ...sections(k, { size: 13, minSize: 13, rule: { color: 'CBD5E1' }, after: 6 }, [['Expériences professionnelles', experienceList(k, cv, CONTENT, {
         inline: true, title: { size: 12.5, bold: true, color: '0F172A' }, date: { size: 11, bold: true, color: '64748B' },
         desc: { size: 11.5, color: '475569' }, gap: 8, line: 1.4
       })]]),
@@ -524,7 +525,7 @@ function international(k, cv) {
   const identity = [
     k.para([k.icon('globe', a, 14), k.run('  PROFIL INTERNATIONAL & MOBILITÉ', { size: 12, bold: true, color: a })], { after: 4 }),
     ...titleLine(k, cv, { size: 22, bold: true, color: a }, { line: 1.15 }),
-    ...nameLine(k, cv, { size: 15, bold: true, color: '334155' }, { before: 4 })
+    ...nameLine(k, cv, { size: 15, color: '334155' }, { before: 4 })
   ]
   const box = k.border('E2E8F0', 1, BorderStyle.SINGLE, 0)
   return {
@@ -545,7 +546,7 @@ function international(k, cv) {
       split(k, CONTENT, 240, 28,
         (w) => sections(k, h, [['Expériences professionnelles', experienceList(k, cv, w, {
           title: { size: 14.5, bold: true, color: '0F172A' }, date: { size: 12, bold: true, color: '64748B' },
-          company: { size: 13, bold: true, color: a }, desc: { size: 13, color: '475569' }, gap: 18
+          company: { size: 13, italics: true, color: a }, desc: { size: 13, color: '475569' }, gap: 18
         })]]),
         (w) => [
           ...(cv.languages.length ? [k.columns([{
@@ -560,7 +561,7 @@ function international(k, cv) {
           }]), k.spacer(20)] : []),
           ...sections(k, { ...h, size: 12 }, [
             ['Compétences', k.chips(cv.skills, { size: 11.5, color: '1E293B', fill: 'F1F5F9' })],
-            ['Formation', educationList(k, cv, w, { degree: { size: 12.5, bold: true, color: '0F172A' }, school: { size: 12, color: '64748B' }, date: { size: 11, color: '94A3B8' }, gap: 10 })]
+            ['Formation', educationList(k, cv, w, { degree: { size: 12.5, bold: true, color: '0F172A' }, school: { size: 12, color: '64748B' }, date: { size: 11, color: '64748B' }, gap: 10 })]
           ])
         ])
     ]
@@ -574,7 +575,7 @@ function proafrique(k, cv) {
   const contactWidth = px(240)
   const identity = [
     ...titleLine(k, cv, { size: 22, bold: true, color: a }, { line: 1.15 }),
-    ...nameLine(k, cv, { size: 15, bold: true, color: '2C4A63' }, { before: 4 })
+    ...nameLine(k, cv, { size: 15, color: '2C4A63' }, { before: 4 })
   ]
   return {
     children: [
@@ -588,7 +589,7 @@ function proafrique(k, cv) {
       split(k, CONTENT, 250, 30,
         (w) => sections(k, h, [['Expériences professionnelles', experienceList(k, cv, w, {
           title: { size: 14.5, bold: true, color: '1B3041' }, date: { size: 12, bold: true, color: '6B7280' },
-          company: { size: 13, bold: true, color: a }, desc: { size: 13, color: '4B5563' }, gap: 18
+          company: { size: 13, italics: true, color: a }, desc: { size: 13, color: '4B5563' }, gap: 18
         })]]),
         (w) => sections(k, h, [
           ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: '1B3041' }, school: { size: 12, color: '4B5563' }, date: { size: 11, color: '6B7280' }, gap: 10 })],
@@ -609,7 +610,7 @@ function atsbleu(k, cv) {
   const body = { size: 13, color: '374151' }
   const header = [
     ...titleLine(k, cv, { size: 25, bold: true, color: a }, { after: 10, line: 1.2 }),
-    ...nameLine(k, cv, { size: 16, bold: true, color: '334155' }, { after: 8 }),
+    ...nameLine(k, cv, { size: 16, color: '334155' }, { after: 8 }),
     ...k.contactsInline(cv.info, { size: 13, color: '4B5563', iconColor: a, iconSize: 14 })
   ]
   const half = Math.ceil(cv.skills.length / 2)
@@ -644,7 +645,7 @@ function atsbleu(k, cv) {
         ['Profil professionnel', k.rich(cv.info.summary, { size: 13.5, color: '374151' }, { line: 1.6 })],
         ['Expériences professionnelles', experienceList(k, cv, CONTENT, {
           title: { size: 15, bold: true, color: '111827' }, date: { size: 12, bold: true, color: '6B7280' },
-          company: { size: 13, bold: true, color: a }, desc: body, gap: 16, line: 1.55
+          company: { size: 13, italics: true, color: a }, desc: body, gap: 16, line: 1.55
         })],
         ['Formation', education],
         ['Compétences', skills],

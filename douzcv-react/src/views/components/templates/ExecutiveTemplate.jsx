@@ -1,9 +1,12 @@
 import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
+import { inkOn } from '../../../models/cvColors'
 import React from 'react'
 import { Mail, Phone, MapPin } from 'lucide-react'
 
 export default function ExecutiveTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
+  // Couleur d'accent assombrie si besoin pour rester lisible sur la feuille blanche
+  const ink = inkOn(accentColor)
   return (
     <div style={{ color: '#1B3041' }}>
       {/* Header Info */}
@@ -16,30 +19,30 @@ export default function ExecutiveTemplate({ personalInfo, experiences, education
         <div style={{ flex: 1 }}>
         <h2 style={{ 
           fontSize: '25px',
-          fontWeight: '800',
-          color: accentColor,
+          fontWeight: '600',
+          color: ink,
           marginBottom: '16px' 
         }}>
           {personalInfo.title || 'Titre professionnel'}
         </h2>
-          <h1 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 12px', color: '#334155' }}>{personalInfo.firstName || 'Prénom'} {personalInfo.lastName || 'Nom'}</h1>
+          <h1 style={{ fontSize: '16px', fontWeight: '400', margin: '0 0 12px', color: '#334155' }}>{personalInfo.firstName || 'Prénom'} {personalInfo.lastName || 'Nom'}</h1>
         
         <div className="flex flex-wrap items-center gap-4" style={{ fontSize: '13px', color: '#4B5563' }}>
           {personalInfo.email && (
             <div className="flex items-center gap-2">
-              <Mail size={14} color={accentColor} style={{ flexShrink: 0 }} />
+              <Mail size={14} color={ink} style={{ flexShrink: 0 }} />
               <span>{personalInfo.email}</span>
             </div>
           )}
           {personalInfo.phone && (
             <div className="flex items-center gap-2">
-              <Phone size={14} color={accentColor} style={{ flexShrink: 0 }} />
+              <Phone size={14} color={ink} style={{ flexShrink: 0 }} />
               <span>{personalInfo.phone}</span>
             </div>
           )}
           {personalInfo.location && (
             <div className="flex items-center gap-2">
-              <MapPin size={14} color={accentColor} style={{ flexShrink: 0 }} />
+              <MapPin size={14} color={ink} style={{ flexShrink: 0 }} />
               <span>{personalInfo.location}</span>
             </div>
           )}
@@ -58,12 +61,12 @@ export default function ExecutiveTemplate({ personalInfo, experiences, education
           {personalInfo.summary && (
             <section style={{ marginBottom: '28px' }}>
               <h3 style={{ 
-                fontSize: '13px', 
-                fontWeight: '700', 
-                letterSpacing: '0.1em', 
+                fontSize: '15px', 
+                fontWeight: '400', 
+ 
                 marginBottom: '10px', 
                 textTransform: 'uppercase',
-                color: accentColor,
+                color: ink,
                 borderBottom: '1px solid #E5E7EB',
                 paddingBottom: '4px'
               }}>
@@ -76,12 +79,12 @@ export default function ExecutiveTemplate({ personalInfo, experiences, education
           {/* Experience */}
           <section>
             <h3 style={{ 
-              fontSize: '13px', 
-              fontWeight: '700', 
-              letterSpacing: '0.1em', 
+              fontSize: '15px', 
+              fontWeight: '400', 
+ 
               marginBottom: '16px', 
               textTransform: 'uppercase',
-              color: accentColor,
+              color: ink,
               borderBottom: '1px solid #E5E7EB',
               paddingBottom: '4px'
             }}>
@@ -92,9 +95,9 @@ export default function ExecutiveTemplate({ personalInfo, experiences, education
                 <div key={exp.id} style={{ marginBottom: '18px' }}>
                   <div className="flex justify-between items-baseline flex-wrap gap-1" style={{ marginBottom: '2px' }}>
                     <div style={{ fontSize: '15px', fontWeight: '700', color: '#111827' }}>{exp.title}</div>
-                    <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: '500' }}>{dateRange(exp)}</div>
+                    <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: '400' }}>{dateRange(exp)}</div>
                   </div>
-                  <div style={{ fontSize: '13px', fontStyle: 'italic', marginBottom: '6px', color: accentColor }}>
+                  <div style={{ fontWeight: '400', fontSize: '13px', fontStyle: 'italic', marginBottom: '6px', color: ink }}>
                     {exp.company}
                   </div>
                   <div style={{ fontSize: '13px', lineHeight: '1.55', color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />
@@ -109,12 +112,12 @@ export default function ExecutiveTemplate({ personalInfo, experiences, education
           {/* Skills */}
           <section style={{ marginBottom: '28px' }}>
             <h3 style={{ 
-              fontSize: '13px', 
-              fontWeight: '700', 
-              letterSpacing: '0.1em', 
+              fontSize: '15px', 
+              fontWeight: '400', 
+ 
               marginBottom: '12px', 
               textTransform: 'uppercase',
-              color: accentColor,
+              color: ink,
               borderBottom: '1px solid #E5E7EB',
               paddingBottom: '4px'
             }}>
@@ -143,12 +146,12 @@ export default function ExecutiveTemplate({ personalInfo, experiences, education
           {/* Education */}
           <section style={{ marginBottom: '28px' }}>
             <h3 style={{ 
-              fontSize: '13px', 
-              fontWeight: '700', 
-              letterSpacing: '0.1em', 
+              fontSize: '15px', 
+              fontWeight: '400', 
+ 
               marginBottom: '12px', 
               textTransform: 'uppercase',
-              color: accentColor,
+              color: ink,
               borderBottom: '1px solid #E5E7EB',
               paddingBottom: '4px'
             }}>
@@ -168,12 +171,12 @@ export default function ExecutiveTemplate({ personalInfo, experiences, education
           {/* Languages */}
           <section>
             <h3 style={{ 
-              fontSize: '13px', 
-              fontWeight: '700', 
-              letterSpacing: '0.1em', 
+              fontSize: '15px', 
+              fontWeight: '400', 
+ 
               marginBottom: '12px', 
               textTransform: 'uppercase',
-              color: accentColor,
+              color: ink,
               borderBottom: '1px solid #E5E7EB',
               paddingBottom: '4px'
             }}>

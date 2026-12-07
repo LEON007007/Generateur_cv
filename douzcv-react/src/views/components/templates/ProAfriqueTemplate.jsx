@@ -1,9 +1,12 @@
 import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
+import { inkOn } from '../../../models/cvColors'
 import React from 'react'
 import { Mail, Phone, MapPin } from 'lucide-react'
 
 export default function ProAfriqueTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
+  // Couleur d'accent assombrie si besoin pour rester lisible sur la feuille blanche
+  const ink = inkOn(accentColor)
   return (
     <div style={{ color: '#1B3041', fontSize: '13px' }}>
       {/* Header Band */}
@@ -15,22 +18,22 @@ export default function ProAfriqueTemplate({ personalInfo, experiences, educatio
             </div>
           )}
           <div>
-            <div style={{ fontSize: '22px', fontWeight: '800', color: accentColor, lineHeight: 1.15 }}>{personalInfo.title || 'Titre professionnel'}</div>
-            <h1 style={{ fontSize: '15px', fontWeight: '700', color: '#2C4A63', margin: '4px 0 0' }}>{personalInfo.firstName} {personalInfo.lastName}</h1>
+            <div style={{ fontSize: '22px', fontWeight: '600', color: ink, lineHeight: 1.15 }}>{personalInfo.title || 'Titre professionnel'}</div>
+            <h1 style={{ fontSize: '15px', fontWeight: '400', color: '#2C4A63', margin: '4px 0 0' }}>{personalInfo.firstName} {personalInfo.lastName}</h1>
           </div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '12.5px', color: '#4B5563' }}>
-          {personalInfo.email && <div className="flex items-center gap-1.5"><Mail size={13} color={accentColor} /><span>{personalInfo.email}</span></div>}
-          {personalInfo.phone && <div className="flex items-center gap-1.5"><Phone size={13} color={accentColor} /><span>{personalInfo.phone}</span></div>}
-          {personalInfo.location && <div className="flex items-center gap-1.5"><MapPin size={13} color={accentColor} /><span>{personalInfo.location}</span></div>}
+          {personalInfo.email && <div className="flex items-center gap-1.5"><Mail size={13} color={ink} /><span>{personalInfo.email}</span></div>}
+          {personalInfo.phone && <div className="flex items-center gap-1.5"><Phone size={13} color={ink} /><span>{personalInfo.phone}</span></div>}
+          {personalInfo.location && <div className="flex items-center gap-1.5"><MapPin size={13} color={ink} /><span>{personalInfo.location}</span></div>}
         </div>
       </div>
 
       {/* Profile */}
       {personalInfo.summary && (
         <section style={{ marginBottom: '22px' }}>
-          <h3 style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E5E7EB', paddingBottom: '3px', marginBottom: '8px' }}>
+          <h3 style={{ fontSize: '15px', fontWeight: '400', textTransform: 'uppercase', color: ink, borderBottom: '1px solid #E5E7EB', paddingBottom: '3px', marginBottom: '8px' }}>
             Profil professionnel
           </h3>
           <div style={{ color: '#374151', lineHeight: '1.6', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
@@ -41,16 +44,16 @@ export default function ProAfriqueTemplate({ personalInfo, experiences, educatio
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 250px', gap: '30px' }}>
         {/* Left: Experiences */}
         <section>
-          <h3 style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E5E7EB', paddingBottom: '3px', marginBottom: '14px' }}>
+          <h3 style={{ fontSize: '15px', fontWeight: '400', textTransform: 'uppercase', color: ink, borderBottom: '1px solid #E5E7EB', paddingBottom: '3px', marginBottom: '14px' }}>
             Expériences professionnelles
           </h3>
           {experiences.map(exp => (
             <div key={exp.id} style={{ marginBottom: '18px' }}>
               <div className="flex justify-between items-baseline flex-wrap">
                 <strong style={{ fontSize: '14.5px', color: '#1B3041' }}>{exp.title}</strong>
-                <span style={{ fontSize: '12px', color: '#6B7280', fontWeight: '600' }}>{dateRange(exp)}</span>
+                <span style={{ fontSize: '12px', color: '#6B7280', fontWeight: '400' }}>{dateRange(exp)}</span>
               </div>
-              <div style={{ fontSize: '13px', fontWeight: '600', color: accentColor, marginBottom: '4px' }}>{exp.company}</div>
+              <div style={{ fontSize: '13px', fontWeight: '400', color: ink, marginBottom: '4px', fontStyle: 'italic' }}>{exp.company}</div>
               <div style={{ color: '#4B5563', lineHeight: '1.55', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />
             </div>
           ))}
@@ -59,7 +62,7 @@ export default function ProAfriqueTemplate({ personalInfo, experiences, educatio
         {/* Right: Formation & Compétences */}
         <div className="flex-col gap-5">
           <section>
-            <h3 style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E5E7EB', paddingBottom: '3px', marginBottom: '10px' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: '400', textTransform: 'uppercase', color: ink, borderBottom: '1px solid #E5E7EB', paddingBottom: '3px', marginBottom: '10px' }}>
               Formation
             </h3>
             {education.map(edu => (
@@ -72,7 +75,7 @@ export default function ProAfriqueTemplate({ personalInfo, experiences, educatio
           </section>
 
           <section>
-            <h3 style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E5E7EB', paddingBottom: '3px', marginBottom: '10px' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: '400', textTransform: 'uppercase', color: ink, borderBottom: '1px solid #E5E7EB', paddingBottom: '3px', marginBottom: '10px' }}>
               Compétences
             </h3>
             <div className="flex flex-wrap gap-1.5">
@@ -85,7 +88,7 @@ export default function ProAfriqueTemplate({ personalInfo, experiences, educatio
           </section>
 
           <section>
-            <h3 style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E5E7EB', paddingBottom: '3px', marginBottom: '8px' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: '400', textTransform: 'uppercase', color: ink, borderBottom: '1px solid #E5E7EB', paddingBottom: '3px', marginBottom: '8px' }}>
               Langues
             </h3>
             {languages.map(l => (

@@ -80,7 +80,7 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
     border-radius: 0 !important;
     position: relative !important;
     background: white !important;
-    font-family: ${sourceElement.style.fontFamily || "'Inter', sans-serif"} !important;
+    font-family: ${sourceElement.style.fontFamily || "'Poppins', sans-serif"} !important;
   `
   // Hauteur de remplissage posée par la pagination (colonnes colorées jusqu'en bas de page)
   const fillHeight = sourceElement.style.getPropertyValue('--cv-fill-height')

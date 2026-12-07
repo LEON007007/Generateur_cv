@@ -1,9 +1,14 @@
 import { dateRange } from './dateRange'
 import { safeHtml } from '../../../models/safeHtml'
+import { inkOn, fillForWhiteText } from '../../../models/cvColors'
 import React from 'react'
 import { Mail, Phone, MapPin, Briefcase, GraduationCap, User } from 'lucide-react'
 
 export default function CreativeTemplate({ personalInfo, experiences, education, skills, languages, accentColor }) {
+  // Couleur d'accent assombrie si besoin pour rester lisible sur la feuille blanche
+  const ink = inkOn(accentColor)
+  // Colonne colorée : assez foncée pour que le texte blanc reste lisible, quelle que soit la couleur
+  const sidebar = fillForWhiteText(accentColor)
   // Initials for avatar
   const initials = `${(personalInfo.firstName || 'L')[0] || ''}${(personalInfo.lastName || 'A')[0] || ''}`.toUpperCase()
 
@@ -11,7 +16,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
     // --cv-fill-height (posée par la pagination) : la colonne colorée descend jusqu'au bas de la dernière page.
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 240px) 1fr', borderRadius: 'var(--radius-sm)', minHeight: 'var(--cv-fill-height, auto)', boxSizing: 'border-box' }}>
       {/* Sidebar with Accent Color */}
-      <div style={{ backgroundColor: accentColor, color: '#FFFFFF', padding: '32px 20px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <div style={{ backgroundColor: sidebar, color: '#FFFFFF', padding: '32px 20px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
         {/* Avatar Circle */}
         <div style={{ textAlign: 'center', marginBottom: '8px' }}>
           <div style={{ 
@@ -35,13 +40,13 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
               initials
             )}
           </div>
-          <p style={{ fontSize: '15px', fontWeight: '800', color: '#FFFFFF', lineHeight: 1.25, margin: '0 0 5px' }}>{personalInfo.title || 'Titre professionnel'}</p>
-          <h2 style={{ fontSize: '12px', fontWeight: '600', color: 'rgba(255,255,255,.82)', margin: 0 }}>{personalInfo.firstName} {personalInfo.lastName}</h2>
+          <p style={{ fontSize: '15px', fontWeight: '600', color: '#FFFFFF', lineHeight: 1.25, margin: '0 0 5px' }}>{personalInfo.title || 'Titre professionnel'}</p>
+          <h2 style={{ fontSize: '12px', fontWeight: '400', color: '#FFFFFF', margin: 0 }}>{personalInfo.firstName} {personalInfo.lastName}</h2>
         </div>
 
         {/* Contact info */}
         <div>
-          <h4 style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.12em', opacity: 0.7, marginBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.2)', paddingBottom: '4px' }}>
+          <h4 style={{ fontWeight: '400', fontSize: '13px', textTransform: 'uppercase', color: '#FFFFFF', marginBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.45)', paddingBottom: '4px' }}>
             Contact
           </h4>
           <div className="flex-col gap-2" style={{ fontSize: '12px', wordBreak: 'break-word' }}>
@@ -68,7 +73,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
 
         {/* Skills */}
         <div>
-          <h4 style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.12em', opacity: 0.7, marginBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.2)', paddingBottom: '4px' }}>
+          <h4 style={{ fontWeight: '400', fontSize: '13px', textTransform: 'uppercase', color: '#FFFFFF', marginBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.45)', paddingBottom: '4px' }}>
             Compétences
           </h4>
           <div className="flex flex-wrap gap-1">
@@ -91,14 +96,14 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
 
         {/* Languages */}
         <div>
-          <h4 style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.12em', opacity: 0.7, marginBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.2)', paddingBottom: '4px' }}>
+          <h4 style={{ fontWeight: '400', fontSize: '13px', textTransform: 'uppercase', color: '#FFFFFF', marginBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.45)', paddingBottom: '4px' }}>
             Langues
           </h4>
           <div className="flex-col gap-2">
             {languages.map(lang => (
               <div key={lang.id} className="flex justify-between items-center" style={{ fontSize: '12px' }}>
                 <span>{lang.name}</span>
-                <span style={{ opacity: 0.75, fontSize: '11px' }}>{lang.level}</span>
+                <span style={{ fontSize: '11px' }}>{lang.level}</span>
               </div>
             ))}
           </div>
@@ -111,8 +116,8 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
         {personalInfo.summary && (
           <section style={{ marginBottom: '28px' }}>
             <div className="flex items-center gap-2" style={{ marginBottom: '10px' }}>
-              <User size={16} color={accentColor} />
-              <h3 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, margin: 0 }}>
+              <User size={16} color={ink} />
+              <h3 style={{ fontSize: '15px', fontWeight: '400', textTransform: 'uppercase', color: ink, margin: 0 }}>
                 Profil professionnel
               </h3>
             </div>
@@ -123,8 +128,8 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
         {/* Experience */}
         <section style={{ marginBottom: '28px' }}>
           <div className="flex items-center gap-2" style={{ marginBottom: '14px' }}>
-            <Briefcase size={16} color={accentColor} />
-            <h3 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, margin: 0 }}>
+            <Briefcase size={16} color={ink} />
+            <h3 style={{ fontSize: '15px', fontWeight: '400', textTransform: 'uppercase', color: ink, margin: 0 }}>
               Expériences professionnelles
             </h3>
           </div>
@@ -143,9 +148,9 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
                 }}></div>
                 <div className="flex justify-between items-baseline flex-wrap gap-1" style={{ marginBottom: '2px' }}>
                   <div style={{ fontSize: '15px', fontWeight: '700', color: '#111827' }}>{exp.title}</div>
-                  <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: '500' }}>{dateRange(exp)}</div>
+                  <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: '400' }}>{dateRange(exp)}</div>
                 </div>
-                <div style={{ fontSize: '13px', fontWeight: '600', color: accentColor, marginBottom: '6px' }}>
+                <div style={{ fontSize: '13px', fontWeight: '400', color: ink, marginBottom: '6px', fontStyle: 'italic' }}>
                   {exp.company}
                 </div>
                 <div style={{ fontSize: '13px', lineHeight: '1.55', color: '#4B5563', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(exp.description) }} />
@@ -157,8 +162,8 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
         {/* Education */}
         <section>
           <div className="flex items-center gap-2" style={{ marginBottom: '14px' }}>
-            <GraduationCap size={16} color={accentColor} />
-            <h3 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, margin: 0 }}>
+            <GraduationCap size={16} color={ink} />
+            <h3 style={{ fontSize: '15px', fontWeight: '400', textTransform: 'uppercase', color: ink, margin: 0 }}>
               Formation
             </h3>
           </div>

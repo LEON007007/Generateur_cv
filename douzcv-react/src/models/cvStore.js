@@ -42,7 +42,7 @@ const defaultState = {
   // Customization settings
   selectedTemplate: "L'Exécutif",
   accentColor: '#1B3041',
-  fontFamily: 'Inter',
+  fontFamily: 'Poppins',
   zoomLevel: 1,
   spacing: 'normal',
   showPageBreaks: true,

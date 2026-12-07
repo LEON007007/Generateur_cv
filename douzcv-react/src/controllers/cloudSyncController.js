@@ -210,7 +210,7 @@ export function cvToRow(state) {
   return {
     template: state.selectedTemplate || "L'Exécutif",
     accent_color: /^#[0-9a-f]{6}$/i.test(state.accentColor || '') ? state.accentColor : '#1B3041',
-    font_family: state.fontFamily || 'Inter',
+    font_family: state.fontFamily || 'Poppins',
     spacing: SPACINGS.includes(state.spacing) ? state.spacing : 'normal',
     content: {
       // Seul le chemin de la photo est enregistré : l'URL signée est temporaire.

@@ -12,7 +12,7 @@ export const MONO = 'Consolas'
 
 // Polices présentes partout (Windows, Mac, LibreOffice, Google Docs) proches de celles de l'application.
 export const WORD_FONTS = {
-  Inter: 'Arial', 'Source Sans 3': 'Arial', Lato: 'Arial', 'Plus Jakarta Sans': 'Arial', 'DM Sans': 'Arial',
+  Poppins: 'Poppins', Inter: 'Poppins', 'Source Sans 3': 'Arial', Lato: 'Arial', 'Plus Jakarta Sans': 'Arial', 'DM Sans': 'Arial',
   Lora: SERIF, 'Playfair Display': SERIF, Merriweather: SERIF
 }
 
