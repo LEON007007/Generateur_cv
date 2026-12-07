@@ -14,7 +14,8 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
   return (
     <div style={{ color: '#0F172A', fontSize: '13px', boxSizing: 'border-box' }}>
       {/* Dark Tech Header */}
-      <div style={{ backgroundColor: BAND, color: '#FFFFFF', padding: '28px 32px', borderBottom: `4px solid ${bandInk}` }}>
+      {/* Bandeau élargi de son retrait intérieur : le texte s'aligne sur la marge de 2 cm de la feuille */}
+      <div style={{ backgroundColor: BAND, color: '#FFFFFF', padding: '28px 32px', margin: '0 -32px', borderBottom: `4px solid ${bandInk}` }}>
         <div className="flex justify-between items-start flex-wrap gap-4">
           <div className="flex gap-4">
             {personalInfo.avatar && (
@@ -39,7 +40,7 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
       </div>
 
       {/* Main Content */}
-      <div style={{ padding: '28px 32px', backgroundColor: '#FFFFFF' }}>
+      <div style={{ padding: '28px 0 0', backgroundColor: '#FFFFFF' }}>
         {/* Profile */}
         {personalInfo.summary && (
           <section style={{ marginBottom: '24px' }}>

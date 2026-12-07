@@ -10,7 +10,7 @@ export default function InternationalTemplate({ personalInfo, experiences, educa
   return (
     <div style={{ color: '#0F172A', fontSize: '13px' }}>
       {/* International Header */}
-      <div style={{ backgroundColor: `${accentColor}10`, borderLeft: `6px solid ${accentColor}`, padding: '24px 28px', borderRadius: '4px', marginBottom: '24px' }}>
+      <div style={{ backgroundColor: `${accentColor}10`, borderLeft: `6px solid ${accentColor}`, padding: '24px 28px', borderRadius: '4px', margin: '0 -28px 24px -34px' }}>
         <div className="flex justify-between items-start flex-wrap gap-4">
           <div className="flex gap-4 items-center">
             {personalInfo.avatar && (

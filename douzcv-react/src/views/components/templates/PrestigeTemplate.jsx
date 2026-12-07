@@ -10,7 +10,7 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
   return (
     <div style={{ color: '#18181B', fontSize: '13px', fontFamily: "'Playfair Display', serif" }}>
       {/* Luxury Border Frame */}
-      <div style={{ border: `1px solid ${accentColor}40`, padding: '32px 28px', position: 'relative' }}>
+      <div style={{ border: `1px solid ${accentColor}40`, padding: '32px 28px', margin: '0 -28px', position: 'relative' }}>
         
         {/* Prestige Header */}
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>

@@ -2,7 +2,7 @@
  * Mesures et couleurs partagées par l'export Word (docxExportController) et les mises en page
  * des modèles (docxTemplateLayouts). La feuille de l'application fait 794 px de large, comme une page A4.
  */
-export const PAGE = { width: 11906, height: 16838, margin: 600 } // en twips (1/20 de point) ; marge = 40 px
+export const PAGE = { width: 11906, height: 16838, margin: 1134 } // en twips (1/20 de point) ; marge = 2 cm (76 px)
 export const px = (value) => Math.round(value * 15) // px CSS → twips
 export const halfPoints = (value) => Math.round(value * 1.5) // px CSS → demi-points (taille de police)
 export const eighths = (value) => Math.max(2, Math.round(value * 6)) // épaisseur en px → 1/8 de point

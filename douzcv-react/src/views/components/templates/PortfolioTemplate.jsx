@@ -10,7 +10,7 @@ export default function PortfolioTemplate({ personalInfo, experiences, education
   return (
     <div style={{ color: '#18181B', fontSize: '13px' }}>
       {/* Visual Header with geometric accent */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '28px', backgroundColor: '#FAFAFA', padding: '24px', borderRadius: '12px', border: `1px solid ${accentColor}20` }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '20px', margin: '0 -24px 28px', backgroundColor: '#FAFAFA', padding: '24px', borderRadius: '12px', border: `1px solid ${accentColor}20` }}>
         <div style={{ width: '64px', height: '64px', borderRadius: '16px', backgroundColor: fillForWhiteText(accentColor), color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', fontWeight: '800', flexShrink: 0, overflow: 'hidden' }}>
           {personalInfo.avatar ? (
             <img src={personalInfo.avatar} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

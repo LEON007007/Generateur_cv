@@ -192,7 +192,8 @@ function creative(k, cv) {
   const rail = { color: tint(a, 0.15), width: 2, gap: 16 }
 
   return {
-    children: [split(k, CONTENT, 240, 0,
+    // Colonnes élargies de leur retrait intérieur : le texte s'aligne sur la marge de 2 cm (comme l'aperçu).
+    children: [split(k, CONTENT + px(20 + 28), 240, 0,
       (w) => sections(k, mainHeading, [
         ['Profil professionnel', k.rich(cv.info.summary, { size: 13.5, color: '374151' }, { line: 1.6 }), { icon: 'user' }],
         ['Expériences professionnelles', experienceList(k, cv, w, {
@@ -213,7 +214,7 @@ function creative(k, cv) {
           ['Langues', languageRows(k, cv, w, { name: { size: 12, color: 'FFFFFF' }, level: { size: 11, color: 'FFFFFF' }, after: 5 })]
         ]).map((paragraph, index) => (index === 0 ? [k.spacer(14), paragraph] : [paragraph])).flat()
       ],
-      { sideFirst: true, sideFill: a, sidePadding: [32, 20, 32, 20], mainPadding: [32, 28, 32, 28], minHeight: PAGE.height - 2 * PAGE.margin - px(64) - 200 })]
+      { sideFirst: true, sideFill: a, sidePadding: [32, 20, 32, 20], mainPadding: [32, 28, 32, 28], indent: -px(20), minHeight: PAGE.height - 2 * PAGE.margin - px(64) - 200 })]
   }
 }
 
@@ -286,14 +287,15 @@ function techlead(k, cv) {
   const a = k.accent
   const dark = '0F172A'
   const h = { size: 13, letter: 1, prefix: '// ', after: 10, before: 24 }
-  const bandInner = CONTENT - px(64)
+  // Bandeau élargi de son retrait intérieur (32 px) : le texte s'aligne sur la marge de 2 cm.
+  const bandInner = CONTENT
   const contactWidth = px(230)
   const identity = [
     ...titleLine(k, cv, { size: 22, bold: true, color: 'FFFFFF' }, { line: 1.15 }),
     ...nameLine(k, cv, { size: 14, color: '94A3B8' }, { before: 4 })
   ]
   const band = k.columns([{
-    width: CONTENT,
+    width: CONTENT + px(64),
     fill: dark,
     padding: [28, 32, 28, 32],
     borders: { bottom: k.border(k.bandAccent || a, 4, BorderStyle.SINGLE, 0) },
@@ -303,13 +305,10 @@ function techlead(k, cv) {
         { width: contactWidth, children: k.contactsStacked(cv.info, { size: 12, color: 'CBD5E1', iconColor: k.bandAccent || a }, { align: AlignmentType.RIGHT }) }
       ])
     ]
-  }])
-  // Corps décalé de 32 px comme dans le modèle, sans cellule englobante (Word la repousserait
-  // en entier sur la page suivante quand le CV est long).
-  const inset = { left: px(32), right: px(32) }
+  }], { indent: -px(32) })
   const body = [
     k.spacer(28),
-    ...sections(k, { ...h, indent: inset }, [['Profil professionnel', k.rich(cv.info.summary, { size: 13, color: '334155' }, { line: 1.6, indent: inset })]]),
+    ...sections(k, h, [['Profil professionnel', k.rich(cv.info.summary, { size: 13, color: '334155' }, { line: 1.6 })]]),
     ...(filled(cv.info.summary) ? [k.spacer(20)] : []),
     split(k, bandInner, 240, 28,
         (w) => sections(k, h, [['Expériences professionnelles', experienceList(k, cv, w, {
@@ -320,7 +319,7 @@ function techlead(k, cv) {
           ['Compétences', k.chips(cv.skills, { size: 11, color: dark, fill: 'F1F5F9', borderColor: 'E2E8F0', font: MONO, prefix: '#' })],
           ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: dark }, school: { size: 12, color: '64748B' }, date: { size: 11, color: '64748B', font: MONO }, gap: 10 })],
           ['Langues', languageRows(k, cv, w, { name: { size: 12, color: dark }, level: { size: 12, color: '64748B', font: MONO } })]
-        ]), { indent: px(32) })
+        ]))
   ]
   return { children: [band, ...body] }
 }
@@ -402,7 +401,7 @@ function engineer(k, cv) {
 function prestige(k, cv) {
   const a = k.accent
   const center = { align: AlignmentType.CENTER }
-  const margin = px(40 + 32)
+  const margin = PAGE.margin
   const width = PAGE.width - 2 * margin
   const h = { size: 15, letter: 1.2, font: SERIF, rule: { color: tint(a, 0.19) }, after: 12, before: 22 }
   const frame = { style: BorderStyle.SINGLE, size: 6, color: tint(a, 0.25), space: 24 }
@@ -441,7 +440,8 @@ function prestige(k, cv) {
 function portfolio(k, cv) {
   const a = k.accent
   const h = { size: 12, letter: 1.2, prefix: '// ', after: 10, before: 24 }
-  const inner = CONTENT - px(48)
+  // Encadré élargi de son retrait intérieur (24 px) : le texte s'aligne sur la marge de 2 cm.
+  const inner = CONTENT
   const photo = k.assets.avatars?.['rounded-lg'] || k.assets.initials?.portfolio
   const identity = [
     ...titleLine(k, cv, { size: 24, bold: true, color: a }, { line: 1.1 }),
@@ -452,12 +452,12 @@ function portfolio(k, cv) {
   return {
     children: [
       k.columns([{
-        width: CONTENT,
+        width: CONTENT + px(48),
         fill: 'FAFAFA',
         padding: [24, 24, 24, 24],
         borders: { top: frame, bottom: frame, left: frame, right: frame },
         children: k.withAvatar(inner, { data: photo, size: 64 }, identity, { gap: 20 })
-      }]),
+      }], { indent: -px(24) }),
       k.spacer(28),
       ...sections(k, h, [['Profil professionnel', k.rich(cv.info.summary, { size: 13.5, color: '3F3F46' }, { line: 1.6 })]]),
       ...(filled(cv.info.summary) ? [k.spacer(24)] : []),
@@ -520,7 +520,8 @@ function compact(k, cv) {
 function international(k, cv) {
   const a = k.accent
   const h = { size: 12.5, letter: 1, rule: { color: 'E2E8F0' }, after: 10, before: 22 }
-  const bandInner = CONTENT - px(6 + 56)
+  // Encadré élargi de son retrait intérieur : le texte s'aligne sur la marge de 2 cm.
+  const bandInner = CONTENT
   const contactWidth = px(220)
   const identity = [
     k.para([k.icon('globe', a, 14), k.run('  PROFIL INTERNATIONAL & MOBILITÉ', { size: 12, bold: true, color: a })], { after: 4 }),
@@ -531,7 +532,7 @@ function international(k, cv) {
   return {
     children: [
       k.columns([{
-        width: CONTENT,
+        width: CONTENT + px(6 + 56),
         fill: tint(a, 0.063),
         padding: [24, 28, 24, 28],
         borders: { left: k.border(a, 6, BorderStyle.SINGLE, 0) },
@@ -539,7 +540,7 @@ function international(k, cv) {
           { width: bandInner - contactWidth, children: k.withAvatar(bandInner - contactWidth, avatar(k, 'circle', 72), identity), valign: VerticalAlignTable.CENTER },
           { width: contactWidth, children: k.contactsStacked(cv.info, { size: 12, color: '334155', iconColor: a }, { after: 4 }), valign: VerticalAlignTable.CENTER }
         ])]
-      }]),
+      }], { indent: -px(6 + 28) }),
       k.spacer(24),
       ...sections(k, { ...h, rule: null, after: 6 }, [['Profil professionnel', k.rich(cv.info.summary, { size: 13, color: '334155' }, { line: 1.6 })]]),
       ...(filled(cv.info.summary) ? [k.spacer(22)] : []),

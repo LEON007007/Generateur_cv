@@ -14,9 +14,10 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
 
   return (
     // --cv-fill-height (posée par la pagination) : la colonne colorée descend jusqu'au bas de la dernière page.
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 240px) 1fr', borderRadius: 'var(--radius-sm)', minHeight: 'var(--cv-fill-height, auto)', boxSizing: 'border-box' }}>
+    // Colonnes élargies de leur retrait intérieur (20 px / 28 px) : le texte s'aligne sur la marge de 2 cm.
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 240px) 1fr', margin: '0 -28px 0 -20px', borderRadius: 'var(--radius-sm)', minHeight: 'var(--cv-fill-height, auto)', boxSizing: 'border-box' }}>
       {/* Sidebar with Accent Color */}
-      <div style={{ backgroundColor: sidebar, color: '#FFFFFF', padding: '32px 20px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <div style={{ backgroundColor: sidebar, color: '#FFFFFF', padding: '32px 20px 0', display: 'flex', flexDirection: 'column', gap: '24px' }}>
         {/* Avatar Circle */}
         <div style={{ textAlign: 'center', marginBottom: '8px' }}>
           <div style={{ 
@@ -111,7 +112,9 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
       </div>
 
       {/* Main Right Content */}
-      <div style={{ padding: '32px 28px', backgroundColor: '#FFFFFF' }}>
+      {/* Pas de marge intérieure en bas : la colonne colorée descend déjà jusqu'en bas de la page, et ces
+          32 px vides suffisaient à créer une page 2 blanche. */}
+      <div style={{ padding: '32px 28px 0', backgroundColor: '#FFFFFF' }}>
         {/* Profile */}
         {personalInfo.summary && (
           <section style={{ marginBottom: '28px' }}>

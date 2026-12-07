@@ -734,8 +734,10 @@ input, textarea, select {
 .cv-quote > :last-child::after { content: ' »'; }
 
 /* Spacing Densities (Autofit 1 page or expand to 2+ pages) */
+/* Marges de la feuille A4 : 2 cm (76 px), marge standard des modèles de CV.
+   « Compacter (1 page) » : 1,27 cm (48 px), les marges « étroites » de Word. */
 .cv-spacing-compact {
-  padding: 24px !important;
+  padding: 48px !important;
   font-size: 0.93em;
 }
 
@@ -744,11 +746,11 @@ input, textarea, select {
 }
 
 .cv-spacing-normal {
-  padding: 40px !important;
+  padding: 76px !important;
 }
 
 .cv-spacing-spacious {
-  padding: 52px !important;
+  padding: 76px !important;
   font-size: 1.04em;
   line-height: 1.65;
 }
