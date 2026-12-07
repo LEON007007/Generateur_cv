@@ -124,6 +124,7 @@ const TemplateThumbnail = ({ id, accentColor }) => {
 };
 
 const templatePreviewPaths = {
+  "L'Européen": '/templates/cv_europeen.jpg',
   "L'Exécutif": '/templates/cv_executive.jpg',
   'Le Minimaliste (ATS)': '/templates/cv_minimalist.jpg',
   "L'ATS Bleu": '/templates/cv_atsbleu.jpg',
@@ -191,6 +192,16 @@ export default function Templates() {
   const [filterCategory, setFilterCategory] = useState('Tous')
 
   const templatesList = [
+    // Nouveau modèle, affiché en premier
+    {
+      id: "L'Européen",
+      title: "L'Européen",
+      category: "ATS & Classique",
+      categoryKey: "ats",
+      description: "Deux colonnes nettes : dates alignées à gauche, compétences et langues sur le côté. Clair pour le recruteur comme pour les ATS.",
+      badge: "Nouveau",
+      accentColor: "#24527A"
+    },
     // 1. ATS & Classique
     {
       id: "L'Exécutif",

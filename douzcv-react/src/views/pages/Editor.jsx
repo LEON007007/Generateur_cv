@@ -339,25 +339,26 @@ export default function Editor() {
                     style={{ appearance: 'none', paddingRight: '32px', cursor: 'pointer', fontWeight: '600' }}
                   >
                     <optgroup label="ATS & Classique">
-                      <option value="L'Exécutif">1. L'Exécutif Standard</option>
-                      <option value="Le Minimaliste (ATS)">2. Le Minimaliste Pur</option>
-                      <option value="L'ATS Bleu">3. L'ATS Bleu</option>
-                      <option value="L'Académique & Recherche">4. L'Académique</option>
+                      <option value="L'Européen">1. L'Européen (nouveau)</option>
+                      <option value="L'Exécutif">2. L'Exécutif Standard</option>
+                      <option value="Le Minimaliste (ATS)">3. Le Minimaliste Pur</option>
+                      <option value="L'ATS Bleu">4. L'ATS Bleu</option>
+                      <option value="L'Académique & Recherche">5. L'Académique</option>
                     </optgroup>
                     <optgroup label="Tech & Moderne">
-                      <option value="Le Tech Lead">5. Le Tech Lead</option>
-                      <option value="Le Silicon Valley">6. Le Silicon Valley</option>
-                      <option value="L'Ingénieur & Industriel">7. L'Ingénieur</option>
+                      <option value="Le Tech Lead">6. Le Tech Lead</option>
+                      <option value="Le Silicon Valley">7. Le Silicon Valley</option>
+                      <option value="L'Ingénieur & Industriel">8. L'Ingénieur</option>
                     </optgroup>
                     <optgroup label="Créatif & Design">
-                      <option value="Le Créatif">8. Le Créatif Studio</option>
-                      <option value="L'Élégant Prestige">9. L'Élégant Prestige</option>
-                      <option value="Le Portfolio Visuel">10. Le Portfolio Visuel</option>
+                      <option value="Le Créatif">9. Le Créatif Studio</option>
+                      <option value="L'Élégant Prestige">10. L'Élégant Prestige</option>
+                      <option value="Le Portfolio Visuel">11. Le Portfolio Visuel</option>
                     </optgroup>
                     <optgroup label="Compact & Spécialisé">
-                      <option value="Le Condensé 1-Page">11. Le Condensé 1-Page</option>
-                      <option value="L'International / Expat">12. L'International</option>
-                      <option value="Le Polyvalent Pro-Afrique">13. Pro-Afrique</option>
+                      <option value="Le Condensé 1-Page">12. Le Condensé 1-Page</option>
+                      <option value="L'International / Expat">13. L'International</option>
+                      <option value="Le Polyvalent Pro-Afrique">14. Pro-Afrique</option>
                     </optgroup>
                   </select>
                   <ChevronDown size={16} color="var(--color-text-muted)" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />

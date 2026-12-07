@@ -328,10 +328,10 @@ export function createKit({ accent, bandAccent, font, assets }) {
   const withAvatar = (width, avatar, paragraphs, o = {}) => {
     if (!avatar?.data) return paragraphs
     const box = px(avatar.size + (o.gap ?? 16))
-    return [columns([
-      { width: box, children: [para([image(avatar.data, avatar.size)])], valign: VerticalAlignTable.CENTER },
-      { width: Math.max(600, width - box), children: paragraphs, valign: VerticalAlignTable.CENTER }
-    ])]
+    const photo = { width: box, children: [para([image(avatar.data, avatar.size)], o.avatarRight ? { align: AlignmentType.RIGHT } : {})], valign: VerticalAlignTable.CENTER }
+    const text = { width: Math.max(600, width - box), children: paragraphs, valign: VerticalAlignTable.CENTER }
+    // avatarRight : photo à droite du texte (L'Européen) ; sinon à gauche, comme avant.
+    return [columns(o.avatarRight ? [text, photo] : [photo, text])]
   }
 
   const contactList = (info) => [

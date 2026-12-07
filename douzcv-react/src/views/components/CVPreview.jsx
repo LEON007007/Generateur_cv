@@ -16,6 +16,7 @@ import CompactOnePageTemplate from './templates/CompactOnePageTemplate'
 import InternationalTemplate from './templates/InternationalTemplate'
 import ProAfriqueTemplate from './templates/ProAfriqueTemplate'
 import AtsBlueTemplate from './templates/AtsBlueTemplate'
+import EuropeanTemplate from './templates/EuropeanTemplate'
 
 /**
  * Aperçu A4 du CV.
@@ -257,6 +258,8 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
         return <ProAfriqueTemplate {...props} />
       case "L'ATS Bleu":
         return <AtsBlueTemplate {...props} />
+      case "L'Européen":
+        return <EuropeanTemplate {...props} />
       case "L'Exécutif":
       case "L'Exécutif Standard":
       default:

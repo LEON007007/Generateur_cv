@@ -2,7 +2,7 @@ import { AlignmentType, BorderStyle, Paragraph, VerticalAlignTable } from 'docx'
 import { MONO, PAGE, SERIF, filled, mix, px, tint } from './docxUnits'
 
 /**
- * Mises en page Word des 13 modèles de CV (voir views/components/templates/*.jsx).
+ * Mises en page Word des 14 modèles de CV (voir views/components/templates/*.jsx).
  * Chaque fonction reçoit la boîte à outils Word (k) et le contenu du CV (cv), et renvoie
  * { children, margin?, pageBorders? }. Tailles en px CSS, comme dans les modèles.
  */
@@ -22,7 +22,8 @@ const TEMPLATE_KEYS = {
   'Le Condensé 1-Page': 'compact', 'Le Condensé': 'compact',
   "L'International / Expat": 'international', "L'International": 'international',
   'Le Polyvalent Pro-Afrique': 'proafrique', 'Pro-Afrique': 'proafrique',
-  "L'ATS Bleu": 'atsbleu'
+  "L'ATS Bleu": 'atsbleu',
+  "L'Européen": 'europeen'
 }
 export const templateKey = (name) => TEMPLATE_KEYS[name] || 'executive'
 
@@ -654,7 +655,66 @@ function atsbleu(k, cv) {
   }
 }
 
-const LAYOUTS = { executive, creative, minimalist, academic, techlead, silicon, engineer, prestige, portfolio, compact, international, proafrique, atsbleu }
+// ─── 14. L'Européen : modèle original, dates à gauche, colonne latérale à droite ──────────────
+function europeen(k, cv) {
+  const a = k.accent
+  const h = { size: 15, after: 10, before: 22 }
+  const dateWidth = px(108 + 14)
+  // Ligne « dates | contenu » : tableau sans bordure à deux cellules.
+  const dated = (period, children, width, index) => [
+    ...(index ? [k.spacer(14)] : []),
+    k.columns([
+      { width: dateWidth, padding: [2, 14, 0, 0], children: [k.para([k.run(period || '', { size: 11.5, color: '64748B' })])] },
+      { width: width - dateWidth, children }
+    ])
+  ]
+  const header = [
+    ...titleLine(k, cv, { size: 26, bold: true, color: a }, { line: 1.15 }),
+    ...nameLine(k, cv, { size: 16, color: '334155' }, { before: 6 }),
+    k.columns([{ width: px(48), borders: { bottom: k.border(a, 3, BorderStyle.SINGLE, 0) }, children: [k.spacer(8)] }])
+  ]
+  const contacts = k.columns([{
+    width: CONTENT,
+    fill: tint(a, 0.06),
+    padding: [10, 14, 10, 14],
+    children: k.contactsInline(cv.info, { size: 12.5, color: '334155', iconColor: a, iconSize: 14 })
+  }])
+  return {
+    children: [
+      ...k.withAvatar(CONTENT, avatar(k, 'circle', 96), header, { gap: 24, avatarRight: true }),
+      k.spacer(16),
+      contacts,
+      k.spacer(24),
+      split(k, CONTENT, 200 + 20, 24,
+        (w) => sections(k, h, [
+          ['Profil professionnel', k.rich(cv.info.summary, { size: 13, color: '374151' }, { line: 1.6 })],
+          ['Expériences professionnelles', cv.experiences.flatMap((exp, index) => dated(cv.period(exp), [
+            k.para([k.run(exp.title || '', { size: 14, bold: true, color: '111827' })], { keepNext: true }),
+            ...(filled(exp.company) ? [k.para([k.run(exp.company.trim(), { size: 12.5, italics: true, color: a })], { after: 3 })] : []),
+            ...k.rich(exp.description, { size: 12.5, color: '4B5563' }, { line: 1.5 })
+          ], w, index))],
+          ['Formation', cv.education.flatMap((edu, index) => dated(cv.period(edu), [
+            k.para([k.run(filled(edu.degree) ? edu.degree.trim() : '', { size: 13.5, bold: true, color: '111827' })]),
+            ...(filled(edu.school) ? [k.para([k.run(edu.school.trim(), { size: 12.5, color: '4B5563' })])] : [])
+          ], w, index))]
+        ]),
+        (w) => [k.columns([{
+          width: w,
+          padding: [0, 0, 0, 20],
+          borders: { left: k.border('E2E8F0', 1, BorderStyle.SINGLE, 0) },
+          children: sections(k, h, [
+            ['Compétences', cv.skills.map((skill) => k.para([k.run(skill, { size: 12.5, color: '334155' })], { before: 3, after: 3, border: { bottom: k.border('E2E8F0', 1, BorderStyle.DASHED, 3) } }))],
+            ['Langues', cv.languages.flatMap((lang) => [
+              k.para([k.run(lang.name.trim(), { size: 12.5, bold: true, color: '1F2937' })], { before: 4 }),
+              ...(filled(lang.level) ? [k.para([k.run(lang.level.trim(), { size: 12, color: '64748B' })])] : [])
+            ])]
+          ])
+        }])])
+    ]
+  }
+}
+
+const LAYOUTS = { europeen, executive, creative, minimalist, academic, techlead, silicon, engineer, prestige, portfolio, compact, international, proafrique, atsbleu }
 
 export function buildTemplateLayout(templateName, kit, cv) {
   return LAYOUTS[templateKey(templateName)](kit, cv)

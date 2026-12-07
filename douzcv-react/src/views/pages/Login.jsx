@@ -36,7 +36,7 @@ const clerkAppearance = {
 }
 
 const AUTH_PERKS = [
-  { icon: LayoutTemplate, text: '13 modèles professionnels, prêts pour l’impression A4' },
+  { icon: LayoutTemplate, text: '14 modèles professionnels, prêts pour l’impression A4' },
   { icon: Sparkles, text: 'Assistant IA pour rédiger et corriger vos textes' },
   { icon: BriefcaseBusiness, text: 'Offres d’emploi au Cameroun et suivi de vos candidatures' }
 ]
