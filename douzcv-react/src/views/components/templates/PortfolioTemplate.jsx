@@ -30,7 +30,7 @@ export default function PortfolioTemplate({ personalInfo, experiences, education
       {personalInfo.summary && (
         <section style={{ marginBottom: '24px' }}>
           <h3 style={{ fontSize: '12px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.1em', color: accentColor, marginBottom: '8px' }}>
-            // Manifeste & Approche
+            // Profil professionnel
           </h3>
           <div style={{ color: '#3F3F46', lineHeight: '1.6', fontSize: '13.5px', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
         </section>
@@ -41,7 +41,7 @@ export default function PortfolioTemplate({ personalInfo, experiences, education
         {/* Left: Experiences */}
         <section>
           <h3 style={{ fontSize: '12px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.1em', color: accentColor, marginBottom: '14px' }}>
-            // Projets & Réalisations
+            // Expériences professionnelles
           </h3>
           <div className="flex-col gap-4">
             {experiences.map(exp => (
@@ -61,7 +61,7 @@ export default function PortfolioTemplate({ personalInfo, experiences, education
         <div className="flex-col gap-5">
           <section>
             <h3 style={{ fontSize: '12px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.1em', color: accentColor, marginBottom: '10px' }}>
-              // Compétences Créatives
+              // Compétences
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {skills.map((s, i) => (
@@ -74,7 +74,7 @@ export default function PortfolioTemplate({ personalInfo, experiences, education
 
           <section>
             <h3 style={{ fontSize: '12px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.1em', color: accentColor, marginBottom: '10px' }}>
-              // Éducation & Design
+              // Formation
             </h3>
             {education.map(edu => (
               <div key={edu.id} style={{ marginBottom: '10px' }}>

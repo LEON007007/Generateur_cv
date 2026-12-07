@@ -37,7 +37,7 @@ export default function EngineerTemplate({ personalInfo, experiences, education,
       {/* Experience Section */}
       <section style={{ marginBottom: '22px' }}>
         <h2 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E2E8F0', paddingBottom: '4px', marginBottom: '12px' }}>
-          Expériences Techniques & Projets
+          Expériences professionnelles
         </h2>
         {experiences.map(exp => (
           <div key={exp.id} style={{ marginBottom: '14px' }}>
@@ -55,7 +55,7 @@ export default function EngineerTemplate({ personalInfo, experiences, education,
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
         <section>
           <h2 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E2E8F0', paddingBottom: '4px', marginBottom: '10px' }}>
-            Diplômes & Certifications
+            Formation
           </h2>
           {education.map(edu => (
             <div key={edu.id} style={{ marginBottom: '8px' }}>
@@ -67,7 +67,7 @@ export default function EngineerTemplate({ personalInfo, experiences, education,
 
         <section>
           <h2 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E2E8F0', paddingBottom: '4px', marginBottom: '10px' }}>
-            Compétences & Langues
+            Compétences
           </h2>
           <div className="flex flex-wrap gap-1.5" style={{ marginBottom: '8px' }}>
             {skills.map((s, i) => (
@@ -76,9 +76,16 @@ export default function EngineerTemplate({ personalInfo, experiences, education,
               </span>
             ))}
           </div>
-          <div style={{ fontSize: '12px', color: '#475569', marginTop: '6px' }}>
-            <strong>Langues:</strong> {languages.map(l => `${l.name} (${l.level})`).join(', ')}
-          </div>
+          {languages.length > 0 && (
+            <>
+              <h2 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E2E8F0', paddingBottom: '4px', margin: '16px 0 8px' }}>
+                Langues
+              </h2>
+              <div style={{ fontSize: '12px', color: '#475569' }}>
+                {languages.map(l => `${l.name} (${l.level})`).join(', ')}
+              </div>
+            </>
+          )}
         </section>
       </div>
     </div>

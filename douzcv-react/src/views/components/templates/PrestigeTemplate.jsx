@@ -45,7 +45,7 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
           {/* Left Column: Experience */}
           <section>
             <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '15px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: `1px solid ${accentColor}30`, paddingBottom: '4px', marginBottom: '16px' }}>
-              Expériences Notables
+              Expériences professionnelles
             </h2>
             {experiences.map(exp => (
               <div key={exp.id} style={{ marginBottom: '18px' }}>
@@ -63,7 +63,7 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
           <div className="flex-col gap-5">
             <section>
               <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '15px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: `1px solid ${accentColor}30`, paddingBottom: '4px', marginBottom: '14px' }}>
-                Formation & Titres
+                Formation
               </h2>
               {education.map(edu => (
                 <div key={edu.id} style={{ marginBottom: '12px' }}>
@@ -76,7 +76,7 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
 
             <section>
               <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '15px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: `1px solid ${accentColor}30`, paddingBottom: '4px', marginBottom: '12px' }}>
-                Expertises
+                Compétences
               </h2>
               <div className="flex flex-wrap gap-1.5">
                 {skills.map((s, i) => (

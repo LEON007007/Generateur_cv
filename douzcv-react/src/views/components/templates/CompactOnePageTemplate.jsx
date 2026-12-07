@@ -32,7 +32,7 @@ export default function CompactOnePageTemplate({ personalInfo, experiences, educ
       {/* Experience Section */}
       <section style={{ marginBottom: '12px' }}>
         <div style={{ fontSize: '12px', fontWeight: '800', textTransform: 'uppercase', color: accentColor, borderBottom: '1px solid #CBD5E1', paddingBottom: '2px', marginBottom: '6px' }}>
-          Expériences Professionnelles
+          Expériences professionnelles
         </div>
         {experiences.map(exp => (
           <div key={exp.id} style={{ marginBottom: '8px' }}>
@@ -45,7 +45,7 @@ export default function CompactOnePageTemplate({ personalInfo, experiences, educ
         ))}
       </section>
 
-      {/* Formation, Compétences & Langues in 3-Columns */}
+      {/* Formation, Compétences et Langues sur 3 colonnes */}
       <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.2fr 0.8fr', gap: '14px', borderTop: '1px solid #E2E8F0', paddingTop: '8px' }}>
         <section>
           <div style={{ fontSize: '11.5px', fontWeight: '800', textTransform: 'uppercase', color: accentColor, marginBottom: '4px' }}>

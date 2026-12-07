@@ -34,7 +34,7 @@ export default function SiliconTemplate({ personalInfo, experiences, education, 
           {personalInfo.summary && (
             <section style={{ marginBottom: '24px' }}>
               <h3 style={{ fontSize: '12px', fontWeight: '800', letterSpacing: '0.1em', textTransform: 'uppercase', color: accentColor, marginBottom: '8px' }}>
-                À propos
+                Profil professionnel
               </h3>
               <div style={{ color: '#334155', lineHeight: '1.6', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
             </section>
@@ -42,7 +42,7 @@ export default function SiliconTemplate({ personalInfo, experiences, education, 
 
           <section>
             <h3 style={{ fontSize: '12px', fontWeight: '800', letterSpacing: '0.1em', textTransform: 'uppercase', color: accentColor, marginBottom: '16px' }}>
-              Parcours Professionnel
+              Expériences professionnelles
             </h3>
             <div className="flex-col gap-5">
               {experiences.map(exp => (
@@ -66,7 +66,7 @@ export default function SiliconTemplate({ personalInfo, experiences, education, 
           {/* Skills with modern Silicon Cards */}
           <section>
             <h3 style={{ fontSize: '12px', fontWeight: '800', letterSpacing: '0.1em', textTransform: 'uppercase', color: accentColor, marginBottom: '12px' }}>
-              Stack & Compétences
+              Compétences
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {skills.map((s, i) => (

@@ -67,7 +67,7 @@ export default function ExecutiveTemplate({ personalInfo, experiences, education
                 borderBottom: '1px solid #E5E7EB',
                 paddingBottom: '4px'
               }}>
-                Profil
+                Profil professionnel
               </h3>
               <div style={{ fontSize: '13.5px', lineHeight: '1.6', color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
             </section>
@@ -85,7 +85,7 @@ export default function ExecutiveTemplate({ personalInfo, experiences, education
               borderBottom: '1px solid #E5E7EB',
               paddingBottom: '4px'
             }}>
-              Expérience Professionnelle
+              Expériences professionnelles
             </h3>
             <div className="flex-col gap-5">
               {experiences.map(exp => (

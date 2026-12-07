@@ -113,7 +113,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
             <div className="flex items-center gap-2" style={{ marginBottom: '10px' }}>
               <User size={16} color={accentColor} />
               <h3 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, margin: 0 }}>
-                À Propos de moi
+                Profil professionnel
               </h3>
             </div>
             <div style={{ fontSize: '13.5px', lineHeight: '1.6', color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
@@ -125,7 +125,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
           <div className="flex items-center gap-2" style={{ marginBottom: '14px' }}>
             <Briefcase size={16} color={accentColor} />
             <h3 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, margin: 0 }}>
-              Expériences Professionnelles
+              Expériences professionnelles
             </h3>
           </div>
           <div style={{ borderLeft: `2px solid ${accentColor}25`, paddingLeft: '16px', marginLeft: '6px' }}>
@@ -159,7 +159,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
           <div className="flex items-center gap-2" style={{ marginBottom: '14px' }}>
             <GraduationCap size={16} color={accentColor} />
             <h3 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, margin: 0 }}>
-              Formation Académique
+              Formation
             </h3>
           </div>
           <div style={{ borderLeft: `2px solid ${accentColor}25`, paddingLeft: '16px', marginLeft: '6px' }}>

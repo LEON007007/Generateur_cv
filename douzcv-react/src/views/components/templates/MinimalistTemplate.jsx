@@ -34,7 +34,7 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
             marginBottom: '8px',
             color: accentColor
           }}>
-            Résumé Professionnel
+            Profil professionnel
           </h2>
           <div style={{ lineHeight: '1.6', color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
         </section>
@@ -52,7 +52,7 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
           marginBottom: '12px',
           color: accentColor
         }}>
-          Expérience Professionnelle
+          Expériences professionnelles
         </h2>
         {experiences.map(exp => (
           <div key={exp.id} style={{ marginBottom: '16px' }}>
@@ -108,7 +108,7 @@ export default function MinimalistTemplate({ personalInfo, experiences, educatio
             marginBottom: '8px',
             color: accentColor
           }}>
-            Compétences Clés
+            Compétences
           </h2>
           <p style={{ color: '#374151', lineHeight: '1.5' }}>
             {skills.join(' • ')}

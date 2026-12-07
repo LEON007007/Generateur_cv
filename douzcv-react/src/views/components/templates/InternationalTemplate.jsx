@@ -37,7 +37,7 @@ export default function InternationalTemplate({ personalInfo, experiences, educa
       {personalInfo.summary && (
         <section style={{ marginBottom: '22px' }}>
           <h3 style={{ fontSize: '12.5px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, marginBottom: '6px' }}>
-            Executive Summary
+            Profil professionnel
           </h3>
           <div style={{ color: '#334155', lineHeight: '1.6', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
         </section>
@@ -48,7 +48,7 @@ export default function InternationalTemplate({ personalInfo, experiences, educa
         {/* Experience */}
         <section>
           <h3 style={{ fontSize: '12.5px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E2E8F0', paddingBottom: '4px', marginBottom: '14px' }}>
-            International Career & Achievements
+            Expériences professionnelles
           </h3>
           {experiences.map(exp => (
             <div key={exp.id} style={{ marginBottom: '18px' }}>
@@ -66,7 +66,7 @@ export default function InternationalTemplate({ personalInfo, experiences, educa
         <div className="flex-col gap-5">
           <section style={{ backgroundColor: '#F8FAFC', padding: '14px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
             <h3 style={{ fontSize: '12px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, marginBottom: '10px' }}>
-              Languages Matrix
+              Langues
             </h3>
             {languages.map(l => (
               <div key={l.id} className="flex justify-between items-center" style={{ fontSize: '12px', marginBottom: '6px' }}>
@@ -78,7 +78,7 @@ export default function InternationalTemplate({ personalInfo, experiences, educa
 
           <section>
             <h3 style={{ fontSize: '12px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E2E8F0', paddingBottom: '4px', marginBottom: '10px' }}>
-              Core Competencies
+              Compétences
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {skills.map((s, i) => (
@@ -91,7 +91,7 @@ export default function InternationalTemplate({ personalInfo, experiences, educa
 
           <section>
             <h3 style={{ fontSize: '12px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E2E8F0', paddingBottom: '4px', marginBottom: '10px' }}>
-              Education & Degrees
+              Formation
             </h3>
             {education.map(edu => (
               <div key={edu.id} style={{ marginBottom: '10px' }}>

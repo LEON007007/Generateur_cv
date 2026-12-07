@@ -27,7 +27,7 @@ export default function AcademicTemplate({ personalInfo, experiences, education,
       {personalInfo.summary && (
         <section style={{ marginBottom: '20px' }}>
           <h2 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', color: accentColor, borderBottom: '1px solid #E5E7EB', paddingBottom: '4px', marginBottom: '8px' }}>
-            Domaines de Compétences & Recherche
+            Profil professionnel
           </h2>
           <div style={{ textAlign: 'justify', color: '#374151', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
         </section>
@@ -36,7 +36,7 @@ export default function AcademicTemplate({ personalInfo, experiences, education,
       {/* Education (Prioritized in Academic CVs) */}
       <section style={{ marginBottom: '20px' }}>
         <h2 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', color: accentColor, borderBottom: '1px solid #E5E7EB', paddingBottom: '4px', marginBottom: '10px' }}>
-          Cursus Universitaire & Diplômes
+          Formation
         </h2>
         {education.map(edu => (
           <div key={edu.id} style={{ marginBottom: '10px' }}>
@@ -52,7 +52,7 @@ export default function AcademicTemplate({ personalInfo, experiences, education,
       {/* Experience */}
       <section style={{ marginBottom: '20px' }}>
         <h2 style={{ fontSize: '14px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', color: accentColor, borderBottom: '1px solid #E5E7EB', paddingBottom: '4px', marginBottom: '10px' }}>
-          Expériences & Enseignement
+          Expériences professionnelles
         </h2>
         {experiences.map(exp => (
           <div key={exp.id} style={{ marginBottom: '14px' }}>
@@ -70,13 +70,13 @@ export default function AcademicTemplate({ personalInfo, experiences, education,
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
         <div>
           <h2 style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', color: accentColor, borderBottom: '1px solid #E5E7EB', paddingBottom: '3px', marginBottom: '6px' }}>
-            Compétences Spécifiques
+            Compétences
           </h2>
           <p style={{ color: '#374151', fontSize: '12.5px' }}>{skills.join(', ')}</p>
         </div>
         <div>
           <h2 style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', color: accentColor, borderBottom: '1px solid #E5E7EB', paddingBottom: '3px', marginBottom: '6px' }}>
-            Langues Étrangères
+            Langues
           </h2>
           <p style={{ color: '#374151', fontSize: '12.5px' }}>{languages.map(l => `${l.name} (${l.level})`).join(', ')}</p>
         </div>

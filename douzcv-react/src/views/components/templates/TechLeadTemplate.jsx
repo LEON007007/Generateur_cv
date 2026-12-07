@@ -46,7 +46,7 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
         {personalInfo.summary && (
           <section style={{ marginBottom: '24px' }}>
             <h3 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, marginBottom: '8px' }}>
-              // Résumé Professionnel
+              // Profil professionnel
             </h3>
             <div style={{ color: '#334155', lineHeight: '1.6', }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
           </section>
@@ -57,7 +57,7 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
           {/* Left: Experience */}
           <section>
             <h3 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, marginBottom: '14px' }}>
-              // Expériences & Projets
+              // Expériences professionnelles
             </h3>
             <div className="flex-col gap-4">
               {experiences.map(exp => (
