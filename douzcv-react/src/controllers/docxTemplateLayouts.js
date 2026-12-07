@@ -1,4 +1,4 @@
-import { AlignmentType, BorderStyle, PageBorderDisplay, PageBorderOffsetFrom, Paragraph, VerticalAlignTable } from 'docx'
+import { AlignmentType, BorderStyle, Paragraph, VerticalAlignTable } from 'docx'
 import { MONO, PAGE, SERIF, filled, mix, px, tint } from './docxUnits'
 
 /**
@@ -397,18 +397,16 @@ function engineer(k, cv) {
   }
 }
 
-// ─── 8. Le Prestige : cadre fin, titres à empattements ──────────────────────────────────────
+// ─── 8. Le Prestige : titres à empattements, sans cadre ──────────────────────────────────────
 function prestige(k, cv) {
   const a = k.accent
   const center = { align: AlignmentType.CENTER }
   const margin = PAGE.margin
   const width = PAGE.width - 2 * margin
   const h = { size: 15, letter: 1.2, font: SERIF, rule: { color: tint(a, 0.19) }, after: 12, before: 22 }
-  const frame = { style: BorderStyle.SINGLE, size: 6, color: tint(a, 0.25), space: 24 }
   const photo = k.assets.avatars?.circle
   return {
     margin,
-    pageBorders: { pageBorders: { display: PageBorderDisplay.ALL_PAGES, offsetFrom: PageBorderOffsetFrom.TEXT }, pageBorderTop: frame, pageBorderRight: frame, pageBorderBottom: frame, pageBorderLeft: frame },
     children: [
       ...(photo ? [k.para([k.image(photo, 80)], { ...center, after: 14 })] : []),
       ...titleLine(k, cv, { size: 24, bold: true, italics: true, color: a, font: SERIF }, { ...center, after: 4, line: 1.15 }),
