@@ -29,15 +29,6 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
             {personalInfo.location && <div className="flex items-center justify-end gap-2"><MapPin size={13} color={accentColor} /><span>{personalInfo.location}</span></div>}
           </div>
         </div>
-
-        {/* Tech Skills Badges in Header */}
-        <div className="flex flex-wrap gap-1" style={{ marginTop: '16px' }}>
-          {skills.map((s, i) => (
-            <span key={i} style={{ backgroundColor: 'rgba(255,255,255,0.1)', color: '#F1F5F9', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontFamily: 'monospace' }}>
-              #{s}
-            </span>
-          ))}
-        </div>
       </div>
 
       {/* Main Content */}
@@ -73,8 +64,23 @@ export default function TechLeadTemplate({ personalInfo, experiences, education,
             </div>
           </section>
 
-          {/* Right: Education & Languages */}
+          {/* Droite : Compétences, Formation, Langues */}
           <div className="flex-col gap-5">
+            {skills.length > 0 && (
+              <section>
+                <h3 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, marginBottom: '10px' }}>
+                  // Compétences
+                </h3>
+                <div className="flex flex-wrap gap-1">
+                  {skills.map((s, i) => (
+                    <span key={i} style={{ backgroundColor: '#F1F5F9', color: '#0F172A', border: '1px solid #E2E8F0', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontFamily: 'monospace' }}>
+                      #{s}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            )}
+
             <section>
               <h3 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, marginBottom: '10px' }}>
                 // Formation

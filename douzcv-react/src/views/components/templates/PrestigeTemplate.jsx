@@ -31,6 +31,9 @@ export default function PrestigeTemplate({ personalInfo, experiences, education,
         {/* Profile */}
         {personalInfo.summary && (
           <section style={{ marginBottom: '24px', textAlign: 'center', padding: '0 20px', fontFamily: "'Inter', sans-serif" }}>
+            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '15px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, marginBottom: '10px' }}>
+              Profil professionnel
+            </h2>
             {/* Le résumé est du HTML (éditeur riche) : guillemets ajoutés en CSS (.cv-quote) */}
             <div
               className="rich-text-content cv-quote"

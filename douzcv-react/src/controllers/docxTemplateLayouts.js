@@ -300,8 +300,7 @@ function techlead(k, cv) {
       k.columns([
         { width: bandInner - contactWidth, children: k.withAvatar(bandInner - contactWidth, avatar(k, 'rounded', 80), identity) },
         { width: contactWidth, children: k.contactsStacked(cv.info, { size: 12, color: 'CBD5E1', iconColor: a }, { align: AlignmentType.RIGHT }) }
-      ]),
-      ...k.chips(cv.skills, { size: 11, color: 'F1F5F9', fill: mix(dark, 'FFFFFF', 0.1), font: MONO, prefix: '#' }, { before: 16, after: 0 })
+      ])
     ]
   }])
   // Corps décalé de 32 px comme dans le modèle, sans cellule englobante (Word la repousserait
@@ -317,6 +316,7 @@ function techlead(k, cv) {
           company: { size: 12.5, bold: true, color: a }, desc: { size: 13, color: '475569' }, gap: 16, rail: { color: a, width: 2, gap: 12 }
         })]]),
         (w) => sections(k, h, [
+          ['Compétences', k.chips(cv.skills, { size: 11, color: dark, fill: 'F1F5F9', borderColor: 'E2E8F0', font: MONO, prefix: '#' })],
           ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: dark }, school: { size: 12, color: '64748B' }, date: { size: 11, color: '94A3B8', font: MONO }, gap: 10 })],
           ['Langues', languageRows(k, cv, w, { name: { size: 12, color: dark }, level: { size: 12, color: '64748B', font: MONO } })]
         ]), { indent: px(32) })
@@ -376,6 +376,7 @@ function engineer(k, cv) {
       ]),
       rule(k, 'CBD5E1', 2, 16, 20),
       ...(filled(cv.info.summary) ? [
+        heading(k, 'Profil professionnel', h, true),
         ...k.rich(cv.info.summary, { size: 13, color: '334155' }, {
           line: 1.55, fill: 'F8FAFC', indent: { left: px(14), right: px(14) }, border: { left: k.border(a, 3, BorderStyle.SINGLE, 10) }, after: 0
         }),
@@ -417,6 +418,7 @@ function prestige(k, cv) {
       k.columns([{ width: px(60), borders: { bottom: k.border(a, 2, BorderStyle.SINGLE, 0) }, children: [k.spacer(10)] }], { align: AlignmentType.CENTER }),
       k.spacer(24),
       ...(filled(cv.info.summary) ? [
+        k.para([k.run('Profil professionnel', { size: 15, bold: true, color: a, caps: true, letter: 1.2, font: SERIF })], { ...center, after: 10, keepNext: true }),
         ...k.rich(cv.info.summary, { size: 13.5, italics: true, color: '3F3F46' }, { ...center, line: 1.65, quote: true, indent: { left: px(20), right: px(20) } }),
         k.spacer(24)
       ] : []),
@@ -496,7 +498,7 @@ function compact(k, cv) {
         }
       ]),
       rule(k, a, 2, 8, 12),
-      ...(filled(cv.info.summary) ? [...k.rich(cv.info.summary, { size: 11.5, color: '334155' }, { line: 1.4 }), k.spacer(10)] : []),
+      ...(filled(cv.info.summary) ? [heading(k, 'Profil professionnel', { size: 12, rule: { color: 'CBD5E1' }, after: 6 }, true), ...k.rich(cv.info.summary, { size: 11.5, color: '334155' }, { line: 1.4 }), k.spacer(10)] : []),
       ...sections(k, { size: 12, rule: { color: 'CBD5E1' }, after: 6 }, [['Expériences professionnelles', experienceList(k, cv, CONTENT, {
         inline: true, title: { size: 12.5, bold: true, color: '0F172A' }, date: { size: 11, bold: true, color: '64748B' },
         desc: { size: 11.5, color: '475569' }, gap: 8, line: 1.4

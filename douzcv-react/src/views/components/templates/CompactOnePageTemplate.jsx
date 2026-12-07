@@ -19,14 +19,19 @@ export default function CompactOnePageTemplate({ personalInfo, experiences, educ
           </div>
         </div>
         <div style={{ fontSize: '11px', color: '#64748B', textAlign: 'right', lineHeight: '1.4' }}>
-          <div>{personalInfo.email} • {personalInfo.phone}</div>
+          <div>{personalInfo.email} • <span style={{ whiteSpace: 'nowrap' }}>{personalInfo.phone}</span></div>
           <div>{personalInfo.location}</div>
         </div>
       </div>
 
       {/* Summary */}
       {personalInfo.summary && (
-        <div style={{ marginBottom: '10px', fontSize: '11.5px', color: '#334155' }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
+        <section style={{ marginBottom: '12px' }}>
+          <div style={{ fontSize: '12px', fontWeight: '800', textTransform: 'uppercase', color: accentColor, borderBottom: '1px solid #CBD5E1', paddingBottom: '2px', marginBottom: '6px' }}>
+            Profil professionnel
+          </div>
+          <div style={{ fontSize: '11.5px', color: '#334155' }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
+        </section>
       )}
 
       {/* Experience Section */}

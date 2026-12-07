@@ -29,9 +29,14 @@ export default function EngineerTemplate({ personalInfo, experiences, education,
 
       {/* Summary */}
       {personalInfo.summary && (
-        <div style={{ backgroundColor: '#F8FAFC', borderLeft: `3px solid ${accentColor}`, padding: '10px 14px', marginBottom: '20px' }}>
-          <div style={{ color: '#334155', lineHeight: '1.55', fontSize: '13px' }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
-        </div>
+        <section style={{ marginBottom: '20px' }}>
+          <h2 style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, borderBottom: '1px solid #E2E8F0', paddingBottom: '4px', marginBottom: '10px' }}>
+            Profil professionnel
+          </h2>
+          <div style={{ backgroundColor: '#F8FAFC', borderLeft: `3px solid ${accentColor}`, padding: '10px 14px' }}>
+            <div style={{ color: '#334155', lineHeight: '1.55', fontSize: '13px' }} className="rich-text-content" dangerouslySetInnerHTML={{ __html: safeHtml(personalInfo.summary) }} />
+          </div>
+        </section>
       )}
 
       {/* Experience Section */}
