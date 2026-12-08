@@ -41,7 +41,7 @@ export default function CreativeTemplate({ personalInfo, experiences, education,
               initials
             )}
           </div>
-          <p style={{ fontSize: '15px', fontWeight: '600', color: '#FFFFFF', lineHeight: 1.25, margin: '0 0 5px' }}>{personalInfo.title || 'Titre professionnel'}</p>
+          <p style={{ fontSize: '21px', fontWeight: '700', color: '#FFFFFF', lineHeight: 1.2, margin: '0 0 6px', overflowWrap: 'break-word' }}>{personalInfo.title || 'Titre professionnel'}</p>
           <h2 style={{ fontSize: '12px', fontWeight: '400', color: '#FFFFFF', margin: 0 }}>{personalInfo.firstName} {personalInfo.lastName}</h2>
         </div>
 

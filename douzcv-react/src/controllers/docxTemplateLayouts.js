@@ -207,7 +207,7 @@ function creative(k, cv) {
       ]),
       (w) => [
         ...(photo ? [k.para([k.image(photo, 72)], { ...center, after: 10 })] : []),
-        ...titleLine(k, cv, { size: 15, bold: true, color: 'FFFFFF' }, { ...center, after: 4, line: 1.25 }),
+        ...titleLine(k, cv, { size: 21, bold: true, color: 'FFFFFF' }, { ...center, after: 5, line: 1.2 }),
         ...nameLine(k, cv, { size: 12, color: 'FFFFFF' }, { ...center, after: 6 }),
         ...sections(k, sideHeading, [
           ['Contact', k.contactsStacked(cv.info, { size: 12, color: 'FFFFFF', iconColor: 'FFFFFF' }, { after: 5 })],
