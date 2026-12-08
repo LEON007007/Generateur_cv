@@ -7,11 +7,19 @@ const PAGE_SIZE = 100;
 const CLERK_USER_ID = /^user_[A-Za-z0-9]+$/;
 const ACTIONS = new Set(['ban', 'unban', 'delete']);
 const RATE = { limit: 60, windowMs: 60 * 1000 };
+// Tris proposés par la page (clés courtes) → ordre Clerk. Toute autre valeur : activité récente.
+const SORTS = {
+  activity: '-last_active_at',
+  signin: '-last_sign_in_at',
+  newest: '-created_at',
+  oldest: '+created_at',
+  name: '+first_name'
+};
 
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
 
 /**
- * GET  /api/admin/users?offset=&query=  → { total, users }   (inscrits, les plus actifs d'abord)
+ * GET  /api/admin/users?offset=&query=&sort=  → { total, users }   (sort : clé de SORTS, activité récente par défaut)
  * POST /api/admin/users { action: 'ban' | 'unban' | 'delete', userId }
  * Réservé aux comptes de ADMIN_USER_IDS, vérifié ici à chaque appel. Dépendances injectables pour les tests.
  */
@@ -42,7 +50,8 @@ export function createAdminController({
       if (req.method === 'GET') {
         const offset = Math.max(0, Number.parseInt(req.query?.offset, 10) || 0);
         const query = String(req.query?.query || '').trim().slice(0, 100);
-        const params = { limit: PAGE_SIZE, offset, orderBy: '-last_active_at', ...(query ? { query } : {}) };
+        const orderBy = Object.hasOwn(SORTS, req.query?.sort) ? SORTS[req.query.sort] : SORTS.activity;
+        const params = { limit: PAGE_SIZE, offset, orderBy, ...(query ? { query } : {}) };
         const list = await clerkClient().users.getUserList(params);
         return res.status(200).json({ total: list.totalCount, users: list.data.map((user) => toAdminUser(user, admins)) });
       }

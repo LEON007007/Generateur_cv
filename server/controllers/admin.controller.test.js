@@ -64,6 +64,14 @@ test('liste des inscrits : total et utilisateurs, plus actifs d’abord', async 
   assert.deepEqual(order[0], ['list', { limit: 100, offset: 100, orderBy: '-last_active_at', query: 'awa' }]);
 });
 
+test('tri : seules les clés connues passent à Clerk', async () => {
+  const { run, order } = setup();
+  await run('GET', { query: { sort: 'signin' } });
+  await run('GET', { query: { sort: '-password' } });
+  await run('GET', { query: { sort: 'constructor' } });
+  assert.deepEqual(order.map(([, params]) => params.orderBy), ['-last_sign_in_at', '-last_active_at', '-last_active_at']);
+});
+
 test('cibles interdites : soi-même, un autre admin, un identifiant invalide', async () => {
   const { run, order } = setup();
   for (const userId of ['user_admin', 'user_admin2', 'pas-un-id', '']) {

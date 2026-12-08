@@ -18,9 +18,9 @@ export async function isCurrentUserAdmin() {
   return (await request('?probe=1')).isAdmin === true
 }
 
-/** { total, users } : inscrits, les plus récemment actifs d'abord (100 par page). */
-export function listAdminUsers({ offset = 0, query = '' } = {}) {
-  const params = new URLSearchParams({ offset: String(offset) })
+/** { total, users } : inscrits, 100 par page, triés selon sort (clé de SORTS, models/adminFilters). */
+export function listAdminUsers({ offset = 0, query = '', sort = 'activity' } = {}) {
+  const params = new URLSearchParams({ offset: String(offset), sort })
   if (query.trim()) params.set('query', query.trim())
   return request(`?${params}`)
 }
