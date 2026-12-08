@@ -1,14 +1,38 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useClerk, useUser } from '@clerk/react'
-import { CheckCircle2, ExternalLink, KeyRound, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, ShieldAlert, Trash2, UserRound } from 'lucide-react'
+import { CheckCircle2, ExternalLink, KeyRound, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, ShieldAlert, ShieldCheck, Trash2, UserRound } from 'lucide-react'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { deleteAllMyData } from '../../controllers/accountDataController'
+import { isCurrentUserAdmin } from '../../controllers/adminController'
 import { getGmailStatus, GOOGLE_PERMISSIONS_URL } from '../../controllers/gmailController'
 import AppDialog from '../components/AppDialog'
 import GmailConnectDialog from '../components/GmailConnectDialog'
 import '../styles/settings.css'
 
 const MIN_PASSWORD = 8
+
+// Visible seulement pour un administrateur (le serveur le confirme ; il revérifie à chaque action).
+function AdminSection() {
+  const [isAdmin, setIsAdmin] = useState(false)
+  useEffect(() => {
+    let active = true
+    isCurrentUserAdmin().then((value) => { if (active) setIsAdmin(value) }).catch(() => {})
+    return () => { active = false }
+  }, [])
+  if (!isAdmin) return null
+  return (
+    <section className="settings-card" aria-labelledby="settings-admin">
+      <h2 id="settings-admin"><ShieldCheck size={18} aria-hidden="true" /> Administration</h2>
+      <p className="settings-help">Inscrits, dernières connexions, blocage et suppression de comptes.</p>
+      <div>
+        <Link to="/admin" className="app-btn app-btn--primary">
+          <ShieldCheck size={16} aria-hidden="true" /> Gérer les utilisateurs
+        </Link>
+      </div>
+    </section>
+  )
+}
 
 // Assistance douzCv (mêmes coordonnées que la page d'accueil), identiques pour tous les comptes.
 const SUPPORT_EMAIL = 'olivieratangana3@gmail.com'
@@ -203,6 +227,7 @@ export default function Settings() {
         </button>
       </section>
 
+      <AdminSection />
       <SupportSection />
       <PasswordSection user={user} />
       <GmailSection user={user} />

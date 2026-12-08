@@ -1,4 +1,5 @@
-import { generateWithGemini } from './geminiController'
+import { generateWithGemini } from './geminiController.js'
+import { parseJsonObject } from './applicationController.js'
 
 export const COVER_LETTER_SYSTEM_INSTRUCTION = `Tu rédiges le CORPS d'une lettre de motivation professionnelle en français pour douzCv.
 Règles :
@@ -62,9 +63,8 @@ export function ensureLetterStructure(meta, personalInfo) {
     companyName: meta.companyName?.trim() ? meta.companyName : '',
     place: meta.place?.trim() ? meta.place : city,
     letterDate: meta.letterDate?.trim() ? meta.letterDate : formatLetterDateFr(),
-    recipientName: meta.recipientName?.trim()
-      ? meta.recipientName
-      : 'Madame, Monsieur,',
+    // Destinataire inconnu : rien dans le bloc adresse (« Madame, Monsieur, » est la formule d'appel).
+    recipientName: meta.recipientName?.trim() ? meta.recipientName : '',
     subject: meta.subject?.trim()
       ? meta.subject
       : meta.jobTitle?.trim()
@@ -185,4 +185,88 @@ export async function generateCoverLetterFromCv(state, coverLetterMeta) {
     prompt,
     systemInstruction: COVER_LETTER_SYSTEM_INSTRUCTION
   })
+}
+
+// --- Lettre rédigée directement depuis une offre d'emploi (un seul appel d'IA) ---
+
+const OFFER_EXCERPT_MAX = 4000
+
+export const OFFER_LETTER_SYSTEM_INSTRUCTION = `${COVER_LETTER_SYSTEM_INSTRUCTION}
+- Réponds seulement avec un objet JSON valide.`
+
+/** Consigne : corps de la lettre + destinataire, adresse et référence lus dans l'annonce. */
+export function buildOfferLetterPrompt(cvState, offer) {
+  const letterPrompt = buildCoverLetterUserPrompt(cvState, {
+    letterTemplateId: cvState.coverLetter?.letterTemplateId || cvState.selectedTemplate,
+    jobTitle: offer.title || '',
+    companyName: offer.company || '',
+    jobDescription: [offer.city ? `Lieu : ${offer.city}` : '', String(offer.description || '').slice(0, OFFER_EXCERPT_MAX)].filter(Boolean).join('\n')
+  })
+  return `${letterPrompt}
+
+Lis aussi l'annonce pour remplir l'en-tête de la lettre :
+- companyName : le nom réel de l'entreprise qui recrute, tel qu'écrit dans l'annonce.
+- recipientName : la personne à qui adresser la lettre, avec sa fonction (ex. « Monsieur le Directeur Général », « Madame Awa Ndi, Responsable RH »), seulement si l'annonce l'indique.
+- recipientAddress : l'adresse postale ou la boîte postale de l'entreprise, seulement si l'annonce l'indique.
+- jobReference : la référence de l'offre, seulement si l'annonce l'indique.
+N'invente aucun destinataire, aucune adresse ni aucune référence : laisse "" si l'annonce ne les donne pas. Le titre du poste n'est pas une référence.
+
+Réponds uniquement en JSON : {"companyName": "", "recipientName": "", "recipientAddress": "", "jobReference": "", "body": "corps de la lettre, paragraphes séparés par une ligne vide"}`
+}
+
+/** Lit la réponse JSON de l'IA ; lève une erreur si la lettre est vide. */
+export function parseOfferLetter(text) {
+  const result = parseJsonObject(text)
+  const clean = (value) => (typeof value === 'string' ? value.trim() : '')
+  const body = extractBodyFromAiResponse(clean(result.body)).trim()
+  if (!body) throw new Error('L’IA n’a pas rédigé la lettre. Réessayez.')
+  return {
+    companyName: clean(result.companyName),
+    recipientName: clean(result.recipientName),
+    recipientAddress: clean(result.recipientAddress),
+    jobReference: clean(result.jobReference),
+    body
+  }
+}
+
+const normalize = (value) => String(value || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+const CIVILITIES = new Set(['monsieur', 'madame', 'mademoiselle', 'messieurs', 'mesdames'])
+// Nom d'entreprise que les sites d'annonces mettent quand ils ne le connaissent pas.
+const GENERIC_COMPANY = /^$|^(une |l'|l’)?entreprise\b|confidenti|anonyme|non (communiqu|precis)/
+
+// L'IA peut inventer malgré la consigne : on ne garde que ce dont les mots figurent dans l'annonce.
+function wordsInOffer(value, offerText) {
+  const words = (normalize(value).match(/[a-z0-9]{3,}/g) || []).filter((word) => !CIVILITIES.has(word))
+  return words.length > 0 && words.every((word) => offerText.includes(word))
+}
+
+/** Champs de la lettre à fusionner dans l'éditeur (signature, lieu, date et modèle ne changent pas). */
+export function offerToLetterFields(offer, parsed) {
+  const jobTitle = String(offer.title || '').trim()
+  const offerText = normalize([offer.title, offer.company, offer.description].join('\n'))
+  const company = String(offer.company || '').trim()
+  const reference = normalize(parsed.jobReference)
+  const keepReference = reference && offerText.includes(reference) && reference !== normalize(jobTitle)
+  return {
+    jobTitle,
+    companyName: GENERIC_COMPANY.test(normalize(company)) && parsed.companyName && offerText.includes(normalize(parsed.companyName))
+      ? parsed.companyName
+      : company,
+    jobDescription: String(offer.description || '').slice(0, OFFER_EXCERPT_MAX),
+    jobReference: keepReference ? parsed.jobReference : '',
+    recipientName: wordsInOffer(parsed.recipientName, offerText) ? parsed.recipientName : '',
+    recipientAddress: wordsInOffer(parsed.recipientAddress, offerText) ? parsed.recipientAddress : '',
+    subject: jobTitle ? `Candidature au poste de ${jobTitle}` : '',
+    body: parsed.body
+  }
+}
+
+export async function generateLetterForOffer(cvState, offer) {
+  const response = await generateWithGemini({
+    prompt: buildOfferLetterPrompt(cvState, offer),
+    systemInstruction: OFFER_LETTER_SYSTEM_INSTRUCTION,
+    maxOutputTokens: 2048,
+    json: true
+  })
+  return offerToLetterFields(offer, parseOfferLetter(response))
 }

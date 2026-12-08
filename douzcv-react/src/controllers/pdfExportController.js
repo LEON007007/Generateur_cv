@@ -7,12 +7,14 @@ function replaceEditableFieldsWithText(root) {
     const text = field instanceof HTMLSelectElement
       ? field.options[field.selectedIndex]?.text || field.value
       : field.value
-    const replacement = document.createElement(field.matches('textarea') ? 'div' : 'span')
+    // Champ de lettre sur sa propre ligne (destinataire, entreprise…) : il le reste dans le PDF.
+    const block = field.matches('textarea') || field.matches('.cover-letter-editable:not(.cover-letter-editable--inline)')
+    const replacement = document.createElement(block ? 'div' : 'span')
 
     replacement.className = `${field.className} pdf-static-field`
     replacement.textContent = text || ''
     replacement.style.cssText = field.style.cssText
-    replacement.style.display = field.matches('textarea') ? 'block' : 'inline'
+    replacement.style.display = block ? 'block' : 'inline'
     replacement.style.whiteSpace = 'pre-wrap'
     replacement.style.height = 'auto'
     replacement.style.minHeight = field.matches('textarea') ? '0' : replacement.style.minHeight

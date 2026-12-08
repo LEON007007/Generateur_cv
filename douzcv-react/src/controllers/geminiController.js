@@ -21,7 +21,8 @@ async function waitForClerk(timeoutMs = 8000) {
   return window.Clerk || null
 }
 
-async function getSessionToken() {
+// Jeton de session Clerk, envoyé aux routes /api réservées aux comptes connectés.
+export async function getSessionToken() {
   if (typeof window === 'undefined') return null
   const clerk = await waitForClerk()
   if (!clerk?.session) return null

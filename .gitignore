@@ -32,3 +32,6 @@ Thumbs.db
 # Build outputs
 build/
 .cache/
+
+# Playwright MCP (captures et journaux des tests navigateur)
+.playwright-mcp/

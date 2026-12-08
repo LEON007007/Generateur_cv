@@ -152,8 +152,18 @@
   }
 
   /* Barre de zoom de l'aperçu : au-dessus de la barre d'onglets */
+  /* Passe sur deux lignes si besoin : sinon le zoom avant sort de l'écran */
   .app-shell .floating-zoom-controls {
     bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+    /* left: 50% ne laisse que la moitié de l'écran : on impose la largeur du contenu (max 92vw) */
+    width: max-content;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 6px !important;
+    border-radius: 22px !important;
+  }
+
+  .app-shell .floating-zoom-controls > * {
     white-space: nowrap;
   }
 

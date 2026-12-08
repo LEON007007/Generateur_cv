@@ -1,5 +1,6 @@
 import { searchJobOffers } from '../models/jobOffer.model.js';
-import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit } from '../middlewares/security.js';
+import { getClerkUserId } from '../middlewares/clerkAuth.js';
+import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
 
 const SOURCES = new Set(['all', 'jobinfocamer', 'emploicm', 'offreemploicm', 'jobincamer', 'cameroonjobs', 'minajobs', 'cameroondesks', 'remotive', 'educarriere', 'jobberman']);
 // La recherche lit des sites externes : 20 recherches par minute et par adresse IP.
@@ -17,6 +18,13 @@ export default async function jobsController(req, res) {
   if (enforceRateLimit(req, res, `jobs:${clientIp(req)}`, RATE)) return;
 
   try {
+    // Réservé aux comptes connectés : sinon n'importe qui ferait lire les sites d'emploi par le serveur.
+    const userId = await getClerkUserId(req);
+    if (!userId) {
+      securityLog('auth_refused', { path: '/api/jobs', ip: clientIp(req) });
+      return res.status(401).json({ success: false, error: 'Connectez-vous pour rechercher des offres.', jobs: [] });
+    }
+
     const params = req.method === 'POST' ? (req.body || {}) : (req.query || {});
     const query = cleanText(params.query);
     const city = cleanText(params.city, 60);
@@ -28,11 +36,7 @@ export default async function jobsController(req, res) {
 
     return res.status(200).json({ success: true, count: jobs.length, query, city, days, jobs });
   } catch (error) {
-    console.error('[API /api/jobs] Erreur:', error);
-    return res.status(500).json({
-      success: false,
-      error: 'Impossible de récupérer les offres d’emploi pour le moment.',
-      jobs: []
-    });
+    const { status, message } = publicError(error, 'Impossible de récupérer les offres d’emploi pour le moment.');
+    return res.status(status).json({ success: false, error: message, jobs: [] });
   }
 }

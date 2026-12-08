@@ -31,13 +31,14 @@ function httpError(status, message) {
   return Object.assign(new Error(message), { status })
 }
 
-async function callGemini(path, apiKey, body) {
+// Appel JSON avec délai maximal ; ne lève jamais d'erreur (504 si délai dépassé, 502 si réseau).
+async function fetchJson(url, headers, body) {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
-    const response = await fetch(`${GEMINI_API_URL}${path}`, {
+    const response = await fetch(url, {
       method: body ? 'POST' : 'GET',
-      headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
+      headers: { ...headers, 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal
     })
@@ -47,6 +48,33 @@ async function callGemini(path, apiKey, body) {
   } finally {
     clearTimeout(timeout)
   }
+}
+
+function callGemini(path, apiKey, body) {
+  return fetchJson(`${GEMINI_API_URL}${path}`, { 'x-goog-api-key': apiKey }, body)
+}
+
+const clampTokens = (value) => Math.min(Math.max(Number(value) || 1200, 256), 8192)
+
+/**
+ * Appel d'une API compatible OpenAI (Groq, OpenRouter). Seul `message.content` est lu :
+ * le champ `reasoning` des modèles qui réfléchissent n'est jamais renvoyé.
+ * @param {{ name: string, url: string, apiKey: string, headers?: object }} provider
+ * @returns {Promise<{ status: number, text: string }>}
+ */
+export async function callOpenAiCompatible(provider, { model, prompt, systemInstruction, maxOutputTokens = 1200, json = false }) {
+  const { status, data } = await fetchJson(provider.url, { ...provider.headers, Authorization: `Bearer ${provider.apiKey}` }, {
+    model,
+    messages: [
+      { role: 'system', content: systemInstruction || DEFAULT_SYSTEM_INSTRUCTION },
+      { role: 'user', content: prompt }
+    ],
+    temperature: json ? 0.2 : 0.6,
+    max_tokens: clampTokens(maxOutputTokens),
+    ...(json ? { response_format: { type: 'json_object' } } : {})
+  })
+  const content = data?.choices?.[0]?.message?.content
+  return { status, text: typeof content === 'string' ? content.trim() : '' }
 }
 
 // Modèles texte disponibles pour cette clé, dans l'ordre de préférence.
@@ -67,25 +95,29 @@ async function availableModels(apiKey) {
   return modelsCache.models
 }
 
-/**
- * Génère un texte avec le premier modèle Gemini disponible.
- * @param {{ prompt: string, systemInstruction?: string, maxOutputTokens?: number, json?: boolean }} options
- *   maxOutputTokens : longueur maximale de la réponse (256 à 8192) ; json : réponse JSON stricte.
- * @returns {Promise<{ text: string, model: string }>}
- * @throws {Error} avec une propriété `status` HTTP
- */
-export async function generateText({ prompt, systemInstruction, maxOutputTokens = 1200, json = false }) {
-  const apiKey = process.env.GEMINI_API_KEY
-  if (!apiKey) {
-    throw httpError(503, 'Assistant IA non configuré : ajoutez GEMINI_API_KEY dans le .env à la racine (ou dans les variables Vercel).')
-  }
+// Relais quand Gemini échoue, dans cet ordre. Un fournisseur sans clé est sauté.
+const FALLBACK_PROVIDERS = [
+  { name: 'groq', url: 'https://api.groq.com/openai/v1/chat/completions', keyVar: 'GROQ_API_KEY', modelVar: 'GROQ_MODEL', models: ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile'] },
+  // Valeurs fixes : aucune donnée de l'utilisateur dans ces en-têtes.
+  { name: 'openrouter', url: 'https://openrouter.ai/api/v1/chat/completions', keyVar: 'OPENROUTER_API_KEY', modelVar: 'OPENROUTER_MODEL', models: ['openrouter/free'], headers: { 'HTTP-Referer': 'https://douzcv.vercel.app', 'X-Title': 'douzCv' } }
+]
 
-  const models = await availableModels(apiKey)
+export function resetAiStateForTests() {
+  modelsCache = { at: 0, models: [] }
+  lastWorkingModel = ''
+}
+
+// Essaie les modèles Gemini ; renvoie le texte, ou la raison de l'échec sans lever d'erreur.
+async function tryGemini(apiKey, { prompt, systemInstruction, maxOutputTokens, json }) {
+  let models
+  try {
+    models = await availableModels(apiKey)
+  } catch {
+    return { failure: 'refused' }
+  }
   // Le dernier modèle qui a fonctionné est essayé en premier.
   const ordered = lastWorkingModel ? [lastWorkingModel, ...models.filter((name) => name !== lastWorkingModel)] : models
-
-  let quotaReached = false
-  let lastError = 'Aucun modèle Gemini n’a répondu.'
+  let failure = 'down'
 
   for (const model of ordered) {
     const { status, data } = await callGemini(`/${model}:generateContent`, apiKey, {
@@ -94,7 +126,7 @@ export async function generateText({ prompt, systemInstruction, maxOutputTokens 
       generationConfig: {
         // Plus déterministe pour les réponses structurées (scores, analyses)
         temperature: json ? 0.2 : 0.6,
-        maxOutputTokens: Math.min(Math.max(Number(maxOutputTokens) || 1200, 256), 8192),
+        maxOutputTokens: clampTokens(maxOutputTokens),
         ...(json ? { responseMimeType: 'application/json' } : {})
       }
     })
@@ -107,18 +139,72 @@ export async function generateText({ prompt, systemInstruction, maxOutputTokens 
       lastWorkingModel = model
       return { text, model }
     }
-
-    lastError = data?.error?.message || `HTTP ${status}`
-    if (status === 429) quotaReached = true
-    // Clé refusée : inutile d'essayer les autres modèles.
-    if (status === 401 || status === 403) {
-      throw httpError(503, 'La clé Gemini est refusée par Google. Vérifiez GEMINI_API_KEY.')
-    }
     if (model === lastWorkingModel) lastWorkingModel = ''
+    // Clé refusée : inutile d'essayer les autres modèles.
+    if (status === 401 || status === 403) return { failure: 'refused' }
+    // Délai dépassé : Gemini ne répond plus, inutile d'attendre 20 s par modèle avant le relais.
+    if (status === 504) return { failure: 'down' }
+    if (status === 429) failure = 'quota'
+  }
+  return { failure }
+}
+
+// Essaie chaque modèle d'un fournisseur de relais (un 404 = modèle retiré : on passe au suivant).
+async function tryOpenAiCompatible(provider, options) {
+  let failure = 'down'
+  for (const model of provider.models) {
+    const { status, text } = await callOpenAiCompatible(provider, { ...options, model })
+    if (status === 200 && text) return { text, model }
+    if (status === 401 || status === 403) return { failure: 'refused' }
+    if (status === 429) failure = 'quota'
+  }
+  return { failure }
+}
+
+/**
+ * Génère un texte avec Gemini, puis, s'il échoue, avec Groq et OpenRouter (s'ils ont une clé).
+ * @param {{ prompt: string, systemInstruction?: string, maxOutputTokens?: number, json?: boolean }} options
+ *   maxOutputTokens : longueur maximale de la réponse (256 à 8192) ; json : réponse JSON stricte.
+ * @returns {Promise<{ text: string, model: string, provider: 'gemini' | 'groq' | 'openrouter' }>}
+ * @throws {Error} avec une propriété `status` HTTP
+ */
+export async function generateText({ prompt, systemInstruction, maxOutputTokens = 1200, json = false }) {
+  const options = { prompt, systemInstruction, maxOutputTokens, json }
+  const geminiKey = process.env.GEMINI_API_KEY
+  const relays = FALLBACK_PROVIDERS
+    .filter((provider) => process.env[provider.keyVar])
+    .map((provider) => ({
+      ...provider,
+      apiKey: process.env[provider.keyVar],
+      models: process.env[provider.modelVar] ? [process.env[provider.modelVar]] : provider.models
+    }))
+  if (!geminiKey && !relays.length) {
+    throw httpError(503, 'Assistant IA non configuré : ajoutez GEMINI_API_KEY dans le .env à la racine (ou dans les variables Vercel).')
   }
 
-  if (quotaReached) {
-    throw httpError(429, 'Quota gratuit de l’assistant IA atteint pour aujourd’hui. Réessayez plus tard (le quota Gemini se renouvelle chaque jour).')
+  let previous = { name: 'gemini', failure: 'no_key' }
+  if (geminiKey) {
+    const result = await tryGemini(geminiKey, options)
+    if (result.text) return { ...result, provider: 'gemini' }
+    previous.failure = result.failure
   }
-  throw httpError(502, `L’assistant IA est momentanément indisponible (${lastError}). Réessayez dans un instant.`)
+  const failures = [previous.failure]
+
+  for (const provider of relays) {
+    // Jamais le texte de l'utilisateur dans le journal.
+    console.info(JSON.stringify({ type: 'ai', event: 'ai_fallback', from: previous.name, to: provider.name, reason: previous.failure }))
+    const result = await tryOpenAiCompatible(provider, options)
+    if (result.text) return { ...result, provider: provider.name }
+    previous = { name: provider.name, failure: result.failure }
+    failures.push(result.failure)
+  }
+
+  if (failures.includes('quota')) {
+    throw httpError(429, 'Quota de l’assistant IA atteint pour le moment. Réessayez un peu plus tard.')
+  }
+  // Sans relais, l'administrateur garde le message qui lui dit quoi réparer.
+  if (!relays.length && previous.failure === 'refused') {
+    throw httpError(503, 'La clé Gemini est refusée par Google. Créez une nouvelle clé sur https://aistudio.google.com/apikey et mettez-la dans GEMINI_API_KEY.')
+  }
+  throw httpError(502, 'L’assistant IA est momentanément indisponible. Réessayez dans un instant.')
 }

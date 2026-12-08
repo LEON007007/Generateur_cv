@@ -7,17 +7,11 @@ import {
 } from 'lucide-react'
 import { extractJobDetails } from '../../controllers/jobDetailsController'
 import { adaptCvToOffer, buildAdaptedCv, testCompatibility } from '../../controllers/aiJobMatchController'
-import { duplicateSavedCv, getSavedCv, prepareSavedCvForEditing } from '../../controllers/savedCvController'
+import { generateLetterForOffer } from '../../controllers/coverLetterController'
+import { draftHasContent, duplicateSavedCv, getSavedCv, openSavedCvInDraft } from '../../controllers/savedCvController'
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import AppDialog from './AppDialog'
-
-// Le brouillon de l'éditeur contient-il des données saisies ?
-const draftHasContent = (state) => {
-  const info = state.personalInfo || {}
-  return Boolean(`${info.firstName || ''}${info.lastName || ''}${info.title || ''}`.trim()
-    || state.experiences?.length || state.education?.length || state.skills?.length)
-}
 
 const scoreTone = (score) => (score >= 70 ? 'high' : score >= 45 ? 'medium' : 'low')
 
@@ -25,15 +19,18 @@ const scoreTone = (score) => (score >= 70 ? 'high' : score >= 45 ? 'medium' : 'l
 const MIN_ADAPT_SCORE = 50
 
 /**
- * Compatibilité CV ↔ offre : score détaillé par l'IA, puis « Adapter mon CV » qui crée une copie
- * adaptée dans Mes CV (aucun fait inventé) et l'ouvre dans l'éditeur.
+ * Compatibilité CV ↔ offre : score détaillé par l'IA, puis « Adapter mon CV » (copie adaptée dans Mes CV,
+ * ouverte dans l'éditeur, aucun fait inventé) et « Créer la lettre de motivation » (remplie depuis l'offre).
  */
 function CompatibilityPanel({ job, savedCv, onCvAdapted }) {
   const navigate = useNavigate()
   const { userId } = useAuth()
   const flush = useSyncStatus((state) => state.flush)
   const [state, setState] = useState({ status: 'idle', analysis: null, error: '' })
-  const [adapt, setAdapt] = useState({ status: 'idle', error: '', title: '' })
+  const [adapt, setAdapt] = useState({ status: 'idle', error: '', savedCv: null, inEditor: false })
+  const [letter, setLetter] = useState({ status: 'idle', error: '' })
+  // Le CV en cours n'a pas pu être rangé dans Mes CV : on demande avant de le remplacer.
+  const [blocked, setBlocked] = useState(null)
 
   if (!savedCv) return null
 
@@ -46,39 +43,88 @@ function CompatibilityPanel({ job, savedCv, onCvAdapted }) {
     }
   }
 
+  // Met `target` dans l'éditeur sans perdre le CV en cours, puis lance `then`. Renvoie false si l'utilisateur doit choisir.
+  const putInEditor = async (target, then, onCancel) => {
+    await flush()
+    const draft = useCVStore.getState()
+    if (draft.editingSavedCvId !== target.id) {
+      if (!draftHasContent(draft)) {
+        await openSavedCvInDraft(target, { userId })
+      } else {
+        try {
+          await openSavedCvInDraft(target, { userId, saveDraftFirst: true })
+        } catch (error) {
+          if (error.step !== 'save') throw error
+          setBlocked({ target, then, onCancel, message: error.message })
+          return false
+        }
+      }
+    }
+    then()
+    await flush()
+    return true
+  }
+
+  const replaceAnyway = async () => {
+    const { target, then, onCancel } = blocked
+    setBlocked(null)
+    try {
+      await openSavedCvInDraft(target, { userId })
+      then()
+      await flush()
+    } catch (error) {
+      onCancel(error.message)
+    }
+  }
+
+  const cancelReplace = () => {
+    blocked.onCancel('')
+    setBlocked(null)
+  }
+
   const runAdapt = async () => {
-    setAdapt({ status: 'loading', error: '', title: '' })
+    setAdapt({ status: 'loading', error: '', savedCv: null, inEditor: false })
     try {
       const title = `CV – ${job.title}`.slice(0, 70) + ' (adapté)'
       const adaptation = await adaptCvToOffer({ cv: savedCv.cv, offer: job, analysis: state.analysis })
-      const adaptedCv = buildAdaptedCv(savedCv.cv, adaptation)
-      const newId = await duplicateSavedCv(savedCv, userId, { cv: adaptedCv, title })
+      const newId = await duplicateSavedCv(savedCv, userId, { cv: buildAdaptedCv(savedCv.cv, adaptation), title })
       onCvAdapted?.()
-      await flush()
-      const draft = useCVStore.getState()
-      // L'éditeur contient un travail en cours : on ne l'écrase pas, le CV adapté reste dans Mes CV.
-      if (draftHasContent(draft)) {
-        // Ce qui a changé, pour que l'utilisateur sache quoi relire.
-        const changes = [
-          adaptedCv.personalInfo.title !== savedCv.cv.personalInfo?.title && `titre : « ${adaptedCv.personalInfo.title} »`,
-          'résumé réécrit pour le poste',
-          adaptation.experienceRewrites.length && `${adaptation.experienceRewrites.length} expérience${adaptation.experienceRewrites.length > 1 ? 's' : ''} reformulée${adaptation.experienceRewrites.length > 1 ? 's' : ''}`,
-          adaptation.addedSkills.length && `compétences ajoutées (prouvées par votre CV) : ${adaptation.addedSkills.join(', ')}`
-        ].filter(Boolean)
-        setAdapt({ status: 'done', error: '', title, changes })
-        return
-      }
-      // Éditeur vide : le CV adapté s'y ouvre directement pour relecture.
       const adapted = await getSavedCv(newId)
-      useCVStore.getState().loadIntoDraft(await prepareSavedCvForEditing(adapted, { userId, previousDraft: draft }))
-      await flush()
-      navigate('/editeur')
+      // La copie existe dans Mes CV même si l'utilisateur refuse ensuite de remplacer l'éditeur.
+      setAdapt({ status: 'loading', error: '', savedCv: adapted, inEditor: false })
+      await putInEditor(
+        adapted,
+        () => setAdapt((current) => ({ ...current, inEditor: true })),
+        (message) => setAdapt((current) => ({ ...current, error: message }))
+      )
+      setAdapt((current) => ({ ...current, status: 'done' }))
     } catch (error) {
-      setAdapt({ status: 'error', error: error.message, title: '' })
+      setAdapt((current) => ({ ...current, status: current.savedCv ? 'done' : 'error', error: error.message }))
+    }
+  }
+
+  const runLetter = async () => {
+    setLetter({ status: 'loading', error: '' })
+    const target = adapt.savedCv || savedCv
+    try {
+      // Lettre rédigée avant de toucher à l'éditeur : une erreur d'IA ne change rien.
+      const fields = await generateLetterForOffer({ ...target.cv, coverLetter: target.coverLetter }, job)
+      const done = await putInEditor(
+        target,
+        () => {
+          useCVStore.getState().mergeCoverLetter(fields)
+          navigate('/lettre-motivation')
+        },
+        (message) => setLetter({ status: 'idle', error: message })
+      )
+      if (!done) setLetter({ status: 'idle', error: '' })
+    } catch (error) {
+      setLetter({ status: 'idle', error: error.message })
     }
   }
 
   const analysis = state.analysis
+  const busy = adapt.status === 'loading' || letter.status === 'loading'
   return (
     <section className="job-compat" aria-labelledby="job-compat-title">
       <h4 id="job-compat-title"><Gauge size={16} aria-hidden="true" /> Compatibilité avec « {savedCv.title} »</h4>
@@ -125,21 +171,43 @@ function CompatibilityPanel({ job, savedCv, onCvAdapted }) {
             </div>
           ) : adapt.status === 'done' ? (
             <div className="job-compat-done" role="status">
-              <p className="app-success">
-                <CheckCircle2 size={16} aria-hidden="true" /> « {adapt.title} » est prêt dans <Link to="/mes-cv">Mes CV</Link>.
-              </p>
-              {adapt.changes?.length > 0 && (
-                <ul className="job-compat-changes">{adapt.changes.map((change) => <li key={change}>{change}</li>)}</ul>
+              {adapt.inEditor ? (
+                <p className="app-success">
+                  <CheckCircle2 size={16} aria-hidden="true" /> « {adapt.savedCv.title} » est ouvert dans l’éditeur.{' '}
+                  <Link to="/editeur">Voir mon CV adapté</Link>
+                </p>
+              ) : (
+                <p className="app-success">
+                  <CheckCircle2 size={16} aria-hidden="true" /> « {adapt.savedCv.title} » est prêt dans <Link to="/mes-cv">Mes CV</Link>.
+                </p>
               )}
             </div>
           ) : (
-            <button type="button" className="app-btn app-btn--primary job-compat-adapt" onClick={runAdapt} disabled={adapt.status === 'loading'}>
+            <button type="button" className="app-btn app-btn--primary job-compat-adapt" onClick={runAdapt} disabled={busy}>
               {adapt.status === 'loading' ? <Loader2 size={16} className="spin-animate" /> : <Wand2 size={16} aria-hidden="true" />}
               {adapt.status === 'loading' ? 'Création du CV adapté…' : 'Adapter mon CV à cette offre'}
             </button>
           )}
-          <p className="job-compat-note">L’adaptation est possible à partir de {MIN_ADAPT_SCORE}/100. Une copie adaptée est créée dans Mes CV ; votre CV d’origine ne change pas. Aucune expérience n’est inventée : relisez-la avant de l’envoyer.</p>
-          {adapt.status === 'error' && <p className="app-field-error" role="alert">{adapt.error}</p>}
+          {adapt.error && <p className="app-field-error" role="alert">{adapt.error}</p>}
+
+          <button type="button" className="app-btn app-btn--ghost job-compat-letter" onClick={runLetter} disabled={busy || Boolean(blocked)}>
+            {letter.status === 'loading' ? <Loader2 size={16} className="spin-animate" /> : <FileSignature size={16} aria-hidden="true" />}
+            {letter.status === 'loading' ? 'Rédaction de la lettre…' : 'Créer la lettre de motivation'}
+          </button>
+          {letter.error && <p className="app-field-error" role="alert">{letter.error}</p>}
+
+          {blocked && (
+            <div className="job-compat-blocked" role="alert">
+              <p><AlertTriangle size={16} aria-hidden="true" /> Le CV en cours dans l’éditeur n’a pas pu être rangé dans Mes CV : {blocked.message}</p>
+              <p>Le remplacer quand même effacera ses modifications non enregistrées.</p>
+              <div className="job-compat-actions">
+                <button type="button" className="app-btn app-btn--ghost" onClick={cancelReplace}>Annuler</button>
+                <button type="button" className="app-btn app-btn--danger" onClick={replaceAnyway}>Remplacer quand même</button>
+              </div>
+            </div>
+          )}
+
+          <p className="job-compat-note">L’adaptation est possible à partir de {MIN_ADAPT_SCORE}/100. Une copie adaptée est créée dans Mes CV et ouverte dans l’éditeur ; votre CV d’origine ne change pas. La lettre reprend le poste, l’entreprise et le destinataire indiqués dans l’annonce. Aucune expérience n’est inventée : relisez avant d’envoyer.</p>
         </div>
       )}
     </section>

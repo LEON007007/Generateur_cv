@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { PenTool } from 'lucide-react'
+import { Check, Eraser } from 'lucide-react'
 
 const CANVAS_WIDTH = 560
 const CANVAS_HEIGHT = 180
@@ -13,6 +13,7 @@ function getCanvasPoint(canvas, event) {
   }
 }
 
+/** Zone de signature : on signe sur une ligne, comme sur papier. La signature s'affiche aussitôt sur la lettre. */
 export default function SignaturePad({ value = '', onChange }) {
   const canvasRef = useRef(null)
   const drawingRef = useRef(false)
@@ -25,7 +26,6 @@ export default function SignaturePad({ value = '', onChange }) {
     const ratio = Math.max(1, window.devicePixelRatio || 1)
     canvas.width = CANVAS_WIDTH * ratio
     canvas.height = CANVAS_HEIGHT * ratio
-    canvas.style.aspectRatio = `${CANVAS_WIDTH} / ${CANVAS_HEIGHT}`
 
     const context = canvas.getContext('2d')
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -42,9 +42,13 @@ export default function SignaturePad({ value = '', onChange }) {
   }, [])
 
   useEffect(() => {
+    setHasDrawing(Boolean(value))
     if (!value || !canvasRef.current) return
 
     const image = new Image()
+    // Signature stockée sur Supabase (autre domaine) : sans CORS, le canvas serait « contaminé »
+    // et toDataURL échouerait, si bien qu'aucun nouveau tracé ne serait enregistré.
+    image.crossOrigin = 'anonymous'
     image.onload = () => {
       const canvas = canvasRef.current
       if (!canvas) return
@@ -114,33 +118,32 @@ export default function SignaturePad({ value = '', onChange }) {
 
   return (
     <div className={`signature-pad cover-letter-no-print${hasDrawing ? ' has-signature' : ''}`}>
-      <div className="signature-pad-header">
-        <span className="signature-pad-label">Dessinez votre signature</span>
-        {hasDrawing && (
-          <button type="button" className="signature-pad-clear" onClick={clearSignature}>
-            Effacer
-          </button>
-        )}
-      </div>
-      <div className="signature-pad-canvas-wrap">
+      <div className="signature-pad-sheet">
         <canvas
           ref={canvasRef}
           className="signature-pad-canvas"
-          aria-label="Zone de dessin de la signature"
+          aria-label="Zone de signature : dessinez votre signature"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={finishDrawing}
           onPointerCancel={finishDrawing}
           onPointerLeave={finishDrawing}
         />
-        {!hasDrawing && (
-          <span className="signature-pad-hover-hint" aria-hidden="true">
-            <PenTool className="signature-pad-pen-hint" size={27} strokeWidth={2.2} />
-            <span>Signer ici</span>
-          </span>
+        <span className="signature-pad-line" aria-hidden="true"><span>×</span></span>
+        {!hasDrawing && <span className="signature-pad-placeholder" aria-hidden="true">Signez sur la ligne</span>}
+      </div>
+      <div className="signature-pad-footer">
+        {hasDrawing ? (
+          <>
+            <span className="signature-pad-status"><Check size={14} aria-hidden="true" /> Ajoutée à la lettre</span>
+            <button type="button" className="signature-pad-clear" onClick={clearSignature}>
+              <Eraser size={14} aria-hidden="true" /> Effacer
+            </button>
+          </>
+        ) : (
+          <span className="signature-pad-hint">Souris, doigt ou stylet</span>
         )}
       </div>
-      <p className="signature-pad-hint">Souris, doigt ou stylet</p>
     </div>
   )
 }

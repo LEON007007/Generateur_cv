@@ -327,25 +327,39 @@ export default function CoverLetter() {
           </p>
         </div>
 
-        <button type="button" className="btn-primary cover-letter-btn-ai" onClick={handleGenerate} disabled={isGenerating}>
-          {isGenerating ? <Loader2 size={18} className="spin-animate" /> : <Sparkles size={18} />}
-          {isGenerating ? 'Génération…' : 'Générer le corps (IA)'}
-        </button>
+        <section className="cover-letter-form-section cover-letter-ai" aria-labelledby="cover-letter-ai-title">
+          <div className="cover-letter-section-heading">
+            <span className="cover-letter-section-kicker"><span className="sr-only">Étape </span>5</span>
+            <h2 id="cover-letter-ai-title">Rédaction</h2>
+          </div>
 
-        <InlineAIAssistant
-          currentText={structuredLetter.body}
-          onApply={setCoverLetterBody}
-          userRole={personalInfo?.title || 'Professionnel'}
-          contextType="coverLetter"
-          extraContext={extraContext}
-          systemInstruction={COVER_LETTER_SYSTEM_INSTRUCTION}
-          placeholder="Consigne de réécriture…"
-        />
+          <button type="button" className="cover-letter-btn-ai" onClick={handleGenerate} disabled={isGenerating}>
+            {isGenerating ? <Loader2 size={17} className="spin-animate" aria-hidden="true" /> : <Sparkles size={17} aria-hidden="true" />}
+            {isGenerating ? 'Rédaction en cours…' : structuredLetter.body?.trim() ? 'Réécrire la lettre avec l’IA' : 'Rédiger la lettre avec l’IA'}
+          </button>
 
-        <SignaturePad
-          value={structuredLetter.signatureImage}
-          onChange={(signatureImage) => mergeCoverLetter({ signatureImage })}
-        />
+          <InlineAIAssistant
+            variant="bare"
+            currentText={structuredLetter.body}
+            onApply={setCoverLetterBody}
+            userRole={personalInfo?.title || 'Professionnel'}
+            contextType="coverLetter"
+            extraContext={extraContext}
+            systemInstruction={COVER_LETTER_SYSTEM_INSTRUCTION}
+            placeholder="Ex. : insiste sur mon expérience en audit"
+          />
+        </section>
+
+        <section className="cover-letter-form-section" aria-labelledby="cover-letter-signature-title">
+          <div className="cover-letter-section-heading">
+            <span className="cover-letter-section-kicker"><span className="sr-only">Étape </span>6</span>
+            <h2 id="cover-letter-signature-title">Signature</h2>
+          </div>
+          <SignaturePad
+            value={structuredLetter.signatureImage}
+            onChange={(signatureImage) => mergeCoverLetter({ signatureImage })}
+          />
+        </section>
 
         {error && (
           <div className="cover-letter-error">

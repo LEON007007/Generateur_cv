@@ -8,6 +8,7 @@ import './styles/mobile-navigation.css'
 import './styles/mes-cv.css'
 import './styles/loading.css'
 import BrandLogo from './components/BrandLogo'
+import AppDialog from './components/AppDialog'
 import Guide from './components/Guide'
 import { hasSeenTour, syncSeenToursToAccount, useGuide } from '../models/guideStore'
 import { getTour, POSES, tourForPath, WELCOME_TOUR_ID } from '../models/guideTours'
@@ -21,6 +22,7 @@ import Login from './pages/Login'
 import Applications from './pages/Applications'
 import MyCvs from './pages/MyCvs'
 import Settings from './pages/Settings'
+import Admin from './pages/Admin'
 
 // Cadenas de l'espace Candidatures : fermé tant que les conditions ne sont pas remplies, ouvert et vert ensuite.
 const ApplicationsLockIcon = ({ locked, size }) => (
@@ -148,14 +150,48 @@ const SYNC_INDICATOR = {
   pending: { label: 'Modifié', color: '#c9902b' },
   saving: { label: 'Enregistrement…', color: '#0e8fb3' },
   saved: { label: 'Enregistré', color: '#2e8b57' },
-  error: { label: 'Erreur de synchro', color: '#a3333d' }
+  error: { label: 'Erreur de synchro', color: '#a3333d' },
+  conflict: { label: 'Non enregistré', color: '#a3333d' }
+}
+
+// Brouillon modifié ailleurs : l'utilisateur choisit la version gardée, rien n'est écrasé sans son accord.
+const SyncConflictDialog = ({ onClose }) => {
+  const { retry, keepLocal } = useSyncStatus()
+  return (
+    <AppDialog
+      title="Votre CV a changé ailleurs"
+      description="Il a été modifié dans un autre onglet ou sur un autre appareil. Pour ne rien écraser, vos modifications faites ici ne sont plus enregistrées."
+      onClose={onClose}
+      footer={(
+        <>
+          <button type="button" className="app-btn app-btn--ghost" onClick={keepLocal}>Garder cette version</button>
+          <button type="button" className="app-btn app-btn--primary" data-autofocus onClick={retry}>Charger la dernière version</button>
+        </>
+      )}
+    >
+      <p>« Charger la dernière version » remplace ce que vous voyez ici. « Garder cette version » remplace celle enregistrée ailleurs.</p>
+    </AppDialog>
+  )
 }
 
 // Petit indicateur de synchronisation avec le compte (masqué en mode invité).
 const SyncIndicator = () => {
   const { status, error } = useSyncStatus()
+  const [conflictHidden, setConflictHidden] = React.useState(false)
+  React.useEffect(() => { if (status !== 'conflict') setConflictHidden(false) }, [status])
   const indicator = SYNC_INDICATOR[status]
   if (!indicator) return null
+  if (status === 'conflict') {
+    return (
+      <>
+        <button type="button" className="sync-conflict-btn" onClick={() => setConflictHidden(false)} title={error}>
+          <span aria-hidden="true" style={{ width: '8px', height: '8px', borderRadius: '50%', background: indicator.color }} />
+          <span className="sync-indicator-label">{indicator.label}</span>
+        </button>
+        {!conflictHidden && <SyncConflictDialog onClose={() => setConflictHidden(true)} />}
+      </>
+    )
+  }
   return (
     <span
       role="status"
@@ -418,6 +454,15 @@ const GuideAutoStart = () => {
   return null
 }
 
+// Chaque nouvelle page s'ouvre en haut, sauf si l'adresse vise une ancre (#…).
+const ScrollToTop = () => {
+  const { pathname, hash } = useLocation()
+  React.useEffect(() => {
+    if (!hash) window.scrollTo(0, 0)
+  }, [pathname, hash])
+  return null
+}
+
 const AppContent = () => {
   const location = useLocation()
   // Les étapes Clerk (retour Google, vérifications…) sont des sous-chemins : /connexion/…, /inscription/…
@@ -426,6 +471,7 @@ const AppContent = () => {
 
   return (
     <div className={isAuthPage ? undefined : 'app-shell'} style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <ScrollToTop />
       {!isAuthPage && <Header />}
       {!isAuthPage && <MobileTabBar />}
       {!isAuthPage && <GuideAutoStart />}
@@ -438,6 +484,7 @@ const AppContent = () => {
           <Route path="/candidatures" element={protect(<Applications />)} />
           <Route path="/mes-cv" element={protect(<MyCvs />)} />
           <Route path="/parametres" element={protect(<Settings />)} />
+          <Route path="/admin" element={protect(<Admin />)} />
           <Route path="/suivi" element={<Navigate to="/candidatures" replace />} />
           <Route path="/templates" element={protect(<Templates />)} />
           <Route path="/editeur" element={protect(<Editor />)} />

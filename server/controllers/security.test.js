@@ -123,6 +123,11 @@ describe('Attaque simulée : assistant IA', () => {
 })
 
 describe('Attaque simulée : CORS et offres', () => {
+  it('refuse la recherche d’offres à un visiteur non connecté', async () => {
+    const result = await call(jobsController, { method: 'GET', query: { query: 'comptable' } })
+    assert.equal(result.status, 401)
+  })
+
   it('refuse un domaine non autorisé', async () => {
     const result = await call(jobsController, { method: 'GET', headers: { origin: 'https://site-pirate.com', host: 'douzcv.vercel.app' } })
     assert.equal(result.status, 403)
@@ -130,7 +135,7 @@ describe('Attaque simulée : CORS et offres', () => {
   })
 
   it('autorise le domaine de l’application, jamais « * »', async () => {
-    const result = await call(jobsController, { method: 'GET', headers: { origin: 'https://douzcv.vercel.app', host: 'douzcv.vercel.app' } })
+    const result = await call(jobsController, { method: 'GET', headers: { origin: 'https://douzcv.vercel.app', host: 'douzcv.vercel.app', ...auth() } })
     assert.equal(result.status, 200)
     assert.equal(result.headers['access-control-allow-origin'], 'https://douzcv.vercel.app')
   })
@@ -143,7 +148,7 @@ describe('Attaque simulée : CORS et offres', () => {
   })
 
   it('nettoie une injection dans la recherche', async () => {
-    const result = await call(jobsController, { method: 'GET', query: { query: '<script>alert(1)</script>\' OR 1=1--', source: '../../etc' } })
+    const result = await call(jobsController, { method: 'GET', headers: auth(), query: { query: '<script>alert(1)</script>\' OR 1=1--', source: '../../etc' } })
     assert.equal(result.status, 200)
     assert.ok(!result.body.query.includes('<'))
   })

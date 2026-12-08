@@ -33,6 +33,9 @@ const defaultState = {
   skills: [],
   languages: [],
   applications: [],
+  // Candidatures supprimées ici, à supprimer aussi sur le serveur à la prochaine sauvegarde.
+  // On ne supprime jamais « tout ce qui manque » : un autre onglet ou appareil a pu en ajouter.
+  deletedApplicationIds: [],
   // CV de « Mes CV » choisi pour l'espace Candidatures : { cvId, name, title, template, selectedAt }
   // (null = espace verrouillé)
   applicationCv: null,
@@ -203,7 +206,13 @@ export const useCVStore = create(
 
       removeApplication: (id) => set((state) => ({
         applications: state.applications.filter((application) => application.id !== id),
+        deletedApplicationIds: [...state.deletedApplicationIds, id],
         lastSavedAt: new Date().toISOString()
+      })),
+
+      // Suppressions confirmées par le serveur : on les retire de la liste d'attente.
+      clearDeletedApplications: (ids) => set((state) => ({
+        deletedApplicationIds: state.deletedApplicationIds.filter((id) => !ids.includes(id))
       })),
 
       // Experiences CRUD

@@ -7,6 +7,7 @@
  */
 
 import { getSupabase } from '../models/supabaseClient'
+import { useCVStore } from '../models/cvStore'
 import { cvToRow, letterToContent, toApplicationCv } from './cloudSyncController'
 import { copyImage, getSignedImageUrl, removeImageIfAny, savedImagePath } from './imageStorageController'
 
@@ -249,4 +250,34 @@ export async function setApplicationCvInCloud(cvId) {
 export async function clearApplicationCvInCloud() {
   const result = await getSupabase().from('cvs').update({ is_application_cv: false }).eq('is_application_cv', true)
   throwIfError(result, 'Changement de CV')
+}
+
+/** Le brouillon de l'éditeur contient-il des données saisies ? */
+export function draftHasContent(state) {
+  const info = state.personalInfo || {}
+  return Boolean(
+    `${info.firstName || ''}${info.lastName || ''}${info.title || ''}${(info.summary || '').replace(/<[^>]*>/g, '')}`.trim()
+    || state.experiences?.length || state.education?.length || state.skills?.length || state.languages?.length
+  )
+}
+
+/**
+ * Met un CV enregistré dans l'éditeur. saveDraftFirst : le CV en cours est d'abord rangé dans Mes CV
+ * (lève l'erreur de validation ou d'enregistrement : rien n'est alors remplacé).
+ */
+export async function openSavedCvInDraft(savedCv, { userId, saveDraftFirst = false }) {
+  const state = useCVStore.getState()
+  if (saveDraftFirst) {
+    try {
+      validateCvForSaving(state.personalInfo)
+      const saved = await saveDraftAsCv({ state, userId, title: suggestCvTitle(state.personalInfo) })
+      // Déjà rangé : un nouvel essai mettra ce CV à jour au lieu d'en créer un second.
+      useCVStore.setState({ editingSavedCvId: saved.id })
+    } catch (error) {
+      // Seul cet échec signifie « le CV en cours n'est pas dans Mes CV ».
+      throw Object.assign(error, { step: 'save' })
+    }
+  }
+  const draft = await prepareSavedCvForEditing(savedCv, { userId, previousDraft: saveDraftFirst ? null : useCVStore.getState() })
+  useCVStore.getState().loadIntoDraft(draft)
 }

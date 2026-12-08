@@ -32,8 +32,11 @@ export default function InlineAIAssistant({
   contextType = 'summary',
   extraContext = '',
   systemInstruction,
-  placeholder = 'Ex: accentuer l\'impact managérial et les chiffres clés...'
+  placeholder = 'Ex: accentuer l\'impact managérial et les chiffres clés...',
+  // 'bare' : sans cadre, retouches en pastilles discrètes (page Lettre, déjà dans une carte).
+  variant = 'boxed'
 }) {
+  const bare = variant === 'bare'
   const [customPrompt, setCustomPrompt] = useState('')
   const [isExpanded, setIsExpanded] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -194,7 +197,8 @@ export default function InlineAIAssistant({
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div
-      style={{
+      className={bare ? 'inline-ai inline-ai--bare' : 'inline-ai'}
+      style={bare ? { marginTop: '14px' } : {
         marginTop: '10px',
         borderRadius: '10px',
         border: isLoading
@@ -213,16 +217,16 @@ export default function InlineAIAssistant({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '9px 12px',
-          backgroundColor: '#F8FAFC',
-          borderBottom: isExpanded ? '1px solid rgba(226, 232, 240, 0.8)' : 'none',
+          padding: bare ? '0 0 8px' : '9px 12px',
+          backgroundColor: bare ? 'transparent' : '#F8FAFC',
+          borderBottom: isExpanded && !bare ? '1px solid rgba(226, 232, 240, 0.8)' : 'none',
           gap: '8px',
           flexWrap: 'wrap'
         }}
       >
         {/* Left: title + status */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <div
+          {(!bare || isLoading) && <div
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -238,10 +242,10 @@ export default function InlineAIAssistant({
             {isLoading
               ? <Loader2 size={13} className="spin-animate" />
               : <i className="fa-solid fa-robot" style={{ fontSize: '12px' }} />}
-          </div>
+          </div>}
 
-          <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-primary)' }}>
-            Rédiger avec IA
+          <span style={bare ? { fontSize: '12.5px', fontWeight: '600', color: 'var(--color-text-muted)' } : { fontSize: '13px', fontWeight: '700', color: 'var(--color-primary)' }}>
+            {bare ? 'Retoucher le texte' : 'Rédiger avec IA'}
           </span>
 
           {isLoading && (
@@ -325,8 +329,8 @@ export default function InlineAIAssistant({
           display: 'flex',
           flexWrap: 'wrap',
           gap: '6px',
-          padding: '10px 12px',
-          backgroundColor: '#FFFFFF'
+          padding: bare ? '0' : '10px 12px',
+          backgroundColor: bare ? 'transparent' : '#FFFFFF'
         }}
       >
         {presets.map((preset) => (
@@ -335,7 +339,8 @@ export default function InlineAIAssistant({
             type="button"
             disabled={isLoading}
             onClick={() => handleExecutePrompt(preset.prompt)}
-            style={{
+            className={bare ? 'inline-ai-chip' : undefined}
+            style={bare ? { opacity: isLoading ? 0.6 : 1 } : {
               padding: '6px 12px',
               borderRadius: '8px',
               backgroundColor: '#F8FAFC',
@@ -351,21 +356,21 @@ export default function InlineAIAssistant({
               transition: 'all 0.15s ease'
             }}
             onMouseEnter={(e) => {
-              if (!isLoading) {
+              if (!isLoading && !bare) {
                 e.currentTarget.style.borderColor = 'var(--color-coral)'
                 e.currentTarget.style.color = 'var(--color-accent-ink)'
                 e.currentTarget.style.backgroundColor = 'rgba(255, 225, 77,0.05)'
               }
             }}
             onMouseLeave={(e) => {
-              if (!isLoading) {
+              if (!isLoading && !bare) {
                 e.currentTarget.style.borderColor = 'rgba(203,213,225,0.9)'
                 e.currentTarget.style.color = 'var(--color-text-main)'
                 e.currentTarget.style.backgroundColor = '#F8FAFC'
               }
             }}
           >
-            <i className={preset.icon} style={{ fontSize: '11px', color: 'var(--color-accent-ink)', flexShrink: 0 }} />
+            {!bare && <i className={preset.icon} style={{ fontSize: '11px', color: 'var(--color-accent-ink)', flexShrink: 0 }} />}
             <span>{preset.label}</span>
           </button>
         ))}
@@ -374,7 +379,7 @@ export default function InlineAIAssistant({
       {/* ── Expandable free-text instruction ────────────────────────── */}
       {isExpanded && (
         <div
-          style={{
+          style={bare ? {} : {
             padding: '0 12px 12px 12px',
             backgroundColor: '#FFFFFF',
             borderTop: '1px dashed #E2E8F0'

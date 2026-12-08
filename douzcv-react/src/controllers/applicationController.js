@@ -1,4 +1,4 @@
-import { generateWithGemini } from './geminiController'
+import { generateWithGemini } from './geminiController.js'
 
 const stripHtml = (value = '') => value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 

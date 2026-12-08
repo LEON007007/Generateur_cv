@@ -3,7 +3,7 @@ import { useAuth, useUser } from '@clerk/react'
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { createSupabaseClient } from '../../models/supabaseClient'
-import { SYNCED_KEYS, ensureProfile, isUuid, loadCloudData, saveCloudData } from '../../controllers/cloudSyncController'
+import { DRAFT_CONFLICT, SYNCED_KEYS, ensureProfile, isUuid, loadCloudData, saveCloudData } from '../../controllers/cloudSyncController'
 import { syncImages } from '../../controllers/imageStorageController'
 
 const SAVE_DELAY_MS = 1200
@@ -52,10 +52,18 @@ export default function CloudSync() {
       try {
         const imagePatch = await syncImages(supabase, useCVStore.getState(), currentUserId)
         if (imagePatch) applyFromCloud(imagePatch)
-        await saveCloudData(supabase, useCVStore.getState(), idsRef.current, currentUserId)
+        const { deletedIds, draftVersion } = await saveCloudData(supabase, useCVStore.getState(), idsRef.current, currentUserId)
+        idsRef.current = { ...idsRef.current, draftVersion }
+        if (deletedIds.length) useCVStore.getState().clearDeletedApplications(deletedIds)
         setStatus('saved')
       } catch (error) {
-        setStatus('error', error.message)
+        if (error.code === DRAFT_CONFLICT) {
+          // Brouillon plus récent ailleurs : cet onglet n'enregistre plus rien jusqu'au choix de l'utilisateur.
+          readyRef.current = false
+          setStatus('conflict', error.message)
+        } else {
+          setStatus('error', error.message)
+        }
       }
     })
     return saveChainRef.current
@@ -161,6 +169,14 @@ export default function CloudSync() {
       return saveNow(userId)
     })
 
+    // Conflit : l'utilisateur garde la version de cet onglet, qui remplace celle enregistrée ailleurs.
+    useSyncStatus.getState().setKeepLocal(() => {
+      if (!idsRef.current || loadedUserIdRef.current !== userId) return Promise.resolve()
+      idsRef.current = { ...idsRef.current, draftVersion: null }
+      readyRef.current = true
+      return saveNow(userId)
+    })
+
     // Dernière chance d'enregistrer si l'onglet est fermé pendant le délai.
     const flushOnLeave = () => {
       if (timer) {
@@ -174,6 +190,7 @@ export default function CloudSync() {
     return () => {
       unsubscribe()
       useSyncStatus.getState().setFlush(async () => {})
+      useSyncStatus.getState().setKeepLocal(async () => {})
       window.removeEventListener('pagehide', flushOnLeave)
       clearTimeout(timer)
     }

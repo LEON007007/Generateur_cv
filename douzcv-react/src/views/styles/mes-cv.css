@@ -530,7 +530,7 @@
 .job-compat-chip.is-high { color: #116B35; background: #DCFCE7; }
 .job-compat-chip.is-medium { color: #8A5A00; background: #FEF3C7; }
 .job-compat-chip.is-low { color: #9F1D1D; background: #FDECEA; }
-.job-compat-run, .job-compat-adapt { align-self: flex-start; }
+.job-compat-run, .job-compat-adapt, .job-compat-letter { align-self: flex-start; }
 .job-compat-result { display: flex; flex-direction: column; gap: 12px; animation: job-compat-in .35s ease both; }
 .job-compat-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
 .job-compat-ring { --tone: #D97706; flex: none; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%;
@@ -550,7 +550,7 @@
 
 @media (max-width: 640px) {
   .job-compat { padding: 12px; box-shadow: 3px 3px 0 var(--m-ink); }
-  .job-compat-run, .job-compat-adapt { align-self: stretch; justify-content: center; }
+  .job-compat-run, .job-compat-adapt, .job-compat-letter { align-self: stretch; justify-content: center; }
   .job-compat-ring { width: 62px; height: 62px; }
   .job-compat-ring::before { width: 46px; height: 46px; }
   .job-compat-ring span { font-size: 18px; }
@@ -562,6 +562,7 @@
 .job-compat-blocked p { font-size: 13.5px; line-height: 1.5; color: #5B1A14; }
 .job-compat-blocked p:first-child { display: flex; align-items: flex-start; gap: 7px; font-weight: 800; color: #9F1D1D; }
 .job-compat-blocked svg { flex: none; margin-top: 2px; }
+.job-compat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 
 /* ── Mes CV compact (ordinateur et tablette) : tout tient sur un écran ──────────
    La miniature montre le haut du CV (nom, titre, résumé) au lieu de la page A4 entière,
@@ -593,5 +594,7 @@
 
 /* Récapitulatif de ce que l’IA a changé dans le CV adapté. */
 .job-compat-done { display: flex; flex-direction: column; gap: 6px; }
-.job-compat-changes { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.45; color: var(--m-ink-soft); }
-.job-compat-changes li::marker { color: #16A34A; }
+
+/* Indicateur « Non enregistré » (brouillon modifié ailleurs) : rouvre le choix de version. */
+.sync-conflict-btn { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: 12px; font-weight: 700; color: #a3333d; white-space: nowrap; background: transparent; border: 1px solid currentColor; border-radius: 999px; cursor: pointer; }
+.sync-conflict-btn:focus-visible { outline: 2px solid var(--m-ink, #0B1320); outline-offset: 2px; }

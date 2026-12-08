@@ -15,6 +15,8 @@ import { listCameroonDesks, listEducarriere, listJobberman, listRemotive } from 
 
 const RESULTS_TTL_MS = 10 * 60 * 1000 // résultats d'une recherche : 10 min
 const DETAILS_TTL_MS = 6 * 60 * 60 * 1000 // page d'une offre : 6 h
+const MAX_SEARCHES = 200 // mots-clés gardés en mémoire
+const MAX_DETAILS = 3000 // pages d'offres gardées en mémoire
 const LIST_TIMEOUT_MS = 8000
 const DETAIL_TIMEOUT_MS = 8000
 const DETAILS_BUDGET_MS = 20000
@@ -22,6 +24,13 @@ const DETAIL_CONCURRENCY = 4
 
 const resultsCache = new Map()
 const detailsCache = new Map()
+
+// Caches bornés : au-delà de la limite, l'entrée la plus ancienne est retirée.
+function remember(cache, key, value, max) {
+  cache.delete(key)
+  cache.set(key, value)
+  if (cache.size > max) cache.delete(cache.keys().next().value)
+}
 
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -157,7 +166,7 @@ async function withDetails(offers, parseDetail) {
   const now = Date.now()
   const missing = offers.filter((item) => !(detailsCache.has(item.id) && now - detailsCache.get(item.id).at < DETAILS_TTL_MS))
   const known = await getKnownOffers(missing.map((item) => item.id))
-  for (const [id, item] of known) detailsCache.set(id, { at: now, offer: item })
+  for (const [id, item] of known) remember(detailsCache, id, { at: now, offer: item }, MAX_DETAILS)
 
   const toFetch = missing.filter((item) => !known.has(item.id))
   const deadline = now + DETAILS_BUDGET_MS
@@ -169,7 +178,7 @@ async function withDetails(offers, parseDetail) {
       try {
         const details = parseDetail(await fetchHtml(item.url, Math.min(DETAIL_TIMEOUT_MS, Math.max(1000, deadline - Date.now()))))
         const enriched = { ...item, ...Object.fromEntries(Object.entries(details).filter(([, value]) => value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && !value.length && item['contactEmails']?.length))) }
-        detailsCache.set(item.id, { at: Date.now(), offer: enriched })
+        remember(detailsCache, item.id, { at: Date.now(), offer: enriched }, MAX_DETAILS)
         fetched.push(enriched)
       } catch (error) {
         console.warn(`[jobs] Page d’offre indisponible (${item.url}) : ${error.message}`)
@@ -393,7 +402,7 @@ export async function searchJobOffers({ query = '', city = '', days = 30 } = {})
       results.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])).map((item) => [item.url, item])
     ).values()]
     all = { at: Date.now(), jobs }
-    resultsCache.set(cacheKey, all)
+    remember(resultsCache, cacheKey, all, MAX_SEARCHES)
   }
 
   const today = new Date().toISOString().slice(0, 10)

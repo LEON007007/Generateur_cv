@@ -5,22 +5,13 @@ import { BadgeCheck, Copy, FilePlus2, Files, Loader2, PencilLine, RefreshCw, Tra
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import {
-  clearApplicationCvInCloud, deleteSavedCv, duplicateSavedCv, listSavedCvs, prepareSavedCvForEditing,
-  renameSavedCv, saveDraftAsCv, setApplicationCvInCloud, suggestCvTitle, validateCvForSaving
+  clearApplicationCvInCloud, deleteSavedCv, draftHasContent, duplicateSavedCv, listSavedCvs, openSavedCvInDraft,
+  renameSavedCv, setApplicationCvInCloud
 } from '../../controllers/savedCvController'
 import CVPreview from '../components/CVPreview'
 import AppDialog from '../components/AppDialog'
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
-
-// Le brouillon contient-il des données saisies ?
-function draftHasContent(state) {
-  const info = state.personalInfo || {}
-  return Boolean(
-    `${info.firstName || ''}${info.lastName || ''}${info.title || ''}${(info.summary || '').replace(/<[^>]*>/g, '')}`.trim()
-    || state.experiences?.length || state.education?.length || state.skills?.length || state.languages?.length
-  )
-}
 
 // Miniature : la page A4 (794 px) est réduite à la largeur exacte de la carte.
 function CvThumbnail({ cv }) {
@@ -153,13 +144,7 @@ export default function MyCvs() {
   const openInEditor = async (savedCv, { saveDraftFirst = false } = {}) => {
     await run(savedCv.id, async () => {
       await flush()
-      const state = useCVStore.getState()
-      if (saveDraftFirst) {
-        validateCvForSaving(state.personalInfo)
-        await saveDraftAsCv({ state, userId, title: suggestCvTitle(state.personalInfo) })
-      }
-      const draft = await prepareSavedCvForEditing(savedCv, { userId, previousDraft: saveDraftFirst ? null : useCVStore.getState() })
-      useCVStore.getState().loadIntoDraft(draft)
+      await openSavedCvInDraft(savedCv, { userId, saveDraftFirst })
       await flush()
       navigate('/editeur')
     })
@@ -189,9 +174,8 @@ export default function MyCvs() {
   const handleUseForApplications = (savedCv) => run(savedCv.id, async () => {
     const applicationCv = await setApplicationCvInCloud(savedCv.id)
     useCVStore.getState().setApplicationCv(applicationCv)
-    setCvs((list) => list.map((item) => ({ ...item, isApplicationCv: item.id === savedCv.id })))
-    setNotice(`« ${savedCv.title} » sera utilisé pour vos candidatures.`)
-    flashCard(savedCv.id)
+    // CV choisi : on ouvre directement l'espace Candidatures, qui l'utilise.
+    navigate('/candidatures')
   })
 
   const confirmDelete = () => {

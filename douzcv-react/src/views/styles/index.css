@@ -1110,16 +1110,28 @@ input, textarea, select {
   text-decoration: underline;
 }
 
-.letter-date-row {
-  text-align: right;
-  font-size: 10.5pt;
-  margin-bottom: 28px;
-  color: #475569;
+.letter-recipient-block {
+  margin-bottom: 18px;
+  line-height: 1.5;
 }
 
-.letter-recipient-block {
-  margin-bottom: 24px;
-  line-height: 1.5;
+/* Usage français : destinataire, lieu et date, signature alignés dans la colonne de droite. */
+.letter-recipient-block,
+.letter-date-row,
+.letter-signature-block {
+  margin-left: 50%;
+}
+
+/* Nom et entreprise du destinataire : passent à la ligne dans la colonne au lieu d'être coupés. */
+.letter-recipient-line.cover-letter-editable--multiline {
+  min-height: 0;
+  resize: none;
+}
+
+.letter-date-row {
+  font-size: 10.5pt;
+  margin-bottom: 32px;
+  color: #475569;
 }
 
 .letter-subject-block {
@@ -1152,6 +1164,21 @@ input, textarea, select {
 .letter-closing {
   margin: 0;
   line-height: 1.55;
+  text-indent: 1.25cm;
+}
+
+/* Chaque paragraphe commence par un alinéa. */
+.letter-paragraphs {
+  cursor: text;
+}
+
+.letter-paragraphs p {
+  margin: 0 0 0.8em;
+  text-indent: 1.25cm;
+}
+
+.letter-paragraphs p:last-child {
+  margin-bottom: 0;
 }
 
 .letter-closing-block {
@@ -1164,10 +1191,7 @@ input, textarea, select {
 }
 
 .letter-signature-block {
-  margin-top: auto;
-  width: 220px;
-  margin-left: auto;
-  text-align: right;
+  margin-top: 22px;
 }
 
 .letter-signature-image {
@@ -1175,115 +1199,108 @@ input, textarea, select {
   width: 220px;
   max-height: 72px;
   object-fit: contain;
-  object-position: right center;
-  margin-top: -18px;
+  object-position: left center;
   margin-bottom: 24px;
 }
 
-.signature-pad {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
-}
-
-.signature-pad-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.signature-pad-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-text-main);
-}
-
-.signature-pad-clear {
-  border: 0;
-  background: transparent;
-  color: var(--color-accent-ink);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 4px 0;
-}
-
-.signature-pad-canvas-wrap {
+/* Signature : une feuille avec une ligne de signature, comme sur papier. */
+.signature-pad-sheet {
   position: relative;
-  width: 100%;
-  max-width: 280px;
-  border-radius: 8px;
+  border: 1.5px solid rgba(11, 19, 32, 0.14);
+  border-radius: 14px;
+  background: var(--m-paper, #FFFDF8);
+  overflow: hidden;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.signature-pad-sheet:hover,
+.signature-pad-sheet:focus-within {
+  border-color: var(--m-ink, #0B1320);
+  box-shadow: 0 0 0 3px rgba(255, 225, 77, 0.55);
 }
 
 .signature-pad-canvas {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
-  height: 90px;
-  border: 1px dashed rgba(100, 116, 139, 0.45);
-  border-radius: 8px;
-  background: #ffffff;
-  cursor: crosshair;
+  height: auto;
+  aspect-ratio: 560 / 180;
+  background: transparent;
+  /* Stylo encre à contour blanc : visible sur tous les fonds (le « crosshair » disparaissait sur le blanc). */
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24'%3E%3Cpath d='M3 21l1.6-5.6L16.2 3.8a2.2 2.2 0 0 1 3.1 0l.9.9a2.2 2.2 0 0 1 0 3.1L8.6 19.4z' fill='%230B1320' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 3 21, crosshair;
   touch-action: none;
-  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
 }
 
-.signature-pad-hover-hint {
+.signature-pad-line {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-  color: var(--color-accent-ink);
-  font-size: 11px;
-  font-weight: 800;
-  opacity: 0;
+  left: 18px;
+  right: 18px;
+  bottom: 24%;
+  border-bottom: 1.5px solid rgba(11, 19, 32, 0.32);
   pointer-events: none;
-  transform: translate(-50%, -46%) scale(.86);
-  transition: opacity .18s ease, transform .2s cubic-bezier(.2,.7,.2,1);
 }
 
-.signature-pad-canvas-wrap:hover .signature-pad-canvas,
-.signature-pad-canvas-wrap:focus-within .signature-pad-canvas {
-  border-color: var(--color-coral);
-  background-color: #fffaf8;
-  box-shadow: 0 0 0 3px rgba(255, 225, 77, .1);
+.signature-pad-line span {
+  position: absolute;
+  left: 2px;
+  bottom: 3px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(11, 19, 32, 0.45);
 }
 
-.signature-pad-canvas-wrap:hover .signature-pad-pen-hint,
-.signature-pad-canvas-wrap:focus-within .signature-pad-pen-hint {
-  opacity: 1;
+.signature-pad-placeholder {
+  position: absolute;
+  inset: 26% 0 auto;
+  text-align: center;
+  font-family: var(--m-marker, cursive);
+  font-size: 19px;
+  color: rgba(11, 19, 32, 0.26);
+  transform: rotate(-2deg);
+  pointer-events: none;
 }
 
-.signature-pad-canvas-wrap:hover .signature-pad-hover-hint,
-.signature-pad-canvas-wrap:focus-within .signature-pad-hover-hint {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
-}
-
-.signature-pad-pen-hint {
-  box-sizing: content-box;
-  width: 28px;
-  height: 28px;
-  padding: 14px;
-  border: 1px solid rgba(255, 225, 77, .25);
-  border-radius: 50%;
-  color: var(--color-accent-ink);
-  background: #fff0ed;
-  box-shadow: 0 5px 16px rgba(27, 48, 65, .12);
-}
-
-.signature-pad.has-signature .signature-pad-hover-hint {
-  display: none;
+.signature-pad-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  margin-top: 8px;
 }
 
 .signature-pad-hint {
-  margin: 6px 0 0;
   color: var(--color-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
+
+.signature-pad-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #15803D;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.signature-pad-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--m-ink-soft, #3B4757);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.signature-pad-clear:hover { background: rgba(11, 19, 32, 0.06); color: var(--m-ink, #0B1320); }
+.signature-pad-clear:focus-visible { outline: 2px solid var(--m-ink, #0B1320); outline-offset: 2px; }
 
 .cover-letter-editable {
   display: block;
@@ -1367,10 +1384,6 @@ input, textarea, select {
 
   .letter-main-content {
     min-height: 760px;
-  }
-
-  .signature-pad-canvas {
-    max-width: 100%;
   }
 
   .cover-letter-panel-grid {

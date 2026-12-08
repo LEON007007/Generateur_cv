@@ -33,29 +33,24 @@ function LetterBody({
 }) {
   return (
     <>
+      {/* Usage français : destinataire, lieu et date, puis signature dans la colonne de droite. */}
       <div className="letter-main-content">
-        <div className="letter-date-row">
-          <CoverLetterEditable
-            value={letter.place}
-            onChange={(v) => onUpdate('place', v)}
-            placeholder={suggestions.place || 'Ville'}
-            inline
-            style={{ width: 'auto', minWidth: '72px', textAlign: 'right' }}
-          />
-          <span>, le </span>
-          <span>{formatLetterDateDisplay(letter.letterDate) || '19 septembre 2026'}</span>
-        </div>
-
         <div className="letter-recipient-block">
           <CoverLetterEditable
             value={letter.recipientName}
             onChange={(v) => onUpdate('recipientName', v)}
-            placeholder={suggestions.recipientName || 'Madame, Monsieur,'}
+            placeholder="Destinataire (optionnel)"
+            multiline
+            rows={1}
+            className="letter-recipient-line"
           />
           <CoverLetterEditable
             value={letter.companyName}
             onChange={(v) => onUpdate('companyName', v)}
             placeholder="Nom de l'entreprise"
+            multiline
+            rows={1}
+            className="letter-recipient-line"
             style={{ fontWeight: 600 }}
           />
           <CoverLetterEditable
@@ -66,6 +61,18 @@ function LetterBody({
             rows={2}
             style={{ fontSize: '10pt', color: '#64748B' }}
           />
+        </div>
+
+        <div className="letter-date-row">
+          <CoverLetterEditable
+            value={letter.place}
+            onChange={(v) => onUpdate('place', v)}
+            placeholder={suggestions.place || 'Ville'}
+            inline
+            style={{ width: 'auto' }}
+          />
+          <span>, le </span>
+          <span>{formatLetterDateDisplay(letter.letterDate) || '19 septembre 2026'}</span>
         </div>
 
         <div className="letter-subject-block">
@@ -91,8 +98,9 @@ function LetterBody({
             value={letter.body}
             onChange={(v) => onUpdate('body', v)}
             multiline
+            paragraphs
             rows={18}
-            placeholder="Rédigez ici le corps complet de votre lettre, ou utilisez « Générer avec l'IA » dans le panneau d'outils."
+            placeholder="Rédigez ici le corps complet de votre lettre, ou utilisez « Rédiger la lettre avec l'IA » dans le panneau de gauche."
             className="letter-body-field"
           />
         </div>

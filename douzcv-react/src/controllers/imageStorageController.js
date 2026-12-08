@@ -44,6 +44,17 @@ export async function getSignedImageUrl(supabase, bucket, path) {
   return data.signedUrl
 }
 
+// Image supprimée du Storage (ex. par un autre onglet) : on l'oublie plutôt que de bloquer tout le chargement.
+// Seul « introuvable » efface le chemin : une panne réseau ne doit pas faire supprimer une vraie image.
+export async function signImageOrForget(supabase, bucket, path) {
+  try {
+    return { url: await getSignedImageUrl(supabase, bucket, path), path }
+  } catch (error) {
+    if (/not found/i.test(error.message)) return { url: '', path: '' }
+    throw error
+  }
+}
+
 /**
  * Copie une image du Storage (photo ou signature d'un CV enregistré dans Mes CV).
  * Chemin à plat dans le dossier de l'utilisateur : `${userId}/cv-${cvId}-photo.jpg`.

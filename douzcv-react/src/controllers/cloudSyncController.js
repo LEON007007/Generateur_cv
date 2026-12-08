@@ -3,7 +3,7 @@
  * Un utilisateur a pour l'instant un CV, une lettre de motivation et ses candidatures.
  */
 
-import { getSignedImageUrl, isDataUrl } from './imageStorageController'
+import { isDataUrl, signImageOrForget } from './imageStorageController.js'
 
 const APPLICATION_STATUSES = ['interested', 'applied', 'interview', 'offer', 'rejected']
 const SPACINGS = ['compact', 'normal', 'spacious']
@@ -176,14 +176,16 @@ export async function loadCloudData(supabase) {
 
   // Images stockées dans le Storage : on génère une URL signée pour l'affichage.
   if (personalInfo.avatarPath) {
-    personalInfo.avatar = await getSignedImageUrl(supabase, 'avatars', personalInfo.avatarPath)
+    const { url, path } = await signImageOrForget(supabase, 'avatars', personalInfo.avatarPath)
+    Object.assign(personalInfo, { avatar: url, avatarPath: path })
   }
   if (coverLetter.signatureImagePath) {
-    coverLetter.signatureImage = await getSignedImageUrl(supabase, 'signatures', coverLetter.signatureImagePath)
+    const { url, path } = await signImageOrForget(supabase, 'signatures', coverLetter.signatureImagePath)
+    Object.assign(coverLetter, { signatureImage: url, signatureImagePath: path })
   }
 
   return {
-    ids: { cvId: cv.id, coverLetterId: letterResult.data?.id || crypto.randomUUID() },
+    ids: { cvId: cv.id, coverLetterId: letterResult.data?.id || crypto.randomUUID(), draftVersion: cv.updated_at },
     // Anciennes images enregistrées directement dans le CV : à déplacer vers le Storage.
     hasInlineImages: isDataUrl(personalInfo.avatar) || isDataUrl(coverLetter.signatureImage),
     state: {
@@ -231,17 +233,30 @@ export function letterToContent(coverLetter = {}) {
   }
 }
 
-/** Enregistre le brouillon (éditeur), sa lettre et les candidatures dans Supabase. */
-export async function saveCloudData(supabase, state, { cvId, coverLetterId }, userId) {
+export const DRAFT_CONFLICT = 'draft-conflict'
+
+/**
+ * Enregistre le brouillon (éditeur), sa lettre et les candidatures dans Supabase.
+ * draftVersion : `updated_at` du brouillon lu ou écrit en dernier par cet onglet. Si le brouillon a
+ * changé depuis (autre onglet, autre appareil), rien n'est écrit : erreur `code: 'draft-conflict'`.
+ * Sans draftVersion (nouveau brouillon, ou « garder cette version »), le brouillon est écrasé.
+ * @returns {Promise<{ deletedIds: string[], draftVersion: string }>}
+ */
+export async function saveCloudData(supabase, state, { cvId, coverLetterId, draftVersion }, userId) {
   const row = cvToRow(state)
-  const cvResult = await supabase.from('cvs').upsert({
-    id: cvId,
-    kind: 'draft',
+  const draft = {
     ...row,
     // CV de Mes CV en cours de modification (retrouvé après un rechargement de page)
     content: { ...row.content, editingSavedCvId: state.editingSavedCvId || null }
-  })
+  }
+  // La condition sur updated_at est dans l'écriture elle-même : deux onglets ne peuvent pas passer tous les deux.
+  const cvResult = draftVersion
+    ? await supabase.from('cvs').update(draft).eq('id', cvId).eq('updated_at', draftVersion).select('updated_at')
+    : await supabase.from('cvs').upsert({ id: cvId, kind: 'draft', ...draft }).select('updated_at')
   throwIfError(cvResult, 'Enregistrement du CV')
+  if (!cvResult.data?.length) {
+    throw Object.assign(new Error('Votre CV a été modifié dans un autre onglet ou sur un autre appareil.'), { code: DRAFT_CONFLICT })
+  }
 
   const letterResult = await supabase.from('cover_letters').upsert({
     id: coverLetterId,
@@ -257,10 +272,13 @@ export async function saveCloudData(supabase, state, { cvId, coverLetterId }, us
     throwIfError(upsertResult, 'Enregistrement des candidatures')
   }
 
-  // Supprime côté serveur les candidatures retirées localement.
-  let deletion = supabase.from('applications').delete().eq('user_id', userId)
-  if (applications.length) {
-    deletion = deletion.not('id', 'in', `(${applications.map((application) => application.id).join(',')})`)
+  // Supprime côté serveur uniquement les candidatures que l'utilisateur a supprimées ici.
+  const deletedIds = (state.deletedApplicationIds || []).filter(isUuid)
+  if (deletedIds.length) {
+    throwIfError(
+      await supabase.from('applications').delete().eq('user_id', userId).in('id', deletedIds),
+      'Suppression des candidatures'
+    )
   }
-  throwIfError(await deletion, 'Suppression des candidatures')
+  return { deletedIds, draftVersion: cvResult.data[0].updated_at }
 }
