@@ -1039,7 +1039,8 @@ input, textarea, select {
   width: 100%;
   max-width: 794px;
   min-height: 1123px;
-  padding: 52px 56px;
+  /* Marges d'une lettre professionnelle (A4) : 2 cm en haut et en bas, 2,5 cm à gauche et à droite. */
+  padding: 2cm 2.5cm;
   position: relative;
   box-sizing: border-box;
 }
@@ -1050,13 +1051,8 @@ input, textarea, select {
 }
 
 .letter-main-content {
-  min-height: 835px;
   display: flex;
   flex-direction: column;
-}
-
-.letter-layout-sidebar {
-  padding-left: 48px;
 }
 
 .letter-sidebar-accent {
@@ -1130,7 +1126,7 @@ input, textarea, select {
 
 .letter-date-row {
   font-size: 10.5pt;
-  margin-bottom: 32px;
+  margin-bottom: 20px;
   color: #475569;
 }
 
@@ -1150,14 +1146,14 @@ input, textarea, select {
 .letter-body-editor {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
 }
 
 .letter-body-field {
   min-height: 360px;
-  line-height: 1.65;
+  line-height: 1.45;
   text-align: justify;
-  margin: 0 0 38px;
+  margin: 0 0 20px;
   white-space: pre-wrap;
 }
 
@@ -1173,7 +1169,7 @@ input, textarea, select {
 }
 
 .letter-paragraphs p {
-  margin: 0 0 0.8em;
+  margin: 0 0 0.5em;
   text-indent: 1.25cm;
 }
 
@@ -1182,7 +1178,7 @@ input, textarea, select {
 }
 
 .letter-closing-block {
-  margin-top: 30px;
+  margin-top: 16px;
   padding-top: 4px;
 }
 
@@ -1377,14 +1373,11 @@ input, textarea, select {
     transform: scale(min(1, calc((100vw - 28px) / 794px)));
     transform-origin: top center;
   }
+  /* La page est réduite à l'écran (transform) : elle garde ses marges réelles. */
   .letter-doc {
-    padding: 32px 24px;
     min-height: auto;
   }
 
-  .letter-main-content {
-    min-height: 760px;
-  }
 
   .cover-letter-panel-grid {
     grid-template-columns: 1fr;

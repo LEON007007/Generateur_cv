@@ -123,6 +123,34 @@ function addInvisibleTextLayer(pdf, lines) {
 }
 
 /**
+ * Lettre de plus d'une page : un bloc coupé par une fin de page est repoussé en haut de la page
+ * suivante, pour que chaque page garde ses marges (haut et bas) sans ligne coupée.
+ * Renvoie le nombre de pages.
+ */
+function addLetterPageMargins(root, marginTop, marginBottom) {
+  const isLeaf = (el) => {
+    const style = getComputedStyle(el)
+    const stacked = style.display === 'block' || (style.display === 'flex' && style.flexDirection === 'column')
+    return !stacked || ![...el.children].some((c) => getComputedStyle(c).display !== 'inline')
+  }
+  const visit = (parent) => {
+    for (const child of [...parent.children]) {
+      if (getComputedStyle(child).position === 'absolute') continue
+      const rect = child.getBoundingClientRect()
+      const top = rect.top - root.getBoundingClientRect().top
+      const page = Math.floor(top / A4_HEIGHT)
+      if (top + rect.height <= (page + 1) * A4_HEIGHT - marginBottom) continue
+      if (!isLeaf(child)) { visit(child); continue }
+      const spacer = document.createElement('div')
+      spacer.style.cssText = `height: ${(page + 1) * A4_HEIGHT + marginTop - top}px; flex: none;`
+      parent.insertBefore(spacer, child)
+    }
+  }
+  visit(root)
+  return Math.max(1, Math.ceil((root.scrollHeight - 1) / A4_HEIGHT))
+}
+
+/**
  * Rend un élément DOM (aperçu A4) en PDF et renvoie le fichier (Blob), sans le télécharger.
  * Le PDF contient l'image de l'aperçu et, par-dessus, son texte invisible (lisible par les ATS).
  *
@@ -162,12 +190,13 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
   const clone = sourceElement.cloneNode(true)
   replaceEditableFieldsWithText(clone)
 
-  // CV paginé : hauteur exacte de N pages et marges identiques à l'aperçu.
-  // Lettre (non paginée) : comportement d'origine, marges de 40 px.
+  // CV paginé : hauteur exacte de N pages. CV et lettre gardent les marges de l'aperçu
+  // (lettre : marges professionnelles 2 cm / 2,5 cm) ; autres aperçus : 40 px.
+  const sourcePadding = `padding: ${sourceStyles.paddingTop} ${sourceStyles.paddingRight} ${sourceStyles.paddingBottom} ${sourceStyles.paddingLeft} !important;`
   const geometry = pageCount
-    ? `height: ${pageCount * A4_HEIGHT}px !important; min-height: 0 !important; overflow: hidden !important;
-       padding: ${sourceStyles.paddingTop} ${sourceStyles.paddingRight} ${sourceStyles.paddingBottom} ${sourceStyles.paddingLeft} !important;`
-    : `min-height: ${A4_HEIGHT}px !important; padding: 40px !important; overflow: visible !important;`
+    ? `height: ${pageCount * A4_HEIGHT}px !important; min-height: 0 !important; overflow: hidden !important; ${sourcePadding}`
+    : `min-height: ${A4_HEIGHT}px !important; overflow: visible !important;
+       ${sourceElement.classList.contains('letter-doc') ? sourcePadding : 'padding: 40px !important;'}`
 
   clone.style.cssText = `
     width: ${A4_WIDTH}px !important;
@@ -196,6 +225,13 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
 
   await new Promise((resolve) => setTimeout(resolve, 200))
 
+  // Lettre : marges sur chaque page, puis hauteur arrondie à un nombre entier de pages
+  let pages = pageCount
+  if (sourceElement.classList.contains('letter-doc')) {
+    pages = addLetterPageMargins(clone, parseFloat(sourceStyles.paddingTop), parseFloat(sourceStyles.paddingBottom))
+    clone.style.setProperty('height', `${pages * A4_HEIGHT}px`, 'important')
+  }
+
   // Positions du texte relevées sur le clone, tel qu'il sera photographié
   const textLines = collectTextLines(clone)
 
@@ -218,8 +254,8 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
   try {
     const pdf = await html2pdf().set(opt).from(clone).toPdf().get('pdf')
     // Sécurité : un arrondi ne doit jamais ajouter une page blanche à la fin.
-    if (pageCount) {
-      while (pdf.internal.getNumberOfPages() > pageCount) pdf.deletePage(pdf.internal.getNumberOfPages())
+    if (pages) {
+      while (pdf.internal.getNumberOfPages() > pages) pdf.deletePage(pdf.internal.getNumberOfPages())
     }
     addInvisibleTextLayer(pdf, textLines)
     if (title) pdf.setProperties({ title, creator: 'douzCv' })
