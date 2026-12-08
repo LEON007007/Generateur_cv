@@ -1039,8 +1039,8 @@ input, textarea, select {
   width: 100%;
   max-width: 794px;
   min-height: 1123px;
-  /* Marges d'une lettre professionnelle (A4) : 2 cm en haut et en bas, 2,5 cm à gauche et à droite. */
-  padding: 2cm 2.5cm;
+  /* Mêmes marges que les CV : 2 cm sur les quatre côtés de la page A4. */
+  padding: 2cm;
   position: relative;
   box-sizing: border-box;
 }
