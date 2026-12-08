@@ -4,7 +4,7 @@ import { useClerk, useUser } from '@clerk/react'
 import { CheckCircle2, ExternalLink, KeyRound, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, ShieldAlert, ShieldCheck, Trash2, UserRound } from 'lucide-react'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { deleteAllMyData } from '../../controllers/accountDataController'
-import { isCurrentUserAdmin } from '../../controllers/adminController'
+import { ADMIN_PATH, isCurrentUserAdmin } from '../../controllers/adminController'
 import { getGmailStatus, GOOGLE_PERMISSIONS_URL } from '../../controllers/gmailController'
 import AppDialog from '../components/AppDialog'
 import GmailConnectDialog from '../components/GmailConnectDialog'
@@ -26,7 +26,7 @@ function AdminSection() {
       <h2 id="settings-admin"><ShieldCheck size={18} aria-hidden="true" /> Administration</h2>
       <p className="settings-help">Inscrits, dernières connexions, blocage et suppression de comptes.</p>
       <div>
-        <Link to="/admin" className="app-btn app-btn--primary">
+        <Link to={ADMIN_PATH} className="app-btn app-btn--primary">
           <ShieldCheck size={16} aria-hidden="true" /> Gérer les utilisateurs
         </Link>
       </div>

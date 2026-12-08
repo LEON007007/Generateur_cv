@@ -23,6 +23,7 @@ import Applications from './pages/Applications'
 import MyCvs from './pages/MyCvs'
 import Settings from './pages/Settings'
 import Admin from './pages/Admin'
+import { ADMIN_PATH } from '../controllers/adminController'
 
 // Cadenas de l'espace Candidatures : fermé tant que les conditions ne sont pas remplies, ouvert et vert ensuite.
 const ApplicationsLockIcon = ({ locked, size }) => (
@@ -484,7 +485,7 @@ const AppContent = () => {
           <Route path="/candidatures" element={protect(<Applications />)} />
           <Route path="/mes-cv" element={protect(<MyCvs />)} />
           <Route path="/parametres" element={protect(<Settings />)} />
-          <Route path="/admin" element={protect(<Admin />)} />
+          <Route path={ADMIN_PATH} element={protect(<Admin />)} />
           <Route path="/suivi" element={<Navigate to="/candidatures" replace />} />
           <Route path="/templates" element={protect(<Templates />)} />
           <Route path="/editeur" element={protect(<Editor />)} />

@@ -1,5 +1,8 @@
 import { getSessionToken } from './geminiController'
 
+// Adresse de la page Administration, peu devinable (la sécurité reste la vérification côté serveur).
+export const ADMIN_PATH = '/gestion-k7q2x9'
+
 // Appels à /api/admin/users : le serveur vérifie lui-même que le compte est administrateur.
 async function request(path, init = {}) {
   const token = await getSessionToken()
