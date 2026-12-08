@@ -191,7 +191,7 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
   replaceEditableFieldsWithText(clone)
 
   // CV paginé : hauteur exacte de N pages. CV et lettre gardent les marges de l'aperçu
-  // (lettre : marges professionnelles 2 cm / 2,5 cm) ; autres aperçus : 40 px.
+  // (2 cm, comme les CV) ; autres aperçus : 40 px.
   const sourcePadding = `padding: ${sourceStyles.paddingTop} ${sourceStyles.paddingRight} ${sourceStyles.paddingBottom} ${sourceStyles.paddingLeft} !important;`
   const geometry = pageCount
     ? `height: ${pageCount * A4_HEIGHT}px !important; min-height: 0 !important; overflow: hidden !important; ${sourcePadding}`
@@ -222,6 +222,12 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
 
   offScreenContainer.appendChild(clone)
   document.body.appendChild(offScreenContainer)
+
+  // Page zoomée (ex. texte agrandi dans les réglages du téléphone) : html2canvas agrandit alors le rendu,
+  // le coupe à droite et décale les mots. La copie annule ce zoom pour être photographiée à 100 %
+  // (sur la copie elle-même : html2pdf la recopie dans son propre conteneur).
+  const pageZoom = offScreenContainer.currentCSSZoom ?? offScreenContainer.getBoundingClientRect().width / A4_WIDTH
+  if (Math.abs(pageZoom - 1) > 0.01) clone.style.setProperty('zoom', String(1 / pageZoom), 'important')
 
   await new Promise((resolve) => setTimeout(resolve, 200))
 

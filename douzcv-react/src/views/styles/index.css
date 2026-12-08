@@ -79,6 +79,10 @@ html, body {
   background-color: var(--color-background);
   color: var(--color-text-main);
   -webkit-font-smoothing: antialiased;
+  /* Android : Chrome n'agrandit pas de lui-même les blocs de texte larges (la feuille A4 hors écran
+     de l'export PDF en faisait partie : texte grossi, mots qui se chevauchent, page coupée). */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   overflow-x: hidden;
 }
 
