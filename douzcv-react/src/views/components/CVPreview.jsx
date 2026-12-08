@@ -7,11 +7,9 @@ import ExecutiveTemplate from './templates/ExecutiveTemplate'
 import CreativeTemplate from './templates/CreativeTemplate'
 import MinimalistTemplate from './templates/MinimalistTemplate'
 import AcademicTemplate from './templates/AcademicTemplate'
-import TechLeadTemplate from './templates/TechLeadTemplate'
 import SiliconTemplate from './templates/SiliconTemplate'
 import EngineerTemplate from './templates/EngineerTemplate'
 import PrestigeTemplate from './templates/PrestigeTemplate'
-import PortfolioTemplate from './templates/PortfolioTemplate'
 import CompactOnePageTemplate from './templates/CompactOnePageTemplate'
 import InternationalTemplate from './templates/InternationalTemplate'
 import ProAfriqueTemplate from './templates/ProAfriqueTemplate'
@@ -225,6 +223,8 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
     switch (selectedTemplate) {
       case 'Le Créatif':
       case 'Le Créatif Studio':
+      case 'Le Portfolio Visuel': // modèle retiré
+      case 'Le Portfolio':
         return <CreativeTemplate {...props} />
       case 'Le Minimaliste (ATS)':
       case 'Le Minimaliste Pur':
@@ -232,11 +232,10 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
       case "L'Académique & Recherche":
       case "L'Académique":
         return <AcademicTemplate {...props} />
-      case 'Le Tech Lead':
-      case 'Le Tech Lead / Dev':
-        return <TechLeadTemplate {...props} />
       case 'Le Silicon Valley':
       case 'Le Silicon':
+      case 'Le Tech Lead': // modèle retiré
+      case 'Le Tech Lead / Dev':
         return <SiliconTemplate {...props} />
       case "L'Ingénieur & Industriel":
       case "L'Ingénieur":
@@ -244,9 +243,6 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
       case "L'Élégant Prestige":
       case 'Le Prestige':
         return <PrestigeTemplate {...props} />
-      case 'Le Portfolio Visuel':
-      case 'Le Portfolio':
-        return <PortfolioTemplate {...props} />
       case 'Le Condensé 1-Page':
       case 'Le Condensé':
         return <CompactOnePageTemplate {...props} />

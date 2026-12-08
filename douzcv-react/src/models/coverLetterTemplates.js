@@ -1,4 +1,4 @@
-/** Modèles de lettre alignés sur les 14 modèles CV douzCv */
+/** Modèles de lettre alignés sur les modèles CV douzCv */
 export const COVER_LETTER_TEMPLATES = [
   { id: "L'Exécutif", label: "L'Exécutif", layout: 'classic', accentColor: '#1B3041', fontFamily: 'Inter, sans-serif' },
   { id: 'Le Minimaliste (ATS)', label: 'Minimaliste ATS', layout: 'minimal', accentColor: '#334155', fontFamily: 'Inter, sans-serif' },

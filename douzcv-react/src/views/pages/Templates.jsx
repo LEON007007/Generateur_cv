@@ -129,12 +129,10 @@ const templatePreviewPaths = {
   'Le Minimaliste (ATS)': '/templates/cv_minimalist.jpg',
   "L'ATS Bleu": '/templates/cv_atsbleu.jpg',
   "L'Académique & Recherche": '/templates/cv_academic.jpg',
-  'Le Tech Lead': '/templates/cv_techlead.jpg',
   'Le Silicon Valley': '/templates/cv_silicon.jpg',
   "L'Ingénieur & Industriel": '/templates/cv_engineer.jpg',
   'Le Créatif': '/templates/cv_creative.jpg',
   "L'Élégant Prestige": '/templates/cv_prestige.jpg',
-  'Le Portfolio Visuel': '/templates/cv_portfolio.jpg',
   'Le Condensé 1-Page': '/templates/cv_compact.jpg',
   "L'International / Expat": '/templates/cv_international.jpg',
   'Le Polyvalent Pro-Afrique': '/templates/cv_proafrique.jpg'
@@ -242,15 +240,6 @@ export default function Templates() {
 
     // 2. Tech & Moderne
     {
-      id: "Le Tech Lead",
-      title: "Le Tech Lead / Développeur",
-      category: "Tech & Moderne",
-      categoryKey: "tech",
-      description: "En-tête tech sombre avec badges de technologies, idéal pour développeurs, CTO et profils IT.",
-      badge: "Tech Star",
-      accentColor: "#2563EB"
-    },
-    {
       id: "Le Silicon Valley",
       title: "Le Silicon Valley",
       category: "Tech & Moderne",
@@ -287,15 +276,6 @@ export default function Templates() {
       description: "Typographie de prestige avec séparateurs dorés/bordeaux, adapté aux profils luxe et droit.",
       badge: "Élégance",
       accentColor: "#881337"
-    },
-    {
-      id: "Le Portfolio Visuel",
-      title: "Le Portfolio Visuel",
-      category: "Créatif & Design",
-      categoryKey: "creative",
-      description: "Grille moderne mettant en avant vos projets et réalisations clés avec impact visuel.",
-      badge: "Portfolio",
-      accentColor: "#4F46E5"
     },
 
     // 4. Compact & Spécialisé

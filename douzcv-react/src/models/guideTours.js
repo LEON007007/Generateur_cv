@@ -288,7 +288,7 @@ const TEMPLATES = {
     {
       pose: 'presente',
       title: 'Choisis ton modèle',
-      text: '14 modèles pour tous les parcours. Filtre par catégorie pour trouver celui qui te ressemble.',
+      text: '12 modèles pour tous les parcours. Filtre par catégorie pour trouver celui qui te ressemble.',
       target: ['.templates-filter-desktop', '.templates-catalog']
     },
     {

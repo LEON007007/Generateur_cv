@@ -195,7 +195,7 @@ const NO_BORDERS = { top: NO_BORDER, bottom: NO_BORDER, left: NO_BORDER, right: 
 const NBSP = ' '
 const lineFor = (lineHeight) => Math.round(240 * lineHeight / 1.2)
 
-export function createKit({ accent, bandAccent, font, assets }) {
+export function createKit({ accent, font, assets }) {
   let listInstance = 0
   let cellDepth = 0
   /** Construit le contenu d'une cellule de tableau. */
@@ -358,7 +358,7 @@ export function createKit({ accent, bandAccent, font, assets }) {
     run(item.text, s)
   ], { after: 3, ...p }))
 
-  return { accent, bandAccent, font, assets, inCell, border, run, para, spacer, image, icon, rich, dated, chips, columns, withAvatar, contactsInline, contactsStacked, NBSP, px }
+  return { accent, font, assets, inCell, border, run, para, spacer, image, icon, rich, dated, chips, columns, withAvatar, contactsInline, contactsStacked, NBSP, px }
 }
 
 // ─── Export ────────────────────────────────────────────────────────────────────────────────
@@ -366,25 +366,21 @@ export async function generateNativeDocx({
   personalInfo = {}, experiences = [], education = [], skills = [], languages = [],
   accentColor, selectedTemplate, fontFamily
 }) {
-  // Accent assombri si besoin pour rester lisible (même règle que l'aperçu) ; sur le bandeau
-  // sombre du Tech Lead il est au contraire éclairci.
+  // Accent assombri si besoin pour rester lisible (même règle que l'aperçu).
   const accent = hex(inkOn(accentColor))
-  const bandAccent = hex(inkOn(accentColor, '#0F172A'))
   const fullName = [personalInfo.firstName, personalInfo.lastName].filter(filled).join(' ').trim()
   const initials = `${(personalInfo.firstName || '').trim()[0] || ''}${(personalInfo.lastName || '').trim()[0] || ''}`.toUpperCase()
 
-  const [avatars, icons, creativeInitials, portfolioInitials] = await Promise.all([
+  const [avatars, icons, creativeInitials] = await Promise.all([
     buildAvatars(personalInfo.avatar),
-    buildIcons([accent, bandAccent, 'FFFFFF']),
-    initials ? buildInitials(initials, { shape: 'circle', fill: mix(accent, 'FFFFFF', 0.15), border: mix(accent, 'FFFFFF', 0.4), color: 'FFFFFF' }) : null,
-    initials ? buildInitials(initials, { shape: 'rounded-lg', fill: accent, color: 'FFFFFF' }) : null
+    buildIcons([accent, 'FFFFFF']),
+    initials ? buildInitials(initials, { shape: 'circle', fill: mix(accent, 'FFFFFF', 0.15), border: mix(accent, 'FFFFFF', 0.4), color: 'FFFFFF' }) : null
   ])
 
   const kit = createKit({
     accent,
-    bandAccent,
     font: WORD_FONTS[fontFamily] || 'Poppins',
-    assets: { avatars, icons, initials: { creative: creativeInitials, portfolio: portfolioInitials } }
+    assets: { avatars, icons, initials: { creative: creativeInitials } }
   })
 
   const cv = {

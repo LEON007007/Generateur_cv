@@ -2,7 +2,7 @@ import { AlignmentType, BorderStyle, Paragraph, VerticalAlignTable } from 'docx'
 import { MONO, PAGE, SERIF, filled, mix, px, tint } from './docxUnits'
 
 /**
- * Mises en page Word des 14 modèles de CV (voir views/components/templates/*.jsx).
+ * Mises en page Word des 12 modèles de CV (voir views/components/templates/*.jsx).
  * Chaque fonction reçoit la boîte à outils Word (k) et le contenu du CV (cv), et renvoie
  * { children, margin?, pageBorders? }. Tailles en px CSS, comme dans les modèles.
  */
@@ -14,11 +14,11 @@ const TEMPLATE_KEYS = {
   'Le Créatif': 'creative', 'Le Créatif Studio': 'creative',
   'Le Minimaliste (ATS)': 'minimalist', 'Le Minimaliste Pur': 'minimalist',
   "L'Académique & Recherche": 'academic', "L'Académique": 'academic',
-  'Le Tech Lead': 'techlead', 'Le Tech Lead / Dev': 'techlead',
+  'Le Tech Lead': 'silicon', 'Le Tech Lead / Dev': 'silicon', // modèle retiré
   'Le Silicon Valley': 'silicon', 'Le Silicon': 'silicon',
   "L'Ingénieur & Industriel": 'engineer', "L'Ingénieur": 'engineer',
   "L'Élégant Prestige": 'prestige', 'Le Prestige': 'prestige',
-  'Le Portfolio Visuel': 'portfolio', 'Le Portfolio': 'portfolio',
+  'Le Portfolio Visuel': 'creative', 'Le Portfolio': 'creative', // modèle retiré
   'Le Condensé 1-Page': 'compact', 'Le Condensé': 'compact',
   "L'International / Expat": 'international', "L'International": 'international',
   'Le Polyvalent Pro-Afrique': 'proafrique', 'Pro-Afrique': 'proafrique',
@@ -283,48 +283,6 @@ function academic(k, cv) {
   }
 }
 
-// ─── 5. Le Tech Lead : bandeau sombre ──────────────────────────────────────────────────────
-function techlead(k, cv) {
-  const a = k.accent
-  const dark = '0F172A'
-  const h = { size: 13, letter: 1, prefix: '// ', after: 10, before: 24 }
-  // Bandeau élargi de son retrait intérieur (32 px) : le texte s'aligne sur la marge de 2 cm.
-  const bandInner = CONTENT
-  const contactWidth = px(230)
-  const identity = [
-    ...titleLine(k, cv, { size: 22, bold: true, color: 'FFFFFF' }, { line: 1.15 }),
-    ...nameLine(k, cv, { size: 14, color: '94A3B8' }, { before: 4 })
-  ]
-  const band = k.columns([{
-    width: CONTENT + px(64),
-    fill: dark,
-    padding: [28, 32, 28, 32],
-    borders: { bottom: k.border(k.bandAccent || a, 4, BorderStyle.SINGLE, 0) },
-    children: [
-      k.columns([
-        { width: bandInner - contactWidth, children: k.withAvatar(bandInner - contactWidth, avatar(k, 'rounded', 80), identity) },
-        { width: contactWidth, children: k.contactsStacked(cv.info, { size: 12, color: 'CBD5E1', iconColor: k.bandAccent || a }, { align: AlignmentType.RIGHT }) }
-      ])
-    ]
-  }], { indent: -px(32) })
-  const body = [
-    k.spacer(28),
-    ...sections(k, h, [['Profil professionnel', k.rich(cv.info.summary, { size: 13, color: '334155' }, { line: 1.6 })]]),
-    ...(filled(cv.info.summary) ? [k.spacer(20)] : []),
-    split(k, bandInner, 240, 28,
-        (w) => sections(k, h, [['Expériences professionnelles', experienceList(k, cv, w, {
-          title: { size: 14, bold: true, color: dark }, date: { size: 11.5, color: '64748B', font: MONO },
-          company: { size: 12.5, italics: true, color: a }, desc: { size: 13, color: '475569' }, gap: 16, rail: { color: a, width: 2, gap: 12 }
-        })]]),
-        (w) => sections(k, h, [
-          ['Compétences', k.chips(cv.skills, { size: 11, color: dark, fill: 'F1F5F9', borderColor: 'E2E8F0', font: MONO, prefix: '#' })],
-          ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: dark }, school: { size: 12, color: '64748B' }, date: { size: 11, color: '64748B', font: MONO }, gap: 10 })],
-          ['Langues', languageRows(k, cv, w, { name: { size: 12, color: dark }, level: { size: 12, color: '64748B', font: MONO } })]
-        ]))
-  ]
-  return { children: [band, ...body] }
-}
-
 // ─── 6. Le Silicon ─────────────────────────────────────────────────────────────────────────
 function silicon(k, cv) {
   const a = k.accent
@@ -430,45 +388,6 @@ function prestige(k, cv) {
           ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: '09090B' }, school: { size: 12, color: '52525B' }, date: { size: 11, color: '71717A' }, gap: 12 })],
           ['Compétences', k.chips(cv.skills, { size: 11.5, color: '27272A', borderColor: tint(a, 0.25) })],
           ['Langues', languageRows(k, cv, w, { name: { size: 12, color: '18181B' }, level: { size: 12, italics: true, color: '71717A' } })]
-        ]))
-    ]
-  }
-}
-
-// ─── 9. Le Portfolio ───────────────────────────────────────────────────────────────────────
-function portfolio(k, cv) {
-  const a = k.accent
-  const h = { size: 12, letter: 1.2, prefix: '// ', after: 10, before: 24 }
-  // Encadré élargi de son retrait intérieur (24 px) : le texte s'aligne sur la marge de 2 cm.
-  const inner = CONTENT
-  const photo = k.assets.avatars?.['rounded-lg'] || k.assets.initials?.portfolio
-  const identity = [
-    ...titleLine(k, cv, { size: 24, bold: true, color: a }, { line: 1.1 }),
-    ...nameLine(k, cv, { size: 14, color: '52525B' }, { before: 4 }),
-    ...k.contactsInline(cv.info, { size: 12, color: '71717A', iconColor: a }, { before: 8 })
-  ]
-  const frame = k.border(tint(a, 0.12), 1, BorderStyle.SINGLE, 0)
-  return {
-    children: [
-      k.columns([{
-        width: CONTENT + px(48),
-        fill: 'FAFAFA',
-        padding: [24, 24, 24, 24],
-        borders: { top: frame, bottom: frame, left: frame, right: frame },
-        children: k.withAvatar(inner, { data: photo, size: 64 }, identity, { gap: 20 })
-      }], { indent: -px(24) }),
-      k.spacer(28),
-      ...sections(k, h, [['Profil professionnel', k.rich(cv.info.summary, { size: 13.5, color: '3F3F46' }, { line: 1.6 })]]),
-      ...(filled(cv.info.summary) ? [k.spacer(24)] : []),
-      split(k, CONTENT, 240, 28,
-        (w) => sections(k, h, [['Expériences professionnelles', experienceList(k, cv, w, {
-          title: { size: 14.5, bold: true, color: '09090B' }, date: { size: 11.5, color: '71717A' },
-          company: { size: 13, italics: true, color: a }, desc: { size: 13, color: '52525B' }, gap: 14, dashed: 'E4E4E7'
-        })]]),
-        (w) => sections(k, h, [
-          ['Compétences', k.chips(cv.skills, { size: 11.5, bold: true, color: a, fill: tint(a, 0.07) })],
-          ['Formation', educationList(k, cv, w, { degree: { size: 13, bold: true, color: '18181B' }, school: { size: 12, color: '71717A' }, date: { size: 11, color: '71717A' }, gap: 10 })],
-          ['Langues', languageRows(k, cv, w, { name: { size: 12, color: '18181B' }, level: { size: 12, color: '71717A' } })]
         ]))
     ]
   }
@@ -714,7 +633,7 @@ function europeen(k, cv) {
   }
 }
 
-const LAYOUTS = { europeen, executive, creative, minimalist, academic, techlead, silicon, engineer, prestige, portfolio, compact, international, proafrique, atsbleu }
+const LAYOUTS = { europeen, executive, creative, minimalist, academic, silicon, engineer, prestige, compact, international, proafrique, atsbleu }
 
 export function buildTemplateLayout(templateName, kit, cv) {
   return LAYOUTS[templateKey(templateName)](kit, cv)
