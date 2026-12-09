@@ -428,7 +428,7 @@
       sprite: { idle: 'rh-idle', sms: 'rh-sms', angry: 'rh-angry', hurt: 'rh-hurt', surrender: 'rh-surrender', defeated: 'rh-defeated', usb: 'rh-usb', shredder: 'rh-shredder', present: 'rh-present', rage: 'rh-stamp-rage', phone: 'rh-phone-final', pajamas: 'rh-pajamas' }
     },
     intern: { name: () => 'Kévin, le stagiaire', side: 'foe', sprite: { idle: 'intern-walk-1', attack: 'intern-attack', dizzy: 'intern-dizzy' }, faces: 'left' },
-    accountant: { name: () => 'Mme Ngo, comptable', side: 'foe', sprite: { idle: 'accountant-walk-1', attack: 'accountant-attack', dizzy: 'accountant-dizzy' }, faces: 'left' },
+    accountant: { name: () => 'Mme Ngo, la comptable', side: 'foe', sprite: { idle: 'accountant-walk-1', attack: 'accountant-attack', dizzy: 'accountant-dizzy' }, faces: 'left' },
     guard: { name: () => 'Roger, le vigile', side: 'foe', sprite: { idle: 'guard-walk-1', attack: 'guard-attack', dizzy: 'guard-dizzy' }, faces: 'left' },
     // Les mêmes, une fois passés du côté de Léon (acte 5).
     kevin: { name: () => 'Kévin', side: 'ally', sprite: { idle: 'intern-walk-1', wet: 'intern-wet' }, faces: 'left' },
@@ -476,8 +476,8 @@
 
     // ── ACTE 2 : la rue ──
     wave1: [
-      { left: 'hero:angry', right: 'intern:idle', speak: 'right', text: 'Désolé, {nom}… Si je vous laisse passer, je perds mon stage. Et mon café gratuit.' },
-      { speak: 'left', text: 'Je ne t’en veux pas, Kévin. Merci pour ton SMS. Mais écarte-toi : un carnet, ça vole vite !' }
+      { left: 'hero:angry', right: 'intern:idle', speak: 'right', text: 'Désolé, Monsieur Atangana… Si je vous laisse passer, je perds mon stage. Et mon café gratuit.' },
+      { speak: 'left', text: 'Je ne t’en veux pas, Kévin. (tout bas) Merci pour le message de ce matin. Mais écarte-toi : un carnet, ça vole vite !' }
     ],
     wave2: [
       { left: 'hero:idle', right: 'accountant:idle', speak: 'right', text: '{nom} ! Le RH m’a promis une prime si je vous arrête. Rien de personnel, c’est la comptabilité.' },
@@ -516,20 +516,20 @@
     // ── ACTE 4 : l'open space ──
     office: [
       { music: 'tension', bg: 'bg-office', clock: '12 h 15', left: 'hero:idle', speak: 'narrator', text: '3e étage, 12 h 15. L’open space où {nom} a passé huit ans. Son bureau est déjà vide.' },
-      { right: 'kevin:idle', speak: 'right', text: '(caché derrière la photocopieuse) Psst ! {nom} ! Le RH a imprimé votre projet ce matin et il a jeté les brouillons. Il en reste trois pages dans l’étage !' },
+      { right: 'kevin:idle', speak: 'right', text: '(caché derrière la photocopieuse) Psst ! Monsieur Atangana ! Ce matin, le RH a vidé votre bureau et jeté vos brouillons de Baobab. Il en reste trois pages dans l’étage !' },
       { left: 'hero:angry', speak: 'left', text: 'Des pages avec mes notes écrites à la main… La preuve !' },
-      { speak: 'right', text: 'Et la clé USB est dans son bureau, au 12e. Mais votre badge ne monte pas jusque-là.' },
+      { speak: 'right', text: 'Et la salle du conseil est au 12e. Votre badge visiteur ne monte pas jusque-là.' },
       { speak: 'narrator', item: 'page-baobab', text: 'Trouvez les 3 pages du projet Baobab : une après chaque vague.' }
     ],
     page1: [{ left: 'hero:proof', right: null, speak: 'left', sfx: 'page', item: 'page-baobab', text: '« Page 1 : le schéma de l’usine. Je l’ai dessiné sur la table de la cuisine, Junior sur les genoux. »' }],
     page2: [{ left: 'hero:proof', right: null, speak: 'left', sfx: 'page', item: 'page-baobab', text: '« Page 7 : le budget. Mme Ngo m’avait aidé à vérifier les chiffres… »' }],
     page3: [
       { left: 'hero:proof', right: null, speak: 'left', sfx: 'page', item: 'page-baobab', text: '« Page 12 : ma signature, et la date. Deux ans déjà. »' },
-      { left: 'hero:victory', speak: 'left', text: 'Les trois pages. La preuve. Maintenant, l’ascenseur !' }
+      { left: 'hero:victory', speak: 'left', text: 'Les trois pages. La preuve. Je prends l’ascenseur, et tant pis pour le badge !' }
     ],
     elevator: [
       { music: 'villain', cine: 'scene-elevator', clock: '13 h 05', speak: 'narrator', sfx: 'stamp', shake: true, text: 'Ding. Les portes de l’ascenseur s’ouvrent… sur Monsieur RH. Et six vigiles.' },
-      { bg: 'bg-office', left: 'hero:proof', right: 'rh:idle', speak: 'right', text: 'Vous cherchez ceci, Atangana ? (il lui arrache les pages) Merci de les avoir rassemblées pour moi.' },
+      { bg: 'bg-office', left: 'hero:proof', right: 'rh:idle', speak: 'right', text: 'Merci, Atangana. (il lui arrache les pages) C’est gentil de les avoir rassemblées pour moi.' },
       { left: 'hero:angry', speak: 'left', text: 'Rendez-moi ça. Tout de suite.' },
       { right: 'rh:shredder', speak: 'right', sfx: 'shred', shake: true, text: '(il glisse les pages dans le broyeur) Oups. Réorganisation.' },
       { left: 'hero:hurt', speak: 'left', shake: true, flash: true, sfx: 'thunder', text: 'NON !' },
@@ -538,7 +538,7 @@
 
     // ── ACTE 5 : tout est perdu, puis le retournement ──
     rain: [
-      { music: 'sad', cine: 'scene-rain', rain: true, clock: '13 h 20', speak: 'narrator', flash: true, sfx: 'thunder', text: 'Jeté dehors. Plus de badge, plus de preuves, plus de carnets. La pluie de Douala tombe d’un coup, comme toujours.' },
+      { music: 'sad', cine: 'scene-rain', rain: true, clock: '13 h 20', speak: 'narrator', flash: true, sfx: 'thunder', text: 'Jeté dehors. Plus de badge, plus de preuves, plus d’espoir. La pluie de Douala tombe d’un coup, comme toujours.' },
       { bg: 'bg-street', left: 'hero:sit', right: null, speak: 'left', text: 'Peut-être qu’il a raison… Peut-être que je ne suis qu’une ligne dans un tableau.' },
       { speak: 'narrator', sfx: 'buzz', text: 'Le téléphone vibre. 3 % de batterie. Un message vocal de Grâce.' },
       { right: 'grace', speak: 'right', text: '{nom}… Je sais que tu ne répondras pas, tu es en train de te battre. Je voulais juste te dire : quoi qu’il arrive aujourd’hui, ce soir, tu rentres chez toi la tête haute. On t’attend.' },
@@ -548,7 +548,7 @@
       { right: 'ngo:umbrella', speak: 'right', text: 'Vous allez attraper froid, {nom}.' },
       { speak: 'left', text: 'Madame Ngo ? Vous venez finir le travail ?' },
       { speak: 'right', text: 'Je viens réparer une erreur. J’ai fouillé les sauvegardes de la comptabilité. Vos notes de frais pour Baobab, vos courriels, deux ans de dates… Tout est là.' },
-      { right: 'ngo:usb', speak: 'right', item: 'usb-key', text: 'Mes comptes sont toujours justes, {nom}. Et aujourd’hui, ils ne le sont pas.' },
+      { right: 'ngo:usb', speak: 'right', item: 'usb-key', text: 'Je vous l’avais dit : mes comptes sont toujours justes. Et dans ces comptes-là, Baobab porte votre nom.' },
       { right: 'kevin:wet', speak: 'right', text: '(arrive en courant, trempé) Et moi, j’ai filmé le RH en train de broyer vos pages ! Avec mon téléphone ! En 4K !' },
       { right: 'roger:keys', speak: 'right', text: '(sort de l’ombre, des clés à la main) Le parking souterrain. L’ascenseur de service monte jusqu’au 12e. Je n’ai rien vu, comme d’habitude.' },
       { left: 'hero:tired', speak: 'left', text: 'Vous… Vous faites ça pour moi ?' },
@@ -576,9 +576,9 @@
 
     // ── ACTE 7 : la salle du conseil ──
     boss: [
-      { music: 'villain', cine: 'scene-boardroom', clock: '14 h 58', speak: 'narrator', shake: true, text: '12e étage, 14 h 58. {nom} pousse la double porte de la salle du conseil. Toute la salle se retourne.' },
+      { music: 'villain', cine: 'scene-boardroom', clock: '14 h 58', speak: 'narrator', shake: true, text: '12e étage, 14 h 58. Monsieur RH a commencé sans attendre 15 h. {nom} pousse la double porte : toute la salle se retourne.' },
       { bg: 'bg-boardroom', left: 'hero:angry', right: 'rh:present', speak: 'right', text: '… et c’est ainsi que MON projet Baobab sauvera l’usine de Bon…' },
-      { left: 'hero:proof', speak: 'left', text: '… de Bonabéri. Page 12, en bas à droite. Ma signature.' },
+      { left: 'hero:proof', speak: 'left', text: '… de Bonabéri. Je connais la suite, monsieur : c’est moi qui l’ai écrite.' },
       { right: 'ceo:surprised', speak: 'right', text: 'Monsieur Atangana ? On m’a dit que vous aviez démissionné ce matin.' },
       { left: 'hero:angry', speak: 'left', text: 'On vous a menti, madame. On m’a licencié par SMS. Pour me voler ce projet.' },
       { right: 'rh:angry', speak: 'right', shake: true, text: 'C’est absurde ! Sécurité ! … Sécurité ? … Roger ?!' },
@@ -595,7 +595,7 @@
       { right: 'rh:surrender', speak: 'right', text: 'Un… un SMS ?' },
       { right: 'ceo:point', speak: 'right', shake: true, sfx: 'stamp', text: 'Non. En face. Ça s’appelle le respect. Vous êtes renvoyé.' },
       { music: 'joy', cine: 'scene-ending', speak: 'narrator', text: 'Toute la salle applaudit. Les employés de l’étage se pressent à la porte.' },
-      { bg: 'bg-boardroom', left: 'hero:idle', right: 'ceo:clap', speak: 'right', text: 'Monsieur Atangana, votre projet est le meilleur que j’aie vu depuis dix ans. Je vous confie sa direction. Vos conditions ?' },
+      { bg: 'bg-boardroom', left: 'hero:idle', right: 'ceo:clap', speak: 'right', text: 'Monsieur Atangana, votre licenciement est annulé. Votre projet est le meilleur que j’aie vu depuis dix ans : je vous confie sa direction. Vos conditions ?' },
       { speak: 'left', text: 'Trois conditions. Un : plus jamais personne ne sera licencié par SMS dans cette entreprise.' },
       { right: 'ceo:arms', speak: 'right', text: 'Accordé.' },
       { speak: 'left', text: 'Deux : Kévin est embauché en CDI. Il a eu le courage que d’autres n’ont pas eu.' },
@@ -614,7 +614,7 @@
     // Scène après le générique.
     postcredit: [
       { music: 'villain', cine: 'scene-postcredit', clock: '21 h 12', speak: 'narrator', text: 'Ce soir-là, quelque part à Douala…' },
-      { speak: 'narrator', sfx: 'buzz', shake: true, text: 'Bzzz… Bzzz…', smsFrom: 'Le cabinet', smsTime: '21:12', sms: 'Bonjour Monsieur. Suite à la réorganisation, votre contrat de consultant prend fin ce jour. Cordialement, le cabinet. 🙂' },
+      { speak: 'narrator', sfx: 'buzz', shake: true, text: 'Bzzz… Bzzz…', smsFrom: 'Le cabinet de conseil', smsTime: '21:12', sms: 'Bonjour Monsieur. Suite à votre renvoi de BigCorp, notre promesse d’embauche prend fin ce jour. Cordialement, le cabinet de conseil 🙂' },
       { right: 'rh:pajamas', speak: 'right', shake: true, text: 'PAR SMS ?!' },
       { speak: 'narrator', text: 'Il ouvre son ordinateur et tape lentement : « D… o… u… z… C… V ».' }
     ]
@@ -1841,11 +1841,11 @@
   }
 
   const OVER_TEXT = {
-    street: 'Les employés du RH ont eu raison de {nom}… Relevez-vous, la famille compte sur vous !',
-    lobby: 'Roger a fait respecter le règlement… Mais un badge, ça se gagne. Encore un effort, {nom} !',
-    office: 'Les pages sont encore dans l’étage. Deux ans de travail ne s’abandonnent pas, {nom} !',
-    parking: 'Les consultants ont « optimisé » {nom}… L’ascenseur attend toujours. Kévin et Mme Ngo aussi !',
-    boardroom: 'Monsieur RH a eu le dernier mot… pour cette fois. Deux cents familles comptent sur vous, {nom} !'
+    street: 'Les employés de BigCorp ont arrêté {nom} en pleine rue… Relevez-vous : la présentation est à 15 h, et la famille compte sur vous !',
+    lobby: 'L’accueil de BigCorp a barré la route à {nom}… Relevez-vous : les ascenseurs sont juste derrière !',
+    office: 'Les collègues ont plaqué {nom} au sol… Relevez-vous : les pages sont encore dans l’étage, et deux ans de travail ne s’abandonnent pas !',
+    parking: 'Les consultants ont « optimisé » {nom}… Relevez-vous : Kévin, Mme Ngo et Roger vous attendent à l’ascenseur !',
+    boardroom: 'Monsieur RH a eu le dernier mot… pour cette fois. Relevez-vous : deux cents familles comptent sur vous !'
   }
   const RETRY_TEXT = { street: 'Réessayer la rue', lobby: 'Réessayer le hall', office: 'Réessayer l’open space', parking: 'Réessayer le parking', boardroom: 'Réessayer contre Monsieur RH' }
 
@@ -1861,7 +1861,7 @@
     ui.hud.hidden = true
     ui.pad.hidden = true
     $('end-title').textContent = 'FIN… ou presque.'
-    $('end-text').textContent = fill('{nom} a gagné sa journée sans jamais renoncer. Et vous, votre CV est-il prêt pour la suite ? Créez-le en dix minutes sur DouzCV.')
+    $('end-text').textContent = fill('{nom} est tombé, il s’est relevé, et il a gagné sa journée. Et vous, votre CV est-il prêt pour la suite ? Créez-le en dix minutes sur DouzCV.')
     $('end-score').textContent = state.score
     $('btn-douzcv').href = DOUZCV_URL
     ui.end.hidden = false
