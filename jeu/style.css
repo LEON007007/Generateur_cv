@@ -173,6 +173,12 @@ body.is-touch .vn-text { font-size: 4cqh; }
 @media (orientation: portrait) and (pointer: coarse) {
   .rotate { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 10%; font-family: var(--display); font-size: 26px; line-height: 1.2; letter-spacing: .03em; text-align: center; text-transform: uppercase; color: var(--yellow); background: #0A0E16; }
   .rotate-phone { width: 70px; height: 120px; border: 6px solid var(--paper); border-radius: 14px; animation: turn 1.8s ease-in-out infinite; }
+  .rotate p { margin: 0; }
+  .rotate-btn { min-height: 56px; padding: 0 28px; font-family: var(--body); font-size: 18px; letter-spacing: 0; text-transform: none; }
+  .rotate-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+  /* Aide affichée seulement si l'écran n'a pas pivoté après l'appui sur le bouton. */
+  .rotate-hint { max-width: 320px; font-family: var(--body); font-size: 15px; line-height: 1.45; letter-spacing: 0; text-transform: none; color: var(--paper); visibility: hidden; }
+  .rotate-hint.is-shown { visibility: visible; animation: pop .35s ease-out; }
 }
 @keyframes turn { 0%, 20% { rotate: 0deg; } 55%, 80% { rotate: -90deg; } 100% { rotate: 0deg; } }
 

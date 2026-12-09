@@ -1902,6 +1902,16 @@
       .catch(lockLandscape)
   }
 
+  // Écran « Tournez votre téléphone » : il recouvre le logo, donc le bouton fait ce que ferait l'appui
+  // sur le logo (plein écran + paysage, possible sur Android). Si l'écran reste en portrait
+  // (iPhone, rotation bloquée), on explique comment débloquer la rotation.
+  $('btn-rotate').addEventListener('click', () => {
+    const hint = $('rotate-hint')
+    hint.classList.remove('is-shown')
+    enterFullscreen()
+    window.setTimeout(() => { if (portraitQuery.matches) hint.classList.add('is-shown') }, 800)
+  })
+
   $('btn-resume').addEventListener('click', togglePause)
   $('btn-pause').addEventListener('click', togglePause)
   $('btn-quit').addEventListener('click', startStory)
