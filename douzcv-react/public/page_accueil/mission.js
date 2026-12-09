@@ -95,35 +95,19 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// Film de présentation : bouton Lecture, chapitres cliquables, appel à l'action à la fin.
+// Film de présentation : le bouton lance la vidéo avec le son ; à la fin, il revient.
 document.addEventListener('DOMContentLoaded', () => {
   const video = document.getElementById('film-video');
-  if (!video) return;
   const play = document.getElementById('film-play');
-  const end = document.getElementById('film-end');
-  const chapters = [...document.querySelectorAll('#film-chapters button')];
-  const start = (time) => {
+  if (!video || !play) return;
+  play.addEventListener('click', () => {
     play.hidden = true;
-    end.hidden = true;
     video.controls = true;
-    if (typeof time === 'number') video.currentTime = time;
     video.play().catch(() => {});
-  };
-  play.addEventListener('click', () => start());
-  document.getElementById('film-replay').addEventListener('click', () => start(0));
-  chapters.forEach((button) => button.addEventListener('click', () => {
-    start(Number(button.dataset.t));
-    video.closest('figure').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }));
-  video.addEventListener('timeupdate', () => {
-    const t = video.currentTime;
-    chapters.forEach((button, i) => {
-      const next = chapters[i + 1] ? Number(chapters[i + 1].dataset.t) : Infinity;
-      button.classList.toggle('is-active', t >= Number(button.dataset.t) && t < next);
-    });
   });
   video.addEventListener('ended', () => {
     video.controls = false;
-    end.hidden = false;
+    video.currentTime = 0;
+    play.hidden = false;
   });
 });

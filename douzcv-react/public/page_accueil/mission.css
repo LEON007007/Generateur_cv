@@ -276,55 +276,29 @@ body.mission-theme {
   .mission-theme .hero-title-underlined { margin-bottom: .12em; }
 }
 
-/* ─── Film de présentation (#video) : la première pièce du dossier ─────────────────
-   Bureau : titre et programme à droite, l'écran à gauche (le plus grand élément).
-   Téléphone : titre, puis l'écran, puis le programme et le bouton. */
-.m-film { padding-top: clamp(40px, 5vw, 72px); }
-.m-film-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); grid-template-areas: "frame head" "frame side"; column-gap: clamp(32px, 4vw, 64px); row-gap: 28px; align-items: start; }
-.m-film-head { grid-area: head; align-self: end; }
-.m-film-head .m-display { font-size: clamp(48px, 5.6vw, 88px); }
-.m-film-head .m-lead { margin-top: 18px; font-size: 18px; }
-.m-film-frame { grid-area: frame; position: relative; margin: 0; padding: 14px; background: var(--m-paper); border: 3px solid var(--m-ink); border-radius: 14px; box-shadow: 12px 12px 0 var(--m-ink); transform: rotate(-.6deg); }
-.m-film-label { position: absolute; top: -18px; left: 22px; z-index: 3; padding: 6px 14px; color: var(--m-ink); background: var(--m-yellow); border: 2px solid var(--m-ink); font-family: var(--m-typed); font-size: 15px; transform: rotate(-2deg); }
+/* ─── Film de présentation (#video) : un titre, la vidéo. Rien d'autre. ─── */
+.m-film { padding: clamp(36px, 5vw, 64px) 0 clamp(56px, 7vw, 96px); }
+.m-film-grid { display: grid; justify-items: center; gap: clamp(24px, 3vw, 40px); }
+.m-film .m-display { font-size: clamp(40px, 6vw, 92px); text-align: center; }
+.m-film-frame { position: relative; width: min(100%, 1040px); margin: 0; padding: 14px; background: var(--m-paper); border: 3px solid var(--m-ink); border-radius: 14px; box-shadow: 12px 12px 0 var(--m-ink); }
 .m-film-tape { position: absolute; z-index: 3; width: 92px; height: 26px; background: rgb(230 216 188 / 85%); box-shadow: 0 2px 6px rgb(11 19 32 / 18%); }
 .m-film-tape-a { top: -10px; right: 28px; transform: rotate(8deg); }
 .m-film-tape-b { bottom: -10px; left: 36px; transform: rotate(-6deg); }
-.m-film-screen { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--m-ink); }
+.m-film-screen { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--m-bg); }
 .m-film-screen video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .m-film-play { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end; gap: 16px; padding: 0 4.5% 5%; border: 0; color: var(--m-ink); background: transparent; cursor: pointer; font: inherit; }
+.m-film-play[hidden] { display: none; }
 .m-film-play-disc { display: grid; width: clamp(64px, 8vw, 104px); aspect-ratio: 1; place-items: center; border: 4px solid var(--m-ink); border-radius: 50%; background: var(--m-yellow); box-shadow: 6px 6px 0 var(--m-ink); transition: transform .2s ease, box-shadow .2s ease; animation: m-pulse 2.2s ease-out infinite; }
 .m-film-play-disc svg { width: 42%; height: 42%; margin-left: 8%; fill: var(--m-ink); }
-.m-film-play-text { display: flex; flex-direction: column; font-family: var(--m-display); font-size: clamp(22px, 2.4vw, 34px); line-height: 1; text-transform: uppercase; text-align: left; }
-.m-film-play-text small { margin-top: 6px; font-family: var(--m-typed); font-size: 14px; text-transform: none; color: var(--m-ink-soft); }
+.m-film-play-text { font-family: var(--m-display); font-size: clamp(22px, 2.4vw, 34px); line-height: 1; text-transform: uppercase; }
 .m-film-play:hover .m-film-play-disc, .m-film-play:focus-visible .m-film-play-disc { transform: translate(-2px, -2px) scale(1.04); box-shadow: 9px 9px 0 var(--m-ink); }
 .m-film-play:focus-visible { outline: 4px solid var(--m-yellow); outline-offset: -8px; }
-.m-film-end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; background: rgb(11 19 32 / 96%); }
-.m-film-end[hidden], .m-film-play[hidden] { display: none; }
-.m-film-end-title { margin: 0; font-family: var(--m-display); font-size: clamp(26px, 3.4vw, 48px); line-height: 1; text-transform: uppercase; color: var(--m-cream); }
-.m-film-replay { border: 0; background: none; color: var(--m-cream); font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer; }
-.m-film-side { grid-area: side; }
-.m-film-side-title { margin: 0 0 10px; font-family: var(--m-typed); font-size: 18px; color: var(--m-muted); }
-.m-film-chapters { margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--m-ink); }
-.m-film-chapters button { display: flex; width: 100%; align-items: baseline; gap: 14px; padding: 13px 4px; border: 0; border-bottom: 1px solid rgb(11 19 32 / 18%); color: var(--m-ink); background: none; font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; transition: background .2s ease, padding .2s ease; }
-.m-film-chapters b { min-width: 42px; font-family: var(--m-mono); font-size: 13px; color: var(--m-muted); }
-.m-film-chapters button:hover, .m-film-chapters button:focus-visible { padding-left: 12px; background: rgb(255 225 77 / 45%); }
-.m-film-chapters button.is-active { background: var(--m-yellow); }
-.m-film-chapters button.is-active b { color: var(--m-ink); }
-.m-film-cta { margin-top: 24px; }
-.m-film-note { margin: 10px 0 0; font-size: 13px; color: var(--m-muted); }
-@media (max-width: 1040px) {
-  .m-film-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "frame" "side"; }
-  .m-film-head { align-self: start; }
-  .m-film-frame { transform: none; box-shadow: 8px 8px 0 var(--m-ink); }
-}
 @media (max-width: 640px) {
-  .m-film-frame { padding: 8px; }
-  .m-film-play { gap: 10px; padding: 0 4% 4%; }
+  .m-film-frame { padding: 8px; box-shadow: 6px 6px 0 var(--m-ink); }
+  .m-film-play { padding: 0 4% 4%; }
   .m-film-play-disc { width: 52px; border-width: 3px; box-shadow: 4px 4px 0 var(--m-ink); }
   .m-film-play-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .m-film-tape-a { width: 64px; right: 14px; }
-  .m-film-play-text small { display: none; }
-  .m-film-cta { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .m-film-play-disc { animation: none; }
