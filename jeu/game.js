@@ -1,9 +1,11 @@
 /*
  * « Licencié par SMS » — jeu de bagarre comique en 2D (HTML, CSS, JS, sans dépendance).
  *
- * Déroulé : logo animé → nom du héros → histoire en dialogues → la rue (4 vagues d'employés envoyés
- * par le RH, chacune présentée par un dialogue) → le hall (combat contre Monsieur RH) → fin.
- * Les images sont dans assets/ (voir PROMPTS.md).
+ * Déroulé (voir SCENARIO.md) : 7 actes, 5 niveaux, une horloge qui court jusqu'à 15 h.
+ * Le SMS (dialogues) → la rue (4 vagues) → le hall (Roger en mini-boss) → l'open space (3 pages du projet
+ * Baobab à ramasser) → le piège de l'ascenseur et la pluie (dialogues) → le parking (consultants, alliés,
+ * course à l'ascenseur) → la salle du conseil (Monsieur RH en 3 phases) → dénouement et scène après le générique.
+ * Les images sont dans assets/ (voir PROMPTS.md ; planches découpées par planches/decouper.py).
  */
 (() => {
   'use strict'
@@ -14,20 +16,31 @@
   // Dans le site : retour aux modèles ; joué à part (serveur du jeu) : le site en ligne.
   const DOUZCV_URL = location.port === '5180' ? 'https://generateur-cv-delta-coral.vercel.app/' : '/modeles'
 
-  const HERO = { speed: 250, maxHp: 6, pens: 36, invulnerable: 1.1 }
+  const HERO = { speed: 250, maxHp: 100, pens: 36, invulnerable: 1.1 }
+  const HIT_PCT = 5 // un coup « de base » (damage: 1) enlève 5 % de vie
   const JUMP_SPEED = 640 // vitesse verticale au départ du saut
   const GRAVITY = 1900
   const AIRBORNE = 46 // au-dessus de cette hauteur, Léon passe au-dessus des attaques
   const RUN_AFTER = 0.55 // secondes de marche continue avant de courir
   // Bande de sol où marchent les personnages, selon le décor.
-  const GROUNDS = { street: [440, 528], lobby: [412, 530] }
+  const GROUNDS = { street: [440, 528], lobby: [412, 530], office: [405, 530], parking: [405, 530], boardroom: [415, 530] }
   // Hauteur à l'écran (au premier plan) de chaque personnage, mesurée sur sa pose de référence.
-  const SIZES = { hero: ['hero-idle', 176], intern: ['intern-walk-1', 160], accountant: ['accountant-walk-1', 164], guard: ['guard-walk-1', 194], rh: ['rh-idle', 236] }
+  const SIZES = {
+    hero: ['hero-idle', 176], intern: ['intern-walk-1', 160], accountant: ['accountant-walk-1', 164], guard: ['guard-walk-1', 194], rh: ['rh-idle', 236],
+    consultant: ['consultant-walk-1', 172], consultante: ['consultante-walk-1', 168], roger: ['guard-walk-1', 228]
+  }
+  // Poses venues d'une autre planche, dessinées plus petites : on les remet à la taille du personnage.
+  const POSE_SCALE = { 'rh-phone-final': 1.33, 'rh-stamp-rage': 1.3 }
 
   const ENEMY_TYPES = {
     intern: { hp: 2, speed: 125, score: 100, ranged: true, damage: 1 },
     accountant: { hp: 3, speed: 108, score: 150, ranged: false, damage: 1 },
-    guard: { hp: 6, speed: 150, score: 300, ranged: false, damage: 2, charge: true }
+    guard: { hp: 6, speed: 150, score: 300, ranged: false, damage: 2, charge: true },
+    // Les consultants lancent des rapports qui ralentissent Léon.
+    consultant: { hp: 3, speed: 118, score: 200, ranged: true, shot: 'report', damage: 1 },
+    consultante: { hp: 3, speed: 126, score: 200, ranged: true, shot: 'report', damage: 1 },
+    // Roger, mini-boss du hall : les images du vigile, en plus grand, plus de vie, des charges plus fréquentes.
+    roger: { hp: 32, speed: 165, score: 1500, ranged: false, damage: 2, charge: true, sprite: 'guard', boss: 'ROGER, LE VIGILE' }
   }
   const WAVES = [
     { x: 430, label: 'Vague 1', dialog: 'wave1', foes: ['intern', 'intern', 'intern'] },
@@ -35,6 +48,26 @@
     { x: 1900, label: 'Vague 3', dialog: 'wave3', foes: ['accountant', 'accountant', 'guard', 'intern'] },
     { x: 2620, label: 'Vague 4', dialog: 'wave4', foes: ['guard', 'intern', 'accountant', 'guard', 'intern'] }
   ]
+  const STREET_CLOCK = '8 h 10'
+  // Niveaux à un seul écran, après la rue. waveDialogs : dialogue avant la vague du même rang.
+  // outro : dialogue(s) joués à la fin, puis on passe à next.
+  const LEVELS = {
+    lobby: {
+      bg: 'bg-lobby', clock: '10 h 30', title: 'Le hall', intro: 'hall', next: 'office', outro: ['hall-end'],
+      waves: [['intern', 'accountant', 'intern', 'accountant'], ['roger']], waveDialogs: [null, 'roger']
+    },
+    office: {
+      bg: 'bg-office', clock: '12 h 15', title: 'L’open space', intro: 'office', next: 'parking', outro: ['elevator', 'rain'], pages: true,
+      waves: [['intern', 'accountant', 'intern'], ['accountant', 'guard', 'intern', 'intern'], ['guard', 'accountant', 'intern', 'guard', 'accountant']]
+    },
+    parking: {
+      bg: 'bg-parking', clock: '13 h 50', title: 'Le parking', intro: 'parking', next: 'boardroom', outro: ['parking-end'], allies: true, race: true,
+      waves: [['consultant', 'consultante', 'consultant'], ['consultante', 'guard', 'consultant', 'consultante'], ['consultant', 'consultante', 'guard', 'consultant']],
+      waveDialogs: [null, null, 'roger-help']
+    },
+    boardroom: { bg: 'bg-boardroom', clock: '14 h 58', title: 'La salle du conseil', intro: 'boss', boss: true }
+  }
+  const ELEVATOR_X = 820 // portes de l'ascenseur de service, dans le parking
 
   // ─── Images ──────────────────────────────────────────────────────────────
   const PNG = [
@@ -43,9 +76,31 @@
     'intern-walk-1', 'intern-walk-2', 'intern-attack', 'intern-dizzy', 'accountant-walk-1', 'accountant-walk-2', 'accountant-attack',
     'accountant-dizzy', 'guard-walk-1', 'guard-walk-2', 'guard-attack', 'guard-dizzy',
     'rh-idle', 'rh-sms', 'rh-throw-letters', 'rh-throw-stamp', 'rh-hurt', 'rh-angry', 'rh-defeated', 'rh-surrender',
-    'notebook', 'notebook-red', 'pen', 'pen-red', 'coffee-cup', 'letter', 'stamp', 'coffee', 'notebooks-pack', 'pen-case', 'star', 'heart'
+    'notebook', 'notebook-red', 'pen', 'pen-red', 'coffee-cup', 'letter', 'stamp', 'coffee', 'notebooks-pack', 'pen-case', 'star', 'heart',
+    // Version longue (planches 7 à 11)
+    'ceo-idle', 'ceo-arms', 'ceo-surprised', 'ceo-phone', 'ceo-point', 'ceo-clap',
+    'consultant-walk-1', 'consultant-walk-2', 'consultant-attack', 'consultant-dizzy', 'consultante-walk-1', 'consultante-walk-2', 'consultante-attack', 'consultante-dizzy',
+    'ngo-umbrella', 'ngo-usb', 'intern-wet', 'guard-keys', 'hero-sit-rain', 'hero-drawing', 'hero-proof', 'hero-donuts',
+    'rh-usb', 'rh-shredder', 'rh-present', 'rh-stamp-rage', 'rh-phone-final', 'rh-pajamas',
+    'page-baobab', 'usb-key', 'drawing', 'badge', 'report', 'stamp-floor', 'umbrella', 'donuts-bag',
+    // Mouvements (planches 14 à 21) : marche en 6 temps, coups de Léon en 3 temps, touché / renversé
+    ...['hero', 'intern', 'accountant', 'guard', 'consultant', 'consultante', 'rh'].flatMap(w => [1, 2, 3, 4, 5, 6].map(i => `${w}-step-${i}`)),
+    'hero-run-1', 'hero-run-2',
+    ...['jab', 'cross', 'hook', 'uppercut', 'frontkick', 'lowkick', 'roundhouse', 'flykick'].flatMap(c => [1, 2, 3].map(i => `hero-${c}-${i}`)),
+    ...['intern', 'accountant', 'guard', 'consultant', 'consultante'].flatMap(w => [`${w}-hit`, `${w}-down`]),
+    'rh-kicked', 'rh-charge',
+    // Effets pixelfx (planches d'animation rendues par pixelfx, voir FX_SHEETS)
+    'fx/hit-spark', 'fx/crit-hit', 'fx/pow-paf', 'fx/pow-bam'
   ]
-  const JPG = ['bg-home', 'bg-street', 'bg-lobby', 'scene-morning', 'scene-sms', 'scene-angry', 'scene-ending', 'portrait-grace', 'portrait-maelle', 'portrait-junior']
+  // [images, largeur, hauteur, pivot x, pivot y, colonnes, échelle, décalage du point d'impact au-dessus du pivot] — 30 images/s
+  const FX_SHEETS = {
+    'hit-spark': [16, 136, 80, 44, 64, 4, 2.2, 40], 'crit-hit': [28, 216, 136, 84, 106, 5, 1.8, 40],
+    'pow-paf': [33, 184, 144, 92, 72, 6, 1.3, 0], 'pow-bam': [33, 184, 144, 92, 72, 6, 1.3, 0]
+  }
+  const JPG = [
+    'bg-home', 'bg-street', 'bg-lobby', 'scene-morning', 'scene-sms', 'scene-angry', 'scene-ending', 'portrait-grace', 'portrait-maelle', 'portrait-junior',
+    'bg-office', 'bg-parking', 'bg-boardroom', 'bg-home-night', 'scene-kevin-sms', 'scene-elevator', 'scene-rain', 'scene-boardroom', 'scene-postcredit'
+  ]
   const images = {}
   const anchors = {} // position horizontale des pieds (0 à 1) de chaque pose, pour que le corps ne saute pas
   const loading = [...PNG.map((n) => [n, 'png']), ...JPG.map((n) => [n, 'jpg'])].map(([name, ext]) => new Promise((resolve) => {
@@ -79,8 +134,8 @@
   const ctx = canvas.getContext('2d')
   const ui = {
     logo: $('screen-logo'), vn: $('vn'), hud: $('hud'), pause: $('screen-pause'), over: $('screen-over'), end: $('screen-end'),
-    hearts: $('hud-hearts'), pens: $('hud-pens'), stage: $('hud-stage'), score: $('hud-score'), heroName: $('hud-name'),
-    bossBar: $('boss-bar'), bossLife: $('boss-life'), pad: $('pad')
+    life: $('hud-life'), lifeFill: $('hud-life-fill'), lifeText: $('hud-life-text'), pens: $('hud-pens'), stage: $('hud-stage'), score: $('hud-score'), heroName: $('hud-name'),
+    bossBar: $('boss-bar'), bossLife: $('boss-life'), bossName: document.querySelector('#boss-bar span'), pad: $('pad')
   }
 
   // ─── Sons (générés, aucun fichier) ───────────────────────────────────────
@@ -97,7 +152,8 @@
         throw: [520, 260, 0.08, 'triangle', 0.12], pens: [880, 440, 0.07, 'square', 0.05], hit: [180, 70, 0.12, 'sawtooth', 0.12],
         hurt: [140, 60, 0.25, 'square', 0.13], pickup: [600, 1200, 0.15, 'sine', 0.12], ko: [400, 90, 0.35, 'triangle', 0.13],
         boss: [90, 60, 0.5, 'sawtooth', 0.12], win: [520, 1040, 0.5, 'triangle', 0.14], type: [660, 640, 0.025, 'square', 0.025],
-        stamp: [120, 40, 0.3, 'sawtooth', 0.2], buzz: [95, 90, 0.18, 'sawtooth', 0.07], jump: [300, 720, 0.16, 'square', 0.07], land: [140, 70, 0.08, 'triangle', 0.1]
+        stamp: [120, 40, 0.3, 'sawtooth', 0.2], buzz: [95, 90, 0.18, 'sawtooth', 0.07], jump: [300, 720, 0.16, 'square', 0.07], land: [140, 70, 0.08, 'triangle', 0.1],
+        thunder: [70, 28, 1.3, 'sawtooth', 0.22], page: [660, 1320, 0.35, 'triangle', 0.13], alarm: [880, 840, 0.14, 'square', 0.06], shred: [210, 110, 0.7, 'sawtooth', 0.1]
       }
       const [from, to, duration, wave, volume] = presets[type] || presets.hit
       osc.type = wave
@@ -344,7 +400,7 @@
   const TITLE_EVENTS = ['pointerdown', 'keydown', 'touchstart']
   function startTitleMusic() {
     if (state.mode !== 'logo') { TITLE_EVENTS.forEach((type) => window.removeEventListener(type, startTitleMusic, true)); return }
-    if (music.track === 'title' && audio) audio.resume().catch(() => {})
+    if (music.track === 'title' && audio) audio.resume().catch(() => { })
     else setMusic('title')
     if (audio && audio.state === 'running') {
       TITLE_EVENTS.forEach((type) => window.removeEventListener(type, startTitleMusic, true))
@@ -360,79 +416,244 @@
   // Chaque réplique : { bg | cine, left, right, speak: 'left' | 'right' | 'narrator', text, sms?, shake?, sfx? }
   // left / right : 'personnage:pose' (null pour retirer le personnage).
   const CHARS = {
-    hero: { name: () => playerName, side: 'hero', sprite: { idle: 'hero-idle', angry: 'hero-angry', phone: 'hero-phone', victory: 'hero-victory', hurt: 'hero-hurt', tired: 'hero-tired', walk: 'hero-walk-1' }, faces: 'right' },
+    hero: {
+      name: () => playerName, side: 'hero', faces: 'right',
+      sprite: { idle: 'hero-idle', angry: 'hero-angry', phone: 'hero-phone', victory: 'hero-victory', hurt: 'hero-hurt', tired: 'hero-tired', walk: 'hero-walk-1', sit: 'hero-sit-rain', drawing: 'hero-drawing', proof: 'hero-proof', donuts: 'hero-donuts' }
+    },
     grace: { name: () => 'Grâce', side: 'family', photo: 'portrait-grace' },
     maelle: { name: () => 'Maëlle', side: 'family', photo: 'portrait-maelle' },
     junior: { name: () => 'Junior', side: 'family', photo: 'portrait-junior' },
-    rh: { name: () => 'Monsieur RH', side: 'foe', sprite: { idle: 'rh-idle', sms: 'rh-sms', angry: 'rh-angry', hurt: 'rh-hurt', surrender: 'rh-surrender', defeated: 'rh-defeated' }, faces: 'left' },
+    rh: {
+      name: () => 'Monsieur RH', side: 'foe', faces: 'left',
+      sprite: { idle: 'rh-idle', sms: 'rh-sms', angry: 'rh-angry', hurt: 'rh-hurt', surrender: 'rh-surrender', defeated: 'rh-defeated', usb: 'rh-usb', shredder: 'rh-shredder', present: 'rh-present', rage: 'rh-stamp-rage', phone: 'rh-phone-final', pajamas: 'rh-pajamas' }
+    },
     intern: { name: () => 'Kévin, le stagiaire', side: 'foe', sprite: { idle: 'intern-walk-1', attack: 'intern-attack', dizzy: 'intern-dizzy' }, faces: 'left' },
     accountant: { name: () => 'Mme Ngo, comptable', side: 'foe', sprite: { idle: 'accountant-walk-1', attack: 'accountant-attack', dizzy: 'accountant-dizzy' }, faces: 'left' },
-    guard: { name: () => 'Roger, le vigile', side: 'foe', sprite: { idle: 'guard-walk-1', attack: 'guard-attack', dizzy: 'guard-dizzy' }, faces: 'left' }
+    guard: { name: () => 'Roger, le vigile', side: 'foe', sprite: { idle: 'guard-walk-1', attack: 'guard-attack', dizzy: 'guard-dizzy' }, faces: 'left' },
+    // Les mêmes, une fois passés du côté de Léon (acte 5).
+    kevin: { name: () => 'Kévin', side: 'ally', sprite: { idle: 'intern-walk-1', wet: 'intern-wet' }, faces: 'left' },
+    ngo: { name: () => 'Mme Ngo', side: 'ally', sprite: { idle: 'accountant-walk-1', umbrella: 'ngo-umbrella', usb: 'ngo-usb' }, faces: 'left' },
+    roger: { name: () => 'Roger', side: 'ally', sprite: { idle: 'guard-walk-1', keys: 'guard-keys', dizzy: 'guard-dizzy' }, faces: 'left' },
+    ceo: {
+      name: () => 'Mme Ekambi, la Directrice', side: 'ceo', faces: 'left',
+      sprite: { idle: 'ceo-idle', arms: 'ceo-arms', surprised: 'ceo-surprised', phone: 'ceo-phone', point: 'ceo-point', clap: 'ceo-clap' }
+    },
+    consultant: { name: () => 'Un consultant', side: 'foe', sprite: { idle: 'consultant-walk-1', attack: 'consultant-attack' }, faces: 'left' },
+    consultante: { name: () => 'Une consultante', side: 'foe', sprite: { idle: 'consultante-walk-1', attack: 'consultante-attack' }, faces: 'left' }
   }
 
+  // En plus : clock (heure affichée en haut à gauche), rain (pluie, jusqu'à rain: false), flash (éclair),
+  // item (objet montré au centre), smsFrom / smsTime (expéditeur et heure sur le téléphone).
   const SCRIPTS = {
+    // ── ACTE 1 : le SMS ──
     prologue: [
-      { music: 'family', cine: 'scene-morning', speak: 'narrator', text: 'Douala, 6 h 45. Comme chaque matin, {nomComplet} prend le petit-déjeuner avec Grâce, sa femme, et leurs deux enfants, Maëlle et Junior.' },
-      { bg: 'bg-home', left: 'hero:idle', right: 'grace', speak: 'right', text: 'Mange avant que la bouillie refroidisse, chéri ! C’est aujourd’hui ta grande présentation devant le directeur, non ?' },
-      { speak: 'left', text: 'Oui ! Huit ans chez BigCorp… et aujourd’hui, je présente enfin mon projet. Je le sens bien, Grâce.' },
+      { music: 'family', cine: 'scene-morning', clock: '6 h 45', speak: 'narrator', text: 'Douala, 6 h 45. Comme chaque matin, {nomComplet} prend le petit-déjeuner avec Grâce, sa femme, et leurs deux enfants, Maëlle et Junior.' },
+      { bg: 'bg-home', left: 'hero:idle', right: 'grace', speak: 'right', text: 'Mange avant que la bouillie refroidisse, chéri ! C’est aujourd’hui, ta grande présentation ?' },
+      { left: 'hero:victory', speak: 'left', text: 'À 15 h, devant la Directrice en personne. Le projet Baobab, Grâce. Deux ans de soirées. Si elle dit oui, l’usine de Bonabéri ne ferme pas.' },
+      { speak: 'right', text: 'Deux cents familles qui gardent leur travail… Et le loyer de vendredi enfin payé à l’heure.' },
       { right: 'maelle', speak: 'right', text: 'Papa, papa ! Ce soir tu m’achètes le cartable avec les étoiles ? Tu avais promis !' },
-      { left: 'hero:victory', speak: 'left', text: 'Promis, ma princesse. Ce soir, on fête ça en famille !' },
-      { right: 'junior', speak: 'right', text: 'Et moi je veux des beignets ! Beaucoup de beignets !' },
-      { music: 'tension', cine: 'scene-sms', speak: 'narrator', sfx: 'buzz', shake: true, text: 'Bzzz… Bzzz… Le téléphone de {nom} vibre sur la table. Un SMS de Monsieur RH.', sms: 'Bonjour M. Atangana. Suite à la réorganisation, votre contrat prend fin ce jour. Merci de ne plus vous présenter au bureau. Cordialement, Monsieur RH.' },
-      { music: 'sad', bg: 'bg-home', left: 'hero:phone', right: 'grace', speak: 'left', text: '… Licencié. Par SMS. Après huit ans de loyaux services.' },
-      { speak: 'right', text: 'Quoi ?! Ils n’ont même pas eu le courage de te le dire en face ? Et les enfants, {nom} ? L’école, le loyer…' },
-      { music: 'determined', left: 'hero:angry', speak: 'left', shake: true, text: 'Ils vont me le dire en face. Je vais à BigCorp. Tout de suite !' },
-      { speak: 'right', text: 'Alors prends ton sac : il est plein de carnets et de stylos. Montre-leur ce que vaut {nom} !' },
+      { speak: 'left', text: 'Promis, ma princesse. Ce soir, on fête ça en famille !' },
+      { right: 'junior', speak: 'right', text: 'Et moi je veux des beignets ! BEAUCOUP de beignets !' },
+      { right: 'maelle', speak: 'right', item: 'drawing', text: 'Attends, papa ! Je t’ai fait un dessin pour te porter chance. C’est toi, en super-héros.' },
+      { left: 'hero:drawing', speak: 'left', text: 'Il va dans ma poche, juste contre mon cœur. Avec lui, rien ne peut m’arriver.' },
+      { music: 'tension', cine: 'scene-sms', clock: '6 h 47', speak: 'narrator', sfx: 'buzz', shake: true, text: 'Bzzz… Bzzz… Le téléphone de {nom} vibre sur la table. Un SMS de Monsieur RH.', sms: 'Bonjour M. Atangana. Suite à la réorganisation, votre contrat prend fin ce jour. Merci de ne plus vous présenter au bureau. Cordialement, Monsieur RH 🙂' },
+      { music: 'sad', bg: 'bg-home', left: 'hero:phone', right: 'grace', speak: 'left', text: '… Licencié. Par SMS. Avec un smiley.' },
+      { speak: 'right', text: 'Quoi ?! Le jour de ta présentation ? Ils n’ont même pas eu le courage de te le dire en face ?' },
+      { left: 'hero:tired', speak: 'left', text: 'Huit ans, Grâce. J’ai manqué des anniversaires, des kermesses… pour cette entreprise.' },
+      { right: 'junior', speak: 'right', text: '(tout bas) Ça veut dire… pas de beignets ?' },
+      { music: 'tension', cine: 'scene-kevin-sms', clock: '6 h 58', speak: 'narrator', sfx: 'buzz', shake: true, text: 'Bzzz… Le téléphone vibre encore. Cette fois, c’est Kévin, le stagiaire.', smsFrom: 'Kévin (stagiaire)', smsTime: '6:58', sms: 'M. Atangana… je ne devrais pas vous le dire. Le RH a pris la clé USB sur votre bureau. À 15 h, il présente VOTRE projet Baobab à la Directrice. Il va dire que c’est le sien. Désolé.' },
+      { music: 'determined', bg: 'bg-home', left: 'hero:angry', right: 'grace', speak: 'left', shake: true, flash: true, sfx: 'thunder', text: 'Il ne m’a pas seulement licencié. Il m’a VOLÉ.' },
+      { speak: 'right', text: 'Alors ce n’est plus une question de travail, {nom}. C’est une question de justice.' },
+      { clock: '7 h 00', speak: 'left', text: 'Il est 7 h. La présentation est à 15 h. J’ai huit heures pour prouver que Baobab est à moi.' },
+      { speak: 'right', text: 'Prends ton sac, il est plein de carnets et de stylos. Et reviens avec la tête haute.' },
       { right: 'maelle', speak: 'right', text: 'Vas-y papa ! Tu es le plus fort !' },
-      { cine: 'scene-angry', speak: 'narrator', text: 'Furieux, {nom} fonce vers BigCorp, son sac de carnets en bandoulière…' },
-      { music: 'villain', bg: 'bg-lobby', left: 'rh:sms', right: 'intern:idle', speak: 'left', text: 'Allô, l’accueil ? Le licencié arrive. Il n’entre pas dans mon bureau. Envoyez TOUT le monde l’arrêter !' },
-      { speak: 'right', text: 'Mais… monsieur, c’était le meilleur collègue de l’étage. C’est lui qui m’a appris à faire les photocopies recto verso…' },
-      { left: 'rh:angry', speak: 'left', shake: true, text: 'Tu veux garder ton stage ? Alors obéis ! Et dis aux autres que le premier qui l’arrête aura une prime !' }
+      { cine: 'scene-angry', speak: 'narrator', text: '{nom} claque la porte. Huit heures. Une ville entière à traverser. Et un voleur en cravate au bout du chemin…' },
+      { music: 'villain', bg: 'bg-lobby', left: 'rh:usb', right: null, speak: 'left', item: 'usb-key', text: '(il fait tourner la clé USB entre ses doigts) Baobab… Quel joli nom. Ce soir, on dira « le projet de Monsieur RH ». Et demain, « Monsieur le Directeur adjoint ».' },
+      { left: 'rh:sms', right: 'intern:idle', speak: 'left', text: 'Allô, l’accueil ? Atangana va venir. Il ne doit PAS atteindre la salle du conseil avant 15 h. Envoyez tout le monde. Une prime pour celui qui l’arrête !' },
+      { speak: 'right', text: '(tout bas) Une prime… pour arrêter le seul qui me disait bonjour le matin…' },
+      { left: 'rh:angry', speak: 'left', shake: true, text: 'Tu disais quelque chose, le stagiaire ? Au travail ! Tu veux garder ton stage, oui ou non ?' }
     ],
+
+    // ── ACTE 2 : la rue ──
     wave1: [
-      { left: 'hero:angry', right: 'intern:idle', speak: 'right', text: 'Désolé, {nom}… Le RH a dit que si je vous laisse passer, je perds mon stage. Et mon café gratuit.' },
-      { speak: 'left', text: 'Je ne t’en veux pas, Kévin. Mais écarte-toi : un carnet, ça vole vite !' }
+      { left: 'hero:angry', right: 'intern:idle', speak: 'right', text: 'Désolé, {nom}… Si je vous laisse passer, je perds mon stage. Et mon café gratuit.' },
+      { speak: 'left', text: 'Je ne t’en veux pas, Kévin. Merci pour ton SMS. Mais écarte-toi : un carnet, ça vole vite !' }
     ],
     wave2: [
       { left: 'hero:idle', right: 'accountant:idle', speak: 'right', text: '{nom} ! Le RH m’a promis une prime si je vous arrête. Rien de personnel, c’est la comptabilité.' },
-      { speak: 'left', text: 'Une prime ? Promise par l’homme qui licencie par SMS ? Vérifiez bien vos comptes, madame Ngo.' },
+      { speak: 'left', text: 'Une prime promise par l’homme qui licencie par SMS ? Vérifiez bien vos comptes, madame Ngo.' },
       { right: 'accountant:attack', speak: 'right', text: 'Mes comptes sont toujours justes ! En position, tout le monde !' }
     ],
     wave3: [
-      { left: 'hero:angry', right: 'guard:idle', speak: 'right', text: 'Halte ! Personne n’entre sans badge. Et le tien est désactivé depuis 6 h 47 ce matin.' },
-      { speak: 'left', text: 'Alors j’entrerai sans badge, Roger. On a partagé tant de pauses café…' },
-      { right: 'guard:attack', speak: 'right', shake: true, text: 'Le règlement, c’est le règlement ! CHAAARGE !' }
+      { left: 'hero:angry', right: 'guard:idle', speak: 'narrator', text: 'Dans les rangs, on chuchote : « Il paraît que le RH lui a volé son projet… C’est vrai, ça ? » — « Tais-toi et lance ton classeur ! »' },
+      { speak: 'left', text: 'Vous le savez tous, au fond. Mais je passerai quand même.' }
     ],
     wave4: [
-      { left: 'hero:idle', right: 'guard:idle', speak: 'right', text: 'Cette fois, on est tous là, {nom}. Rentre chez toi, c’est fini.' },
-      { left: 'hero:angry', speak: 'left', text: 'Ma famille compte sur moi. L’entrée est juste là… je ne recule plus !' }
+      { left: 'hero:idle', right: 'accountant:idle', speak: 'right', text: 'Cette fois, on est tous là, {nom}. Rentrez chez vous, c’est fini.' },
+      { left: 'hero:angry', speak: 'left', text: 'Ma famille compte sur moi. Et deux cents familles de Bonabéri aussi. Je ne recule plus !' }
     ],
+    'street-end': [
+      { music: 'villain', clock: '10 h 25', speak: 'narrator', text: 'Devant BigCorp, l’écran géant de la façade s’allume : « 15 h : présentation du projet Baobab, par Monsieur RH ».' },
+      { left: 'hero:angry', speak: 'left', shake: true, text: '« Par Monsieur RH »… Il a déjà mis son nom sur l’affiche.' }
+    ],
+
+    // ── ACTE 3 : le hall ──
+    hall: [
+      { music: 'tension', bg: 'bg-lobby', clock: '10 h 30', speak: 'narrator', sfx: 'alarm', text: 'BigCorp, 10 h 30. Le portique de sécurité clignote en rouge. Derrière lui, tout l’accueil attend {nom}.' },
+      { left: 'hero:angry', speak: 'left', text: 'Les ascenseurs sont juste là. Je n’ai jamais trouvé ce hall aussi long.' }
+    ],
+    roger: [
+      { left: 'hero:idle', right: 'guard:idle', speak: 'right', text: 'Halte ! Personne n’entre sans badge. Et le tien est désactivé depuis 6 h 47 ce matin.' },
+      { left: 'hero:angry', speak: 'left', text: 'Six heures quarante-sept. Il m’a licencié avant même que je boive mon café, Roger.' },
+      { right: 'guard:attack', speak: 'right', shake: true, sfx: 'stamp', text: 'Le règlement, c’est le règlement ! CHAAARGE !' }
+    ],
+    'hall-end': [
+      { music: 'sad', left: 'hero:idle', right: 'roger:dizzy', speak: 'right', text: '(assis par terre) Huit ans que tu m’apportes un beignet le vendredi… Va. Je ne t’ai jamais vu.' },
+      { right: 'roger:keys', speak: 'right', item: 'badge', text: 'Prends ce badge visiteur. Il ouvre les étages jusqu’au 3e. Pas plus haut.' },
+      { music: 'determined', speak: 'left', text: 'Merci, Roger. Garde-moi une place à la pause café.' }
+    ],
+
+    // ── ACTE 4 : l'open space ──
+    office: [
+      { music: 'tension', bg: 'bg-office', clock: '12 h 15', left: 'hero:idle', speak: 'narrator', text: '3e étage, 12 h 15. L’open space où {nom} a passé huit ans. Son bureau est déjà vide.' },
+      { right: 'kevin:idle', speak: 'right', text: '(caché derrière la photocopieuse) Psst ! {nom} ! Le RH a imprimé votre projet ce matin et il a jeté les brouillons. Il en reste trois pages dans l’étage !' },
+      { left: 'hero:angry', speak: 'left', text: 'Des pages avec mes notes écrites à la main… La preuve !' },
+      { speak: 'right', text: 'Et la clé USB est dans son bureau, au 12e. Mais votre badge ne monte pas jusque-là.' },
+      { speak: 'narrator', item: 'page-baobab', text: 'Trouvez les 3 pages du projet Baobab : une après chaque vague.' }
+    ],
+    page1: [{ left: 'hero:proof', right: null, speak: 'left', sfx: 'page', item: 'page-baobab', text: '« Page 1 : le schéma de l’usine. Je l’ai dessiné sur la table de la cuisine, Junior sur les genoux. »' }],
+    page2: [{ left: 'hero:proof', right: null, speak: 'left', sfx: 'page', item: 'page-baobab', text: '« Page 7 : le budget. Mme Ngo m’avait aidé à vérifier les chiffres… »' }],
+    page3: [
+      { left: 'hero:proof', right: null, speak: 'left', sfx: 'page', item: 'page-baobab', text: '« Page 12 : ma signature, et la date. Deux ans déjà. »' },
+      { left: 'hero:victory', speak: 'left', text: 'Les trois pages. La preuve. Maintenant, l’ascenseur !' }
+    ],
+    elevator: [
+      { music: 'villain', cine: 'scene-elevator', clock: '13 h 05', speak: 'narrator', sfx: 'stamp', shake: true, text: 'Ding. Les portes de l’ascenseur s’ouvrent… sur Monsieur RH. Et six vigiles.' },
+      { bg: 'bg-office', left: 'hero:proof', right: 'rh:idle', speak: 'right', text: 'Vous cherchez ceci, Atangana ? (il lui arrache les pages) Merci de les avoir rassemblées pour moi.' },
+      { left: 'hero:angry', speak: 'left', text: 'Rendez-moi ça. Tout de suite.' },
+      { right: 'rh:shredder', speak: 'right', sfx: 'shred', shake: true, text: '(il glisse les pages dans le broyeur) Oups. Réorganisation.' },
+      { left: 'hero:hurt', speak: 'left', shake: true, flash: true, sfx: 'thunder', text: 'NON !' },
+      { right: 'rh:idle', speak: 'right', text: 'Sortez-le. Et cette fois, qu’il reste dehors.' }
+    ],
+
+    // ── ACTE 5 : tout est perdu, puis le retournement ──
+    rain: [
+      { music: 'sad', cine: 'scene-rain', rain: true, clock: '13 h 20', speak: 'narrator', flash: true, sfx: 'thunder', text: 'Jeté dehors. Plus de badge, plus de preuves, plus de carnets. La pluie de Douala tombe d’un coup, comme toujours.' },
+      { bg: 'bg-street', left: 'hero:sit', right: null, speak: 'left', text: 'Peut-être qu’il a raison… Peut-être que je ne suis qu’une ligne dans un tableau.' },
+      { speak: 'narrator', sfx: 'buzz', text: 'Le téléphone vibre. 3 % de batterie. Un message vocal de Grâce.' },
+      { right: 'grace', speak: 'right', text: '{nom}… Je sais que tu ne répondras pas, tu es en train de te battre. Je voulais juste te dire : quoi qu’il arrive aujourd’hui, ce soir, tu rentres chez toi la tête haute. On t’attend.' },
+      { right: 'maelle', speak: 'right', text: 'Papa ! La maîtresse a demandé qui est notre héros. J’ai dit : mon papa !' },
+      { left: 'hero:drawing', right: null, speak: 'narrator', item: 'drawing', text: '{nom} sort le dessin de sa poche, un peu mouillé. Un super-héros en costume bleu, avec une cravate rouge.' },
+      { music: 'determined', left: 'hero:idle', speak: 'left', text: '… Un héros ne reste pas assis sous la pluie.' },
+      { right: 'ngo:umbrella', speak: 'right', text: 'Vous allez attraper froid, {nom}.' },
+      { speak: 'left', text: 'Madame Ngo ? Vous venez finir le travail ?' },
+      { speak: 'right', text: 'Je viens réparer une erreur. J’ai fouillé les sauvegardes de la comptabilité. Vos notes de frais pour Baobab, vos courriels, deux ans de dates… Tout est là.' },
+      { right: 'ngo:usb', speak: 'right', item: 'usb-key', text: 'Mes comptes sont toujours justes, {nom}. Et aujourd’hui, ils ne le sont pas.' },
+      { right: 'kevin:wet', speak: 'right', text: '(arrive en courant, trempé) Et moi, j’ai filmé le RH en train de broyer vos pages ! Avec mon téléphone ! En 4K !' },
+      { right: 'roger:keys', speak: 'right', text: '(sort de l’ombre, des clés à la main) Le parking souterrain. L’ascenseur de service monte jusqu’au 12e. Je n’ai rien vu, comme d’habitude.' },
+      { left: 'hero:tired', speak: 'left', text: 'Vous… Vous faites ça pour moi ?' },
+      { right: 'ngo:umbrella', speak: 'right', text: 'Pour vous. Et pour nous. Qui sera le prochain à recevoir un SMS ?' },
+      { rain: false, clock: '13 h 40', left: 'hero:angry', speak: 'left', shake: true, text: 'Alors on y va ensemble. Il est 13 h 40. Il nous reste une heure vingt.' }
+    ],
+
+    // ── ACTE 6 : le parking ──
+    parking: [
+      { music: 'tension', bg: 'bg-parking', clock: '13 h 50', left: 'hero:angry', speak: 'narrator', text: 'Parking souterrain, 13 h 50. Les néons grésillent. Au fond, l’ascenseur de service. Et entre les deux…' },
+      { right: 'consultant:idle', speak: 'right', text: 'Bonjour. Nous avons été mandatés par Monsieur RH pour « optimiser » votre présence dans ce bâtiment.' },
+      { speak: 'left', text: 'Moi aussi, j’ai une proposition d’optimisation. Elle tient dans un carnet à spirale.' },
+      { right: 'consultante:idle', speak: 'right', text: 'Selon notre analyse, vos chances de succès sont de 3 %.' },
+      { speak: 'left', text: 'Comme ma batterie. Et pourtant, je suis toujours là.' },
+      { right: 'kevin:idle', speak: 'right', text: 'On est derrière les piliers ! Mme Ngo a des cafés, moi des carnets. Attention : leurs rapports vous ralentissent !' }
+    ],
+    'roger-help': [
+      { right: 'roger:keys', speak: 'right', text: 'J’en retiens une partie à la barrière ! Fonce, {nom} !' }
+    ],
+    'parking-end': [
+      { music: 'determined', clock: '14 h 52', left: 'hero:angry', right: 'kevin:wet', speak: 'right', text: 'Douzième étage. Monsieur Atangana… mettez-lui la honte.' },
+      { speak: 'left', text: 'Pour Bonabéri. Pour vous tous.' },
+      { speak: 'narrator', sfx: 'stamp', text: 'Les portes se referment. 14 h 52. Huit minutes.' }
+    ],
+
+    // ── ACTE 7 : la salle du conseil ──
     boss: [
-      { music: 'villain', bg: 'bg-lobby', left: 'hero:angry', right: 'rh:idle', speak: 'right', text: 'Tiens donc… {nom}. Vous n’avez pas reçu mon SMS ? Je l’ai pourtant envoyé avec un émoji poli.' },
-      { speak: 'left', text: 'Si. C’est pour ça que je suis là. Huit ans de travail, et vous me virez par texto ?!' },
-      { speak: 'right', text: 'La réorganisation, mon cher. C’est la vie de l’entreprise. Rien de personnel.' },
-      { speak: 'left', text: 'Alors réorganisons cette conversation. En face, comme des adultes !' },
-      { music: 'boss', right: 'rh:angry', speak: 'right', shake: true, text: 'Sécurité ! … Personne ? Très bien. Je vais m’occuper de vous MOI-MÊME !' }
+      { music: 'villain', cine: 'scene-boardroom', clock: '14 h 58', speak: 'narrator', shake: true, text: '12e étage, 14 h 58. {nom} pousse la double porte de la salle du conseil. Toute la salle se retourne.' },
+      { bg: 'bg-boardroom', left: 'hero:angry', right: 'rh:present', speak: 'right', text: '… et c’est ainsi que MON projet Baobab sauvera l’usine de Bon…' },
+      { left: 'hero:proof', speak: 'left', text: '… de Bonabéri. Page 12, en bas à droite. Ma signature.' },
+      { right: 'ceo:surprised', speak: 'right', text: 'Monsieur Atangana ? On m’a dit que vous aviez démissionné ce matin.' },
+      { left: 'hero:angry', speak: 'left', text: 'On vous a menti, madame. On m’a licencié par SMS. Pour me voler ce projet.' },
+      { right: 'rh:angry', speak: 'right', shake: true, text: 'C’est absurde ! Sécurité ! … Sécurité ? … Roger ?!' },
+      { speak: 'narrator', text: 'Depuis le couloir, la voix de Roger : « En pause café ! »' },
+      { music: 'boss', right: 'rh:rage', speak: 'right', shake: true, flash: true, sfx: 'thunder', text: 'Très bien. Je vais régler ça MOI-MÊME !' }
     ],
+
+    // ── Après le combat et dénouement ──
     ending: [
-      { music: 'joy', bg: 'bg-lobby', left: 'hero:victory', right: 'rh:surrender', speak: 'right', text: 'D’accord, d’accord ! Je retire le SMS ! Revenez demain, on oublie tout, d’accord ?' },
-      { speak: 'left', text: 'Non. Je ne reviendrai pas travailler pour quelqu’un qui méprise ses employés.' },
-      { speak: 'right', text: 'Mais… qui va présenter le projet au directeur cet après-midi ?' },
-      { left: 'hero:idle', speak: 'left', text: 'Envoyez-lui un SMS. Moi, je vais refaire mon CV et rejoindre une entreprise qui respecte ses équipes.' },
-      { cine: 'scene-ending', speak: 'narrator', text: 'Les employés se relèvent en riant. Ils raccompagnent {nom} jusqu’à la sortie… sous les applaudissements.' },
-      { music: 'family', bg: 'bg-home', left: 'hero:victory', right: 'grace', speak: 'narrator', text: 'Quelques semaines plus tard, grâce à un CV impeccable créé sur DouzCV, {nom} décroche un poste encore meilleur.' },
-      { speak: 'right', text: 'Je suis tellement fière de toi, {nom}. Tu ne t’es jamais laissé abattre.' },
-      { right: 'maelle', speak: 'right', text: 'Et mon cartable avec les étoiles, alors ?' },
-      { speak: 'left', text: 'Deux cartables, ma princesse ! Et des beignets pour Junior !' }
+      { music: 'tension', bg: 'bg-boardroom', left: 'hero:victory', right: 'rh:defeated', speak: 'right', text: '(assis par terre, des étoiles autour de la tête) C’est… c’est sa parole contre la mienne !' },
+      { right: 'ngo:usb', speak: 'right', item: 'usb-key', text: 'Contre deux ans de courriels datés, monsieur.' },
+      { right: 'kevin:idle', speak: 'right', text: 'Et une vidéo de vous en train de broyer ses pages. Je l’ai déjà envoyée à la Directrice.' },
+      { right: 'ceo:phone', speak: 'right', text: '(elle regarde longuement son téléphone) Monsieur RH. J’ai quelque chose à vous dire.' },
+      { right: 'rh:surrender', speak: 'right', text: 'Un… un SMS ?' },
+      { right: 'ceo:point', speak: 'right', shake: true, sfx: 'stamp', text: 'Non. En face. Ça s’appelle le respect. Vous êtes renvoyé.' },
+      { music: 'joy', cine: 'scene-ending', speak: 'narrator', text: 'Toute la salle applaudit. Les employés de l’étage se pressent à la porte.' },
+      { bg: 'bg-boardroom', left: 'hero:idle', right: 'ceo:clap', speak: 'right', text: 'Monsieur Atangana, votre projet est le meilleur que j’aie vu depuis dix ans. Je vous confie sa direction. Vos conditions ?' },
+      { speak: 'left', text: 'Trois conditions. Un : plus jamais personne ne sera licencié par SMS dans cette entreprise.' },
+      { right: 'ceo:arms', speak: 'right', text: 'Accordé.' },
+      { speak: 'left', text: 'Deux : Kévin est embauché en CDI. Il a eu le courage que d’autres n’ont pas eu.' },
+      { right: 'kevin:idle', speak: 'right', text: 'Un CDI ?! Mais… je n’ai même pas de vrai CV !' },
+      { left: 'hero:victory', speak: 'left', text: 'On le fait ce soir sur DouzCV. Dix minutes, et tu auras le plus beau CV de Douala.' },
+      { right: 'ceo:idle', speak: 'right', text: 'Et la troisième ?' },
+      { left: 'hero:idle', speak: 'left', text: 'Je pars à 17 h. J’ai un cartable à acheter.' },
+      { music: 'family', bg: 'bg-home-night', clock: '18 h 30', left: 'hero:donuts', right: null, speak: 'narrator', text: '18 h 30. Pour la première fois depuis huit ans, {nom} rentre avant le coucher du soleil.' },
+      { right: 'grace', speak: 'right', text: 'Alors, ce combat ?' },
+      { speak: 'left', text: 'Gagné. Et tu sais quoi ? Personne n’a reçu de SMS.' },
+      { right: 'maelle', speak: 'right', text: 'Le cartable avec les étoiles !' },
+      { speak: 'left', text: 'Deux cartables, ma princesse. Un pour l’école, un pour ranger tous tes dessins de super-héros.' },
+      { right: 'junior', speak: 'right', text: 'Et les beignets ?!' },
+      { speak: 'left', item: 'donuts-bag', text: 'Les beignets de tout l’étage. Kévin, Mme Ngo et Roger arrivent dans dix minutes.' }
+    ],
+    // Scène après le générique.
+    postcredit: [
+      { music: 'villain', cine: 'scene-postcredit', clock: '21 h 12', speak: 'narrator', text: 'Ce soir-là, quelque part à Douala…' },
+      { speak: 'narrator', sfx: 'buzz', shake: true, text: 'Bzzz… Bzzz…', smsFrom: 'Le cabinet', smsTime: '21:12', sms: 'Bonjour Monsieur. Suite à la réorganisation, votre contrat de consultant prend fin ce jour. Cordialement, le cabinet. 🙂' },
+      { right: 'rh:pajamas', speak: 'right', shake: true, text: 'PAR SMS ?!' },
+      { speak: 'narrator', text: 'Il ouvre son ordinateur et tape lentement : « D… o… u… z… C… V ».' }
     ]
   }
 
   // ─── Moteur de dialogues ─────────────────────────────────────────────────
   const vn = { steps: [], index: 0, typing: false, shown: 0, text: '', timer: 0, onDone: null, left: null, right: null, overGame: false }
   const vnEls = { bg: $('vn-bg'), left: $('vn-left'), right: $('vn-right'), box: $('vn-box'), name: $('vn-name'), text: $('vn-text'), phone: $('phone'), bubble: $('phone-bubble') }
+  // Ajouts à l'écran de dialogue : l'heure, l'objet montré, et la pluie (dessinée dans un canevas, devant les personnages).
+  const vnClock = Object.assign(document.createElement('div'), { className: 'vn-clock', hidden: true })
+  const vnItem = Object.assign(document.createElement('img'), { className: 'vn-item', alt: '', hidden: true })
+  const weather = Object.assign(document.createElement('canvas'), { className: 'vn-weather', width: W, height: H, hidden: true })
+  ui.vn.insertBefore(weather, vnEls.phone)
+  ui.vn.insertBefore(vnItem, vnEls.phone)
+  ui.vn.append(vnClock)
+  const phoneFrom = ui.vn.querySelector('.phone-from')
+  const phoneTime = ui.vn.querySelector('.phone-top span')
+  const restartAnim = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls) }
+
+  const drops = Array.from({ length: 170 }, () => ({ x: Math.random() * W, y: Math.random() * H, len: 14 + Math.random() * 18, speed: 700 + Math.random() * 450 }))
+  function drawRain(dt) {
+    const g = weather.getContext('2d')
+    g.clearRect(0, 0, W, H)
+    g.fillStyle = 'rgba(8, 16, 34, .34)'
+    g.fillRect(0, 0, W, H)
+    g.strokeStyle = 'rgba(205, 225, 255, .55)'
+    g.lineWidth = 1.5
+    g.beginPath()
+    for (const d of drops) {
+      d.y += d.speed * dt; d.x -= d.speed * 0.18 * dt
+      if (d.y > H) { d.y = -d.len; d.x = Math.random() * (W + 120) }
+      g.moveTo(d.x, d.y); g.lineTo(d.x - d.len * 0.18, d.y + d.len)
+    }
+    g.stroke()
+  }
 
   function runDialog(id, onDone, { overGame = false } = {}) {
-    Object.assign(vn, { steps: SCRIPTS[id], index: 0, onDone, left: null, right: null, overGame })
+    Object.assign(vn, { steps: SCRIPTS[id], index: 0, onDone, left: null, right: null, overGame, rain: false })
+    weather.hidden = true; vnClock.hidden = true; vnItem.hidden = true
     state.mode = 'dialog'
     keysReset()
     ui.vn.hidden = false
@@ -440,6 +661,12 @@
     ui.pad.hidden = true
     vnEls.left.replaceChildren(); vnEls.right.replaceChildren()
     showStep()
+  }
+
+  function runDialogs(ids, onDone, options) {
+    const [first, ...rest] = ids
+    if (!first) { onDone(); return }
+    runDialog(first, () => runDialogs(rest, onDone, options), options)
   }
 
   function portrait(slot, spec, entering) {
@@ -491,7 +718,16 @@
     vnEls.name.textContent = char ? char.name() : ''
 
     vnEls.phone.hidden = !step.sms
-    if (step.sms) vnEls.bubble.textContent = fill(step.sms)
+    if (step.sms) {
+      vnEls.bubble.textContent = fill(step.sms)
+      phoneFrom.textContent = step.smsFrom || 'Monsieur RH — BigCorp'
+      phoneTime.textContent = step.smsTime || '6:47'
+    }
+    if ('rain' in step) { vn.rain = step.rain; weather.hidden = !vn.rain }
+    if (step.flash) restartAnim(ui.vn, 'is-flash')
+    if (step.clock) { vnClock.textContent = `⏱ ${step.clock}`; vnClock.hidden = false; restartAnim(vnClock, 'is-new') }
+    vnItem.hidden = !step.item
+    if (step.item) { vnItem.src = src(step.item); restartAnim(vnItem, 'is-new') }
     if (step.music) setMusic(step.music)
     if (step.sfx) sound(step.sfx)
     if (step.shake) { ui.vn.classList.remove('is-shaking'); void ui.vn.offsetWidth; ui.vn.classList.add('is-shaking') }
@@ -511,6 +747,7 @@
   }
 
   function tickDialog(dt) {
+    if (vn.rain) drawRain(dt)
     if (!vn.typing) return
     vn.timer += dt
     const perChar = 0.022
@@ -532,6 +769,7 @@
     if (state.mode !== 'dialog') return
     ui.vn.hidden = true
     vnEls.phone.hidden = true
+    vn.rain = false
     const done = vn.onDone
     vn.onDone = null
     if (done) done()
@@ -541,10 +779,10 @@
   $('vn-skip').addEventListener('click', endDialog)
 
   // ─── Commandes ───────────────────────────────────────────────────────────
-  const keys = { up: false, down: false, left: false, right: false, notebook: false, pens: false, jump: false }
+  const keys = { up: false, down: false, left: false, right: false, notebook: false, pens: false, jump: false, punch: false, kick: false }
   const KEYMAP = {
     ArrowUp: 'up', KeyW: 'up', KeyZ: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', KeyQ: 'left',
-    ArrowRight: 'right', KeyD: 'right', KeyJ: 'notebook', KeyK: 'pens', ShiftLeft: 'pens', ShiftRight: 'pens', Space: 'jump', KeyL: 'jump'
+    ArrowRight: 'right', KeyD: 'right', KeyJ: 'notebook', KeyK: 'pens', ShiftLeft: 'pens', ShiftRight: 'pens', Space: 'jump', KeyL: 'jump', KeyU: 'punch', KeyI: 'kick'
   }
   const keysReset = () => Object.keys(keys).forEach((key) => { keys[key] = false })
 
@@ -622,7 +860,8 @@
   // ─── État du jeu ─────────────────────────────────────────────────────────
   const state = {
     mode: 'logo', scene: 'street', time: 0, score: 0, camX: 0, waveIndex: 0, waveActive: false, waveKos: 0, pending: 0,
-    shake: 0, banner: null, run: 0, checkpoint: 'street', seen: new Set(), groundTop: GROUNDS.street[0], groundBottom: GROUNDS.street[1]
+    shake: 0, banner: null, run: 0, checkpoint: 'street', seen: new Set(), groundTop: GROUNDS.street[0], groundBottom: GROUNDS.street[1],
+    clock: STREET_CLOCK, pages: 0, race: null, allyTimer: 0, allyTurn: false, nextWaveIn: 0, hintTime: 0
   }
   let hero = null
   let enemies = []
@@ -631,15 +870,18 @@
   let pickups = []
   let effects = []
   let boss = null
+  let stamps = [] // tampons « LICENCIÉ » posés au sol par Monsieur RH (phases 2 et 3)
 
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
   const rand = (min, max) => min + Math.random() * (max - min)
   const depthScale = (y) => 0.86 + 0.14 * ((y - state.groundTop) / (state.groundBottom - state.groundTop))
   const screenX = (x) => x - state.camX
 
+  const stage = (label) => { ui.stage.textContent = `⏱ ${state.clock} · ${label}` }
+
   function setScene(scene) {
     state.scene = scene
-    ;[state.groundTop, state.groundBottom] = GROUNDS[scene]
+      ;[state.groundTop, state.groundBottom] = GROUNDS[scene]
   }
 
   // ─── Décor de la rue : 3 tronçons de rue (un sur deux en miroir) puis l'entrée de BigCorp ───
@@ -657,7 +899,7 @@
   }
 
   function drawBackground() {
-    if (state.scene === 'lobby') { if (ready('bg-lobby')) ctx.drawImage(images['bg-lobby'], 0, 0, W, H); return }
+    if (state.scene !== 'street') { const bg = LEVELS[state.scene].bg; if (ready(bg)) ctx.drawImage(images[bg], 0, 0, W, H); return }
     const img = images['bg-street']
     if (!ready('bg-street')) { ctx.fillStyle = '#C9C2B6'; ctx.fillRect(0, 0, W, H); return }
     const { seg } = street
@@ -676,11 +918,12 @@
 
   // ─── Dessin des personnages ──────────────────────────────────────────────
   // Image posée sur ses pieds (x, y = sol). baseFacing : sens de l'image d'origine (1 = droite).
-  function drawCharacter(name, family, x, y, facing, baseFacing, { alpha = 1, flash = false, groundY = y } = {}) {
+  // breathe : décalage de phase de la respiration (null = pas de respiration) ; squash : écrasement quand on est touché.
+  function drawCharacter(name, family, x, y, facing, baseFacing, { alpha = 1, flash = false, groundY = y, breathe = null, squash = 0 } = {}) {
     if (!ready(name)) return
     const img = images[name]
     const [ref, height] = SIZES[family]
-    const scale = (height / images[ref].naturalHeight) * depthScale(groundY)
+    const scale = (height / images[ref].naturalHeight) * depthScale(groundY) * (POSE_SCALE[name] || 1)
     const w = img.naturalWidth * scale
     const h = img.naturalHeight * scale
     const anchor = (anchors[name] ?? 0.5) * w
@@ -688,6 +931,8 @@
     ctx.globalAlpha = alpha
     ctx.translate(Math.round(x), Math.round(y))
     if (facing !== baseFacing) ctx.scale(-1, 1)
+    const breath = breathe === null ? 0 : Math.sin(state.time * 3.2 + breathe) * 0.014
+    ctx.scale(1 + squash, (1 - squash) * (1 + breath))
     if (flash) ctx.filter = 'brightness(2.2)'
     ctx.drawImage(img, -anchor, -h, w, h)
     ctx.restore()
@@ -698,12 +943,71 @@
     ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.2, 0, 0, Math.PI * 2); ctx.fill()
   }
 
+  function addSheet(name, x, y, facing = 1) { const [frames] = FX_SHEETS[name]; effects.push({ type: 'sheet', name, x, y, facing, life: frames / 30, age: 0 }) }
   function addEffect(type, x, y, text = '') { effects.push({ type, x, y, text, life: type === 'text' ? 0.9 : type === 'dust' ? 0.35 : 0.5, age: 0 }) }
-  function showBanner(text, duration = 1.6) { state.banner = { text: fill(text), life: duration } }
+  function showBanner(text, duration = 1.6, sub = '') { state.banner = { text: fill(text), sub: fill(sub), life: duration } }
 
   // ─── Le héros ────────────────────────────────────────────────────────────
   function newHero() {
-    return { x: 120, y: 490, z: 0, vz: 0, hp: HERO.maxHp, pens: HERO.pens, facing: 1, cooldown: 0, pose: 'idle', poseTime: 0, hurt: 0, walk: 0, moving: false, runTime: 0, jumpHeld: false }
+    return { x: 120, y: 490, z: 0, vz: 0, hp: HERO.maxHp, pens: HERO.pens, facing: 1, cooldown: 0, pose: 'idle', poseTime: 0, hurt: 0, walk: 0, moving: false, runTime: 0, jumpHeld: false, slow: 0, hits: 0 }
+  }
+
+  // Coups de Léon (planches 15 et 15 bis : 3 images chacun : armer, frapper, revenir).
+  // knock ≥ 50 renverse l'adversaire.
+  const STRIKES = {
+    jab: { reach: 85, damage: 1, knock: 20, time: 0.24, cool: 0.17 },
+    cross: { reach: 88, damage: 1, knock: 26, time: 0.26, cool: 0.19 },
+    hook: { reach: 80, damage: 1, knock: 34, time: 0.28, cool: 0.22 },
+    uppercut: { reach: 80, damage: 2, knock: 60, time: 0.38, cool: 0.36 },
+    frontkick: { reach: 105, damage: 1, knock: 36, time: 0.3, cool: 0.24 },
+    lowkick: { reach: 100, damage: 1, knock: 24, time: 0.3, cool: 0.24 },
+    roundhouse: { reach: 112, damage: 2, knock: 62, time: 0.42, cool: 0.4 },
+    flykick: { reach: 110, damage: 2, knock: 60, time: 0.38, cool: 0.38 }
+  }
+  const PUNCHES = ['jab', 'cross', 'hook', 'uppercut']
+  const KICKS = ['frontkick', 'lowkick', 'roundhouse']
+  const walkFrame = (look, walk) => `${look}-step-${Math.floor(walk * 10) % 6 + 1}` // marche en 6 temps
+
+  // Appuis rapides sur la même touche : enchaînement (poings : direct, cross, crochet, uppercut ; pieds : face, balayette,
+  // circulaire). En l'air, n'importe quelle touche donne le coup de pied sauté.
+  function melee(chain) {
+    const same = hero.lastChain === chain && state.time - (hero.lastMelee ?? -9) < 0.7
+    hero.combo = same ? (hero.combo + 1) % chain.length : 0
+    hero.lastChain = chain
+    hero.lastMelee = state.time
+    const name = hero.z > 4 ? 'flykick' : chain[hero.combo]
+    const { reach, damage, knock, time, cool } = STRIKES[name]
+    const kick = knock >= 50
+    Object.assign(hero, { pose: name, poseTime: time, poseDur: time, cooldown: cool })
+    const inReach = (x, y, depth) => { const ahead = (x - hero.x) * hero.facing; return ahead > -10 && ahead < reach && Math.abs(y - hero.y) < depth }
+    let landed = false
+    for (const e of enemies) {
+      if (e.state === 'dizzy' || e.state === 'flee' || !inReach(e.x, e.y, 32)) continue
+      hitEnemy(e, damage, knock)
+      landed = true
+    }
+    if (boss && !boss.defeated && inReach(boss.x, boss.y, 40)) { hitBoss(damage); if (kick) boss.kicked = 0.3; landed = true }
+    // Parer : un coup renvoie les lettres, tampons, rapports et cafés qui arrivent à portée.
+    const parried = foeShots.filter((s) => s.life > 0 && inReach(s.x, s.y, 40))
+    for (const s of parried) { s.life = 0; state.score += 20 }
+    if (parried.length) { addEffect('text', hero.x, hero.y - 190, 'Paré !'); landed = true }
+    if (!landed) { sound('throw'); return }
+    // Combo : les coups qui touchent à moins de 1,2 s d'écart s'additionnent ; un coup puissant à partir du 3e conclut.
+    hero.hits = state.time - (hero.lastHit ?? -9) < 1.2 ? hero.hits + 1 : 1
+    hero.lastHit = state.time
+    const finisher = kick && hero.hits >= 3
+    state.hitstop = finisher ? 0.13 : kick ? 0.08 : 0.045 // arrêt sur image : le coup « pèse »
+    state.shake = Math.max(state.shake, finisher ? 0.26 : kick ? 0.14 : 0.07)
+    const hitY = hero.y - hero.z - (name === 'lowkick' ? 35 : name === 'uppercut' || name === 'roundhouse' ? 120 : 95)
+    const hitX = hero.x + hero.facing * reach * 0.75
+    addSheet(finisher ? (hero.hits % 2 ? 'pow-paf' : 'pow-bam') : kick ? 'crit-hit' : 'hit-spark', hitX, hitY, hero.facing)
+    if (finisher) {
+      const bonus = 100 * hero.hits
+      state.score += bonus
+      addEffect('text', hero.x, hitY - 70, `COMBO x${hero.hits} · +${bonus}`)
+      sound('stamp')
+      hero.hits = 0
+    }
   }
 
   function heroPose() {
@@ -711,12 +1015,16 @@
     if (hero.hurt > HERO.invulnerable - 0.35) return 'hero-hurt'
     if (hero.pose === 'notebook') return 'hero-throw-notebook'
     if (hero.pose === 'pens') return 'hero-throw-pens'
+    if (STRIKES[hero.pose]) {
+      const t = 1 - hero.poseTime / hero.poseDur // armer, frapper, revenir
+      return `hero-${hero.pose}-${t < 0.2 ? 1 : t < 0.65 ? 2 : 3}`
+    }
     if (hero.pose === 'victory') return 'hero-victory'
     if (hero.z > 4) return 'hero-jump'
     if (hero.pose === 'angry') return 'hero-angry'
-    if (hero.runTime > RUN_AFTER) return 'hero-run'
-    if (hero.moving) return Math.floor(hero.walk * 6) % 2 ? 'hero-walk-2' : 'hero-walk-1'
-    if (hero.hp <= 2) return 'hero-tired' // à bout de souffle
+    if (hero.runTime > RUN_AFTER) return `hero-run-${Math.floor(hero.walk * 8) % 2 + 1}`
+    if (hero.moving) return walkFrame('hero', hero.walk)
+    if (hero.hp <= 20) return 'hero-tired' // à bout de souffle
     return 'hero-idle'
   }
 
@@ -727,7 +1035,8 @@
     const norm = dx && dy ? Math.SQRT1_2 : 1
     // Course : en avançant sans s'arrêter, Léon accélère.
     hero.runTime = dx ? hero.runTime + dt : 0
-    const sprint = hero.runTime > RUN_AFTER ? 1.3 : 1
+    hero.slow = Math.max(0, hero.slow - dt)
+    const sprint = (hero.runTime > RUN_AFTER ? 1.3 : 1) * (hero.slow > 0 ? 0.55 : 1) // un rapport de consultant ralentit
     hero.x += dx * HERO.speed * sprint * norm * dt
     hero.y += dy * HERO.speed * 0.7 * norm * dt
     if (dx) hero.facing = dx
@@ -751,6 +1060,10 @@
     hero.hurt = Math.max(0, hero.hurt - dt)
     if (hero.poseTime <= 0 && hero.pose !== 'victory') hero.pose = 'idle'
 
+    if (keys.punch && !hero.punchHeld && hero.cooldown <= 0) melee(PUNCHES)
+    else if (keys.kick && !hero.kickHeld && hero.cooldown <= 0) melee(KICKS)
+    hero.punchHeld = keys.punch
+    hero.kickHeld = keys.kick
     if (keys.notebook && hero.cooldown <= 0) {
       shots.push({ kind: 'notebook', x: hero.x + hero.facing * 46, y: hero.y, vx: hero.facing * 650, damage: 1, spin: 0, life: 1.6 })
       Object.assign(hero, { cooldown: 0.32, pose: 'notebook', poseTime: 0.22 })
@@ -770,8 +1083,9 @@
 
   function damageHero(amount) {
     if (hero.hurt > 0 || hero.hp <= 0 || state.mode !== 'play') return
-    hero.hp = Math.max(0, hero.hp - amount)
+    hero.hp = Math.max(0, hero.hp - amount * HIT_PCT)
     hero.hurt = HERO.invulnerable
+    hero.hits = 0 // un coup reçu casse le combo
     state.shake = 0.25
     sound('hurt')
     updateHud()
@@ -785,6 +1099,7 @@
     const def = ENEMY_TYPES[type]
     const x = Math.max(state.camX + W + rand(50, 220), (hero ? hero.x : 0) + 320)
     enemies.push({ type, def, x, y: rand(state.groundTop, state.groundBottom), hp: def.hp, state: 'walk', timer: rand(0.5, 1.5), facing: -1, walk: rand(0, 1), hit: 0, attack: 0 })
+    if (def.boss) { ui.bossName.textContent = def.boss; ui.bossBar.hidden = false; updateHud() }
   }
 
   function updateEnemies(dt) {
@@ -800,13 +1115,13 @@
       const reach = e.def.charge ? 84 : 66
       const speed = e.def.speed * (e.state === 'charge' ? 2.6 : 1)
       if (e.def.ranged && Math.abs(dx) < 430 && Math.abs(dx) > 170 && Math.abs(dy) < 26 && e.timer <= 0) {
-        foeShots.push({ kind: 'coffee-cup', x: e.x + e.facing * 34, y: e.y, vx: e.facing * 360, damage: 1, spin: 0, life: 2 })
+        foeShots.push({ kind: e.def.shot || 'coffee-cup', x: e.x + e.facing * 34, y: e.y, vx: e.facing * 360, damage: 1, spin: 0, life: 2 })
         e.attack = 0.4
         e.timer = rand(1.7, 2.7)
       } else if (e.def.charge && e.state !== 'charge' && Math.abs(dx) < 360 && Math.abs(dy) < 22 && e.timer <= 0) {
         e.state = 'charge'; e.timer = 0.9; e.attack = 0.9
       }
-      if (e.state === 'charge' && e.timer <= 0) { e.state = 'walk'; e.timer = rand(1.2, 2) }
+      if (e.state === 'charge' && e.timer <= 0) { e.state = 'walk'; e.timer = e.def.boss ? rand(0.5, 1) : rand(1.2, 2) }
       if (Math.abs(dx) > reach - 10) { e.x += Math.sign(dx) * speed * dt; e.walk += dt }
       if (Math.abs(dy) > 8) { e.y += Math.sign(dy) * speed * 0.5 * dt; e.walk += dt * 0.5 }
       if (Math.abs(dx) < reach && Math.abs(dy) < 24 && hero.z < AIRBORNE && (e.attack <= 0 || e.state === 'charge')) {
@@ -819,15 +1134,18 @@
     enemies = enemies.filter((e) => !(e.state === 'flee' && e.x > state.camX + W + 160))
   }
 
-  function hitEnemy(e, damage) {
+  function hitEnemy(e, damage, knock = 14) {
     e.hp -= damage
-    e.hit = 0.16
+    e.x += Math.sign(e.x - hero.x || 1) * knock // recule sous le coup
+    e.knocked = knock >= 50 // coup de pied : renversé
+    e.hit = e.knocked ? 0.4 : 0.16 // renversé : on voit la chute plus longtemps
     addEffect('pow', e.x, e.y - 110 * depthScale(e.y))
     sound('hit')
     if (e.hp <= 0 && e.state !== 'dizzy') {
       e.state = 'dizzy'; e.timer = 1.3
-      if (state.scene === 'street') state.waveKos += 1
+      state.waveKos += 1
       state.score += e.def.score
+      if (e.def.boss) { ui.bossBar.hidden = true; state.shake = 0.4 }
       addEffect('text', e.x, e.y - 200, `+${e.def.score}`)
       sound('ko')
       const roll = Math.random()
@@ -837,33 +1155,85 @@
     }
   }
 
-  // ─── Monsieur RH ─────────────────────────────────────────────────────────
+  // ─── Monsieur RH, dans la salle du conseil ───────────────────────────────
+  // Phase 1 : lettres et tampon. Phase 2 (sous la moitié de sa vie) : plus rapide, charges à travers la salle,
+  // tampons « LICENCIÉ » posés au sol. Phase 3 (sous le quart) : le SMS de licenciement collectif part à la fin
+  // du compte à rebours ; les carnets ne lui font plus rien, il faut le toucher.
+  const BOSS_HOME = 800
   function startBoss(withDialog = true) {
-    setScene('lobby')
-    state.camX = 0
-    state.checkpoint = 'boss'
-    hero.x = 160; hero.y = 480; hero.facing = 1; hero.pose = 'idle'
-    hero.hp = HERO.maxHp // reprend son souffle avant le combat final
-    hero.pens = Math.max(hero.pens, 18)
-    enemies = []; shots = []; foeShots = []; pickups = []; effects = []
-    boss = { x: BOSS_HOME, y: 470, hp: 34, maxHp: 34, timer: 1.6, vy: 70, hit: 0, pose: 'idle', poseTime: 0, summon: 8, defeated: false, volley: 0, enraged: false, charge: 'none', chargeTime: 0, chargeIn: 6 }
-    ui.stage.textContent = 'Le hall'
+    boss = {
+      x: BOSS_HOME, y: 470, hp: 60, maxHp: 60, timer: 1.6, vy: 70, hit: 0, pose: 'idle', poseTime: 0, summon: 8, defeated: false, volley: 0,
+      phase: 1, charge: 'none', chargeTime: 0, chargeIn: 6, stampIn: 2, sendTime: 10, countdown: 0
+    }
+    ui.bossName.textContent = 'MONSIEUR RH'
     updateHud()
     render(0)
-    const fight = () => { setMusic('boss'); state.mode = 'play'; showHud(); Object.assign(hero, { pose: 'angry', poseTime: 1 }); ui.bossBar.hidden = false; showBanner('MONSIEUR RH !', 1.8); sound('boss'); last = performance.now() }
-    if (withDialog && !state.seen.has('boss')) { state.seen.add('boss'); runDialog('boss', fight, { overGame: true }) } else fight()
+    const fight = () => {
+      setMusic('boss'); resumePlay()
+      Object.assign(hero, { pose: 'angry', poseTime: 1 })
+      ui.bossBar.hidden = false
+      showBanner('MONSIEUR RH !', 1.8, `⏱ ${state.clock}`)
+      sound('boss')
+    }
+    if (withDialog && !state.seen.has('boss')) { state.seen.add('boss'); runDialog('boss', fight) } else fight()
   }
 
-  // Monsieur RH : phase 1 (lettres et tampon), phase 2 sous la moitié de sa vie (tirs plus rapides,
-  // éventails de 3 lettres, double tampon et charge à travers le hall, qu'il faut sauter).
-  const BOSS_HOME = 800
+  function enterPhase(phase) {
+    boss.phase = phase
+    state.shake = 0.4
+    sound('boss')
+    if (phase === 2) { boss.chargeIn = 2; showBanner('MONSIEUR RH S’ÉNERVE !', 1.6, 'Attention aux tampons au sol') }
+    if (phase === 3) {
+      Object.assign(boss, { charge: 'none', x: BOSS_HOME, countdown: boss.sendTime, timer: 1.5 })
+      foeShots = []
+      showBanner('LE SMS FATAL !', 2.2, 'Touchez-le avant l’envoi !')
+      sound('alarm')
+    }
+  }
+
   function updateBoss(dt) {
     if (!boss || boss.defeated) return
     boss.hit = Math.max(0, boss.hit - dt)
+    boss.kicked = Math.max(0, (boss.kicked || 0) - dt)
     boss.poseTime -= dt
     if (boss.poseTime <= 0) boss.pose = 'idle'
-    const enraged = boss.hp < boss.maxHp / 2
-    if (enraged && !boss.enraged) { boss.enraged = true; boss.chargeIn = 2; showBanner('MONSIEUR RH S’ÉNERVE !', 1.6); sound('boss') }
+    const phase = boss.hp <= boss.maxHp / 4 ? 3 : boss.hp <= boss.maxHp / 2 ? 2 : 1
+    if (phase > boss.phase) enterPhase(phase)
+    const enraged = boss.phase >= 2
+
+    if (enraged) {
+      boss.stampIn -= dt
+      if (boss.stampIn <= 0) {
+        // Un tampon sous les pieds de Léon, un autre au hasard : ils s'annoncent (cercle rouge) avant de tomber.
+        stamps.push({ x: hero.x, y: hero.y, warn: 0.8, life: 3.5 })
+        stamps.push({ x: rand(140, W - 200), y: rand(state.groundTop + 15, state.groundBottom - 5), warn: 1, life: 3.5 })
+        boss.stampIn = boss.phase === 3 ? rand(2.1, 2.8) : rand(2.6, 3.4)
+        boss.pose = 'rage'; boss.poseTime = 0.6
+      }
+    }
+
+    // Phase 3 : compte à rebours du SMS. Léon doit le toucher avant la fin.
+    if (boss.phase === 3) {
+      boss.countdown -= dt
+      if (Math.ceil(boss.countdown) !== Math.ceil(boss.countdown + dt)) sound('alarm') // un bip par seconde
+      boss.y += boss.vy * 1.3 * dt
+      if (boss.y < state.groundTop + 20 || boss.y > state.groundBottom) { boss.vy *= -1; boss.y = clamp(boss.y, state.groundTop + 20, state.groundBottom) }
+      boss.timer -= dt
+      if (boss.timer <= 0) {
+        for (const lane of [-55, 55]) foeShots.push({ kind: 'letter', x: boss.x - 60, y: clamp(boss.y + lane, state.groundTop, state.groundBottom), vx: -300, damage: 1, spin: 0, life: 4 })
+        boss.timer = rand(1.0, 1.4)
+      }
+      if (Math.abs(hero.x - boss.x) < 90 && Math.abs(hero.y - boss.y) < 40 && hero.z < AIRBORNE && hero.hp > 0) { boss.hp = 0; defeatBoss(); return }
+      if (boss.countdown <= 0) {
+        // Envoi raté de justesse : Léon prend le choc, Monsieur RH recommence, plus vite.
+        state.shake = 0.7
+        damageHero(3)
+        addEffect('text', boss.x, boss.y - 280, 'Réseau saturé… il recommence !')
+        boss.sendTime = Math.max(5, boss.sendTime - 1.5)
+        boss.countdown = boss.sendTime
+      }
+      return
+    }
 
     // Charge (phase 2) : annonce, course vers Léon, retour à sa place.
     if (boss.charge !== 'none') {
@@ -871,11 +1241,11 @@
       if (boss.charge === 'windup' && boss.chargeTime <= 0) { boss.charge = 'dash'; sound('stamp') }
       else if (boss.charge === 'dash') {
         boss.x -= 640 * dt
-        if (Math.abs(boss.x - hero.x) < 70 && Math.abs(boss.y - hero.y) < 34 && hero.z < AIRBORNE) damageHero(2)
+        if (Math.abs(boss.x - hero.x) < 70 && Math.abs(boss.y - hero.y) < 34 && hero.z < AIRBORNE) damageHero(3)
         if (boss.x < 90) boss.charge = 'back'
       } else if (boss.charge === 'back') {
         boss.x += 260 * dt
-        if (boss.x >= BOSS_HOME) { boss.x = BOSS_HOME; boss.charge = 'none'; boss.chargeIn = rand(5.5, 7.5); boss.timer = 1 }
+        if (boss.x >= BOSS_HOME) { boss.x = BOSS_HOME; boss.charge = 'none'; boss.chargeIn = rand(4.2, 5.8); boss.timer = 0.8 }
       }
       return
     }
@@ -907,14 +1277,14 @@
         boss.pose = 'stamp'
       }
       boss.poseTime = 0.45
-      boss.timer = enraged ? rand(1.0, 1.45) : rand(1.5, 2.1)
+      boss.timer = enraged ? rand(0.8, 1.15) : rand(1.2, 1.7)
       sound('throw')
     }
     boss.summon -= dt
     if (boss.summon <= 0) {
       const count = enraged ? 2 : 1
       for (let i = 0; i < count; i += 1) {
-        spawnEnemy(Math.random() < 0.5 ? 'intern' : Math.random() < 0.7 ? 'accountant' : 'guard')
+        spawnEnemy(Math.random() < 0.5 ? 'consultant' : Math.random() < 0.6 ? 'consultante' : 'guard')
         enemies[enemies.length - 1].x = W + 40 + i * 80
       }
       boss.summon = enraged ? 8 : 10
@@ -923,30 +1293,178 @@
     }
   }
 
+  // Tampons au sol : un cercle rouge prévient, puis le tampon reste quelques secondes. Il ne faut pas marcher dessus.
+  function updateStamps(dt) {
+    for (const st of stamps) {
+      if (st.warn > 0) {
+        st.warn -= dt
+        if (st.warn <= 0) { sound('stamp'); state.shake = Math.max(state.shake, 0.12) }
+        continue
+      }
+      st.life -= dt
+      if (Math.abs(hero.x - st.x) < 50 && Math.abs(hero.y - st.y) < 22 && hero.z < AIRBORNE) damageHero(1)
+    }
+    stamps = stamps.filter((st) => st.life > 0)
+  }
+
   function hitBoss(damage) {
+    if (boss.phase === 3) {
+      // Il se protège derrière son téléphone : seul un contact l'arrête.
+      if (state.time > state.hintTime) { addEffect('text', boss.x, boss.y - 250, 'Touchez-le !'); state.hintTime = state.time + 1.2 }
+      return
+    }
     const before = boss.hp
-    boss.hp = Math.max(0, boss.hp - damage)
+    boss.hp = Math.max(1, boss.hp - damage)
     boss.hit = 0.15
     addEffect('pow', boss.x, boss.y - 140)
     sound('hit')
     state.score += 20
-    for (const mark of [boss.maxHp * 3 / 4, boss.maxHp / 2, boss.maxHp / 4]) {
+    for (const mark of [boss.maxHp * 3 / 4, boss.maxHp / 2, boss.maxHp / 3]) {
       if (before > mark && boss.hp <= mark) pickups.push({ kind: 'coffee', x: 320, y: rand(state.groundTop + 20, state.groundBottom), age: 0 })
     }
     updateHud()
-    if (boss.hp <= 0 && !boss.defeated) {
-      boss.defeated = true
-      boss.pose = 'defeated'
-      enemies.forEach((e) => { e.state = 'dizzy'; e.timer = 2 })
-      foeShots = []
-      state.score += 2000
-      hero.pose = 'victory'
-      jingle([72, 76, 79, 84, 79, 84, 88])
-      showBanner('VICTOIRE !', 2)
-      updateHud()
-      const run = state.run
-      window.setTimeout(() => { if (state.run === run && state.mode === 'play') { setMusic('joy'); runDialog('ending', showEnd) } }, 2600)
+  }
+
+  function defeatBoss() {
+    boss.defeated = true
+    boss.pose = 'defeated'
+    enemies.forEach((e) => { e.state = 'dizzy'; e.timer = 2 })
+    foeShots = []
+    stamps = []
+    state.shake = 0.6
+    addEffect('pow', boss.x, boss.y - 140)
+    state.score += 2000
+    hero.pose = 'victory'
+    jingle([72, 76, 79, 84, 79, 84, 88])
+    showBanner('VICTOIRE !', 2, '15 h 00 : le SMS n’est jamais parti')
+    updateHud()
+    const run = state.run
+    window.setTimeout(() => { if (state.run === run && state.mode === 'play') runDialogs(['ending', 'postcredit'], showEnd) }, 2600)
+  }
+
+  // ─── Niveaux à un écran (hall, open space, parking, salle du conseil) ───
+  function resumePlay() { state.mode = 'play'; showHud(); last = performance.now() }
+
+  function startLevel(id, withDialog = true) {
+    const level = LEVELS[id]
+    setScene(id)
+    Object.assign(state, {
+      camX: 0, checkpoint: id, clock: level.clock, waveIndex: 0, waveActive: false, waveKos: 0, pending: 0, pages: 0, race: null,
+      allyTimer: 5, nextWaveIn: 1.4, banner: null, run: state.run + 1 // annule les minuteurs du niveau précédent
+    })
+    // Léon reprend son souffle entre deux niveaux.
+    Object.assign(hero, { x: 160, y: (state.groundTop + state.groundBottom) / 2, z: 0, vz: 0, facing: 1, pose: 'idle', hp: HERO.maxHp, slow: 0, hurt: 0 })
+    hero.pens = Math.max(hero.pens, 24)
+    enemies = []; shots = []; foeShots = []; pickups = []; effects = []; stamps = []; boss = null
+    ui.bossBar.hidden = true
+    stage(level.title)
+    updateHud()
+    if (level.boss) { startBoss(withDialog); return }
+    render(0)
+    const go = () => { setMusic('street'); resumePlay(); showBanner(level.title.toUpperCase(), 2.2, `⏱ ${level.clock}`) }
+    if (withDialog && !state.seen.has(level.intro)) { state.seen.add(level.intro); runDialog(level.intro, go) } else go()
+  }
+
+  function updateLevel(dt) {
+    const level = LEVELS[state.scene]
+    if (!level || level.boss) return
+    if (state.race) { updateRace(dt); return }
+    if (state.waveActive) {
+      if (level.allies) allyHelp(dt)
+      if (state.waveKos >= state.pending) { state.waveActive = false; state.waveIndex += 1; waveCleared(level) }
+    } else if (state.nextWaveIn > 0) {
+      state.nextWaveIn -= dt
+      if (state.nextWaveIn <= 0) startLevelWave(level)
     }
+  }
+
+  function startLevelWave(level) {
+    const foes = level.waves[state.waveIndex]
+    Object.assign(state, { waveActive: true, pending: foes.length, waveKos: 0 })
+    const label = foes.includes('roger') ? 'Roger' : `Vague ${state.waveIndex + 1}/${level.waves.length}`
+    stage(label)
+    const run = state.run
+    const spawn = () => {
+      showBanner(label.toUpperCase())
+      foes.forEach((type, i) => window.setTimeout(() => { if (state.run === run && state.waveActive) spawnEnemy(type) }, i * 650))
+    }
+    const dialog = level.waveDialogs?.[state.waveIndex]
+    if (dialog && !state.seen.has(dialog)) { state.seen.add(dialog); keysReset(); render(0); runDialog(dialog, () => { resumePlay(); spawn() }, { overGame: true }) } else spawn()
+  }
+
+  function waveCleared(level) {
+    if (level.pages) {
+      // Une page du projet Baobab tombe : la suite reprend quand Léon l'a ramassée.
+      pickups.push({ kind: 'page-baobab', x: rand(320, 700), y: rand(state.groundTop + 20, state.groundBottom - 10), age: 0 })
+      state.nextWaveIn = Infinity
+      showBanner('UNE PAGE DU PROJET !', 1.8, 'Ramassez-la')
+      stage(`Pages : ${state.pages}/3`)
+      return
+    }
+    if (state.waveIndex < level.waves.length) { state.nextWaveIn = 1.6; showBanner('ENCORE !') } else finishLevel(level)
+  }
+
+  function onPage() {
+    state.pages += 1
+    state.score += 500
+    stage(`Pages : ${state.pages}/3`)
+    const level = LEVELS[state.scene]
+    const run = state.run
+    keysReset()
+    runDialog(`page${state.pages}`, () => {
+      if (state.run !== run) return
+      resumePlay()
+      if (state.waveIndex < level.waves.length) state.nextWaveIn = 1.2
+      else finishLevel(level)
+    }, { overGame: true })
+  }
+
+  function finishLevel(level) {
+    if (level.race) {
+      state.race = { time: 9 }
+      state.clock = '14 h 51'
+      showBanner('VITE, L’ASCENSEUR !', 2, 'Les portes se ferment')
+      sound('alarm')
+      return
+    }
+    endLevel(level)
+  }
+
+  function endLevel(level) {
+    hero.pose = 'victory'; hero.poseTime = 99
+    jingle([72, 76, 79, 84])
+    showBanner(`${level.title.toUpperCase()} : TERMINÉ !`)
+    const run = state.run
+    window.setTimeout(() => {
+      if (state.run !== run || state.mode !== 'play') return
+      keysReset()
+      runDialogs(level.outro, () => startLevel(level.next), { overGame: true })
+    }, 1600)
+  }
+
+  // Fin du parking : course jusqu'à l'ascenseur de service.
+  function updateRace(dt) {
+    state.race.time -= dt
+    stage(`Ascenseur : ${Math.max(0, Math.ceil(state.race.time))} s`)
+    if (hero.x >= ELEVATOR_X) { state.race = null; enemies = []; foeShots = []; endLevel(LEVELS[state.scene]); return }
+    if (state.race.time <= 0) {
+      state.race.time = 7
+      damageHero(1)
+      addEffect('text', hero.x, hero.y - 210, 'Roger retient les portes !')
+      spawnEnemy(Math.random() < 0.5 ? 'consultant' : 'consultante')
+    }
+  }
+
+  // Parking : Kévin et Mme Ngo lancent des carnets et des cafés depuis les piliers.
+  function allyHelp(dt) {
+    state.allyTimer -= dt
+    if (state.allyTimer > 0) return
+    state.allyTimer = rand(7, 10)
+    state.allyTurn = !state.allyTurn
+    const x = rand(140, 460)
+    pickups.push({ kind: state.allyTurn ? 'notebooks-pack' : 'coffee', x, y: rand(state.groundTop + 10, state.groundBottom - 10), age: 0 })
+    addEffect('text', x, 330, state.allyTurn ? 'Kévin : attrapez !' : 'Mme Ngo : un café !')
+    sound('pickup')
   }
 
   // ─── Projectiles et bonus ────────────────────────────────────────────────
@@ -963,7 +1481,10 @@
 
     for (const s of foeShots) {
       s.x += s.vx * dt; s.spin += dt * 9; s.life -= dt
-      if (Math.abs(s.x - hero.x) < 30 && Math.abs(s.y - hero.y) < 24 && hero.z < AIRBORNE) { damageHero(s.damage); s.life = 0 }
+      if (Math.abs(s.x - hero.x) < 30 && Math.abs(s.y - hero.y) < 24 && hero.z < AIRBORNE) {
+        if (s.kind === 'report' && hero.hurt <= 0) { hero.slow = 2.2; addEffect('text', hero.x, hero.y - 200, 'Ralenti !') }
+        damageHero(s.damage); s.life = 0
+      }
     }
     foeShots = foeShots.filter((s) => s.life > 0)
 
@@ -971,14 +1492,15 @@
       p.age += dt
       if (Math.abs(p.x - hero.x) < 42 && Math.abs(p.y - hero.y) < 30) {
         p.taken = true
+        if (p.kind === 'page-baobab') { onPage(); continue }
         sound('pickup')
-        if (p.kind === 'coffee') { hero.hp = Math.min(HERO.maxHp, hero.hp + 2); addEffect('text', p.x, p.y - 80, 'Café ! +1 cœur') }
+        if (p.kind === 'coffee') { hero.hp = Math.min(HERO.maxHp, hero.hp + 15); addEffect('text', p.x, p.y - 80, 'Café ! +15 %') }
         if (p.kind === 'pen-case') { hero.pens += 15; addEffect('text', p.x, p.y - 80, '+15 stylos') }
         if (p.kind === 'notebooks-pack') { hero.pens += 9; state.score += 50; addEffect('text', p.x, p.y - 80, '+9 stylos +50') }
         updateHud()
       }
     }
-    pickups = pickups.filter((p) => !p.taken && p.age < 12)
+    pickups = pickups.filter((p) => !p.taken && (p.age < 12 || p.kind === 'page-baobab'))
   }
 
   // ─── Rue : vagues et progression ─────────────────────────────────────────
@@ -989,7 +1511,7 @@
       state.camLock = clamp(wave.x - 300, 0, street.width - W)
       state.pending = wave.foes.length
       state.waveKos = 0
-      ui.stage.textContent = wave.label
+      stage(wave.label)
       const run = state.run
       const go = () => {
         state.mode = 'play'; showHud(); last = performance.now()
@@ -1007,16 +1529,19 @@
         state.waveIndex += 1
         const done = state.waveIndex >= WAVES.length
         showBanner(done ? 'BIGCORP EST LÀ ! ➜' : 'EN AVANT ! ➜')
-        ui.stage.textContent = done ? 'Entrez !' : 'En route'
+        stage(done ? 'Entrez !' : 'En route')
       }
     } else {
       state.camX += (clamp(hero.x - 330, 0, street.width - W) - state.camX) * 0.12
     }
-    if (state.waveIndex >= WAVES.length && hero.x >= street.door - 10) startBoss()
+    if (state.waveIndex >= WAVES.length && hero.x >= street.door - 10 && state.mode === 'play') {
+      keysReset(); render(0)
+      runDialog('street-end', () => startLevel('lobby'), { overGame: true })
+    }
   }
 
   // ─── Dessin ──────────────────────────────────────────────────────────────
-  const PROJECTILE_SIZE = { notebook: 40, pen: 11, 'coffee-cup': 34, letter: 38, stamp: 36 }
+  const PROJECTILE_SIZE = { notebook: 40, pen: 11, 'coffee-cup': 34, letter: 38, stamp: 36, report: 40 }
   function drawProjectile(s) {
     const x = screenX(s.x)
     const y = s.y - 96 * depthScale(s.y)
@@ -1032,13 +1557,18 @@
   }
 
   function drawPickup(p) {
-    if (p.age > 9 && Math.floor(p.age * 8) % 2) return // clignote avant de disparaître
+    const page = p.kind === 'page-baobab'
+    if (!page && p.age > 9 && Math.floor(p.age * 8) % 2) return // clignote avant de disparaître
     const x = screenX(p.x)
     const bob = Math.sin(p.age * 5) * 4
     shadow(x, p.y, 18)
     if (!ready(p.kind)) return
     const img = images[p.kind]
-    const h = 44
+    const h = page ? 62 : 44
+    if (page) { // halo doré : on ne peut pas la rater
+      ctx.save(); ctx.globalAlpha = 0.35 + Math.sin(p.age * 6) * 0.2; ctx.fillStyle = '#FFE14D'
+      ctx.beginPath(); ctx.arc(x, p.y - h / 2 - 6 + bob, h * 0.75, 0, Math.PI * 2); ctx.fill(); ctx.restore()
+    }
     const w = h * img.naturalWidth / img.naturalHeight
     ctx.drawImage(img, x - w / 2, p.y - h - 6 + bob, w, h)
   }
@@ -1047,18 +1577,21 @@
     const x = screenX(hero.x)
     const blink = hero.hurt > 0 && Math.floor(hero.hurt * 14) % 2 === 0
     shadow(x, hero.y, 40 * depthScale(hero.y) * Math.max(0.45, 1 - hero.z / 260))
-    const bob = hero.runTime > RUN_AFTER ? Math.abs(Math.sin(hero.walk * 14)) * 5 : 0
-    drawCharacter(heroPose(), 'hero', x, hero.y + 3 - hero.z - bob, hero.facing, 1, { alpha: blink ? 0.4 : 1, groundY: hero.y })
+    const bob = hero.z > 0 ? 0 : hero.runTime > RUN_AFTER ? Math.abs(Math.sin(hero.walk * 14)) * 5 : hero.moving ? Math.abs(Math.sin(hero.walk * 12)) * 3 : 0
+    drawCharacter(heroPose(), 'hero', x, hero.y + 3 - hero.z - bob, hero.facing, 1, { alpha: blink ? 0.4 : 1, groundY: hero.y, breathe: hero.moving ? null : 0 })
   }
 
   function drawEnemy(e) {
     const x = screenX(e.x)
-    shadow(x, e.y, (e.type === 'guard' ? 44 : 34) * depthScale(e.y))
-    const frame = Math.floor(e.walk * 6) % 2 ? 2 : 1
-    const pose = e.state === 'dizzy' ? 'dizzy' : (e.attack > 0.7 || e.state === 'charge') ? 'attack' : `walk-${frame}`
-    drawCharacter(`${e.type}-${pose}`, e.type, x, e.y + 3, e.facing, -1, { flash: e.hit > 0 })
+    const look = e.def.sprite || e.type
+    shadow(x, e.y, (look === 'guard' ? 44 : 34) * depthScale(e.y) * (e.def.boss ? 1.2 : 1))
+    const touched = e.hit > 0 && e.state !== 'dizzy'
+    const name = e.state === 'dizzy' ? `${look}-dizzy` : touched ? `${look}-${e.knocked ? 'down' : 'hit'}`
+      : (e.attack > 0.7 || e.state === 'charge') ? `${look}-attack` : walkFrame(look, e.walk)
+    const bob = e.state === 'dizzy' ? 0 : Math.abs(Math.sin(e.walk * 12)) * 3
+    drawCharacter(name, e.type, x, e.y + 3 - bob, e.facing, -1, { flash: e.hit > 0, breathe: e.walk, squash: touched ? 0.08 : 0 })
     const top = e.y - SIZES[e.type][1] * depthScale(e.y)
-    if (e.state !== 'dizzy' && e.state !== 'flee' && e.hp < e.def.hp) {
+    if (!e.def.boss && e.state !== 'dizzy' && e.state !== 'flee' && e.hp < e.def.hp) {
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - 24, top - 12, 48, 6)
       ctx.fillStyle = '#E5484D'; ctx.fillRect(x - 24, top - 12, 48 * (e.hp / e.def.hp), 6)
     }
@@ -1068,12 +1601,54 @@
     if (!boss) return
     const x = screenX(boss.x)
     shadow(x, boss.y, 52 * depthScale(boss.y))
-    const map = { idle: 'rh-idle', letters: 'rh-throw-letters', stamp: 'rh-throw-stamp', sms: 'rh-sms', defeated: 'rh-defeated' }
+    const map = { idle: 'rh-idle', letters: 'rh-throw-letters', stamp: 'rh-throw-stamp', sms: 'rh-sms', defeated: 'rh-defeated', rage: 'rh-stamp-rage' }
     let name = map[boss.pose]
     if (boss.defeated) name = 'rh-defeated'
+    else if (boss.phase === 3) name = 'rh-phone-final'
+    else if (boss.kicked > 0) name = 'rh-kicked'
     else if (boss.hit > 0) name = 'rh-hurt'
-    else if (boss.charge !== 'none' || (boss.enraged && boss.pose === 'idle')) name = 'rh-angry'
-    drawCharacter(name, 'rh', x, boss.y + 3, -1, -1, { flash: boss.hit > 0 })
+    else if (boss.charge === 'windup' || boss.charge === 'dash') name = 'rh-charge'
+    else if (boss.charge !== 'none' || (boss.phase === 2 && boss.pose === 'idle')) name = 'rh-angry'
+    if (name === 'rh-idle') name = walkFrame('rh', state.time * 0.7) // il arpente la salle
+    drawCharacter(name, 'rh', x, boss.y + 3, -1, -1, { flash: boss.hit > 0, breathe: 1, squash: boss.hit > 0 ? 0.06 : 0 })
+  }
+
+  function drawStamps() {
+    for (const st of stamps) {
+      const x = screenX(st.x)
+      ctx.save()
+      if (st.warn > 0) { // cercle rouge qui clignote : le tampon va tomber ici
+        ctx.globalAlpha = 0.45 + Math.sin(state.time * 30) * 0.25
+        ctx.strokeStyle = '#E5484D'; ctx.lineWidth = 4
+        ctx.beginPath(); ctx.ellipse(x, st.y, 54, 16, 0, 0, Math.PI * 2); ctx.stroke()
+      } else if (ready('stamp-floor')) {
+        ctx.globalAlpha = Math.min(1, st.life * 2)
+        ctx.drawImage(images['stamp-floor'], x - 58, st.y - 18, 116, 38)
+      }
+      ctx.restore()
+    }
+  }
+
+  // Phase 3 : le téléphone de Monsieur RH et la barre d'envoi du SMS, sur fond rouge qui bat.
+  function drawCountdown() {
+    if (!boss || boss.defeated || boss.phase !== 3) return
+    const left = Math.max(0, boss.countdown)
+    const urgent = left < 3
+    ctx.save()
+    const pulse = (Math.sin(state.time * (urgent ? 16 : 8)) + 1) / 2
+    const glow = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.85)
+    glow.addColorStop(0, 'rgba(180,0,0,0)'); glow.addColorStop(1, `rgba(180,0,0,${0.25 + pulse * 0.25})`)
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
+    const bx = W / 2 - 230; const by = 300 // sous les bannières, au-dessus des têtes
+    ctx.fillStyle = '#0B1320'; ctx.fillRect(bx - 6, by - 34, 392, 70)
+    ctx.fillStyle = '#FFFDF8'; ctx.font = '18px Anton, Impact, sans-serif'; ctx.textAlign = 'left'
+    ctx.fillText('ENVOI : « LICENCIEMENT COLLECTIF »', bx + 4, by - 10)
+    ctx.fillStyle = '#3A4558'; ctx.fillRect(bx + 4, by + 2, 372, 20)
+    ctx.fillStyle = urgent ? '#E5484D' : '#FFB020'; ctx.fillRect(bx + 4, by + 2, 372 * (1 - left / boss.sendTime), 20)
+    ctx.textAlign = 'center'; ctx.font = '54px Anton, Impact, sans-serif'; ctx.lineWidth = 8; ctx.strokeStyle = '#0B1320'
+    ctx.fillStyle = urgent ? '#FF5A5F' : '#FFE14D'
+    ctx.strokeText(String(Math.ceil(left)), bx + 430, by + 22); ctx.fillText(String(Math.ceil(left)), bx + 430, by + 22)
+    ctx.restore()
   }
 
   function drawEffects(dt) {
@@ -1081,6 +1656,7 @@
       fx.age += dt
       const x = screenX(fx.x)
       const t = fx.age / fx.life
+      if (fx.type === 'sheet') { drawSheet(fx, x, t); continue }
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - t)
       if (fx.type === 'dust') {
         ctx.fillStyle = 'rgba(200, 190, 170, .7)'
@@ -1099,6 +1675,33 @@
     effects = effects.filter((fx) => fx.age < fx.life)
   }
 
+  function drawSheet(fx, x, t) {
+    const [frames, fw, fh, px, py, cols, k, lift] = FX_SHEETS[fx.name]
+    const f = Math.min(frames - 1, Math.floor(t * frames))
+    ctx.save()
+    ctx.imageSmoothingEnabled = false // garder les pixels nets
+    ctx.translate(Math.round(x), Math.round(fx.y + lift * k))
+    if (fx.facing < 0) ctx.scale(-1, 1)
+    ctx.drawImage(images[`fx/${fx.name}`], (f % cols) * fw, Math.floor(f / cols) * fh, fw, fh, -px * k, -py * k, fw * k, fh * k)
+    ctx.restore()
+  }
+
+  // Compteur de combo au-dessus de Léon, qui grossit à chaque coup.
+  function drawCombo() {
+    if (!hero || hero.hits < 2) return
+    const since = state.time - hero.lastHit
+    if (since > 1.2) return
+    const pop = 1 + Math.max(0, 0.15 - since) * 4
+    ctx.save()
+    ctx.translate(screenX(hero.x), hero.y - hero.z - 215 * depthScale(hero.y))
+    ctx.scale(pop, pop)
+    ctx.globalAlpha = Math.min(1, (1.2 - since) * 3)
+    ctx.font = '30px Anton, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 6
+    ctx.strokeStyle = '#0B1320'; ctx.fillStyle = hero.hits >= 3 ? '#FF7A2A' : '#FFE14D'
+    ctx.strokeText(`${hero.hits} COUPS !`, 0, 0); ctx.fillText(`${hero.hits} COUPS !`, 0, 0)
+    ctx.restore()
+  }
+
   function drawBanner(dt) {
     if (!state.banner) return
     state.banner.life -= dt
@@ -1107,12 +1710,16 @@
     ctx.font = '62px Anton, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 9
     ctx.strokeStyle = '#0B1320'; ctx.fillStyle = '#FFE14D'
     ctx.strokeText(state.banner.text, W / 2, 200); ctx.fillText(state.banner.text, W / 2, 200)
+    if (state.banner.sub) {
+      ctx.font = '28px Anton, Impact, sans-serif'; ctx.lineWidth = 6; ctx.fillStyle = '#FFFDF8'
+      ctx.strokeText(state.banner.sub, W / 2, 246); ctx.fillText(state.banner.sub, W / 2, 246)
+    }
     ctx.restore()
   }
 
   // Flèche « avancez » quand la voie est libre.
   function drawGoArrow() {
-    if (state.scene !== 'street' || state.waveActive || state.mode !== 'play') return
+    if (state.mode !== 'play' || !(state.race || (state.scene === 'street' && !state.waveActive))) return
     const pulse = Math.sin(state.time * 6) * 8
     ctx.save()
     ctx.fillStyle = '#FFE14D'; ctx.strokeStyle = '#0B1320'; ctx.lineWidth = 4
@@ -1126,6 +1733,7 @@
     ctx.save()
     if (state.shake > 0) ctx.translate(rand(-6, 6) * state.shake * 4, rand(-4, 4) * state.shake * 4)
     drawBackground()
+    drawStamps()
     for (const p of pickups) drawPickup(p)
     const actors = enemies.map((e) => ({ y: e.y, draw: () => drawEnemy(e) }))
     if (hero) actors.push({ y: hero.y, draw: drawHero })
@@ -1134,7 +1742,9 @@
     for (const s of foeShots) drawProjectile(s)
     for (const s of shots) drawProjectile(s)
     drawEffects(dt)
+    drawCombo()
     drawGoArrow()
+    drawCountdown()
     drawBanner(dt)
     ctx.restore()
   }
@@ -1142,13 +1752,16 @@
   // ─── Boucle principale ───────────────────────────────────────────────────
   let last = performance.now()
   function step(dt) {
+    if (state.hitstop > 0) { state.hitstop -= dt; render(0); return } // arrêt sur image : tout se fige
     state.time += dt
     state.shake = Math.max(0, state.shake - dt)
     if (hero.hp > 0) updateHero(dt)
     if (state.scene === 'street') updateStreet()
+    else updateLevel(dt)
     if (state.mode !== 'play') return
     updateEnemies(dt)
     updateBoss(dt)
+    updateStamps(dt)
     updateShots(dt)
     render(dt)
   }
@@ -1164,21 +1777,16 @@
   function showHud() { ui.hud.hidden = false; ui.pad.hidden = !isTouch }
   function updateHud() {
     if (!hero) return
-    const hearts = []
-    for (let i = 0; i < HERO.maxHp / 2; i += 1) {
-      const img = document.createElement('img')
-      img.src = src('heart'); img.alt = ''
-      const value = hero.hp - i * 2
-      if (value <= 0) img.className = 'is-empty'
-      else if (value === 1) img.className = 'is-half'
-      hearts.push(img)
-    }
-    ui.hearts.replaceChildren(...hearts)
-    ui.hearts.setAttribute('aria-label', `Vie : ${hero.hp / 2} cœurs sur ${HERO.maxHp / 2}`)
+    const pct = Math.round((hero.hp / HERO.maxHp) * 100)
+    ui.lifeFill.style.width = `${pct}%`
+    ui.lifeFill.className = pct <= 25 ? 'is-low' : pct <= 50 ? 'is-mid' : ''
+    ui.lifeText.textContent = `${pct} %`
+    ui.life.setAttribute('aria-valuenow', pct)
     ui.pens.textContent = hero.pens
     ui.score.textContent = state.score
     ui.heroName.textContent = FULL_NAME
-    if (boss) ui.bossLife.style.width = `${(boss.hp / boss.maxHp) * 100}%`
+    const big = boss || enemies.find((e) => e.def.boss) // Monsieur RH, ou Roger dans le hall
+    if (big) ui.bossLife.style.width = `${(Math.max(0, big.hp) / (big.maxHp || big.def.hp)) * 100}%`
   }
 
   // ─── Écrans ──────────────────────────────────────────────────────────────
@@ -1186,11 +1794,11 @@
 
   function resetRun() {
     hero = newHero()
-    enemies = []; shots = []; foeShots = []; pickups = []; effects = []; boss = null
+    enemies = []; shots = []; foeShots = []; pickups = []; effects = []; stamps = []; boss = null
     setScene('street')
-    Object.assign(state, { time: 0, camX: 0, waveIndex: 0, waveActive: false, waveKos: 0, shake: 0, banner: null, run: state.run + 1, checkpoint: 'street' })
+    Object.assign(state, { time: 0, camX: 0, waveIndex: 0, waveActive: false, waveKos: 0, shake: 0, banner: null, run: state.run + 1, checkpoint: 'street', clock: STREET_CLOCK, race: null, pages: 0 })
     ui.bossBar.hidden = true
-    ui.stage.textContent = 'En route'
+    stage('En route')
     updateHud()
   }
 
@@ -1200,10 +1808,10 @@
     state.mode = 'play'
     showHud()
     setMusic('street')
-    showBanner('EN ROUTE POUR BIGCORP ! ➜', 2.2)
+    showBanner('EN ROUTE POUR BIGCORP ! ➜', 2.2, `⏱ ${STREET_CLOCK} · présentation à 15 h`)
     if (!state.seen.has('tuto')) {
       state.seen.add('tuto')
-      window.setTimeout(() => { if (hero) addEffect('text', hero.x + 150, hero.y - 210, isTouch ? 'Joystick à gauche · Carnet, Stylos, Saut à droite' : 'J : carnet · K : stylos · Espace : saut') }, 2300)
+      window.setTimeout(() => { if (hero) addEffect('text', hero.x + 150, hero.y - 210, isTouch ? 'Joystick à gauche · Poing, Pied, Carnet, Stylos, Saut à droite' : 'U : poings · I : pieds · J : carnet · K : stylos · Espace : saut') }, 2300)
     }
     last = performance.now()
   }
@@ -1227,25 +1835,33 @@
     ui.pad.hidden = true
     jingle([67, 66, 65, 64, 60])
     $('over-score').textContent = state.score
-    $('over-text').textContent = fill(state.checkpoint === 'boss'
-      ? 'Monsieur RH a eu le dernier mot… pour cette fois. Grâce et les enfants croient en vous, {nom} !'
-      : 'Les employés du RH ont eu raison de {nom}… Relevez-vous, la famille compte sur vous !')
-    $('btn-retry').textContent = state.checkpoint === 'boss' ? 'Réessayer contre Monsieur RH' : 'Réessayer la rue'
+    $('over-text').textContent = fill(OVER_TEXT[state.checkpoint])
+    $('btn-retry').textContent = RETRY_TEXT[state.checkpoint]
     ui.over.hidden = false
   }
+
+  const OVER_TEXT = {
+    street: 'Les employés du RH ont eu raison de {nom}… Relevez-vous, la famille compte sur vous !',
+    lobby: 'Roger a fait respecter le règlement… Mais un badge, ça se gagne. Encore un effort, {nom} !',
+    office: 'Les pages sont encore dans l’étage. Deux ans de travail ne s’abandonnent pas, {nom} !',
+    parking: 'Les consultants ont « optimisé » {nom}… L’ascenseur attend toujours. Kévin et Mme Ngo aussi !',
+    boardroom: 'Monsieur RH a eu le dernier mot… pour cette fois. Deux cents familles comptent sur vous, {nom} !'
+  }
+  const RETRY_TEXT = { street: 'Réessayer la rue', lobby: 'Réessayer le hall', office: 'Réessayer l’open space', parking: 'Réessayer le parking', boardroom: 'Réessayer contre Monsieur RH' }
 
   function retry() {
     hideScreens()
     const score = state.score
-    if (state.checkpoint === 'boss') { resetRun(); state.score = score; startBoss(false) } else { startStreet(); state.score = score; updateHud() }
+    const checkpoint = state.checkpoint
+    if (checkpoint === 'street') { startStreet(); state.score = score; updateHud() } else { resetRun(); state.score = score; startLevel(checkpoint, false) }
   }
 
   function showEnd() {
     state.mode = 'end'
     ui.hud.hidden = true
     ui.pad.hidden = true
-    $('end-title').textContent = fill('Bravo, {nom} !')
-    $('end-text').textContent = fill('{nom} a tenu tête à Monsieur RH… et décroché un poste encore meilleur grâce à un CV soigné. À votre tour : créez le vôtre !')
+    $('end-title').textContent = 'FIN… ou presque.'
+    $('end-text').textContent = fill('{nom} a gagné sa journée sans jamais renoncer. Et vous, votre CV est-il prêt pour la suite ? Créez-le en dix minutes sur DouzCV.')
     $('end-score').textContent = state.score
     $('btn-douzcv').href = DOUZCV_URL
     ui.end.hidden = false
@@ -1274,7 +1890,7 @@
   // Téléphone : plein écran et paysage dès le premier appui (si le navigateur le permet).
   // Dans l'application installée (écran d'accueil), on bascule aussi en paysage, même sans plein écran.
   function lockLandscape() {
-    try { return Promise.resolve(window.screen.orientation?.lock?.('landscape')).catch(() => {}) } catch { return Promise.resolve() }
+    try { return Promise.resolve(window.screen.orientation?.lock?.('landscape')).catch(() => { }) } catch { return Promise.resolve() }
   }
   function enterFullscreen() {
     if (!isTouch) return
@@ -1304,8 +1920,8 @@
 
   // Outils de test (console) : avancer la partie pas à pas, sauter aux étapes.
   window.__jeu = {
-    state, keys, step, startStory, startStreet, startBoss, runDialog, advanceDialog, endDialog, tickDialog, street, WAVES, vn, music, setMusic, joystick,
-    get hero() { return hero }, get enemies() { return enemies }, get boss() { return boss }, get foeShots() { return foeShots },
+    state, keys, step, startStory, startStreet, startBoss, startLevel, LEVELS, runDialog, advanceDialog, endDialog, tickDialog, street, WAVES, vn, music, setMusic, joystick,
+    get hero() { return hero }, get enemies() { return enemies }, get boss() { return boss }, get foeShots() { return foeShots }, get pickups() { return pickups },
   }
 
   requestAnimationFrame(frame)

@@ -54,7 +54,7 @@
     <div class="hud" id="hud" hidden>
       <div class="hud-left">
         <p class="hud-name" id="hud-name"></p>
-        <div class="hud-hearts" id="hud-hearts" aria-label="Vies"></div>
+        <div class="hud-life" id="hud-life" role="meter" aria-label="Vie de Léon" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i><b id="hud-life-fill"></b></i><span id="hud-life-text">100 %</span></div>
         <div class="hud-ammo">
           <img src="assets/notebook.png" alt="Carnets"><b>∞</b>
           <img src="assets/pen.png" alt="Stylos" class="hud-pen"><b id="hud-pens">0</b>
@@ -62,7 +62,7 @@
       </div>
       <div class="hud-mid">
         <div class="hud-center" id="hud-stage">En route</div>
-        <p class="hud-keys" aria-label="Commandes : J carnet, K stylos, Espace saut"><span><kbd>J</kbd> Carnet</span><span><kbd>K</kbd> Stylos</span><span><kbd>Espace</kbd> Saut</span></p>
+        <p class="hud-keys" aria-label="Commandes : U poings, I pieds, J carnet, K stylos, Espace saut"><span><kbd>U</kbd> Poings</span><span><kbd>I</kbd> Pieds</span><span><kbd>J</kbd> Carnet</span><span><kbd>K</kbd> Stylos</span><span><kbd>Espace</kbd> Saut</span></p>
       </div>
       <div class="hud-right">
         <span class="hud-score" id="hud-score">0</span>
@@ -77,8 +77,8 @@
       <h2>Pause</h2>
       <div class="controls-help">
         <p><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> ou <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> se déplacer</p>
-        <p><kbd>J</kbd> carnet · <kbd>K</kbd> stylos · <kbd>Espace</kbd> saut · <kbd>P</kbd> pause · <kbd>M</kbd> son</p>
-        <p class="touch-help">Joystick : pouce gauche n’importe où · Carnet, Stylos et Saut : boutons à droite</p>
+        <p><kbd>U</kbd> poings (direct, cross, crochet, uppercut) · <kbd>I</kbd> pieds (face, balayette, circulaire ; sauté en l’air) · <kbd>J</kbd> carnet · <kbd>K</kbd> stylos · <kbd>Espace</kbd> saut · <kbd>P</kbd> pause · <kbd>M</kbd> son</p>
+        <p class="touch-help">Joystick : pouce gauche n’importe où · Poing, Pied, Carnet, Stylos et Saut : boutons à droite</p>
       </div>
       <button type="button" class="btn btn-primary" id="btn-resume">Reprendre</button>
       <button type="button" class="btn btn-ghost" id="btn-quit">Recommencer depuis le début</button>
@@ -109,6 +109,8 @@
         <div class="stick-base" id="stick-base"><div class="stick-knob" id="stick-knob"></div></div>
       </div>
       <div class="pad-act">
+        <button type="button" data-key="punch" class="pad-punch" aria-label="Coups de poing"><span>POING</span></button>
+        <button type="button" data-key="kick" class="pad-kick" aria-label="Coups de pied"><span>PIED</span></button>
         <button type="button" data-key="jump" class="pad-jump" aria-label="Sauter"><span>SAUT</span></button>
         <button type="button" data-key="pens" class="pad-pens" aria-label="Lancer des stylos"><img src="assets/pen-case.png" alt=""><span>STYLOS</span></button>
         <button type="button" data-key="notebook" class="pad-notebook" aria-label="Lancer un carnet"><img src="assets/notebook.png" alt=""><span>CARNET</span></button>
