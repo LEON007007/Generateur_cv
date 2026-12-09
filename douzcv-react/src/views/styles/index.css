@@ -344,11 +344,43 @@ input, textarea, select {
 
 .header-nav-link.is-active::after { transform: scaleX(1); }
 
-/* Ordinateur : menu un peu plus grand et plus lisible. */
-@media (min-width: 1280px) {
-  .header-nav { gap: clamp(20px, 2.4vw, 36px); }
-  .header-nav-link { font-size: 15.5px; padding: 0 4px; }
-  .header-nav-link svg { width: 16px; height: 16px; }
+/* Ordinateur (le menu du haut n'existe qu'au-dessus de 900 px) : liens en pastilles plus grandes,
+   la page en cours en jaune avec un contour noir, comme les tampons de la marque. */
+@media (min-width: 901px) {
+  .app-header .header-nav { gap: 4px; }
+  .app-header .header-nav-link {
+    height: auto;
+    gap: 6px;
+    padding: 8px 11px;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    color: var(--m-ink, #0B1320);
+    font-size: 14.5px;
+    font-weight: 700;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+  }
+  .app-header .header-nav-link::after { display: none; }
+  .app-header .header-nav-link svg { width: 16px; height: 16px; }
+  .app-header .header-nav-link:hover { background: rgb(11 19 32 / 7%); }
+  .app-header .header-nav-link.is-active {
+    border-color: var(--m-ink, #0B1320);
+    background: var(--m-yellow, #FFE14D);
+    box-shadow: 3px 3px 0 var(--m-ink, #0B1320);
+  }
+  .app-header .header-nav-link:active { transform: translateY(1px); }
+  /* Place gagnée à droite pour les grands liens : seuls la pastille verte et la photo restent. */
+  .app-header .sync-indicator-label { display: none; }
+  .app-header .user-account-badge > span { display: none; }
+  .app-header .user-account-badge { padding: 4px !important; }
+}
+@media (min-width: 1180px) {
+  .app-header .header-nav { gap: 8px; }
+  .app-header .header-nav-link { padding: 9px 15px; font-size: 16px; }
+}
+@media (min-width: 1360px) {
+  .app-header .sync-indicator-label { display: inline; }
+  .app-header .user-account-badge > span { display: inline; }
+  .app-header .user-account-badge { padding: 4px 12px 4px 5px !important; }
 }
 
 .mobile-nav-toggle,
