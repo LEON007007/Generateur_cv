@@ -1868,10 +1868,25 @@
   }
 
   // ─── Logo puis saisie du nom ─────────────────────────────────────────────
+  // Toutes les images (environ 18 Mo) doivent être chargées avant de jouer : sur réseau mobile,
+  // cela peut prendre une minute. On affiche donc l'avancement, et un appui pendant le chargement
+  // est retenu : le jeu démarre tout seul dès que tout est prêt.
   let logoReady = false
+  let startWhenReady = false
+  let loadedCount = 0
+  const logoPress = $('logo-press')
+  const showLoading = () => {
+    const percent = Math.round((loadedCount / loading.length) * 100)
+    logoPress.textContent = `Chargement… ${percent} %` + (startWhenReady ? ' · le jeu démarre tout seul' : '')
+  }
+  loading.forEach((promise) => promise.then(() => { loadedCount++; if (!logoReady) showLoading() }))
+  showLoading()
   Promise.all([...loading, new Promise((resolve) => window.setTimeout(resolve, 4300))]).then(() => {
     measureStreet()
     logoReady = true
+    logoPress.textContent = 'Appuyez pour commencer'
+    logoPress.classList.add('is-ready')
+    if (startWhenReady) leaveLogo()
   })
   ui.logo.classList.add('is-shaking')
 
@@ -1880,7 +1895,12 @@
   TITLE_EVENTS.forEach((type) => window.addEventListener(type, startTitleMusic, true))
 
   function leaveLogo() {
-    if (state.mode !== 'logo' || !logoReady) return
+    if (state.mode !== 'logo') return
+    if (!logoReady) {
+      // Appui pendant le chargement : plein écran tout de suite (il faut le geste), départ dès que c'est prêt.
+      if (!startWhenReady) { startWhenReady = true; enterFullscreen(); logoPress.classList.add('is-waiting'); showLoading() }
+      return
+    }
     sound('stamp')
     enterFullscreen()
     startStory()
