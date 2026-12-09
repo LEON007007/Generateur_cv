@@ -7,6 +7,7 @@ import JobOffersBoard from '../components/JobOffersBoard'
 import ApplicationsTracker from '../components/ApplicationsTracker'
 import EmailComposer from '../components/EmailComposer'
 import EmailHistory from '../components/EmailHistory'
+import DirectEmailDialog from '../components/DirectEmailDialog'
 import '../styles/applications-space.css'
 
 export default function Applications() {
@@ -17,8 +18,10 @@ export default function Applications() {
   const [view, setView] = useState('offers') // 'offers' | 'tracking' | 'emails'
   const [savedCvs, setSavedCvs] = useState(null)
   const [lockError, setLockError] = useState('')
-  // Fenêtre d'envoi : { application } (✉ d'une offre ou d'une candidature) ou { application: null } (nouvel e-mail)
+  // Fenêtre d'envoi : { application } (✉ d'une offre ou d'une candidature), { application: null } (nouvel e-mail)
+  // ou { application: null, draft } (envoi direct, après les questions)
   const [composer, setComposer] = useState(null)
+  const [isDirectOpen, setIsDirectOpen] = useState(false)
   const [historyVersion, setHistoryVersion] = useState(0)
 
   const loadSavedCvs = useCallback(async () => {
@@ -77,9 +80,29 @@ export default function Applications() {
     setComposer({ application })
   }
 
-  const handleSent = (application) => {
+  const handleSent = (application, sentTo = []) => {
     if (application && application.status === 'interested') {
       updateApplication(application.id, { status: 'applied', appliedAt: new Date().toISOString() })
+    }
+    // Envoi direct : la candidature rejoint le suivi, déjà « envoyée ».
+    const draft = composer?.draft
+    if (draft && !composer.tracked && sentTo.length) {
+      const now = new Date().toISOString()
+      addApplication({
+        id: crypto.randomUUID(),
+        status: 'applied',
+        createdAt: now,
+        appliedAt: now,
+        title: draft.title,
+        company: draft.company,
+        city: '',
+        url: '',
+        source: 'Envoi direct',
+        description: draft.detail || `Candidature directe : ${draft.title} chez ${draft.company}.`,
+        contactEmail: sentTo[0],
+        cvId: applicationCv?.cvId
+      })
+      setComposer((current) => current && { ...current, tracked: true })
     }
     setHistoryVersion((version) => version + 1)
   }
@@ -150,12 +173,27 @@ export default function Applications() {
         />
       )}
       {view === 'tracking' && <ApplicationsTracker applications={applications} onUpdate={updateApplication} onRemove={removeApplication} onEmail={emailRecruiter} />}
-      {view === 'emails' && <EmailHistory version={historyVersion} onCompose={() => setComposer({ application: null })} />}
+      {view === 'emails' && (
+        <EmailHistory
+          version={historyVersion}
+          onCompose={() => setComposer({ application: null })}
+          onDirect={() => setIsDirectOpen(true)}
+        />
+      )}
+
+      {isDirectOpen && (
+        <DirectEmailDialog
+          savedCv={applicationSavedCv}
+          onClose={() => setIsDirectOpen(false)}
+          onReady={(draft) => { setIsDirectOpen(false); setComposer({ application: null, draft }) }}
+        />
+      )}
 
       {composer && (
         <EmailComposer
           application={composer.application}
           applicationCv={applicationCv}
+          draft={composer.draft}
           onClose={() => setComposer(null)}
           onSent={handleSent}
         />

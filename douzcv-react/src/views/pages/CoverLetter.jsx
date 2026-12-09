@@ -9,7 +9,8 @@ import {
   generateCoverLetterFromCv,
   COVER_LETTER_SYSTEM_INSTRUCTION,
   ensureLetterStructure,
-  extractBodyFromAiResponse
+  extractBodyFromAiResponse,
+  generateClosingFormula
 } from '../../controllers/coverLetterController'
 import { exportPreviewToPdf } from '../../controllers/pdfExportController'
 import { COVER_LETTER_TEMPLATES, getCoverLetterTemplate } from '../../models/coverLetterTemplates'
@@ -56,6 +57,7 @@ export default function CoverLetter() {
   const [error, setError] = React.useState('')
   const [downloadSuccess, setDownloadSuccess] = React.useState(false)
   const [mobileTab, setMobileTab] = React.useState('edit')
+  const [isClosingBusy, setIsClosingBusy] = React.useState(false)
 
   useEffect(() => {
     if (!coverLetter?.letterTemplateId && selectedTemplate) {
@@ -110,6 +112,19 @@ export default function CoverLetter() {
       setError(err.message || 'Erreur lors de la génération.')
     } finally {
       setIsGenerating(false)
+    }
+  }
+
+  // Formule de politesse adaptée au destinataire et au ton du modèle ; chaque clic propose une variante.
+  const handleGenerateClosing = async () => {
+    setIsClosingBusy(true)
+    setError('')
+    try {
+      handleApplicationChange('closing', await generateClosingFormula({ ...structuredLetter, letterTemplateId }, meta.closing))
+    } catch (err) {
+      setError(err.message || 'Impossible de proposer une formule de politesse.')
+    } finally {
+      setIsClosingBusy(false)
     }
   }
 
@@ -280,8 +295,13 @@ export default function CoverLetter() {
             className="input-field cover-letter-panel-input cover-letter-panel-textarea cover-letter-panel-textarea-small"
             value={meta.closing}
             onChange={(e) => handleApplicationChange('closing', e.target.value)}
-            rows={2}
+            placeholder={structuredLetter.closing}
+            rows={3}
           />
+          <button type="button" className="cover-letter-closing-ai" onClick={handleGenerateClosing} disabled={isClosingBusy}>
+            {isClosingBusy ? <Loader2 size={15} className="spin-animate" aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}
+            {isClosingBusy ? 'Rédaction…' : meta.closing?.trim() ? 'Une autre formule (IA)' : 'Générer la formule de politesse (IA)'}
+          </button>
         </section>
 
         <section className="cover-letter-form-section" aria-labelledby="cover-letter-offer-title">

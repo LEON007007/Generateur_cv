@@ -236,7 +236,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
                     <ExternalLink size={15} aria-hidden="true" /><span className="sr-only">Voir l’annonce</span>
                   </a>
                   <button type="button" className="offers-details-btn" onClick={() => setDetailsJob(job)}>
-                    <Info size={15} aria-hidden="true" /> <span>Voir les détails</span>
+                    <Info size={15} aria-hidden="true" /> <span className="offers-details-long">Voir les détails</span><span className="offers-details-short">Détails</span>
                   </button>
                 </td>
               </tr>

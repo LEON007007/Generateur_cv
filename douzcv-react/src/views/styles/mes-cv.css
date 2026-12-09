@@ -598,3 +598,97 @@
 /* Indicateur « Non enregistré » (brouillon modifié ailleurs) : rouvre le choix de version. */
 .sync-conflict-btn { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: 12px; font-weight: 700; color: #a3333d; white-space: nowrap; background: transparent; border: 1px solid currentColor; border-radius: 999px; cursor: pointer; }
 .sync-conflict-btn:focus-visible { outline: 2px solid var(--m-ink, #0B1320); outline-offset: 2px; }
+
+/* ── Envoi direct (adresses → 3 questions → mail rédigé par l'IA) ─────────── */
+.direct-email-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 18px;
+  text-align: left;
+  color: var(--m-ink);
+  background: var(--m-yellow);
+  border: 2px solid var(--m-ink);
+  border-radius: 16px;
+  box-shadow: var(--m-shadow);
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.direct-email-banner:hover { transform: translate(-1px, -1px); }
+.direct-email-banner:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--m-ink); }
+.direct-email-banner-icon { display: grid; flex: none; width: 46px; height: 46px; place-items: center; color: var(--m-yellow); background: var(--m-ink); border-radius: 50%; }
+.direct-email-banner-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.direct-email-banner-text strong { font-size: 16px; font-weight: 800; }
+.direct-email-banner-text span { font-size: 13.5px; line-height: 1.4; }
+
+.direct-email { display: flex; flex-direction: column; gap: 12px; }
+.direct-email .app-field textarea { min-height: 84px; }
+.direct-email .app-field em { font-style: normal; font-weight: 500; color: var(--m-ink-soft); }
+.direct-email-hint { margin-top: -6px; font-size: 12.5px; line-height: 1.45; color: var(--m-ink-soft); }
+.direct-email-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.direct-email-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  color: #1F5135;
+  background: #E3F4E9;
+  border: 1.5px solid #A7D8B8;
+  border-radius: 999px;
+}
+.direct-email-chips li.is-invalid { color: var(--m-alert); background: #FDECEA; border-color: #F3B8B1; }
+.email-composer-draft-note { display: flex; align-items: center; gap: 7px; padding: 9px 12px; font-size: 13px; font-weight: 600; line-height: 1.4; background: #FFF6C2; border: 1.5px solid var(--m-ink); border-radius: 10px; }
+.email-composer-draft-note svg { flex: none; }
+.email-composer-draft-note.is-fallback { background: #FDECEA; }
+
+@media (max-width: 600px) {
+  .direct-email-banner { padding: 14px; gap: 12px; box-shadow: 4px 4px 0 var(--m-ink); }
+  .direct-email-banner-icon { width: 40px; height: 40px; }
+  .direct-email-banner-text strong { font-size: 15px; }
+  .direct-email-banner-text span { font-size: 13px; }
+}
+
+/* ── Mes CV sur téléphone : cartes compactes ────────────────────────────────
+   Miniature à gauche ; titre, infos et petites actions à droite ;
+   « Modifier » et « Utiliser pour mes candidatures » sur une seule ligne en bas. */
+@media (max-width: 600px) {
+  .app-shell .mycv-header { gap: 12px; margin-bottom: 16px; }
+  .app-shell .mycv-header h1 { font-size: 36px; }
+  .app-shell .mycv-intro { margin-top: 6px; font-size: 13.5px; }
+  .app-shell .mycv-card { display: grid; grid-template-columns: 108px minmax(0, 1fr); }
+  .app-shell .mycv-thumb {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    width: auto;
+    max-width: none;
+    min-height: 140px;
+    aspect-ratio: auto;
+    border-right: 2px solid var(--m-ink);
+    border-bottom: 2px solid var(--m-ink);
+    border-bottom-right-radius: 12px;
+  }
+  .app-shell .mycv-badge { left: 4px; right: 4px; bottom: 4px; padding: 2px 4px; font-size: 9.5px; line-height: 1.15; text-align: center; }
+  .app-shell .mycv-badge svg { display: none; }
+  .app-shell .mycv-card-body,
+  .app-shell .mycv-actions { display: contents; }
+  .app-shell .mycv-card-body > .mycv-title,
+  .app-shell .mycv-card-body > .mycv-rename { grid-column: 2; margin: 12px 12px 2px; font-size: 15px; }
+  .app-shell .mycv-card-body > .mycv-meta { grid-column: 2; margin: 0 12px 2px; }
+  .app-shell .mycv-actions-secondary { grid-column: 2; grid-row: 4; align-self: end; justify-content: flex-end; gap: 6px; margin: 4px 10px 6px; }
+  .app-shell .mycv-icon-btn { width: 38px; height: 38px; border: 1.5px solid rgba(11, 19, 32, 0.18); }
+  .app-shell .mycv-actions .app-btn { grid-row: 5; width: auto; min-width: 0; min-height: 42px; margin: 10px 12px 12px; padding: 6px 10px; }
+  .app-shell .mycv-actions .app-btn--primary { grid-column: 1; margin-right: 0; padding: 6px 8px; }
+  .app-shell .mycv-actions .app-btn--yellow { grid-column: 2; margin-left: 8px; }
+  .app-shell .mycv-card.is-application-cv .mycv-actions .app-btn--primary { grid-column: 1 / -1; margin-right: 12px; }
+}
+
+.applications-page .email-history { margin-top: 18px; }
+@media (max-width: 600px) {
+  .applications-page .email-history { margin-top: 14px; }
+  .email-history-head .app-btn { min-height: 42px; }
+}

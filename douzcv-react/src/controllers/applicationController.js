@@ -72,6 +72,16 @@ export function jobToApplication(job) {
   }
 }
 
+/** Adresses saisies (virgule, point-virgule, espace ou retour à la ligne), en minuscules et sans doublon. */
+export const parseEmails = (text) => [...new Set(String(text || '').split(/[\s,;]+/).map((item) => item.trim().toLowerCase()).filter(Boolean))]
+
+const WEBMAILS = /^(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|icloud|aol|proton|protonmail|gmx|mail)$/
+/** Nom d'entreprise deviné depuis l'adresse : rh@orange.cm → « Orange » (rien pour une messagerie grand public). */
+export function companyFromEmail(email) {
+  const label = (String(email).split('@')[1] || '').split('.')[0]
+  return label && !WEBMAILS.test(label) ? label.charAt(0).toUpperCase() + label.slice(1) : ''
+}
+
 const fullName = (personalInfo = {}) => `${personalInfo.firstName || ''} ${personalInfo.lastName || ''}`.trim()
 
 /** Objet et message par défaut, utilisés si l'IA est indisponible. */

@@ -187,6 +187,39 @@ export async function generateCoverLetterFromCv(state, coverLetterMeta) {
   })
 }
 
+// --- Formule de politesse proposée par l'IA ---
+
+export const CLOSING_SYSTEM_INSTRUCTION = `Tu rédiges UNIQUEMENT la formule de politesse finale d'une lettre de motivation en français.
+Règles :
+- Une seule phrase complète, de 15 à 40 mots, registre soutenu, vouvoiement.
+- Reprends la formule d'appel fournie à l'identique, encadrée de virgules (ex. « Je vous prie d'agréer, Madame, Monsieur, l'expression… »).
+- Pas de guillemets, pas de signature, pas de « Cordialement » seul, pas de commentaire.`
+
+/** Consigne : ton du modèle, destinataire, poste ; demande une variante si une formule existe déjà. */
+export function buildClosingPrompt(letter = {}, previous = '') {
+  return [
+    `Formule d'appel : ${letter.salutation?.trim() || 'Madame, Monsieur,'}`,
+    letter.recipientName?.trim() ? `Destinataire : ${letter.recipientName.trim()}` : '',
+    letter.companyName?.trim() ? `Entreprise : ${letter.companyName.trim()}` : '',
+    letter.jobTitle?.trim() ? `Poste : ${letter.jobTitle.trim()}` : '',
+    `Ton : ${getToneGuidance(letter.letterTemplateId)}`,
+    previous?.trim() ? `Formule actuelle, à ne pas répéter : ${previous.trim()}` : '',
+    'Écris la formule de politesse.'
+  ].filter(Boolean).join('\n')
+}
+
+/** Garde la première ligne utile de la réponse, sans guillemets ni puce autour. */
+export function cleanClosing(text) {
+  const line = String(text || '').split('\n').map((item) => item.trim()).find(Boolean) || ''
+  return line.replace(/^[-•*\s"«“]+|[\s"»”]+$/g, '')
+}
+
+export async function generateClosingFormula(letter, previous = '') {
+  const closing = cleanClosing(await generateWithGemini({ prompt: buildClosingPrompt(letter, previous), systemInstruction: CLOSING_SYSTEM_INSTRUCTION }))
+  if (!closing) throw new Error('L’IA n’a pas proposé de formule. Réessayez.')
+  return closing
+}
+
 // --- Lettre rédigée directement depuis une offre d'emploi (un seul appel d'IA) ---
 
 const OFFER_EXCERPT_MAX = 4000

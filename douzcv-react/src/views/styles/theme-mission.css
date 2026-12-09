@@ -385,3 +385,24 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .cv-lock-tape-track, .cv-lock-padlock, .cv-lock-stamp { animation: none; }
   .template-card { transition: none; }
 }
+
+/* Lettre : bouton « Générer la formule de politesse (IA) » sous le champ */
+.cover-letter-closing-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 38px;
+  margin-top: 8px;
+  padding: 0 14px;
+  color: var(--m-ink);
+  background: var(--m-yellow);
+  border: 2px solid var(--m-ink);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--m-ink);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cover-letter-closing-ai:hover:not(:disabled) { background: #FFD21A; }
+.cover-letter-closing-ai:disabled { opacity: .7; cursor: wait; }

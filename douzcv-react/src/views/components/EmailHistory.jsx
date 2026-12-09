@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Loader2, Mail, Paperclip, PenSquare, RefreshCw } from 'lucide-react'
+import { Loader2, Mail, Paperclip, PenSquare, RefreshCw, Send } from 'lucide-react'
 import { listSentEmails } from '../../controllers/applicationEmailController'
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -10,8 +10,8 @@ const STATUS_LABELS = {
   opened: { label: 'Ouvert dans Gmail', tone: 'neutral' }
 }
 
-/** Onglet E-mails : historique des envois et bouton « Nouvel e-mail ». */
-export default function EmailHistory({ version, onCompose }) {
+/** Onglet E-mails : envoi direct, historique des envois et bouton « Nouvel e-mail ». */
+export default function EmailHistory({ version, onCompose, onDirect }) {
   const [emails, setEmails] = useState(null)
   const [error, setError] = useState('')
 
@@ -29,13 +29,21 @@ export default function EmailHistory({ version, onCompose }) {
 
   return (
     <section className="email-history" aria-labelledby="email-history-title">
+      <button type="button" className="direct-email-banner" onClick={onDirect}>
+        <span className="direct-email-banner-icon" aria-hidden="true"><Send size={20} /></span>
+        <span className="direct-email-banner-text">
+          <strong>Envoi direct à une entreprise</strong>
+          <span>Saisissez son adresse, répondez à 3 questions : l’IA rédige le mail, CV et lettre joints.</span>
+        </span>
+      </button>
+
       <div className="email-history-head">
         <div>
           <h2 id="email-history-title">E-mails envoyés</h2>
           <p>Vos candidatures partent de votre Gmail, CV et lettre joints.</p>
         </div>
-        <button type="button" className="app-btn app-btn--primary" onClick={onCompose}>
-          <PenSquare size={16} aria-hidden="true" /> Nouvel e-mail
+        <button type="button" className="app-btn app-btn--ghost" onClick={onCompose}>
+          <PenSquare size={16} aria-hidden="true" /> E-mail libre
         </button>
       </div>
 
@@ -52,7 +60,7 @@ export default function EmailHistory({ version, onCompose }) {
         <div className="mycv-empty">
           <Mail size={36} aria-hidden="true" />
           <h3>Aucun e-mail envoyé pour l’instant</h3>
-          <p>Cliquez sur ✉ à côté d’une offre, ou sur « Nouvel e-mail ».</p>
+          <p>Cliquez sur ✉ à côté d’une offre, ou sur « Envoi direct ».</p>
         </div>
       ) : (
         <ul className="email-history-list">

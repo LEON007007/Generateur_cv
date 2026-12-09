@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildOfferLetterPrompt, ensureLetterStructure, offerToLetterFields, parseOfferLetter } from './coverLetterController.js'
+import { buildClosingPrompt, buildOfferLetterPrompt, cleanClosing, ensureLetterStructure, offerToLetterFields, parseOfferLetter } from './coverLetterController.js'
 
 const cv = {
   personalInfo: { firstName: 'Awa', lastName: 'Mbarga', title: 'Comptable' },
@@ -74,4 +74,17 @@ test('ensureLetterStructure laisse vide un destinataire non renseigné (la formu
   const letter = ensureLetterStructure({ recipientName: '', salutation: '' }, cv.personalInfo)
   assert.equal(letter.recipientName, '')
   assert.equal(letter.salutation, 'Madame, Monsieur,')
+})
+
+test('cleanClosing garde une seule phrase sans guillemets', () => {
+  assert.equal(cleanClosing('« Je vous prie d’agréer, Madame, Monsieur, mes salutations. »\n\nSignature'), 'Je vous prie d’agréer, Madame, Monsieur, mes salutations.')
+  assert.equal(cleanClosing('- "Veuillez agréer, Monsieur le Directeur, mes respects."'), 'Veuillez agréer, Monsieur le Directeur, mes respects.')
+  assert.equal(cleanClosing(''), '')
+})
+
+test('buildClosingPrompt reprend la formule d’appel et écarte la formule actuelle', () => {
+  const prompt = buildClosingPrompt({ salutation: 'Monsieur le Directeur,', companyName: 'Brasseries du Sud' }, 'Ancienne formule.')
+  assert.match(prompt, /Monsieur le Directeur,/)
+  assert.match(prompt, /Brasseries du Sud/)
+  assert.match(prompt, /à ne pas répéter : Ancienne formule\./)
 })

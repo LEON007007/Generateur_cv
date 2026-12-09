@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useUser } from '@clerk/react'
-import { AlertTriangle, CheckCircle2, FileText, Loader2, Mail, Paperclip, Send } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FileText, Loader2, Mail, Paperclip, Send, Sparkles } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { buildDefaultEmail } from '../../controllers/applicationEmailController'
@@ -9,6 +9,7 @@ import { getSavedCv } from '../../controllers/savedCvController'
 import { renderSavedCvPdfs } from '../../controllers/savedCvPdfController'
 import { EMAIL_RE } from '../../controllers/cloudSyncController'
 import AppDialog from './AppDialog'
+import { parseEmails } from '../../controllers/applicationController'
 import GmailConnectDialog from './GmailConnectDialog'
 
 const formatSize = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`)
@@ -27,15 +28,16 @@ function defaultDraft(application, personalInfo, coverLetter) {
 /**
  * Fenêtre d'envoi d'un e-mail depuis le Gmail de l'utilisateur, CV (et lettre) de Mes CV joints en PDF.
  * application : candidature visée, ou null pour un e-mail libre.
+ * draft : { to: [adresses], subject, body, company, aiFailed } déjà rédigé (envoi direct), ou absent.
  */
-export default function EmailComposer({ application, applicationCv, onClose, onSent }) {
+export default function EmailComposer({ application, applicationCv, draft, onClose, onSent }) {
   const { user } = useUser()
   const guestUser = useCVStore((state) => state.guestUser)
   const flush = useSyncStatus((state) => state.flush)
   const gmail = getGmailStatus(user)
 
   const [savedCv, setSavedCv] = useState(null)
-  const [form, setForm] = useState({ to: application?.contactEmail || '', subject: '', text: '' })
+  const [form, setForm] = useState({ to: draft?.to.join(', ') || application?.contactEmail || '', subject: '', text: '' })
   const [files, setFiles] = useState(null) // null = préparation en cours
   const [selected, setSelected] = useState({})
   const [state, setState] = useState({ busy: false, error: '', sentTo: '' })
@@ -50,8 +52,8 @@ export default function EmailComposer({ application, applicationCv, onClose, onS
         if (!cv) throw new Error('Le CV des candidatures n’existe plus. Choisissez-en un autre dans Mes CV.')
         if (cancelled) return
         setSavedCv(cv)
-        const draft = defaultDraft(application, cv.cv.personalInfo, cv.coverLetter)
-        setForm((current) => ({ ...current, subject: current.subject || draft.subject, text: current.text || draft.body }))
+        const proposed = draft || defaultDraft(application, cv.cv.personalInfo, cv.coverLetter)
+        setForm((current) => ({ ...current, subject: current.subject || proposed.subject, text: current.text || proposed.body }))
         const pdfs = await renderSavedCvPdfs(cv, { guestUser })
         if (cancelled) return
         setFiles(pdfs)
@@ -70,37 +72,48 @@ export default function EmailComposer({ application, applicationCv, onClose, onS
   const attachments = useMemo(() => (files || []).filter((file) => selected[file.kind]), [files, selected])
   const totalBytes = attachments.reduce((sum, file) => sum + file.blob.size, 0)
   const tooHeavy = totalBytes > MAX_ATTACHMENTS_BYTES
-  const recipientValid = EMAIL_RE.test(form.to.trim())
+  const recipients = parseEmails(form.to)
+  const recipientValid = recipients.length > 0 && recipients.every((email) => EMAIL_RE.test(email))
 
   const submit = async (event) => {
     event.preventDefault()
     if (!recipientValid) {
-      setState({ busy: false, error: 'Saisissez une adresse e-mail valide pour le destinataire.', sentTo: '' })
+      setState({ busy: false, error: 'Saisissez une ou plusieurs adresses e-mail valides, séparées par une virgule.', sentTo: '' })
       return
     }
     if (tooHeavy) return
     setState({ busy: true, error: '', sentTo: '' })
+    const sent = []
     try {
       // La candidature doit exister en base avant d'y rattacher l'e-mail.
       await flush()
-      await sendEmail({
-        to: form.to.trim(),
-        subject: form.subject,
-        text: form.text,
-        attachments,
-        applicationId: application?.id || null,
-        cvId: savedCv?.id || null
-      })
+      // Un e-mail par adresse : chaque destinataire ne voit pas les autres.
+      for (const to of recipients) {
+        await sendEmail({
+          to,
+          subject: form.subject,
+          text: form.text,
+          attachments,
+          applicationId: application?.id || null,
+          cvId: savedCv?.id || null
+        })
+        sent.push(to)
+      }
       setState({
         busy: false,
         error: '',
-        sentTo: form.to.trim(),
+        sentTo: sent.join(', '),
         sentSubject: form.subject,
         sentFiles: attachments.map((file) => file.filename)
       })
-      onSent?.(application)
+      onSent?.(application, sent)
     } catch (error) {
-      setState({ busy: false, error: error.message, sentTo: '' })
+      // Envoi partiel : on retire les adresses déjà servies pour ne pas les renvoyer.
+      if (sent.length) {
+        setForm((current) => ({ ...current, to: recipients.filter((email) => !sent.includes(email)).join(', ') }))
+        onSent?.(application, sent)
+      }
+      setState({ busy: false, error: sent.length ? `Envoyé à ${sent.join(', ')}. ${error.message}` : error.message, sentTo: '' })
     }
   }
 
@@ -155,7 +168,7 @@ export default function EmailComposer({ application, applicationCv, onClose, onS
 
   return (
     <AppDialog
-      title={application ? `Postuler : ${application.title}` : 'Nouvel e-mail'}
+      title={draft ? `Envoi direct : ${draft.company}` : application ? `Postuler : ${application.title}` : 'Nouvel e-mail'}
       onClose={onClose}
       busy={state.busy}
       size="md"
@@ -163,12 +176,18 @@ export default function EmailComposer({ application, applicationCv, onClose, onS
         <>
           <button type="button" className="app-btn app-btn--ghost" onClick={onClose} disabled={state.busy}>Annuler</button>
           <button type="submit" form="email-composer-form" className="app-btn app-btn--primary" disabled={state.busy || files === null || tooHeavy}>
-            {state.busy ? <Loader2 size={16} className="spin-animate" /> : <Send size={16} />} Envoyer
+            {state.busy ? <Loader2 size={16} className="spin-animate" /> : <Send size={16} />} Envoyer{recipients.length > 1 ? ` (${recipients.length})` : ''}
           </button>
         </>
       ) : null}
     >
       <form id="email-composer-form" className="email-composer" onSubmit={submit}>
+        {draft && (
+          <p className={`email-composer-draft-note${draft.aiFailed ? ' is-fallback' : ''}`}>
+            <Sparkles size={15} aria-hidden="true" />
+            {draft.aiFailed ? 'IA indisponible : voici un modèle simple. Relisez-le avant l’envoi.' : 'Texte rédigé par l’IA. Relisez-le et modifiez-le si besoin.'}
+          </p>
+        )}
         <div className="email-composer-from">
           <span className="email-composer-label">De</span>
           {gmail.connected ? (
@@ -184,9 +203,11 @@ export default function EmailComposer({ application, applicationCv, onClose, onS
         </div>
 
         <label className="app-field">
-          <span>À</span>
+          <span>À{recipients.length > 1 ? ` (${recipients.length} e-mails séparés)` : ''}</span>
           <input
             type="email"
+            multiple
+            inputMode="email"
             data-autofocus={!form.to || undefined}
             value={form.to}
             onChange={(event) => setForm({ ...form, to: event.target.value })}

@@ -183,3 +183,54 @@
 .offers-ai-status.is-done { color: #15803D; }
 .offers-ai-status.is-error { color: #B45309; }
 @media (max-width: 640px) { .offers-ai-status { margin: 6px 2px 0; font-size: 12px; line-height: 1.4; } }
+
+/* ── Refonte mobile de Mes candidatures ─────────────────────────────────────
+   En-tête resserré, cartes plus courtes : une seule ligne d'actions par carte. */
+.offers-details-short { display: none; }
+
+@media (max-width: 760px) {
+  /* Offres : ✉ · Suivre · ↗ · Détails sur la même ligne */
+  .offers-board .offers-table tr { padding: 12px 12px 10px; }
+  .offers-board .offers-table td:nth-child(6),
+  .offers-board .offers-table td.offers-actions { margin-top: 4px; padding-top: 10px; }
+  .offers-board .offers-table td:nth-child(6) { order: 10; align-self: auto; }
+  /* Saut de ligne forcé : la ligne d'actions commence toujours sous les pastilles */
+  .offers-board .offers-table tr::after { content: ''; order: 9; flex: 0 0 100%; height: 0; margin-top: -6px; }
+  .offers-board .offers-table td.offers-actions { order: 11; flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
+  .offers-board .offers-table .offers-details-btn { flex: 1 1 auto; min-width: 0; min-height: 40px; }
+  .offers-details-long { display: none; }
+  .offers-details-short { display: inline; }
+
+  /* Suivi : entreprise + date, puis statut et actions sur une ligne */
+  .tracker .offers-table tr { padding: 12px; }
+  .tracker .offers-table td:nth-child(2) { flex: 1 1 0; min-width: 0; margin-bottom: 0; }
+  .tracker .offers-table td:nth-child(4) { order: 1; }
+  .tracker .offers-table tr::after { content: ''; order: 2; flex: 0 0 100%; height: 0; margin-top: -6px; }
+  .tracker .offers-table td:nth-child(3) { order: 3; flex: 1 1 140px; min-width: 0; margin-top: 6px; }
+  .tracker .offers-table td.offers-actions { order: 4; flex: none; margin-top: 6px; padding-top: 0; border-top: 0; }
+}
+
+@media (max-width: 640px) {
+  .app-shell .applications-page { padding-top: 12px !important; }
+  .app-shell .applications-page .applications-header { gap: 10px; margin-bottom: 4px; }
+  .app-shell .applications-page .applications-header > div:first-child { width: 100%; }
+  .app-shell .applications-page .applications-eyebrow { display: none; }
+  .app-shell .applications-page .applications-header h1 { margin: 0; font-size: 30px !important; }
+
+  /* CV utilisé : une seule ligne, titre coupé proprement */
+  .app-shell .applications-page .applications-cv-chip {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    margin-top: 8px;
+    padding: 4px 4px 4px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .app-shell .applications-page .applications-cv-chip strong { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .app-shell .applications-page .applications-cv-chip button { flex: none; min-height: 34px; }
+
+  .app-shell .applications-page .applications-view-switcher { box-shadow: 3px 3px 0 var(--m-ink, #0B1320); }
+  .app-shell .applications-page .applications-view-tab { min-height: 42px; font-size: 13px; }
+}
