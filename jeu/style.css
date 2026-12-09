@@ -54,7 +54,7 @@ kbd { display: inline-block; min-width: 1.8em; margin: 0 2px; padding: 0 .4em; c
 .screen-logo.is-shaking { animation: shake .35s ease 3.35s both; }
 
 /* ─── 2. Nom du héros ───────────────────────────────────────────────────── */
-.screen-name { background: url(assets/bg-street.jpg) center / cover; }
+.screen-name { background: url(assets/bg-street.webp) center / cover; }
 .screen-name::before { content: ''; position: absolute; inset: 0; background: rgba(11, 19, 32, .6); }
 .name-card { position: relative; display: flex; align-items: flex-end; gap: 3cqw; width: min(86cqw, 920px); padding: 4cqh 4cqw 4cqh 2cqw; color: var(--ink); text-align: left; background: var(--paper); border: 4px solid var(--ink); border-radius: 2.4cqh; box-shadow: 1.2cqh 1.2cqh 0 var(--ink); animation: pop .4s ease both; }
 .name-hero { height: 52cqh; margin: -14cqh 0 -4cqh; filter: drop-shadow(0 1cqh 1.4cqh rgba(0, 0, 0, .3)); }
@@ -140,7 +140,7 @@ kbd { display: inline-block; min-width: 1.8em; margin: 0 2px; padding: 0 .4em; c
 
 /* Écrans de fin */
 .over-hero, .end-hero { height: 30cqh; filter: drop-shadow(0 1cqh 2cqh rgba(0, 0, 0, .5)); animation: pop .4s ease both; }
-.screen-end { background: linear-gradient(rgba(11, 19, 32, .78), rgba(11, 19, 32, .9)), url(assets/scene-ending.jpg) center / cover; }
+.screen-end { background: linear-gradient(rgba(11, 19, 32, .78), rgba(11, 19, 32, .9)), url(assets/scene-ending.webp) center / cover; }
 
 /* ─── Commandes tactiles ──────────────────────────────────────────────── */
 .pad { position: absolute; inset: 0; z-index: 11; pointer-events: none; }

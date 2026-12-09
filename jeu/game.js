@@ -107,7 +107,7 @@
     const img = new Image()
     img.onload = () => { if (ext === 'png') anchors[name] = feetAnchor(img); resolve() }
     img.onerror = resolve
-    img.src = `assets/${name}.${ext}`
+    img.src = `assets/${name}.webp` // WebP : environ 3,5 fois plus léger que les PNG/JPG d’origine (gardés comme sources)
     images[name] = img
   }))
   const ready = (name) => images[name]?.complete && images[name].naturalWidth > 0
