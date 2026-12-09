@@ -276,30 +276,46 @@ body.mission-theme {
   .mission-theme .hero-title-underlined { margin-bottom: .12em; }
 }
 
-/* ─── Film de présentation (#video) : un titre, la vidéo. Rien d'autre. ─── */
+/* ─── Film de présentation (#video) : un titre, la vidéo. Rien d'autre. ───
+   Pour qu'on ne la rate pas : écran sombre au milieu de la page claire, ombre jaune,
+   extrait muet qui bouge en boucle, gros bouton Lecture centré, repères « Vidéo » et « 0:55 ». */
 .m-film { padding: clamp(36px, 5vw, 64px) 0 clamp(56px, 7vw, 96px); }
 .m-film-grid { display: grid; justify-items: center; gap: clamp(24px, 3vw, 40px); }
 .m-film .m-display { font-size: clamp(40px, 6vw, 92px); text-align: center; }
-.m-film-frame { position: relative; width: min(100%, 1040px); margin: 0; padding: 14px; background: var(--m-paper); border: 3px solid var(--m-ink); border-radius: 14px; box-shadow: 12px 12px 0 var(--m-ink); }
-.m-film-tape { position: absolute; z-index: 3; width: 92px; height: 26px; background: rgb(230 216 188 / 85%); box-shadow: 0 2px 6px rgb(11 19 32 / 18%); }
-.m-film-tape-a { top: -10px; right: 28px; transform: rotate(8deg); }
-.m-film-tape-b { bottom: -10px; left: 36px; transform: rotate(-6deg); }
-.m-film-screen { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--m-bg); }
+.m-film-frame { position: relative; width: min(100%, 1040px); margin: 0; padding: 10px; background: var(--m-ink); border: 3px solid var(--m-ink); border-radius: 16px; box-shadow: 14px 14px 0 var(--m-yellow), 14px 14px 0 3px var(--m-ink); }
+.m-film-tape { position: absolute; z-index: 3; width: 92px; height: 26px; background: rgb(230 216 188 / 90%); box-shadow: 0 2px 6px rgb(11 19 32 / 25%); }
+.m-film-tape-a { top: -12px; right: 28px; transform: rotate(8deg); }
+.m-film-tape-b { bottom: -12px; left: 36px; transform: rotate(-6deg); }
+.m-film-screen { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 9px; background: var(--m-bg); }
 .m-film-screen video { display: block; width: 100%; height: 100%; object-fit: cover; }
-.m-film-play { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end; gap: 16px; padding: 0 4.5% 5%; border: 0; color: var(--m-ink); background: transparent; cursor: pointer; font: inherit; }
+.m-film-play { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; border: 0; color: var(--m-ink); background: radial-gradient(circle at 50% 55%, rgb(11 19 32 / 4%), rgb(11 19 32 / 30%)); cursor: pointer; font: inherit; }
 .m-film-play[hidden] { display: none; }
-.m-film-play-disc { display: grid; width: clamp(64px, 8vw, 104px); aspect-ratio: 1; place-items: center; border: 4px solid var(--m-ink); border-radius: 50%; background: var(--m-yellow); box-shadow: 6px 6px 0 var(--m-ink); transition: transform .2s ease, box-shadow .2s ease; animation: m-pulse 2.2s ease-out infinite; }
+.m-film-cta { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.m-film-play-disc { position: relative; display: grid; width: clamp(84px, 10vw, 128px); aspect-ratio: 1; place-items: center; border: 4px solid var(--m-ink); border-radius: 50%; background: var(--m-yellow); box-shadow: 6px 6px 0 var(--m-ink); transition: transform .2s ease, box-shadow .2s ease; }
+/* Onde qui s'élargit autour du bouton : signale qu'on peut cliquer. */
+.m-film-play-disc::after { content: ""; position: absolute; inset: -4px; border: 3px solid var(--m-yellow); border-radius: 50%; animation: m-film-ring 1.8s ease-out infinite; }
+@keyframes m-film-ring { from { opacity: .9; scale: 1; } to { opacity: 0; scale: 1.7; } }
 .m-film-play-disc svg { width: 42%; height: 42%; margin-left: 8%; fill: var(--m-ink); }
-.m-film-play-text { font-family: var(--m-display); font-size: clamp(22px, 2.4vw, 34px); line-height: 1; text-transform: uppercase; }
-.m-film-play:hover .m-film-play-disc, .m-film-play:focus-visible .m-film-play-disc { transform: translate(-2px, -2px) scale(1.04); box-shadow: 9px 9px 0 var(--m-ink); }
+.m-film-play-text { padding: 9px 18px 8px; color: var(--m-yellow); background: var(--m-ink); border-radius: 999px; font-family: var(--m-display); font-size: clamp(17px, 1.8vw, 24px); line-height: 1; letter-spacing: .5px; text-transform: uppercase; }
+.m-film-badge, .m-film-duration { position: absolute; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; color: #fff; background: rgb(11 19 32 / 82%); border: 1px solid rgb(255 255 255 / 28%); border-radius: 999px; font-family: var(--m-mono); font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.m-film-badge { top: 14px; left: 14px; }
+.m-film-badge i { width: 9px; height: 9px; border-radius: 50%; background: #FF3B30; animation: m-film-blink 1.2s steps(2, jump-none) infinite; }
+@keyframes m-film-blink { 50% { opacity: .25; } }
+.m-film-duration { right: 14px; bottom: 14px; }
+.m-film-play:hover .m-film-play-disc, .m-film-play:focus-visible .m-film-play-disc { transform: translate(-2px, -2px) scale(1.05); box-shadow: 9px 9px 0 var(--m-ink); }
 .m-film-play:focus-visible { outline: 4px solid var(--m-yellow); outline-offset: -8px; }
 @media (max-width: 640px) {
-  .m-film-frame { padding: 8px; box-shadow: 6px 6px 0 var(--m-ink); }
-  .m-film-play { padding: 0 4% 4%; }
-  .m-film-play-disc { width: 52px; border-width: 3px; box-shadow: 4px 4px 0 var(--m-ink); }
-  .m-film-play-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Sur téléphone, la vidéo prend presque toute la largeur de l'écran. */
+  .m-film-frame { width: calc(100% + 24px); padding: 6px; border-radius: 12px; box-shadow: 8px 8px 0 var(--m-yellow), 8px 8px 0 3px var(--m-ink); }
+  .m-film-cta { gap: 10px; }
+  .m-film-play-disc { width: 76px; border-width: 3px; box-shadow: 4px 4px 0 var(--m-ink); }
+  .m-film-play-text { padding: 7px 14px 6px; font-size: 15px; }
+  .m-film-badge, .m-film-duration { padding: 4px 9px; font-size: 11px; }
+  .m-film-badge { top: 9px; left: 9px; }
+  .m-film-duration { right: 9px; bottom: 9px; }
   .m-film-tape-a { width: 64px; right: 14px; }
+  .m-film-tape-b { width: 64px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .m-film-play-disc { animation: none; }
+  .m-film-play-disc::after, .m-film-badge i { animation: none; }
 }

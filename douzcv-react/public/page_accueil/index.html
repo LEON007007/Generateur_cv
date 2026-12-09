@@ -108,13 +108,17 @@
             <span class="m-film-tape m-film-tape-a" aria-hidden="true"></span>
             <span class="m-film-tape m-film-tape-b" aria-hidden="true"></span>
             <div class="m-film-screen">
-              <video id="film-video" preload="none" playsinline poster="/videos/douzcv-presentation-affiche.jpg" aria-label="Vidéo de présentation de douzCv, 55 secondes, avec voix off">
-                <source src="/videos/douzcv-presentation.mp4" type="video/mp4">
+              <!-- Avant le clic : extrait muet de 6 s en boucle (119 Ko). Au clic : la vidéo complète avec le son. -->
+              <video id="film-video" muted loop playsinline preload="none" poster="/videos/douzcv-presentation-affiche.jpg" data-teaser="/videos/douzcv-apercu.mp4" data-full="/videos/douzcv-presentation.mp4" aria-label="Vidéo de présentation de douzCv, 55 secondes, avec voix off">
                 <track kind="captions" src="/videos/douzcv-presentation.fr.vtt" srclang="fr" label="Français">
               </video>
-              <button class="m-film-play" id="film-play" type="button" aria-label="Lire la vidéo de présentation (55 secondes)">
-                <span class="m-film-play-disc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span>
-                <span class="m-film-play-text">Voir la vidéo</span>
+              <button class="m-film-play" id="film-play" type="button" aria-label="Regarder la vidéo de présentation avec le son (55 secondes)">
+                <span class="m-film-badge" aria-hidden="true"><i></i>Vidéo</span>
+                <span class="m-film-duration" aria-hidden="true">0:55</span>
+                <span class="m-film-cta" aria-hidden="true">
+                  <span class="m-film-play-disc"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span>
+                  <span class="m-film-play-text">Regarder avec le son</span>
+                </span>
               </button>
             </div>
           </figure>

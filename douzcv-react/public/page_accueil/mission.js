@@ -95,19 +95,45 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// Film de présentation : le bouton lance la vidéo avec le son ; à la fin, il revient.
+// Film de présentation : un extrait muet tourne en boucle dès que la vidéo approche de l'écran ;
+// le bouton lance la vidéo complète avec le son ; à la fin, l'extrait et le bouton reviennent.
 document.addEventListener('DOMContentLoaded', () => {
   const video = document.getElementById('film-video');
   const play = document.getElementById('film-play');
   if (!video || !play) return;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+  let full = false;
+  const showTeaser = () => {
+    if (calm || full) return;
+    if (!video.src) video.src = video.dataset.teaser;
+    video.play().catch(() => {});
+  };
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (full) return;
+        if (entry.isIntersecting) showTeaser();
+        else if (video.src) video.pause();
+      });
+    }, { rootMargin: '300px 0px' }).observe(video);
+  }
   play.addEventListener('click', () => {
+    full = true;
     play.hidden = true;
+    video.src = video.dataset.full;
+    video.loop = false;
+    video.muted = false;
     video.controls = true;
     video.play().catch(() => {});
   });
   video.addEventListener('ended', () => {
+    if (!full) return;
+    full = false;
     video.controls = false;
-    video.currentTime = 0;
+    video.muted = true;
+    video.loop = true;
+    video.src = video.dataset.teaser;
     play.hidden = false;
+    showTeaser();
   });
 });
