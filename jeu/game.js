@@ -1875,9 +1875,12 @@
   let startWhenReady = false
   let loadedCount = 0
   const logoPress = $('logo-press')
+  const logoLoader = $('logo-loader')
   const showLoading = () => {
     const percent = Math.round((loadedCount / loading.length) * 100)
-    logoPress.textContent = `Chargement… ${percent} %` + (startWhenReady ? ' · le jeu démarre tout seul' : '')
+    logoLoader.firstElementChild.style.width = percent + '%'
+    logoLoader.setAttribute('aria-valuenow', percent)
+    logoPress.textContent = `Chargement du jeu… ${percent} %` + (startWhenReady ? ' · il démarre tout seul' : '')
   }
   loading.forEach((promise) => promise.then(() => { loadedCount++; if (!logoReady) showLoading() }))
   showLoading()
@@ -1886,6 +1889,7 @@
     logoReady = true
     logoPress.textContent = 'Appuyez pour commencer'
     logoPress.classList.add('is-ready')
+    logoLoader.classList.add('is-done')
     if (startWhenReady) leaveLogo()
   })
   ui.logo.classList.add('is-shaking')
@@ -1898,7 +1902,7 @@
     if (state.mode !== 'logo') return
     if (!logoReady) {
       // Appui pendant le chargement : plein écran tout de suite (il faut le geste), départ dès que c'est prêt.
-      if (!startWhenReady) { startWhenReady = true; enterFullscreen(); logoPress.classList.add('is-waiting'); showLoading() }
+      if (!startWhenReady) { startWhenReady = true; enterFullscreen(); showLoading() }
       return
     }
     sound('stamp')
