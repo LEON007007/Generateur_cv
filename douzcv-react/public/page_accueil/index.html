@@ -33,6 +33,7 @@
       <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
       <symbol id="icon-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
       <symbol id="icon-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+      <symbol id="icon-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></symbol>
       <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></symbol>
     </svg>
 
@@ -75,10 +76,10 @@
             <p class="hero-intro">Créez votre CV, puis adaptez votre lettre à l’offre avec l’aide de l’IA.</p>
             <div class="hero-actions">
               <a class="button button-lime" href="/connexion">Créer mon CV <svg><use href="#icon-arrow"/></svg></a>
-              <a class="button button-quiet" href="/connexion"><svg><use href="#icon-letter"/></svg> Rédiger une lettre</a>
+              <a class="button button-quiet" href="#video"><svg><use href="#icon-play"/></svg> Voir la vidéo · 55 s</a>
             </div>
           </div>
-          <a class="scroll-cue" href="#mission"><span>Défiler pour découvrir</span><svg><use href="#icon-down"/></svg></a>
+          <a class="scroll-cue" href="#video"><span>Défiler pour découvrir</span><svg><use href="#icon-down"/></svg></a>
           <div class="hero-index" aria-hidden="true"><span>01</span><i></i><span>02</span></div>
           <div class="hero-metrics-bar" aria-label="Fonctions douzCv">
             <div class="metric-item"><span class="m-index">01</span><div class="m-text"><strong>12 MODÈLES</strong><span>Pour différents parcours</span></div></div>
@@ -98,6 +99,51 @@
           </div>
         </div>
       </div>
+
+      <!-- Film de présentation : premier contact, juste après le héros -->
+      <section class="m-section m-film" id="video" aria-labelledby="film-title">
+        <div class="m-shell m-film-grid">
+          <div class="m-film-head reveal">
+            <p class="m-typed">Pièce n°00 · à visionner en premier</p>
+            <h2 id="film-title" class="m-display">DouzCv en <mark>55 secondes.</mark></h2>
+            <p class="m-lead">Cinquante CV envoyés, zéro réponse ? Regarde comment douzCv t’emmène du CV à l’entretien : modèles, IA, offres, lettre et suivi.</p>
+          </div>
+
+          <figure class="m-film-frame reveal">
+            <span class="m-film-label" aria-hidden="true">FILM · 0:55 · avec le son</span>
+            <span class="m-film-tape m-film-tape-a" aria-hidden="true"></span>
+            <span class="m-film-tape m-film-tape-b" aria-hidden="true"></span>
+            <div class="m-film-screen">
+              <video id="film-video" preload="none" playsinline poster="/videos/douzcv-presentation-affiche.jpg" aria-label="Vidéo de présentation de douzCv, 55 secondes, avec voix off">
+                <source src="/videos/douzcv-presentation.mp4" type="video/mp4">
+                <track kind="captions" src="/videos/douzcv-presentation.fr.vtt" srclang="fr" label="Français">
+              </video>
+              <button class="m-film-play" id="film-play" type="button" aria-label="Lire la vidéo de présentation (55 secondes)">
+                <span class="m-film-play-disc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span>
+                <span class="m-film-play-text">Voir la vidéo<small>55 s · son activé</small></span>
+              </button>
+              <div class="m-film-end" id="film-end" hidden>
+                <p class="m-film-end-title">Ton prochain poste commence ici.</p>
+                <a class="m-btn m-btn-yellow" href="/connexion">Créer mon CV gratuitement <svg><use href="#icon-arrow"/></svg></a>
+                <button class="m-film-replay" id="film-replay" type="button">Revoir la vidéo</button>
+              </div>
+            </div>
+          </figure>
+
+          <div class="m-film-side reveal">
+            <p class="m-film-side-title">Au programme</p>
+            <ol class="m-film-chapters" id="film-chapters">
+              <li><button type="button" data-t="0"><b>0:00</b>Pourquoi tes CV restent sans réponse</button></li>
+              <li><button type="button" data-t="13.7"><b>0:14</b>12 modèles pros et l’IA qui reformule</button></li>
+              <li><button type="button" data-t="24"><b>0:24</b>Les offres de +10 sites, classées pour toi</button></li>
+              <li><button type="button" data-t="33.4"><b>0:33</b>Score de compatibilité, CV adapté, lettre</button></li>
+              <li><button type="button" data-t="43.3"><b>0:43</b>Postuler depuis Gmail et suivre tout</button></li>
+            </ol>
+            <a class="m-btn m-btn-dark m-film-cta" href="/connexion">Créer mon CV gratuitement <svg><use href="#icon-arrow"/></svg></a>
+            <p class="m-film-note">Gratuit pour enregistrer tes CV, lettres et candidatures.</p>
+          </div>
+        </div>
+      </section>
 
       <!-- Tableau de mission -->
       <section class="m-section" id="mission" aria-labelledby="mission-title">
