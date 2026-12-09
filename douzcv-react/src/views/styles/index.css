@@ -344,6 +344,13 @@ input, textarea, select {
 
 .header-nav-link.is-active::after { transform: scaleX(1); }
 
+/* Ordinateur : menu un peu plus grand et plus lisible. */
+@media (min-width: 1280px) {
+  .header-nav { gap: clamp(20px, 2.4vw, 36px); }
+  .header-nav-link { font-size: 15.5px; padding: 0 4px; }
+  .header-nav-link svg { width: 16px; height: 16px; }
+}
+
 .mobile-nav-toggle,
 .mobile-app-menu {
   display: none;
