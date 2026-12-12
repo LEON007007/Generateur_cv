@@ -32,6 +32,8 @@ import RichTextEditor from '../components/RichTextEditor'
 import { generateWithGemini } from '../../controllers/geminiController'
 import { importCVFile } from '../../controllers/cvImportController'
 import AppDialog from '../components/AppDialog'
+import { TEMPLATE_CATEGORIES } from '../../models/templateCatalog'
+import { useTemplateCatalog } from '../../controllers/templateSettingsController'
 
 const Accordion = ({ title, icon: Icon, badgeCount, children, defaultOpen = false, sectionId }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen)
@@ -117,6 +119,7 @@ export default function Editor() {
     guestUser,
     mergeImportedCV
   } = useCVStore()
+  const templateOptions = useTemplateCatalog({ keep: selectedTemplate || "L'Exécutif" })
 
   // Nom du document : nom du compte de l'utilisateur (ex. CV_Olivier_Atangana)
   const getDocumentDisplayName = () => documentName('CV', { guestUser, personalInfo })
@@ -338,26 +341,16 @@ export default function Editor() {
                     className="input-field"
                     style={{ appearance: 'none', paddingRight: '32px', cursor: 'pointer', fontWeight: '600' }}
                   >
-                    <optgroup label="ATS & Classique">
-                      <option value="L'Européen">1. L'Européen (nouveau)</option>
-                      <option value="L'Exécutif">2. L'Exécutif Standard</option>
-                      <option value="Le Minimaliste (ATS)">3. Le Minimaliste Pur</option>
-                      <option value="L'ATS Bleu">4. L'ATS Bleu</option>
-                      <option value="L'Académique & Recherche">5. L'Académique</option>
-                    </optgroup>
-                    <optgroup label="Tech & Moderne">
-                      <option value="Le Silicon Valley">6. Le Silicon Valley</option>
-                      <option value="L'Ingénieur & Industriel">7. L'Ingénieur</option>
-                    </optgroup>
-                    <optgroup label="Créatif & Design">
-                      <option value="Le Créatif">8. Le Créatif Studio</option>
-                      <option value="L'Élégant Prestige">9. L'Élégant Prestige</option>
-                    </optgroup>
-                    <optgroup label="Compact & Spécialisé">
-                      <option value="Le Condensé 1-Page">10. Le Condensé 1-Page</option>
-                      <option value="L'International / Expat">11. L'International</option>
-                      <option value="Le Polyvalent Pro-Afrique">12. Pro-Afrique</option>
-                    </optgroup>
+                    {TEMPLATE_CATEGORIES.map((category) => {
+                      const inCategory = templateOptions.filter((template) => template.category === category)
+                      return inCategory.length > 0 && (
+                        <optgroup key={category} label={category}>
+                          {inCategory.map((template) => (
+                            <option key={template.id} value={template.id}>{templateOptions.indexOf(template) + 1}. {template.title}</option>
+                          ))}
+                        </optgroup>
+                      )
+                    })}
                   </select>
                   <ChevronDown size={16} color="var(--color-text-muted)" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
                 </div>

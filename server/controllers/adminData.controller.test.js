@@ -1,0 +1,87 @@
+// Lancement : npm run test:server
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createAdminDataController } from './adminData.controller.js';
+import { activityFeed, signupsPerDay, tally } from '../models/adminData.model.js';
+
+const ENV = { ADMIN_USER_IDS: 'user_admin' };
+const NOW = Date.parse('2026-12-12T12:00:00Z');
+const DAY = 86400000;
+
+function fakeRes() {
+  const res = { statusCode: 200, headers: {}, body: undefined };
+  res.setHeader = (key, value) => { res.headers[key] = value; };
+  res.status = (code) => { res.statusCode = code; return res; };
+  res.json = (body) => { res.body = body; return res; };
+  res.end = () => res;
+  return res;
+}
+
+function setup({ userId = 'user_admin' } = {}) {
+  const calls = [];
+  const db = {
+    rows: async (table, query) => { calls.push(['rows', table, query]); return table === 'cvs' ? [{ template: 'A', user_id: 'user_a', title: 'CV', updated_at: '2026-12-12T10:00:00Z' }, { template: 'A' }, { template: 'B' }] : []; },
+    count: async (table) => { calls.push(['count', table]); return 3; },
+    upsert: async (table, row) => { calls.push(['upsert', table, row]); },
+    remove: async (table, query) => { calls.push(['remove', table, query]); }
+  };
+  const clerk = { users: { getUserList: async () => ({ data: [
+    { id: 'user_a', firstName: 'Awa', emailAddresses: [], createdAt: NOW - 2 * DAY, lastActiveAt: NOW - 3600000 },
+    { id: 'user_b', firstName: 'Ben', emailAddresses: [], createdAt: NOW - 20 * DAY, lastActiveAt: NOW - 10 * DAY, banned: true }
+  ] }) } };
+  const controller = createAdminDataController({ getUserId: async () => userId, clerk, db, env: ENV, now: () => NOW });
+  const run = async (method, { query = {}, body } = {}) => {
+    const res = fakeRes();
+    await controller({ method, headers: {}, query, body, url: '/api/admin/data' }, res);
+    return res;
+  };
+  return { run, calls };
+}
+
+test('données admin : 401 sans connexion, 403 hors admin, base jamais lue', async () => {
+  assert.equal((await setup({ userId: null }).run('GET')).statusCode, 401);
+  const { run, calls } = setup({ userId: 'user_x' });
+  assert.equal((await run('GET')).statusCode, 403);
+  assert.equal((await run('POST', { body: { action: 'deleteOffer', offerId: 'x' } })).statusCode, 403);
+  assert.deepEqual(calls, []);
+});
+
+test('vue d’ensemble : inscrits, actifs, modèles utilisés, fil d’activité', async () => {
+  const res = await setup().run('GET', { query: { view: 'overview' } });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.users, { total: 2, new7d: 1, active24h: 1, active7d: 1, banned: 1 });
+  assert.deepEqual(res.body.templates, { A: 2, B: 1 });
+  assert.equal(res.body.signups.length, 30);
+  assert.equal(res.body.activity[0].user, 'Awa');
+});
+
+test('rubrique inconnue ou utilisateur invalide : 400', async () => {
+  const { run } = setup();
+  assert.equal((await run('GET', { query: { view: 'secrets' } })).statusCode, 400);
+  assert.equal((await run('GET', { query: { view: 'user', id: 'x;drop' } })).statusCode, 400);
+});
+
+test('réglage d’un modèle : valeurs nettoyées puis enregistrées', async () => {
+  const { run, calls } = setup();
+  const res = await run('POST', { body: { action: 'template', templateId: "L'Exécutif", hidden: true, position: '2', title: '  ', badge: 'Top' } });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(calls.at(-1), ['upsert', 'template_settings', { template_id: "L'Exécutif", hidden: true, position: 2, title: null, badge: 'Top' }]);
+  assert.equal((await run('POST', { body: { action: 'template', templateId: 'A', position: -1 } })).statusCode, 400);
+  assert.equal((await run('POST', { body: { action: 'template', templateId: '' } })).statusCode, 400);
+});
+
+test('suppression d’une offre : identifiant encodé dans la requête', async () => {
+  const { run, calls } = setup();
+  assert.equal((await run('POST', { body: { action: 'deleteOffer', offerId: 'jic_1&x=1' } })).statusCode, 200);
+  assert.deepEqual(calls.at(-1), ['remove', 'job_offers', 'id=eq.jic_1%26x%3D1']);
+});
+
+test('calculs : tally, inscriptions par jour, fil trié', () => {
+  assert.deepEqual(tally([{ s: 'a' }, { s: 'a' }, {}], 's'), { a: 2, '—': 1 });
+  const series = signupsPerDay([{ createdAt: NOW }, { createdAt: NOW - DAY }, { createdAt: NOW - 40 * DAY }], { days: 30, now: NOW });
+  assert.equal(series.at(-1).count, 1);
+  assert.equal(series.at(-2).count, 1);
+  assert.equal(series.reduce((sum, day) => sum + day.count, 0), 2);
+  const feed = activityFeed({ cvs: [{ updated_at: '2026-01-01', title: 'a', template: 't' }], letters: [{ updated_at: '2026-02-01' }] });
+  assert.equal(feed[0].type, 'letter');
+});
