@@ -148,9 +148,11 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
         </div>
         <p className="offers-profile">
           <Sparkles size={15} aria-hidden="true" />
-          {profileLabel
-            ? <>Selon {savedCv?.title ? <>« {savedCv.title} »</> : 'votre CV'} : <strong>{profileLabel}</strong></>
-            : 'Complétez votre CV pour voir les offres qui vous correspondent.'}
+          <span>
+            {profileLabel
+              ? <>Mots-clés de votre CV : <strong>{profileLabel}</strong></>
+              : 'Complétez votre CV pour voir les offres qui vous correspondent.'}
+          </span>
         </p>
         {/* État du classement par l'IA */}
         {aiStatus === 'loading' && (
@@ -164,6 +166,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
         )}
       </div>
 
+      <div className="offers-bar">
       <div className="offers-summary" role="status">
         {loading ? (
           <span>Lecture des offres sur {SOURCES_LABEL}…</span>
@@ -194,6 +197,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
         <button type="button" className="offers-chip" onClick={() => downloadOffersForExcel(rows)} disabled={!rows.length}>
           <Download size={14} aria-hidden="true" /> Télécharger (Excel)
         </button>
+      </div>
       </div>
       {error && <p role="alert" className="application-error">{error}</p>}
 

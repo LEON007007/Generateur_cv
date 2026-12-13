@@ -132,7 +132,7 @@ export default function Applications() {
 
   const tabs = [
     { id: 'offers', label: 'Offres', icon: Search },
-    { id: 'tracking', label: <>Suivi<span className="hide-on-mobile"> de mes candidatures</span> ({applications.length})</>, icon: ClipboardList },
+    { id: 'tracking', label: <>Suivi<span className="hide-on-mobile"> de mes candidatures</span></>, count: applications.length, icon: ClipboardList },
     { id: 'emails', label: 'E-mails', icon: Mail }
   ]
 
@@ -142,27 +142,30 @@ export default function Applications() {
         <div>
           <p className="applications-eyebrow"><BriefcaseBusiness size={15} />Offres d’emploi au Cameroun</p>
           <h1 id="applications-title">Mes candidatures</h1>
-          <p className="applications-cv-chip">
-            <span className="applications-cv-chip-dot" aria-hidden="true" />
-            CV utilisé : <strong>{applicationCv.cvTitle || applicationCv.name || 'Mon CV'}</strong>
-            <button type="button" onClick={changeCv}>Changer de CV</button>
-          </p>
         </div>
-        <div className="applications-view-switcher" role="tablist" aria-label="Espaces de candidature">
-          {tabs.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={view === id}
-              className={`applications-view-tab${view === id ? ' is-active' : ''}`}
-              onClick={() => setView(id)}
-            >
-              <Icon size={16} aria-hidden="true" /><span>{label}</span>
-            </button>
-          ))}
-        </div>
+        <p className="applications-cv-chip" title={applicationCv.cvTitle || applicationCv.name || 'Mon CV'}>
+          <span className="applications-cv-chip-dot" aria-hidden="true" />
+          <span className="applications-cv-chip-label">CV utilisé :</span>
+          <strong>{applicationCv.cvTitle || applicationCv.name || 'Mon CV'}</strong>
+          <button type="button" onClick={changeCv}>Changer de CV</button>
+        </p>
       </header>
+
+      <div className="applications-view-switcher" role="tablist" aria-label="Espaces de candidature">
+        {tabs.map(({ id, label, count, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={view === id}
+            className={`applications-view-tab${view === id ? ' is-active' : ''}`}
+            onClick={() => setView(id)}
+          >
+            <Icon size={16} aria-hidden="true" /><span>{label}</span>
+            {count !== undefined && <span className="applications-tab-count">{count}</span>}
+          </button>
+        ))}
+      </div>
 
       {view === 'offers' && (
         <JobOffersBoard
