@@ -75,12 +75,31 @@ a.adm-kpi:hover { background: #FFF9DA; }
 
 /* Graphique des inscriptions */
 .adm-chart { margin: 0; }
-.adm-chart-bars { display: flex; align-items: flex-end; gap: 3px; height: 180px; padding-bottom: 1px; border-bottom: 1px solid var(--adm-ink); }
-.adm-chart-col { display: flex; flex: 1; align-items: flex-end; height: 100%; }
+.adm-chart-stats { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0 0 18px; }
+.adm-chart-stats dt { color: var(--adm-muted); font-size: 12.5px; }
+.adm-chart-stats dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.adm-chart-stats div:first-child dd { font-family: var(--adm-display); font-size: 26px; font-weight: 400; line-height: 1.1; }
+.adm-chart-plot { position: relative; margin: 0 0 0 26px; padding-top: 18px; }
+.adm-chart-grid { position: absolute; inset: 18px 0 0; pointer-events: none; }
+.adm-chart-grid span { position: absolute; right: 0; left: 0; border-top: 1px dashed #E2DFD5; }
+.adm-chart-grid span:first-child { border-top: 1px solid var(--adm-ink); }
+.adm-chart-grid em { position: absolute; right: calc(100% + 8px); top: -8px; color: var(--adm-muted); font-size: 11.5px; font-style: normal; font-variant-numeric: tabular-nums; }
+.adm-chart-bars { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 170px; }
+.adm-chart-col { position: relative; display: flex; flex: 1; align-items: flex-end; height: 100%; cursor: default; }
 .adm-chart-col i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--adm-ink); }
-.adm-chart-col i.is-zero { background: var(--adm-line); }
-.adm-chart-col:hover i { background: var(--adm-yellow); box-shadow: inset 0 0 0 1.5px var(--adm-ink); }
-.adm-chart-axis { display: flex; justify-content: space-between; margin-top: 8px; color: var(--adm-muted); font-size: 12px; }
+.adm-chart-col i.is-zero { border-radius: 2px; background: #D9D6CC; }
+.adm-chart-col b { position: absolute; right: -4px; left: -4px; color: var(--adm-ink); font-size: 11px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.adm-chart-col.is-today i:not(.is-zero) { background: var(--adm-yellow); box-shadow: inset 0 0 0 1.5px var(--adm-ink); }
+.adm-chart-col.is-hovered { background: rgba(11, 19, 32, .05); border-radius: 4px; }
+.adm-chart-col.is-hovered i { background: var(--adm-yellow); box-shadow: inset 0 0 0 1.5px var(--adm-ink); }
+.adm-chart-tip { position: absolute; left: 50%; z-index: 2; display: flex; flex-direction: column; padding: 7px 10px; border-radius: 8px; background: var(--adm-ink); color: #FFFFFF; font-size: 12px; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.adm-chart-tip.is-start { transform: translateX(-12px); }
+.adm-chart-tip.is-end { transform: translateX(calc(-100% + 12px)); }
+.adm-chart-tip strong { font-size: 13px; }
+.adm-chart-tip span { color: #C9CED6; }
+.adm-chart-axis { position: relative; height: 18px; margin: 8px 0 0 26px; color: var(--adm-muted); font-size: 12px; }
+.adm-chart-axis span { position: absolute; top: 0; white-space: nowrap; transform: translateX(-50%); }
+.adm-chart-axis span.is-last { transform: translateX(-85%); color: var(--adm-ink); font-weight: 600; }
 
 /* Barres horizontales */
 .adm-bars { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -267,6 +286,10 @@ a.adm-kpi:hover { background: #FFF9DA; }
   .adm-nav-link.is-active::after { display: none; }
   .adm-main { padding: 22px 16px 110px; }
   .adm-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .adm-chart-col b { display: none; }
+  .adm-chart-axis span:nth-last-child(2) { display: none; }
+  .adm-chart-stats div:first-child dd { font-size: 21px; white-space: nowrap; }
+  .adm-chart-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
   .adm-kpi { padding: 16px; }
 
   /* Le tableau devient une liste de fiches. */

@@ -4,7 +4,7 @@ import { FileText, Mail, PenLine, Send } from 'lucide-react'
 import { APPLICATION_STATUSES } from '../models/applicationStatuses'
 import { TEMPLATE_CATALOG } from '../models/templateCatalog'
 import Donut from './Donut'
-import { Avatar, BarList, ErrorBox, Loading, PageHeader, Panel, RefreshButton, Since, displayName, number, shortDate, useAdminData } from './shared'
+import { Avatar, BarList, ErrorBox, Loading, PageHeader, Panel, RefreshButton, Since, displayName, number, useAdminData } from './shared'
 
 const FEED_ICON = { cv: FileText, letter: PenLine, application: Send }
 // Ordre fixe, du plus récent au plus ancien : une seule teinte, du foncé au clair, gris pour « jamais ».
@@ -23,23 +23,71 @@ const PERIODS = [
 const clock = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 const templateTitle = (id) => TEMPLATE_CATALOG.find((template) => template.id === id)?.title || id
 
-// Inscriptions des 30 derniers jours, une barre par jour (la date exacte s'affiche au survol).
+// Dates du serveur au format AAAA-MM-JJ (jours UTC) : lues à midi UTC pour ne jamais glisser d'un jour.
+const dayOf = (date) => new Date(`${date}T12:00:00Z`)
+const longDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const tickDay = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const plural = (count, word) => `${number.format(count)} ${word}${count > 1 ? 's' : ''}`
+
+// Graduations lisibles : 0 à 4 une par une, au-delà 0, la moitié et le haut (arrondi au pair).
+function scaleFor(max) {
+  if (max <= 4) return { top: Math.max(1, max), ticks: Array.from({ length: Math.max(1, max) + 1 }, (_, i) => i) }
+  const top = Math.ceil(max / 2) * 2
+  return { top, ticks: [0, top / 2, top] }
+}
+
+// Inscriptions des 30 derniers jours : une barre par jour, chiffres clés au-dessus, détail au survol.
 function SignupChart({ series }) {
-  const max = Math.max(1, ...series.map((day) => day.count))
+  const [hovered, setHovered] = useState(null)
   const total = series.reduce((sum, day) => sum + day.count, 0)
+  const lastWeek = series.slice(-7).reduce((sum, day) => sum + day.count, 0)
+  const peak = series.reduce((best, day) => (day.count > best.count ? day : best), series[0])
+  const { top, ticks } = scaleFor(peak.count)
+  const last = series.length - 1
+
   return (
     <figure className="adm-chart">
-      <div className="adm-chart-bars" role="img" aria-label={`${total} inscriptions sur 30 jours`}>
-        {series.map((day) => (
-          <span key={day.date} className="adm-chart-col" title={`${shortDate.format(new Date(day.date))} : ${day.count}`}>
-            <i style={{ height: `${Math.max(day.count ? 8 : 2, (day.count / max) * 100)}%` }} className={day.count ? '' : 'is-zero'} />
-          </span>
-        ))}
+      <dl className="adm-chart-stats">
+        <div><dt>Sur 30 jours</dt><dd>{plural(total, 'inscription')}</dd></div>
+        <div><dt>Ces 7 derniers jours</dt><dd>{plural(lastWeek, 'inscription')}</dd></div>
+        <div><dt>Moyenne</dt><dd>{(total / series.length).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} par jour</dd></div>
+        {peak.count > 0 && <div><dt>Meilleur jour</dt><dd>{peak.count} le {tickDay.format(dayOf(peak.date))}</dd></div>}
+      </dl>
+
+      <div className="adm-chart-plot">
+        <div className="adm-chart-grid" aria-hidden="true">
+          {ticks.map((tick) => (
+            <span key={tick} style={{ bottom: `${(tick / top) * 100}%` }}><em>{tick}</em></span>
+          ))}
+        </div>
+        <div className="adm-chart-bars" role="img" aria-label={`${plural(total, 'inscription')} sur 30 jours, dont ${lastWeek} ces 7 derniers jours. Meilleur jour : ${peak.count} le ${tickDay.format(dayOf(peak.date))}.`}>
+          {series.map((entry, index) => (
+            <span
+              key={entry.date}
+              className={`adm-chart-col${index === last ? ' is-today' : ''}${hovered === index ? ' is-hovered' : ''}`}
+              onMouseEnter={() => setHovered(index)}
+              onMouseLeave={() => setHovered(null)}
+            >
+              {entry.count > 0 && hovered !== index && <b style={{ bottom: `calc(${(entry.count / top) * 100}% + 3px)` }}>{entry.count}</b>}
+              {hovered === index && (
+                <span className={`adm-chart-tip${index > last - 4 ? ' is-end' : index < 4 ? ' is-start' : ''}`} style={{ bottom: `calc(${(entry.count / top) * 100}% + 8px)` }} aria-hidden="true">
+                  <strong>{entry.count ? plural(entry.count, 'inscription') : 'Aucune inscription'}</strong>
+                  <span>{index === last ? 'Aujourd’hui' : longDay.format(dayOf(entry.date))}</span>
+                </span>
+              )}
+              <i style={{ height: entry.count ? `${(entry.count / top) * 100}%` : '2px' }} className={entry.count ? '' : 'is-zero'} />
+            </span>
+          ))}
+        </div>
       </div>
-      <figcaption className="adm-chart-axis">
-        <span>{shortDate.format(new Date(series[0].date))}</span>
-        <span>Aujourd’hui</span>
-      </figcaption>
+
+      <div className="adm-chart-axis" aria-hidden="true">
+        {series.map((entry, index) => ((last - index) % 7 === 0 ? (
+          <span key={entry.date} className={index === last ? 'is-last' : ''} style={{ left: `${((index + 0.5) / series.length) * 100}%` }}>
+            {index === last ? 'Aujourd’hui' : tickDay.format(dayOf(entry.date))}
+          </span>
+        ) : null))}
+      </div>
     </figure>
   )
 }
@@ -88,7 +136,7 @@ export default function Overview() {
             </Link>
           </section>
 
-          <Panel title="Inscriptions sur 30 jours" className="adm-span-2" aside={<span className="adm-muted">{data.users.banned} compte{data.users.banned > 1 ? 's' : ''} bloqué{data.users.banned > 1 ? 's' : ''}</span>}>
+          <Panel title="Nouvelles inscriptions" className="adm-span-2" aside={<span className="adm-muted">une barre = un jour</span>}>
             <SignupChart series={data.signups} />
           </Panel>
 
