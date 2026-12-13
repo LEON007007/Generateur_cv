@@ -76,6 +76,20 @@ test('suppression d’une offre : identifiant encodé dans la requête', async (
   assert.deepEqual(calls.at(-1), ['remove', 'job_offers', 'id=eq.jic_1%26x%3D1']);
 });
 
+test('messages : à tous, à plusieurs, refus des destinataires ou textes invalides', async () => {
+  const { run, calls } = setup();
+  assert.equal((await run('POST', { body: { action: 'sendMessage', to: 'all', title: ' Bonjour ', body: 'Nouveauté' } })).body.sent, 1);
+  assert.deepEqual(calls.at(-1), ['upsert', 'notifications', [{ user_id: null, title: 'Bonjour', body: 'Nouveauté' }]]);
+  assert.equal((await run('POST', { body: { action: 'sendMessage', to: ['user_a', 'user_b', 'user_a'], title: 'T', body: 'B' } })).body.sent, 2);
+  assert.equal((await run('POST', { body: { action: 'sendMessage', to: ['user_a&x'], title: 'T', body: 'B' } })).statusCode, 400);
+  assert.equal((await run('POST', { body: { action: 'sendMessage', to: [], title: 'T', body: 'B' } })).statusCode, 400);
+  assert.equal((await run('POST', { body: { action: 'sendMessage', to: 'all', title: '', body: 'B' } })).statusCode, 400);
+  assert.equal((await run('POST', { body: { action: 'deleteMessage', messageIds: ['1 or 1=1'] } })).statusCode, 400);
+  const id = '3f1c2a4e-1b2c-4d5e-8f90-123456789abc';
+  assert.equal((await run('POST', { body: { action: 'deleteMessage', messageIds: [id, id] } })).statusCode, 200);
+  assert.deepEqual(calls.at(-1), ['remove', 'notifications', `id=in.(${id},${id})`]);
+});
+
 test('calculs : tally, inscriptions par jour, fil trié', () => {
   assert.deepEqual(tally([{ s: 'a' }, { s: 'a' }, {}], 's'), { a: 2, '—': 1 });
   const series = signupsPerDay([{ createdAt: NOW }, { createdAt: NOW - DAY }, { createdAt: NOW - 40 * DAY }], { days: 30, now: NOW });

@@ -10,6 +10,7 @@ import './styles/loading.css'
 import BrandLogo from './components/BrandLogo'
 import AppDialog from './components/AppDialog'
 import Guide from './components/Guide'
+import NotificationBell from './components/NotificationBell'
 import { hasSeenTour, syncSeenToursToAccount, useGuide } from '../models/guideStore'
 import { getTour, POSES, tourForPath, WELCOME_TOUR_ID } from '../models/guideTours'
 import { loadGuideVoices, warmUpGuide } from '../models/guideSounds'
@@ -256,6 +257,8 @@ const Header = () => {
             ?
           </button>
         )}
+
+        <NotificationBell />
 
         {/* User Guest Account Badge with Name */}
         <Link

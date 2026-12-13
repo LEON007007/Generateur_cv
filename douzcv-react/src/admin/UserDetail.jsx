@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, MessageSquare } from 'lucide-react'
 import { APPLICATION_STATUSES, statusLabel } from '../models/applicationStatuses'
 import { TEMPLATE_CATALOG } from '../models/templateCatalog'
 import { Avatar, ErrorBox, Loading, Panel, Since, displayName, fullDate, useAdminData } from './shared'
@@ -31,7 +31,10 @@ export default function UserDetail() {
               <h1 className="adm-title">{displayName(data.user)}</h1>
               <p className="adm-lede">{data.user.email} <StatusPill user={data.user} /></p>
             </div>
-            <div className="adm-page-actions">{actions.buttons(data.user)}</div>
+            <div className="adm-page-actions">
+              <Link className="app-btn app-btn--ghost app-btn--sm" to={`/messages?a=${encodeURIComponent(data.user.id)}`}><MessageSquare size={15} aria-hidden="true" /> Message</Link>
+              {actions.buttons(data.user)}
+            </div>
           </header>
           {actions.notice && <p className="adm-notice" role="status">{actions.notice}</p>}
 

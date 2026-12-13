@@ -6,7 +6,9 @@ import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicErro
 
 const RATE = { limit: 120, windowMs: 60 * 1000 };
 const CLERK_USER_ID = /^user_[A-Za-z0-9]+$/;
-const VIEWS = new Set(['overview', 'user', 'templates', 'applications', 'offers']);
+const VIEWS = new Set(['overview', 'user', 'templates', 'applications', 'offers', 'messages']);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_RECIPIENTS = 500;
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
 const text = (value, max) => (value === null || value === undefined || String(value).trim() === '' ? null : String(value).trim().slice(0, max));
 
@@ -14,6 +16,8 @@ const text = (value, max) => (value === null || value === undefined || String(va
  * GET  /api/admin/data?view=overview|user|templates|applications|offers (&id=user_… pour view=user)
  * POST /api/admin/data { action: 'template', templateId, hidden, position, title, badge }
  *                      { action: 'deleteOffer', offerId }
+ *                      { action: 'sendMessage', to: 'all' | ['user_…'], title, body }
+ *                      { action: 'deleteMessage', messageIds: [uuid] }
  * Réservé aux comptes de ADMIN_USER_IDS, vérifié à chaque appel. Dépendances injectables pour les tests.
  */
 export function createAdminDataController({ getUserId = getClerkUserId, clerk, db, env = process.env, now = () => Date.now() } = {}) {
@@ -97,6 +101,14 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
         database().count('job_offers')
       ]);
       return { total, sources: tally(sources, 'source'), offers };
+    },
+
+    async messages(admins) {
+      const [messages, users] = await Promise.all([
+        database().rows('notifications', 'select=id,user_id,title,body,created_at&order=created_at.desc&limit=200'),
+        allUsers(admins)
+      ]);
+      return { messages, users: users.map(({ id, name, email, imageUrl }) => ({ id, name, email, imageUrl })) };
     }
   };
 
@@ -115,6 +127,26 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
       const offerId = text(body.offerId, 120);
       if (!offerId) throw fail(400, 'INVALID_OFFER', 'Offre invalide.');
       await database().remove('job_offers', `id=eq.${encodeURIComponent(offerId)}`);
+      return {};
+    }
+    if (action === 'sendMessage') {
+      const title = text(body.title, 120);
+      const message = text(body.body, 2000);
+      if (!title || !message) throw fail(400, 'INVALID_MESSAGE', 'Ajoutez un titre et un message.');
+      let recipients;
+      if (body.to === 'all') recipients = [null];
+      else {
+        recipients = [...new Set(Array.isArray(body.to) ? body.to.map(String) : [])];
+        if (!recipients.length || recipients.length > MAX_RECIPIENTS || !recipients.every((id) => CLERK_USER_ID.test(id))) throw fail(400, 'INVALID_TARGET', 'Choisissez au moins un destinataire valide.');
+      }
+      await database().upsert('notifications', recipients.map((userId) => ({ user_id: userId, title, body: message })));
+      return { sent: recipients.length };
+    }
+    if (action === 'deleteMessage') {
+      // Un envoi à plusieurs personnes = une ligne par personne, supprimées ensemble.
+      const ids = Array.isArray(body.messageIds) ? body.messageIds.map(String) : [];
+      if (!ids.length || ids.length > MAX_RECIPIENTS || !ids.every((id) => UUID.test(id))) throw fail(400, 'INVALID_MESSAGE', 'Message invalide.');
+      await database().remove('notifications', `id=in.(${ids.join(',')})`);
       return {};
     }
     throw fail(400, 'INVALID_ACTION', 'Action inconnue.');
@@ -140,7 +172,7 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
       }
       if (req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée', code: 'METHOD_NOT_ALLOWED' });
       const result = await act(req.body);
-      securityLog('admin_action', { adminId: userId, action: req.body?.action, target: req.body?.templateId || req.body?.offerId });
+      securityLog('admin_action', { adminId: userId, action: req.body?.action, target: req.body?.templateId || req.body?.offerId || req.body?.messageIds?.length || (req.body?.to === 'all' ? 'all' : req.body?.to?.length) });
       return res.status(200).json({ ok: true, ...result });
     } catch (error) {
       const { status, message } = publicError(error, 'Action impossible pour le moment.');

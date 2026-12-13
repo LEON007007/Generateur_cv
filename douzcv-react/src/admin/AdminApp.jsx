@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { SignIn, useAuth, useClerk, useUser } from '@clerk/react'
-import { BriefcaseBusiness, ExternalLink, LayoutDashboard, LayoutTemplate, LogOut, Send, Users as UsersIcon } from 'lucide-react'
+import { BriefcaseBusiness, ExternalLink, LayoutDashboard, LayoutTemplate, LogOut, MessageSquare, Send, Users as UsersIcon } from 'lucide-react'
 import BrandLogo from '../views/components/BrandLogo'
 import { getAdminData } from '../controllers/adminController'
 import { ErrorBox, Loading } from './shared'
@@ -11,13 +11,15 @@ import UserDetail from './UserDetail'
 import Templates from './Templates'
 import Applications from './Applications'
 import Offers from './Offers'
+import Messages from './Messages'
 
 const NAV = [
   { to: '/', label: 'Vue d’ensemble', icon: LayoutDashboard, end: true },
   { to: '/utilisateurs', label: 'Utilisateurs', icon: UsersIcon },
   { to: '/modeles', label: 'Modèles de CV', icon: LayoutTemplate },
   { to: '/candidatures', label: 'Candidatures', icon: Send },
-  { to: '/offres', label: 'Offres d’emploi', icon: BriefcaseBusiness }
+  { to: '/offres', label: 'Offres d’emploi', icon: BriefcaseBusiness },
+  { to: '/messages', label: 'Messages', icon: MessageSquare }
 ]
 const SITE_URL = 'https://generateur-cv-delta-coral.vercel.app'
 
@@ -49,6 +51,7 @@ function Shell() {
           <Route path="/modeles" element={<Templates />} />
           <Route path="/candidatures" element={<Applications />} />
           <Route path="/offres" element={<Offers />} />
+          <Route path="/messages" element={<Messages />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

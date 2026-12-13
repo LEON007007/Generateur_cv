@@ -193,6 +193,30 @@ a.adm-kpi:hover { background: #FFF9DA; }
 .adm-tpl-form input:focus { border-color: var(--adm-ink); outline: 0; }
 .adm-tpl-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
+/* ── Messages ──────────────────────────────────────────────── */
+.adm-compose { display: grid; gap: 16px; }
+.adm-compose .adm-segments { margin: 0; }
+.adm-pick { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
+.adm-pick-list { max-height: 260px; margin: 0; padding: 4px; overflow-y: auto; border: 1px solid var(--adm-line); border-radius: 10px; background: #FFFFFF; list-style: none; }
+.adm-pick-list label { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+.adm-pick-list label:hover { background: #F4F1E6; }
+.adm-pick-list input { width: 18px; height: 18px; accent-color: var(--adm-ink); }
+.adm-pick-list span:last-child { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+.adm-pick-list small { overflow: hidden; color: var(--adm-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.adm-pick-list .adm-empty-line { padding: 10px; }
+.adm-field { display: grid; gap: 6px; color: var(--adm-muted); font-size: 13px; font-weight: 600; }
+.adm-field input, .adm-field textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--adm-line); border-radius: 10px; background: #FFFFFF; color: var(--adm-ink); font-family: var(--adm-body); font-size: 15px; font-weight: 400; resize: vertical; }
+.adm-field input:focus, .adm-field textarea:focus { border-color: var(--adm-ink); outline: 0; }
+.adm-field small { justify-self: end; font-weight: 400; }
+.adm-sent { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.adm-sent li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid #ECE9E0; }
+.adm-sent li:first-child { padding-top: 0; }
+.adm-sent li:last-child { border-bottom: 0; }
+.adm-sent-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.adm-sent-head .adm-icon-btn { width: 30px; height: 30px; flex: none; }
+.adm-sent p { margin: 0; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.adm-sent small { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
+
 /* ── États ─────────────────────────────────────────────────── */
 .adm-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 0; padding: 28px 16px; color: var(--adm-muted); text-align: center; }
 .adm-state--error { justify-content: flex-start; margin-bottom: 16px; padding: 14px 16px; border: 1px solid #F1C7C1; border-radius: 12px; background: #FDF1EF; color: var(--adm-alert); text-align: left; }
