@@ -68,6 +68,26 @@ export function activeSince(users, ms, now = Date.now()) {
   return users.filter((user) => user.lastActiveAt && now - user.lastActiveAt <= ms).length;
 }
 
+/** Répartition des inscrits selon leur dernière activité (chaque compte dans une seule tranche). */
+export function activityBuckets(users, now = Date.now()) {
+  const buckets = { today: 0, week: 0, month: 0, idle: 0, never: 0 };
+  for (const user of users) {
+    const last = user.lastActiveAt || user.lastSignInAt;
+    if (!last) buckets.never += 1;
+    else if (now - last <= DAY) buckets.today += 1;
+    else if (now - last <= 7 * DAY) buckets.week += 1;
+    else if (now - last <= 30 * DAY) buckets.month += 1;
+    else buckets.idle += 1;
+  }
+  return buckets;
+}
+
+/** Filtre PostgREST « créé depuis » pour une période (7d, 30d) ; '' pour tout. */
+export function sinceFilter(period, now = Date.now()) {
+  const days = { '7d': 7, '30d': 30 }[period];
+  return days ? `&created_at=gte.${new Date(now - days * DAY).toISOString()}` : '';
+}
+
 /** Fil d'activité : les actions les plus récentes, tous types confondus. */
 export function activityFeed({ cvs = [], letters = [], applications = [], names = new Map(), limit = 12 }) {
   const who = (id) => names.get(id) || 'Un utilisateur';

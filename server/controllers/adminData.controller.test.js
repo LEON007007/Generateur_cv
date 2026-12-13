@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAdminDataController } from './adminData.controller.js';
-import { activityFeed, signupsPerDay, tally } from '../models/adminData.model.js';
+import { activityBuckets, activityFeed, signupsPerDay, sinceFilter, tally } from '../models/adminData.model.js';
 
 const ENV = { ADMIN_USER_IDS: 'user_admin' };
 const NOW = Date.parse('2026-12-12T12:00:00Z');
@@ -49,10 +49,20 @@ test('données admin : 401 sans connexion, 403 hors admin, base jamais lue', asy
 test('vue d’ensemble : inscrits, actifs, modèles utilisés, fil d’activité', async () => {
   const res = await setup().run('GET', { query: { view: 'overview' } });
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(res.body.users, { total: 2, new7d: 1, active24h: 1, active7d: 1, banned: 1 });
+  assert.deepEqual(res.body.users, { total: 2, new7d: 1, active24h: 1, active7d: 1, banned: 1, activity: { today: 1, week: 0, month: 1, idle: 0, never: 0 } });
   assert.deepEqual(res.body.templates, { A: 2, B: 1 });
   assert.equal(res.body.signups.length, 30);
   assert.equal(res.body.activity[0].user, 'Awa');
+});
+
+test('vue d’ensemble : la période filtre modèles et candidatures, valeur inconnue = tout', async () => {
+  const { run, calls } = setup();
+  assert.equal((await run('GET', { query: { view: 'overview', period: '7d' } })).body.period, '7d');
+  const since = new Date(NOW - 7 * DAY).toISOString();
+  assert.ok(calls.some(([, table, query]) => table === 'applications' && query === `select=status&created_at=gte.${since}`));
+  assert.equal((await run('GET', { query: { view: 'overview', period: 'x;drop' } })).body.period, 'all');
+  assert.equal(sinceFilter('all'), '');
+  assert.deepEqual(activityBuckets([{ lastActiveAt: null }, { lastSignInAt: NOW - 40 * DAY }], NOW), { today: 0, week: 0, month: 0, idle: 1, never: 1 });
 });
 
 test('rubrique inconnue ou utilisateur invalide : 400', async () => {

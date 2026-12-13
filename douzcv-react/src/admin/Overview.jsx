@@ -1,11 +1,26 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FileText, Mail, PenLine, Send } from 'lucide-react'
 import { APPLICATION_STATUSES } from '../models/applicationStatuses'
 import { TEMPLATE_CATALOG } from '../models/templateCatalog'
+import Donut from './Donut'
 import { Avatar, BarList, ErrorBox, Loading, PageHeader, Panel, RefreshButton, Since, displayName, number, shortDate, useAdminData } from './shared'
 
 const FEED_ICON = { cv: FileText, letter: PenLine, application: Send }
+// Ordre fixe, du plus récent au plus ancien : une seule teinte, du foncé au clair, gris pour « jamais ».
+const ACTIVITY = [
+  { id: 'today', label: 'Actifs aujourd’hui', color: '#0F4A96' },
+  { id: 'week', label: 'Actifs cette semaine', color: '#2370CD' },
+  { id: 'month', label: 'Actifs ce mois-ci', color: '#519CED' },
+  { id: 'idle', label: 'Absents depuis 30 j', color: '#9DC8F7' },
+  { id: 'never', label: 'Jamais connectés', color: '#B9BDC4' }
+]
+const PERIODS = [
+  { id: '7d', label: '7 derniers jours' },
+  { id: '30d', label: '30 derniers jours' },
+  { id: 'all', label: 'Depuis le début' }
+]
+const clock = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 const templateTitle = (id) => TEMPLATE_CATALOG.find((template) => template.id === id)?.title || id
 
 // Inscriptions des 30 derniers jours, une barre par jour (la date exacte s'affiche au survol).
@@ -30,11 +45,20 @@ function SignupChart({ series }) {
 }
 
 export default function Overview() {
-  const { data, loading, error, reload } = useAdminData('overview')
+  const [period, setPeriod] = useState('30d')
+  const { data, loading, error, reload, updatedAt } = useAdminData('overview', null, { period, live: true })
+  const periodLabel = PERIODS.find((item) => item.id === period).label.toLowerCase()
 
   return (
     <>
-      <PageHeader title="Vue d’ensemble" lede="Ce qui se passe sur douzCv en ce moment.">
+      <PageHeader title="Vue d’ensemble" lede="Ce qui se passe sur douzCv en ce moment. Les chiffres se mettent à jour tout seuls toutes les 30 secondes.">
+        {updatedAt && <span className="adm-live" role="status">À jour à {clock.format(updatedAt)}</span>}
+        <label className="adm-select adm-period">
+          <span>Période</span>
+          <select value={period} onChange={(event) => setPeriod(event.target.value)}>
+            {PERIODS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </label>
         <RefreshButton onClick={reload} loading={loading} />
       </PageHeader>
       {error && <ErrorBox error={error} onRetry={reload} />}
@@ -87,12 +111,16 @@ export default function Overview() {
             ) : <p className="adm-muted adm-empty-line">Aucune action pour le moment.</p>}
           </Panel>
 
-          <Panel title="Modèles les plus utilisés" aside={<Link to="/modeles" className="adm-link">Gérer</Link>}>
-            <BarList items={Object.entries(data.templates).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, value]) => ({ label: templateTitle(id), value }))} empty="Aucun CV enregistré." />
+          <Panel title="Activité des inscrits" className="adm-span-2" aside={<Link to="/utilisateurs" className="adm-link">Voir</Link>}>
+            <Donut items={ACTIVITY.map((slice) => ({ ...slice, value: data.users.activity[slice.id] || 0 }))} total="inscrits" empty="Aucun inscrit." />
           </Panel>
 
-          <Panel title="Candidatures par étape" aside={<Link to="/candidatures" className="adm-link">Détails</Link>}>
-            <BarList items={APPLICATION_STATUSES.map((status) => ({ label: status.label, value: data.statuses[status.id] || 0, color: status.accent }))} />
+          <Panel title="Candidatures par étape" className="adm-span-2" aside={<span className="adm-muted">{periodLabel}</span>}>
+            <Donut items={APPLICATION_STATUSES.map((status) => ({ id: status.id, label: status.label, value: data.statuses[status.id] || 0, color: status.accent }))} total="candidatures" empty="Aucune candidature sur cette période." />
+          </Panel>
+
+          <Panel title="Modèles les plus utilisés" aside={<Link to="/modeles" className="adm-link">Gérer</Link>}>
+            <BarList items={Object.entries(data.templates).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, value]) => ({ label: templateTitle(id), value }))} empty="Aucun CV créé sur cette période." />
           </Panel>
 
           <Panel title="Derniers inscrits" className="adm-span-2" aside={<Link to="/utilisateurs" className="adm-link">Tous</Link>}>

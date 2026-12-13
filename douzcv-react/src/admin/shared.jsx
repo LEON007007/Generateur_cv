@@ -82,19 +82,29 @@ export function ErrorBox({ error, onRetry }) {
   )
 }
 
-/** Charge une rubrique de /api/admin/data. `params` doit être stable (chaîne ou objet mémorisé). */
-export function useAdminData(view, id) {
-  const [state, setState] = useState({ data: null, loading: true, error: '' })
+/**
+ * Charge une rubrique de /api/admin/data. `period` : filtre de la vue d'ensemble.
+ * `live` : relit les données toutes les 30 s (onglet visible) et au retour sur l'onglet.
+ */
+export function useAdminData(view, id, { period, live = false } = {}) {
+  const [state, setState] = useState({ data: null, loading: true, error: '', updatedAt: null })
   const load = useCallback(async () => {
     setState((current) => ({ ...current, loading: true, error: '' }))
     try {
-      const data = await getAdminData(view, id ? { id } : {})
-      setState({ data, loading: false, error: '' })
+      const data = await getAdminData(view, { ...(id ? { id } : {}), ...(period ? { period } : {}) })
+      setState({ data, loading: false, error: '', updatedAt: new Date() })
     } catch (error) {
       setState((current) => ({ ...current, loading: false, error: error.message }))
     }
-  }, [view, id])
+  }, [view, id, period])
   useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (!live) return undefined
+    const refresh = () => { if (!document.hidden) load() }
+    const timer = window.setInterval(refresh, 30000)
+    window.addEventListener('focus', refresh)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh) }
+  }, [live, load])
   return { ...state, reload: load, setData: (update) => setState((current) => ({ ...current, data: update(current.data) })) }
 }
 

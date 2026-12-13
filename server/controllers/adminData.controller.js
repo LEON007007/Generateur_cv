@@ -1,7 +1,7 @@
 import { createClerkClient } from '@clerk/backend';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
 import { adminIds, toAdminUser } from '../models/admin.model.js';
-import { DAY, activeSince, activityFeed, createSupabaseAdmin, signupsPerDay, tally } from '../models/adminData.model.js';
+import { DAY, activeSince, activityBuckets, activityFeed, createSupabaseAdmin, signupsPerDay, sinceFilter, tally } from '../models/adminData.model.js';
 import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
 
 const RATE = { limit: 120, windowMs: 60 * 1000 };
@@ -13,7 +13,7 @@ const fail = (status, code, message) => Object.assign(new Error(message), { stat
 const text = (value, max) => (value === null || value === undefined || String(value).trim() === '' ? null : String(value).trim().slice(0, max));
 
 /**
- * GET  /api/admin/data?view=overview|user|templates|applications|offers (&id=user_… pour view=user)
+ * GET  /api/admin/data?view=overview|user|templates|applications|offers|messages (&id=user_… pour view=user, &period=7d|30d pour view=overview)
  * POST /api/admin/data { action: 'template', templateId, hidden, position, title, badge }
  *                      { action: 'deleteOffer', offerId }
  *                      { action: 'sendMessage', to: 'all' | ['user_…'], title, body }
@@ -31,7 +31,9 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
   const allUsers = async (admins) => (await clerkClient().users.getUserList({ limit: 500, orderBy: '-created_at' })).data.map((user) => toAdminUser(user, admins));
 
   const views = {
-    async overview(admins) {
+    async overview(admins, query) {
+      const period = ['7d', '30d'].includes(query.period) ? query.period : 'all';
+      const since = sinceFilter(period, now());
       const [users, counts, cvs, letters, applications, templateRows, statusRows] = await Promise.all([
         allUsers(admins),
         Promise.all(['cvs', 'cover_letters', 'applications', 'job_offers'].map((table) => database().count(table)))
@@ -42,8 +44,8 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
         database().rows('cvs', 'select=user_id,title,template,updated_at&order=updated_at.desc&limit=10'),
         database().rows('cover_letters', 'select=user_id,updated_at&order=updated_at.desc&limit=10'),
         database().rows('applications', 'select=user_id,title,company,status,updated_at&order=updated_at.desc&limit=10'),
-        database().rows('cvs', 'select=template'),
-        database().rows('applications', 'select=status')
+        database().rows('cvs', `select=template${since}`),
+        database().rows('applications', `select=status${since}`)
       ]);
       const time = now();
       const names = new Map(users.map((user) => [user.id, user.name || user.email]));
@@ -53,8 +55,10 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
           new7d: users.filter((user) => time - user.createdAt <= 7 * DAY).length,
           active24h: activeSince(users, DAY, time),
           active7d: activeSince(users, 7 * DAY, time),
-          banned: users.filter((user) => user.banned).length
+          banned: users.filter((user) => user.banned).length,
+          activity: activityBuckets(users, time)
         },
+        period,
         counts,
         signups: signupsPerDay(users, { days: 30, now: time }),
         templates: tally(templateRows, 'template'),
