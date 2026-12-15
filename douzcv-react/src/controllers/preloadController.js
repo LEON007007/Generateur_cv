@@ -18,6 +18,7 @@ const guideTasks = () => [
 const fontTasks = () => ['16px Anton', '16px "Special Elite"', '16px Inter', '700 16px Inter'].map((font) => () => document.fonts.load(font))
 const templateTasks = () => Object.values(TEMPLATE_PREVIEWS).map((src) => () => {
   const image = new Image()
+  image.fetchPriority = 'low' // après les données du compte
   image.src = src
   return image.decode()
 })
