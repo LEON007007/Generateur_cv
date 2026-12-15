@@ -51,7 +51,7 @@
       "destination": "/api/$1"
     },
     {
-      "source": "/((?!assets/).*)",
+      "source": "/(.*)",
       "destination": "/app.html"
     }
   ],
