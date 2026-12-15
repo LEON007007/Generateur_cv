@@ -11,6 +11,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="douzCv" />
+    <script>
+      // Page ouverte pendant une mise à jour du site : ses fichiers n'existent plus. On recharge une fois.
+      addEventListener('error', function (event) {
+        if (event.target.tagName !== 'SCRIPT' || event.target.src.indexOf('/assets/') < 0) return
+        try {
+          if (Date.now() - Number(sessionStorage.getItem('douzcv:recharge')) < 60000) return
+          sessionStorage.setItem('douzcv:recharge', Date.now())
+          location.reload()
+        } catch (error) { /* stockage indisponible : le lien « Recharger la page » reste proposé */ }
+      }, true)
+    </script>
     <script src="/pwa-install.js" defer></script>
     <title>DouzCv</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
