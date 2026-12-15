@@ -80,8 +80,22 @@ async function rowToSavedCv(supabase, row, letterRow) {
   }
 }
 
+// Dernière liste lue, pour afficher « Mes CV » sans attente ; toute modification l'efface.
+let lastList = null // { userId, list }
+const forgetList = () => { lastList = null }
+
+/** Dernière liste connue du compte connecté, ou null. */
+export const knownSavedCvs = () => (lastList && lastList.userId === window.Clerk?.user?.id ? lastList.list : null)
+
 /** Liste des CV enregistrés (le plus récemment modifié en premier). */
 export async function listSavedCvs() {
+  const userId = window.Clerk?.user?.id
+  const list = await readSavedCvs()
+  lastList = { userId, list }
+  return list
+}
+
+async function readSavedCvs() {
   const supabase = getSupabase()
   const cvsResult = await supabase.from('cvs').select('*').eq('kind', 'saved').order('updated_at', { ascending: false })
   throwIfError(cvsResult, 'Chargement de Mes CV')
@@ -112,6 +126,7 @@ export async function getSavedCv(cvId) {
  * Les images du brouillon sont ensuite supprimées : l'appelant vide l'éditeur.
  */
 export async function saveDraftAsCv({ state, userId, title }) {
+  forgetList()
   validateCvForSaving(state.personalInfo)
   const supabase = getSupabase()
   const isUpdate = Boolean(state.editingSavedCvId)
@@ -196,6 +211,7 @@ export async function prepareSavedCvForEditing(savedCv, { userId, previousDraft 
 // options.cv : contenu à enregistrer à la place de celui d'origine (CV adapté à une offre) ;
 // options.title : nom de la copie.
 export async function duplicateSavedCv(savedCv, userId, { cv = savedCv.cv, title } = {}) {
+  forgetList()
   const supabase = getSupabase()
   const cvId = crypto.randomUUID()
   // Les images viennent du CV d'origine (chemins), le texte éventuellement de la version adaptée.
@@ -211,6 +227,7 @@ export async function duplicateSavedCv(savedCv, userId, { cv = savedCv.cv, title
 }
 
 export async function renameSavedCv(cvId, title) {
+  forgetList()
   const cleaned = cleanTitle(title)
   if (!cleaned) throw new Error('Le nom du CV ne peut pas être vide.')
   const result = await getSupabase().from('cvs').update({ title: cleaned }).eq('id', cvId).eq('kind', 'saved')
@@ -220,6 +237,7 @@ export async function renameSavedCv(cvId, title) {
 
 /** Supprime un CV enregistré, sa lettre et ses images. */
 export async function deleteSavedCv(savedCv) {
+  forgetList()
   const supabase = getSupabase()
   const letters = await supabase.from('cover_letters').delete().eq('cv_id', savedCv.id)
   throwIfError(letters, 'Suppression de la lettre')
@@ -235,6 +253,7 @@ export async function deleteSavedCv(savedCv) {
 
 /** Choisit le CV des candidatures (un seul par compte). Renvoie le résumé pour le store. */
 export async function setApplicationCvInCloud(cvId) {
+  forgetList()
   const supabase = getSupabase()
   // L'index unique impose de retirer l'ancien choix avant d'en poser un nouveau.
   const clear = await supabase.from('cvs').update({ is_application_cv: false }).eq('is_application_cv', true)
@@ -248,6 +267,7 @@ export async function setApplicationCvInCloud(cvId) {
 }
 
 export async function clearApplicationCvInCloud() {
+  forgetList()
   const result = await getSupabase().from('cvs').update({ is_application_cv: false }).eq('is_application_cv', true)
   throwIfError(result, 'Changement de CV')
 }

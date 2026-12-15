@@ -14,6 +14,7 @@ import NotificationBell from './components/NotificationBell'
 import { hasSeenTour, syncSeenToursToAccount, useGuide } from '../models/guideStore'
 import { getTour, POSES, tourForPath, WELCOME_TOUR_ID } from '../models/guideTours'
 import { loadGuideVoices, warmUpGuide } from '../models/guideSounds'
+import { splashClosed } from '../models/splash'
 
 import Templates from './pages/Templates'
 import Editor from './pages/Editor'
@@ -219,7 +220,7 @@ const prepareTour = (tour) => {
 }
 const openTourWhenReady = (startGuide, tourId, options, maxWait = GUIDE_READY_AUTO_MS) => {
   const cap = new Promise((resolve) => { window.setTimeout(resolve, maxWait) })
-  return Promise.race([prepareTour(getTour(tourId)), cap]).then(() => {
+  return Promise.all([Promise.race([prepareTour(getTour(tourId)), cap]), splashClosed]).then(() => {
     if (!useGuide.getState().tourId) startGuide(tourId, options)
   })
 }

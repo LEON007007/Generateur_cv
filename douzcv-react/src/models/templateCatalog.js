@@ -124,18 +124,18 @@ export const TEMPLATE_CATALOG = [
 
 /** Aperçu de chaque modèle (dossier public/templates). */
 export const TEMPLATE_PREVIEWS = {
-  "L'Européen": '/templates/cv_europeen.jpg',
-  "L'Exécutif": '/templates/cv_executive.jpg',
-  'Le Minimaliste (ATS)': '/templates/cv_minimalist.jpg',
-  "L'ATS Bleu": '/templates/cv_atsbleu.jpg',
-  "L'Académique & Recherche": '/templates/cv_academic.jpg',
-  'Le Silicon Valley': '/templates/cv_silicon.jpg',
-  "L'Ingénieur & Industriel": '/templates/cv_engineer.jpg',
-  'Le Créatif': '/templates/cv_creative.jpg',
-  "L'Élégant Prestige": '/templates/cv_prestige.jpg',
-  'Le Condensé 1-Page': '/templates/cv_compact.jpg',
-  "L'International / Expat": '/templates/cv_international.jpg',
-  'Le Polyvalent Pro-Afrique': '/templates/cv_proafrique.jpg'
+  "L'Européen": '/templates/cv_europeen.webp',
+  "L'Exécutif": '/templates/cv_executive.webp',
+  'Le Minimaliste (ATS)': '/templates/cv_minimalist.webp',
+  "L'ATS Bleu": '/templates/cv_atsbleu.webp',
+  "L'Académique & Recherche": '/templates/cv_academic.webp',
+  'Le Silicon Valley': '/templates/cv_silicon.webp',
+  "L'Ingénieur & Industriel": '/templates/cv_engineer.webp',
+  'Le Créatif': '/templates/cv_creative.webp',
+  "L'Élégant Prestige": '/templates/cv_prestige.webp',
+  'Le Condensé 1-Page': '/templates/cv_compact.webp',
+  "L'International / Expat": '/templates/cv_international.webp',
+  'Le Polyvalent Pro-Afrique': '/templates/cv_proafrique.webp'
 }
 
 export const TEMPLATE_CATEGORIES = ['ATS & Classique', 'Tech & Moderne', 'Créatif & Design', 'Compact & Spécialisé']

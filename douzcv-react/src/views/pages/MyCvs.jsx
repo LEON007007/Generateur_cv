@@ -5,7 +5,7 @@ import { BadgeCheck, Copy, FilePlus2, Files, Loader2, PencilLine, RefreshCw, Tra
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import {
-  clearApplicationCvInCloud, deleteSavedCv, draftHasContent, duplicateSavedCv, listSavedCvs, openSavedCvInDraft,
+  clearApplicationCvInCloud, deleteSavedCv, draftHasContent, duplicateSavedCv, knownSavedCvs, listSavedCvs, openSavedCvInDraft,
   renameSavedCv, setApplicationCvInCloud
 } from '../../controllers/savedCvController'
 import CVPreview from '../components/CVPreview'
@@ -102,7 +102,7 @@ export default function MyCvs() {
   const navigate = useNavigate()
   const { userId } = useAuth()
   const flush = useSyncStatus((state) => state.flush)
-  const [cvs, setCvs] = useState(null) // null = chargement
+  const [cvs, setCvs] = useState(knownSavedCvs) // null = chargement
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
   const [notice, setNotice] = useState('')

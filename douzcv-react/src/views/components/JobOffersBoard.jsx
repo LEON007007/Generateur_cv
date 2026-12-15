@@ -61,11 +61,11 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const load = useCallback(async (period) => {
+  const load = useCallback(async (period, fresh = false) => {
     setLoading(true)
     setError('')
     try {
-      setJobs(await fetchJobOffers({ days: period }))
+      setJobs(await fetchJobOffers({ days: period, fresh }))
     } catch (loadError) {
       setError(loadError.message || 'Recherche indisponible pour le moment.')
     } finally {
@@ -141,7 +141,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
               </button>
             ))}
           </div>
-          <button type="button" className="offers-refresh" onClick={() => load(days)} disabled={loading} title="Actualiser les offres">
+          <button type="button" className="offers-refresh" onClick={() => load(days, true)} disabled={loading} title="Actualiser les offres">
             {loading ? <Loader2 size={17} className="spin-animate" aria-hidden="true" /> : <RefreshCw size={17} aria-hidden="true" />}
             <span className="sr-only">Actualiser</span>
           </button>
