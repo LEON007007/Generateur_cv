@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -11,59 +11,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="douzCv" />
-    <script>
-      // Page ouverte pendant une mise à jour du site : ses fichiers n'existent plus. On recharge une fois.
-      addEventListener('error', function (event) {
-        if (event.target.tagName !== 'SCRIPT' || event.target.src.indexOf('/assets/') < 0) return
-        try {
-          if (Date.now() - Number(sessionStorage.getItem('douzcv:recharge')) < 60000) return
-          sessionStorage.setItem('douzcv:recharge', Date.now())
-          location.reload()
-        } catch (error) { /* stockage indisponible : le lien « Recharger la page » reste proposé */ }
-      }, true)
-    </script>
     <script src="/pwa-install.js" defer></script>
     <title>DouzCv</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <!-- Écran de démarrage : styles ici pour qu'il s'affiche avant les feuilles de style et le JavaScript. -->
-    <style>
-      #splash { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; background: #ECEBE7 radial-gradient(rgba(11,19,32,.17) 1.3px, transparent 1.5px) 0 0 / 26px 26px; color: #0B1320; font: 700 15px/1.4 Inter, system-ui, sans-serif; text-align: center; }
-      .splash-stamp { width: clamp(124px, 34vw, 168px); height: auto; display: block; animation: splash-hit .5s cubic-bezier(.2,1.3,.4,1) both; }
-      .splash-ring { stroke-dasharray: 100; stroke-dashoffset: 100; animation: splash-wait 12s cubic-bezier(.1,.7,.3,1) forwards; }
-      .is-live .splash-ring { animation: none; transition: stroke-dashoffset .45s ease-out; }
-      .splash-dashes { transform-origin: 32px 32px; animation: splash-turn 9s linear infinite; }
-      #splash .brand-logo { --brand-size: 62px; min-height: 48px; opacity: 0; }
-      #splash.has-font .brand-logo { opacity: 1; transition: opacity .3s; }
-      .splash-text { margin: 0; }
-      .splash-slow { margin: 0; visibility: hidden; animation: splash-show 0s 25s forwards; }
-      .splash-slow a { color: inherit; }
-      #splash.is-done { opacity: 0; transition: opacity .25s ease-in .35s; pointer-events: none; }
-      #splash.is-done .splash-stamp { animation: splash-press .34s ease-in-out; }
-      @keyframes splash-hit { from { transform: scale(1.7) rotate(9deg); opacity: 0; } }
-      @keyframes splash-wait { to { stroke-dashoffset: 80; } }
-      @keyframes splash-turn { to { transform: rotate(360deg); } }
-      @keyframes splash-show { to { visibility: visible; } }
-      @keyframes splash-press { 45% { transform: scale(.88) rotate(-4deg); } 100% { transform: none; } }
-      @media (prefers-reduced-motion: reduce) { .splash-stamp, #splash.is-done .splash-stamp, .splash-dashes { animation: none; } }
-    </style>
   </head>
   <body>
-    <!-- Retiré par src/models/splash.js quand tout est chargé ; l'anneau jaune suit l'avancement réel. -->
-    <div id="splash" role="progressbar" aria-label="Ouverture de douzCv" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <svg class="splash-stamp" viewBox="0 0 64 64" width="168" height="168" aria-hidden="true">
-        <rect width="64" height="64" rx="15" fill="#0B1320" />
-        <g transform="rotate(-10 32 32)" fill="none" stroke="#FFE14D">
-          <circle cx="32" cy="32" r="22" stroke-width="3.4" opacity=".2" />
-          <circle class="splash-ring" cx="32" cy="32" r="22" stroke-width="3.4" pathLength="100" transform="rotate(-90 32 32)" />
-          <circle class="splash-dashes" cx="32" cy="32" r="17.5" stroke-width="1.3" stroke-dasharray="2.4 2.4" />
-          <path d="M25 21h7.5c6.4 0 11 4.6 11 11s-4.6 11-11 11H25Z" fill="#FFE14D" stroke="none" />
-          <path d="M30 26.5h2.5c3.2 0 5.5 2.4 5.5 5.5s-2.3 5.5-5.5 5.5H30Z" fill="#0B1320" stroke="none" />
-        </g>
-      </svg>
-      <span class="brand-logo" aria-hidden="true"><span class="brand-wordmark">DOUZ<span class="brand-wordmark-cv">CV</span></span></span>
-      <p class="splash-text">Préparation de votre espace…</p>
-      <p class="splash-slow">La connexion est lente. <a href="">Recharger la page</a></p>
-    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

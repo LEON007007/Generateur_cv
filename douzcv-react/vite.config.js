@@ -122,27 +122,11 @@ function preconnectPlugin(env) {
   }
 }
 
-// Une feuille de style placée dans <head> empêche tout affichage tant qu'elle n'est pas arrivée :
-// on les place après l'écran de démarrage, qui s'affiche alors immédiatement.
-function splashFirstPlugin() {
-  return {
-    name: 'douzcv-splash-first',
-    transformIndexHtml: {
-      order: 'post',
-      handler(html) {
-        const sheets = []
-        const rest = html.replace(/[ \t]*<link rel="stylesheet"[^>]*>\r?\n?/g, (tag) => { sheets.push(tag.trim()); return '' })
-        return rest.replace('<div id="root">', () => `${sheets.join('\n    ')}\n    <div id="root">`)
-      }
-    }
-  }
-}
-
 export default defineConfig(({ mode }) => {
   // Variables du fichier .env en local, ou de l'environnement Vercel au moment du build.
   const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('VITE_'))) }
   return {
-    plugins: [react(), devApiPlugin(), landingAtRootPlugin(), gamePlugin(), preconnectPlugin(env), splashFirstPlugin()],
+    plugins: [react(), devApiPlugin(), landingAtRootPlugin(), gamePlugin(), preconnectPlugin(env)],
     server: {
       host: '0.0.0.0',
       port: 5173

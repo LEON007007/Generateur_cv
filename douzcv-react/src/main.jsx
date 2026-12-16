@@ -9,8 +9,6 @@ import App from './views/App.jsx'
 // Finitions mobiles : chargées après les styles des composants (App.jsx importe mobile-navigation.css)
 import './views/styles/mobile-polish.css'
 import CloudSync from './views/components/CloudSync.jsx'
-import AppSplash from './views/components/AppSplash.jsx'
-import { closeSplash } from './models/splash'
 
 const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
@@ -80,18 +78,12 @@ if (typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion
   }, { passive: true })
 }
 
-// Quoi qu'il arrive (service de connexion injoignable…), l'écran de démarrage laisse la place à
-// l'application, qui explique alors le problème.
-if (MISSING_ENV.length) closeSplash()
-else window.setTimeout(closeSplash, 15000)
-
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     {MISSING_ENV.length ? <MissingConfiguration /> : (
       <BrowserRouter>
         <ClerkWithRouter>
           <CloudSync />
-          <AppSplash />
           <App />
         </ClerkWithRouter>
       </BrowserRouter>
