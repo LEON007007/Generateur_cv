@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "build": "cd douzcv-react && npm run build",
+    "build:cloudflare": "npm install --prefix douzcv-react && npm run build && node -e \"for (const f of ['_headers', '_redirects']) require('fs').copyFileSync('cloudflare/' + f, 'douzcv-react/dist/' + f)\"",
     "dev": "cd douzcv-react && npm run dev",
     "start": "node server/index.js",
-    "test:server": "node --test --experimental-test-module-mocks \"server/**/*.test.js\"",
+    "test:server": "node --test --experimental-test-module-mocks \"server/**/*.test.js\" \"cloudflare/*.test.js\"",
     "eval:adaptation": "node --experimental-test-module-mocks server/scripts/eval-adaptation.mjs",
     "voice:guide": "node --env-file=.env server/scripts/generate-guide-voice.mjs"
   },

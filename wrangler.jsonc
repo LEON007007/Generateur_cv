@@ -1,0 +1,13 @@
+// Site public douzCv sur Cloudflare Workers. Mise en ligne : voir docs/cloudflare.md.
+{
+  "name": "douzcv",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2025-11-01",
+  // process.env et les modules Node (node:url…) utilisés par le dossier server/
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "douzcv-react/dist",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true }
+}

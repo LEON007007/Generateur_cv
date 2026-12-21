@@ -1,0 +1,4 @@
+# Ancienne adresse de la page d'accueil (mêmes règles que vercel.json).
+/page_accueil / 301
+/page_accueil/ / 301
+/page_accueil/index.html / 301
