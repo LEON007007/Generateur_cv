@@ -11,19 +11,22 @@ Fichiers :
 
 ## Mise en ligne (une seule fois)
 
-1. Créer un compte sur dash.cloudflare.com, puis passer au forfait **Workers Paid** (5 $/mois).
-   Le forfait gratuit limite le calcul à 10 ms par appel : la recherche d'offres le dépasserait.
-2. Workers & Pages → Create → **Import a repository** → choisir le dépôt GitHub `Generateur_cv`.
-3. Réglages de construction :
+1. Se connecter sur dash.cloudflare.com → **Workers & Pages** → **Create application** → **GitHub**
+   → choisir le dépôt `Generateur_cv`.
+2. Réglages :
+   - Nom du Worker : `douzcv` (obligatoire : le même que dans `wrangler.jsonc`, sinon la construction échoue)
    - Build command : `npm run build:cloudflare`
    - Deploy command : `npx wrangler deploy`
    - Root directory : laisser vide (racine du dépôt)
-4. **Build variables** (lues pendant la construction, mêmes valeurs que sur Vercel) :
+3. **Build variables and secrets** (lues pendant la construction, mêmes valeurs que sur Vercel) :
    `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
-5. Settings → **Variables and Secrets** du Worker (type « Secret », mêmes valeurs que sur Vercel) :
-   `CLERK_SECRET_KEY`, `GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`
-6. Lancer le déploiement. Le site répond à `https://douzcv.<votre-sous-domaine>.workers.dev`.
+4. **Save and Deploy**. Le site répond à `https://douzcv.<votre-sous-domaine>.workers.dev`.
    Chaque envoi sur `main` le redéploie, comme Vercel.
+5. Dans le Worker : Settings → **Variables and Secrets**, de type **Secret** (une simple variable serait
+   effacée au déploiement suivant), mêmes valeurs que sur Vercel :
+   `CLERK_SECRET_KEY`, `GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`
+6. Passer au forfait **Workers Paid** (5 $/mois) avant d'ouvrir le site au public : le gratuit limite
+   le calcul à 10 ms et 50 requêtes sortantes par appel, la recherche d'offres les dépasserait.
 
 ## Avant de couper Vercel
 
