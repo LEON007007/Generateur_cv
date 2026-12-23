@@ -1,6 +1,6 @@
 /**
  * Site public douzCv sur Cloudflare Workers (en parallèle de Vercel).
- *  - Fichiers (pages, images, jeu…) : servis directement par Cloudflare, avant ce code.
+ *  - Fichiers (pages, images, jeu…) : servis directement par Cloudflare, avant ce code (sauf vidéos et sons).
  *  - /api/… : les contrôleurs partagés du dossier server/, comme les fonctions Vercel.
  *  - Toute autre adresse sans fichier : l'application React (app.html).
  */
@@ -15,12 +15,35 @@ export default {
     const url = new URL(request.url)
     const handler = API[url.pathname]
     if (handler) return runHandler(handler, request, url)
+    if (/\.(mp4|mp3)$/.test(url.pathname)) return serveMedia(request, env)
     // Fichier absent (ancien fichier après une mise à jour…) : vraie erreur 404, jamais une page HTML.
     if (url.pathname.startsWith('/api/') || /\.\w+$/.test(url.pathname)) return new Response('Introuvable', { status: 404 })
     // « /app » et non « /app.html » : Cloudflare redirige les adresses en .html vers leur forme courte.
     const page = url.pathname === '/accueil' ? '/' : '/app'
     return env.ASSETS.fetch(new Request(new URL(page, url), request))
   }
+}
+
+// Safari et l'iPhone ne lisent une vidéo ou un son que par morceaux (en-tête Range → réponse 206) ;
+// les fichiers statiques de Cloudflare répondent toujours en entier.
+// shortcut: le fichier est lu en entier en mémoire (10 Mo au plus aujourd'hui), passer à R2 au-delà de 25 Mo.
+async function serveMedia(request, env) {
+  const response = await env.ASSETS.fetch(request)
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') || '')
+  const headers = new Headers(response.headers)
+  headers.set('Accept-Ranges', 'bytes')
+  if (response.status !== 200 || request.method !== 'GET' || !range || (!range[1] && !range[2])) {
+    return new Response(response.body, { status: response.status, headers })
+  }
+  const file = await response.arrayBuffer()
+  const size = file.byteLength
+  // « bytes=-500 » : les 500 derniers octets.
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
+  const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
+  if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } })
+  headers.set('Content-Range', `bytes ${start}-${end}/${size}`)
+  headers.set('Content-Length', String(end - start + 1))
+  return new Response(file.slice(start, end + 1), { status: 206, headers })
 }
 
 // Les contrôleurs attendent les objets req/res de Vercel (et d'Express) : on les imite.

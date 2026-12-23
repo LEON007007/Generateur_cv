@@ -17,6 +17,17 @@ test('fichier ou API inconnus : 404, jamais une page HTML', async () => {
   assert.equal((await call('/api/inconnue')).status, 404)
 })
 
+test('vidéos et sons : servis par morceaux (iPhone)', async () => {
+  const media = { ASSETS: { fetch: async () => new Response('0123456789', { headers: { 'Content-Type': 'video/mp4' } }) } }
+  const get = (range) => worker.fetch(new Request('https://douzcv.test/videos/a.mp4', { headers: range ? { Range: range } : {} }), media)
+  const cases = [['bytes=0-1', 206, '01', 'bytes 0-1/10'], ['bytes=8-', 206, '89', 'bytes 8-9/10'], ['bytes=-3', 206, '789', 'bytes 7-9/10'],
+    ['bytes=5-999', 206, '56789', 'bytes 5-9/10'], ['bytes=10-', 416, '', 'bytes */10'], [null, 200, '0123456789', null]]
+  for (const [range, status, body, contentRange] of cases) {
+    const response = await get(range)
+    assert.deepEqual([response.status, await response.text(), response.headers.get('Content-Range')], [status, body, contentRange])
+  }
+})
+
 test('les contrôleurs reçoivent req/res comme sur Vercel', async () => {
   const seen = {}
   const handler = async (req, res) => {
