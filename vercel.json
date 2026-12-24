@@ -1,6 +1,7 @@
 {
   "buildCommand": "cd douzcv-react && npm install && npm run build",
   "outputDirectory": "douzcv-react/dist",
+  "regions": ["fra1"],
   "rewrites": [
     {
       "source": "/accueil",

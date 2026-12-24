@@ -22,8 +22,8 @@ const DETAILS_TTL_MS = 6 * 60 * 60 * 1000 // page d'une offre : 6 h
 const MAX_SEARCHES = 200 // mots-clés gardés en mémoire
 const MAX_DETAILS = 3000 // pages d'offres gardées en mémoire
 const LIST_TIMEOUT_MS = 8000
-const DETAIL_TIMEOUT_MS = 8000
-const DETAILS_BUDGET_MS = 20000
+const DETAIL_TIMEOUT_MS = 12000 // Educarriere met 8 à 10 s : coupée avant, sa page serait redemandée à chaque recherche
+const DETAILS_BUDGET_MS = 15000
 const DETAIL_CONCURRENCY = 4
 
 const resultsCache = new Map()
