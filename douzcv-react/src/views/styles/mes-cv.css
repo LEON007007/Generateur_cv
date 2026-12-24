@@ -11,7 +11,7 @@
   gap: 7px;
   min-height: 42px;
   padding: 0 18px;
-  border: 2px solid var(--m-ink);
+  border: 1px solid var(--m-line-strong);
   border-radius: 999px;
   font-size: 14px;
   font-weight: 700;
@@ -24,11 +24,11 @@
 }
 .app-btn:hover:not(:disabled) { transform: translateY(-1px); }
 .app-btn:disabled { opacity: .55; cursor: not-allowed; }
-.app-btn--primary { color: var(--m-yellow); background: var(--m-ink); }
+.app-btn--primary { color: var(--m-yellow); border-color: var(--m-ink); background: var(--m-ink); }
 .app-btn--primary:hover:not(:disabled) { background: #1E2B3C; }
-.app-btn--yellow { background: var(--m-yellow); }
+.app-btn--yellow { border-color: transparent; background: var(--m-yellow); }
 .app-btn--yellow:hover:not(:disabled) { background: #FFD21A; }
-.app-btn--ghost { border-color: rgba(11, 19, 32, 0.22); background: transparent; }
+.app-btn--ghost { background: transparent; }
 .app-btn--ghost:hover:not(:disabled) { border-color: var(--m-ink); background: rgba(11, 19, 32, 0.04); }
 .app-btn--danger { color: #FFFFFF; border-color: var(--m-alert); background: var(--m-alert); }
 .app-btn--sm { min-height: 34px; padding: 0 12px; font-size: 13px; }
@@ -78,8 +78,8 @@
   padding: 22px 22px 18px;
   color: var(--m-ink);
   background: var(--m-paper);
-  border: 2px solid var(--m-ink);
-  border-radius: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 20px;
   box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.55);
   outline: none;
   animation: app-pop .18s cubic-bezier(.32, .72, 0, 1) both;
@@ -172,7 +172,6 @@
   align-items: center;
   gap: 6px;
   margin-bottom: 8px;
-  font-family: var(--m-typed);
   font-size: 14px;
   color: var(--color-accent-ink);
 }
@@ -213,7 +212,7 @@
 .mycv-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 22px;
+  gap: 28px;
 }
 
 .mycv-card {
@@ -221,7 +220,7 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--m-paper);
-  border: 2px solid var(--m-ink);
+  border: 1px solid var(--m-line);
   border-radius: 16px;
   box-shadow: var(--m-shadow);
   transition: transform .18s ease;
@@ -237,7 +236,7 @@
   overflow: hidden;
   padding: 0;
   background: #E9E7E1;
-  border-bottom: 2px solid var(--m-ink);
+  border-bottom: 1px solid var(--m-line);
   cursor: pointer;
 }
 .mycv-thumb-frame { position: absolute; inset: 0; overflow: hidden; background: #FFFFFF; }
@@ -255,11 +254,11 @@
   font-weight: 800;
   color: var(--m-ink);
   background: var(--m-yellow);
-  border: 2px solid var(--m-ink);
+
   border-radius: 999px;
 }
 
-.mycv-card-body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 14px 14px 12px; }
+.mycv-card-body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 18px 18px 16px; }
 .mycv-title { font-size: 16px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
 .mycv-meta { font-size: 13px; color: var(--m-ink-soft); }
 .mycv-meta--soft { font-size: 12px; opacity: .85; }
@@ -292,9 +291,9 @@
   .mycv-header { align-items: stretch; }
   .mycv-header .app-btn { width: 100%; }
   .mycv-grid { grid-template-columns: 1fr; gap: 14px; }
-  .mycv-card { flex-direction: row; box-shadow: 4px 4px 0 var(--m-ink); }
-  .mycv-card.is-application-cv { box-shadow: 0 0 0 3px var(--m-yellow), 4px 4px 0 var(--m-ink); }
-  .mycv-thumb { flex: none; width: 38%; max-width: 150px; border-bottom: 0; border-right: 2px solid var(--m-ink); }
+  .mycv-card { flex-direction: row; }
+  .mycv-card.is-application-cv { box-shadow: 0 0 0 3px var(--m-yellow), var(--m-shadow); }
+  .mycv-thumb { flex: none; width: 38%; max-width: 150px; border-bottom: 0; border-right: 1px solid var(--m-line); }
   .mycv-badge { top: auto; bottom: 6px; left: 6px; right: 6px; justify-content: center; padding: 3px 6px; font-size: 10.5px; }
   .mycv-card-body { min-width: 0; padding: 12px; }
   .mycv-title { font-size: 15px; }
@@ -359,11 +358,11 @@
   place-items: center;
   width: 64px;
   height: 64px;
-  border: 2px solid var(--m-ink);
+  border: 1px solid var(--m-line);
   border-radius: 50%;
   color: var(--m-ink);
   background: var(--m-yellow);
-  box-shadow: 3px 3px 0 var(--m-ink);
+  box-shadow: var(--m-shadow);
   transform: rotate(-8deg);
   animation: email-sent-pop .45s cubic-bezier(.3, 1.5, .5, 1) both;
 }
@@ -405,7 +404,7 @@
 
 /* ── Explication avant la connexion Gmail ────────────────────── */
 .gmail-connect { display: flex; flex-direction: column; gap: 12px; }
-.gmail-connect-warning { padding: 14px 16px; font-size: 14px; line-height: 1.5; color: var(--m-ink); background: #FFF8D6; border: 2px solid var(--m-ink); border-radius: 12px; }
+.gmail-connect-warning { padding: 14px 16px; font-size: 14px; line-height: 1.5; color: var(--m-ink); background: #FFF8D6; border: 1px solid var(--m-line); border-radius: 12px; }
 .gmail-connect-warning-title { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; font-weight: 800; }
 .gmail-connect-steps { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; counter-reset: gmail-step; }
 .gmail-connect-steps li { position: relative; padding-left: 34px; counter-increment: gmail-step; }
@@ -472,7 +471,7 @@
   gap: 5px;
   min-height: 34px;
   padding: 0 12px;
-  border: 2px solid var(--m-ink);
+  border: 1px solid var(--m-line-strong);
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
@@ -523,7 +522,7 @@
 }
 
 /* ─── Compatibilité CV ↔ offre (fenêtre « Détails de l’offre ») ─── */
-.job-compat { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; background: #FFFBEA; border: 2px solid var(--m-ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--m-ink); }
+.job-compat { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; background: #FFFBEA; border: 1px solid var(--m-line); border-radius: 14px; box-shadow: var(--m-shadow); }
 .job-compat h4 { display: flex; align-items: center; gap: 7px; font-size: 14.5px; font-weight: 800; color: var(--m-ink); overflow-wrap: anywhere; }
 .job-compat-hint { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13.5px; line-height: 1.45; color: var(--m-ink-soft); }
 .job-compat-chip { display: inline-flex; padding: 2px 9px; font-size: 12px; font-weight: 800; border-radius: 999px; }
@@ -549,7 +548,7 @@
 @keyframes job-compat-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 640px) {
-  .job-compat { padding: 12px; box-shadow: 3px 3px 0 var(--m-ink); }
+  .job-compat { padding: 12px; box-shadow: var(--m-shadow); }
   .job-compat-run, .job-compat-adapt, .job-compat-letter { align-self: stretch; justify-content: center; }
   .job-compat-ring { width: 62px; height: 62px; }
   .job-compat-ring::before { width: 46px; height: 46px; }
@@ -568,16 +567,16 @@
    La miniature montre le haut du CV (nom, titre, résumé) au lieu de la page A4 entière,
    les cartes sont plus étroites et l'en-tête plus court. */
 @media (min-width: 601px) {
-  .mycv-page { max-width: 1400px; padding-top: clamp(16px, 2.4vw, 26px); padding-bottom: 40px; }
-  .mycv-header { align-items: center; gap: 14px; margin-bottom: 18px; }
-  .mycv-eyebrow { margin-bottom: 2px; }
+  .mycv-page { max-width: 1400px; padding-top: clamp(24px, 3vw, 40px); padding-bottom: 48px; }
+  .mycv-header { align-items: center; gap: 14px; margin-bottom: 28px; }
+  .mycv-eyebrow { margin-bottom: 8px; }
   .mycv-header h1 { font-size: clamp(36px, 4.2vw, 50px); line-height: 1; }
   .mycv-intro { margin-top: 6px; font-size: 14px; }
-  .mycv-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; }
+  .mycv-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 24px; }
   .mycv-card { border-radius: 14px; }
   .mycv-thumb { aspect-ratio: 210 / 190; }
   .mycv-badge { top: 8px; left: 8px; padding: 3px 8px; font-size: 11px; }
-  .mycv-card-body { gap: 3px; padding: 10px 12px 10px; }
+  .mycv-card-body { gap: 4px; padding: 14px; }
   .mycv-title { font-size: 15px; line-height: 1.25; }
   .mycv-meta { font-size: 12.5px; line-height: 1.35; }
   .mycv-meta--soft { font-size: 11.5px; }
@@ -609,14 +608,14 @@
   text-align: left;
   color: var(--m-ink);
   background: var(--m-yellow);
-  border: 2px solid var(--m-ink);
+  border: 1px solid var(--m-line);
   border-radius: 16px;
   box-shadow: var(--m-shadow);
   cursor: pointer;
   transition: transform .15s ease, box-shadow .15s ease;
 }
 .direct-email-banner:hover { transform: translate(-1px, -1px); }
-.direct-email-banner:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--m-ink); }
+.direct-email-banner:active { transform: scale(.99); }
 .direct-email-banner-icon { display: grid; flex: none; width: 46px; height: 46px; place-items: center; color: var(--m-yellow); background: var(--m-ink); border-radius: 50%; }
 .direct-email-banner-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .direct-email-banner-text strong { font-size: 16px; font-weight: 800; }
@@ -647,7 +646,7 @@
 .email-composer-draft-note.is-fallback { background: #FDECEA; }
 
 @media (max-width: 600px) {
-  .direct-email-banner { padding: 14px; gap: 12px; box-shadow: 4px 4px 0 var(--m-ink); }
+  .direct-email-banner { padding: 14px; gap: 12px; box-shadow: var(--m-shadow); }
   .direct-email-banner-icon { width: 40px; height: 40px; }
   .direct-email-banner-text strong { font-size: 15px; }
   .direct-email-banner-text span { font-size: 13px; }
@@ -668,8 +667,8 @@
     max-width: none;
     min-height: 140px;
     aspect-ratio: auto;
-    border-right: 2px solid var(--m-ink);
-    border-bottom: 2px solid var(--m-ink);
+    border-right: 1px solid var(--m-line);
+    border-bottom: 1px solid var(--m-line);
     border-bottom-right-radius: 12px;
   }
   .app-shell .mycv-badge { left: 4px; right: 4px; bottom: 4px; padding: 2px 4px; font-size: 9.5px; line-height: 1.15; text-align: center; }

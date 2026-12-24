@@ -61,9 +61,8 @@
   padding: 26px 22px 18px 34px;
   color: var(--g-ink);
   background: var(--g-paper);
-  border: 2px solid var(--g-ink);
-  border-radius: 8px;
-  box-shadow: 6px 6px 0 var(--g-ink), 0 24px 44px -20px rgba(0, 0, 0, 0.55);
+  border-radius: 14px;
+  box-shadow: 0 24px 44px -20px rgba(0, 0, 0, 0.55);
 }
 .guide-pin {
   position: absolute;
@@ -106,9 +105,9 @@
 .guide-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
 .guide-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; font-size: 14px; font-weight: 800; border-radius: 999px; cursor: pointer; transition: transform .15s ease, background .2s ease; }
 .guide-btn:active { transform: scale(.96); }
-.guide-btn--primary { color: var(--g-ink); background: var(--g-yellow); border: 2px solid var(--g-ink); box-shadow: 3px 3px 0 var(--g-ink); }
+.guide-btn--primary { color: var(--g-ink); background: var(--g-yellow); border: 0; }
 .guide-btn--primary:hover { background: #FFD21A; }
-.guide-btn--ghost { color: var(--g-ink); background: transparent; border: 2px solid rgba(11, 19, 32, 0.25); }
+.guide-btn--ghost { color: var(--g-ink); background: transparent; border: 1px solid rgba(11, 19, 32, 0.22); }
 .guide-btn--link { min-height: 40px; padding: 0 4px; color: var(--m-ink-soft, #3B4757); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; }
 .guide-btn:focus-visible, .guide-close:focus-visible, .guide-tour-link:focus-visible { outline: 3px solid var(--g-ink); outline-offset: 2px; }
 .guide-tour-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 0; font-size: 13px; font-weight: 700; color: var(--g-ink); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -148,9 +147,8 @@
   line-height: 1;
   color: var(--m-ink, #0B1320);
   background: var(--m-yellow, #FFE14D);
-  border: 2px solid var(--m-ink, #0B1320);
+  border: 0;
   border-radius: 50%;
-  box-shadow: 2px 2px 0 var(--m-ink, #0B1320);
   cursor: pointer;
   transition: transform .15s ease;
 }

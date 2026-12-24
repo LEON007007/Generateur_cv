@@ -26,9 +26,9 @@
   padding: 12px;
   color: var(--m-ink, #0B1320);
   background: var(--m-paper, #FFFDF8);
-  border: 2px solid var(--m-ink, #0B1320);
+  border: 1px solid var(--m-line);
   border-radius: 14px;
-  box-shadow: 5px 5px 0 var(--m-ink, #0B1320), 0 18px 36px -18px rgba(11, 19, 32, 0.5);
+  box-shadow: 0 18px 36px -18px rgba(11, 19, 32, 0.5);
   animation: myp-in .18s cubic-bezier(.2, .8, .2, 1) both;
 }
 
@@ -40,7 +40,7 @@
   place-items: center;
   color: var(--m-ink, #0B1320);
   background: transparent;
-  border: 2px solid rgba(11, 19, 32, 0.15);
+  border: 1px solid var(--m-line-strong);
   border-radius: 10px;
   cursor: pointer;
 }
@@ -73,7 +73,7 @@
 .myp-month:hover { background: #FFF6C4; border-color: var(--m-ink, #0B1320); }
 .myp-month:active { transform: scale(.95); }
 .myp-month.is-now { border-color: var(--m-ink, #0B1320); border-style: dashed; }
-.myp-month.is-selected { background: var(--m-yellow, #FFE14D); border: 2px solid var(--m-ink, #0B1320); box-shadow: 2px 2px 0 var(--m-ink, #0B1320); }
+.myp-month.is-selected { background: var(--m-yellow, #FFE14D); border-color: var(--m-ink, #0B1320); }
 
 .myp-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed rgba(11, 19, 32, 0.18); }
 .myp-chip {

@@ -219,6 +219,25 @@ export default function Editor() {
     }
   }
 
+  const colorDots = (
+    <div className="color-palette-dots flex items-center gap-1.5" title="Couleur d'accent du CV">
+      {colorPalette.map((c) => (
+        <button
+          key={c.value}
+          type="button"
+          className="color-dot-btn"
+          onClick={() => setAccentColor(c.value)}
+          style={{
+            backgroundColor: c.value,
+            border: accentColor === c.value ? '2.5px solid #FFFFFF' : '1px solid rgba(0,0,0,0.12)',
+            boxShadow: accentColor === c.value ? `0 0 0 2px ${c.value}` : 'none'
+          }}
+          title={c.name}
+        />
+      ))}
+    </div>
+  )
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
       {/* Sub Header & Customization Bar */}
@@ -229,23 +248,8 @@ export default function Editor() {
 
         {/* Customization Toolbar */}
         <div className="editor-subheader-actions">
-          {/* Color Palette Dots */}
-          <div className="color-palette-dots flex items-center gap-1.5" title="Couleur d'accent du CV">
-            {colorPalette.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                className="color-dot-btn"
-                onClick={() => setAccentColor(c.value)}
-                style={{
-                  backgroundColor: c.value,
-                  border: accentColor === c.value ? '2.5px solid #FFFFFF' : '1px solid rgba(0,0,0,0.12)',
-                  boxShadow: accentColor === c.value ? `0 0 0 2px ${c.value}` : 'none'
-                }}
-                title={c.name}
-              />
-            ))}
-          </div>
+          {/* Couleurs du CV : sur téléphone, elles sont dans « Personnalisation visuelle » */}
+          <div className="hide-on-mobile">{colorDots}</div>
 
           {/* Selects moved to Personnalisation Accordion */}
 
@@ -322,7 +326,7 @@ export default function Editor() {
       <div className={`editor-workspace tab-${mobileTab}`}>
         {/* Left Panel: Full Form Editor */}
         <div className="editor-left-panel">
-          <h1 style={{ fontSize: 'clamp(20px, 3vw, 26px)', marginBottom: '20px' }}>
+          <h1 className="editor-title" style={{ fontSize: 'clamp(20px, 3vw, 26px)', marginBottom: '20px' }}>
             Édition du contenu
           </h1>
           <CvChecklist cv={{ personalInfo, experiences, education, skills, languages }} />
@@ -331,7 +335,11 @@ export default function Editor() {
           {/* SECTION 0: Personnalisation */}
           <Accordion title="Personnalisation visuelle" icon={Palette} defaultOpen={false}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              
+              <div className="show-on-mobile">
+                <p className="label">Couleur du CV</p>
+                {colorDots}
+              </div>
+
               <div>
                 <label className="label">Modèle de CV</label>
                 <div style={{ position: 'relative' }}>

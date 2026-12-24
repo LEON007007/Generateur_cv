@@ -23,20 +23,20 @@
   border: 0 !important;
 }
 
-/* Bouton « Importer un CV » de l'éditeur : pastille jaune du thème */
+/* Bouton « Importer un CV » de l'éditeur : discret, le jaune reste à « Enregistrer » */
 .app-shell .btn-import-cv {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: var(--m-ink) !important;
-  background: var(--m-yellow) !important;
-  border: 2px solid var(--m-ink) !important;
+  background: #fff !important;
+  border: 1px solid var(--m-line-strong) !important;
   border-radius: 999px !important;
   font-weight: 800 !important;
 }
 
 .app-shell .btn-import-cv:hover:not(:disabled) {
-  background: #FFD21A !important;
+  background: #FFF6C2 !important;
 }
 
 /* Étapes de la lettre : un numéro dans une pastille, plus de texte coupé */
@@ -70,9 +70,8 @@
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-    border-top: 2px solid var(--m-ink);
+    border-top: 1px solid var(--m-line);
     background: rgba(255, 253, 248, 0.97);
-    box-shadow: 0 -10px 24px -18px rgba(11, 19, 32, 0.55);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
   }
@@ -127,7 +126,6 @@
   }
 
   .mobile-tabbar-link.is-active .mobile-tabbar-icon {
-    border-color: var(--m-ink);
     background: var(--m-yellow);
   }
 
@@ -173,7 +171,7 @@
     z-index: 30;
     gap: 6px !important;
     padding: 8px 14px !important;
-    border-bottom: 2px dashed rgba(11, 19, 32, 0.18) !important;
+    border-bottom: 1px solid var(--m-line) !important;
     background: rgba(236, 235, 231, 0.94) !important;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -181,7 +179,7 @@
 
   .app-shell .mobile-tab-btn {
     min-height: 44px !important;
-    border: 2px solid rgba(11, 19, 32, 0.2) !important;
+    border: 1px solid var(--m-line-strong) !important;
     border-radius: 999px !important;
     color: var(--m-ink) !important;
     background: var(--m-paper) !important;
@@ -209,6 +207,22 @@
   }
 
   .app-shell .hide-on-mobile {
+    display: none !important;
+  }
+
+  /* Éditeur : l'onglet « Formulaire » dit déjà où l'on est, le titre ne sert qu'aux lecteurs d'écran */
+  .app-shell .editor-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0 !important;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (min-width: 901px) {
+  .app-shell .show-on-mobile {
     display: none !important;
   }
 }
@@ -244,7 +258,7 @@
   .app-shell .templates-result-count {
     margin: 0 0 4px;
     padding: 4px 10px;
-    border: 2px solid var(--m-ink);
+    border: 1px solid var(--m-line-strong);
     border-radius: 999px;
     background: var(--m-paper);
     font-family: var(--m-mono);
@@ -265,6 +279,7 @@
     padding: 2px 14px 8px;
     overflow-x: auto;
     scroll-snap-type: x proximity;
+    scroll-padding-inline: 14px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
@@ -433,7 +448,7 @@
   .app-shell .cover-letter-back {
     min-height: 40px !important;
     padding: 0 14px !important;
-    border: 2px solid var(--m-ink) !important;
+    border: 1px solid var(--m-line-strong) !important;
     border-radius: 999px !important;
     background: var(--m-paper) !important;
   }
@@ -445,7 +460,6 @@
 
   .app-shell .cover-letter-page-sub {
     margin-bottom: 16px !important;
-    font-family: var(--m-typed);
     font-size: 14px !important;
   }
 
@@ -640,20 +654,20 @@
   }
 
   .app-shell .application-source-link {
-    border: 2px solid var(--m-ink) !important;
+    border: 1px solid var(--m-line-strong) !important;
     color: var(--m-ink) !important;
     background: var(--m-paper) !important;
   }
 
   .app-shell .application-analyze-button {
-    border: 2px solid var(--m-ink) !important;
+    border: 1px solid var(--m-line-strong) !important;
     color: var(--m-yellow) !important;
     background: var(--m-ink) !important;
   }
 
   .app-shell .application-next-button,
   .app-shell .application-move-actions button:not(.application-delete-button) {
-    border: 2px solid var(--m-ink) !important;
+    border: 1px solid var(--m-line-strong) !important;
     color: var(--m-ink) !important;
     background: var(--m-yellow) !important;
   }
@@ -779,13 +793,13 @@
   }
 
   .app-shell .job-row-add-btn {
-    border: 2px solid var(--m-ink) !important;
+    border: 1px solid var(--m-line-strong) !important;
     color: var(--m-ink) !important;
     background: var(--m-paper) !important;
   }
 
   .app-shell .job-row-ai-btn {
-    border: 2px solid var(--m-ink) !important;
+    border: 1px solid var(--m-line-strong) !important;
     color: var(--m-ink) !important;
     background: var(--m-yellow) !important;
   }
@@ -834,7 +848,6 @@
   font-size: 13px !important;
   font-weight: 800 !important;
   line-height: 1 !important;
-  border: 2px solid var(--m-ink) !important;
   border-radius: 999px !important;
   white-space: nowrap;
 }

@@ -1,7 +1,7 @@
 /* ─── Bouton « JOUER » (même esprit que le bouton « ? » de l'en-tête) ───── */
 .game-promo { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .game-promo-arrow { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--m-ink, #0B1320); animation: promo-arrow 1.1s ease-in-out infinite; }
-.game-promo-label { font-family: var(--m-typed, 'Courier New', monospace); font-size: 13px; color: var(--color-accent-ink, #8A5A00); white-space: nowrap; }
+.game-promo-label { font-size: 13px; color: var(--color-accent-ink, #8A5A00); white-space: nowrap; }
 .game-promo-arrow svg { color: var(--m-ink, #0B1320); filter: drop-shadow(0 2px 0 var(--m-yellow, #FFE14D)); }
 .game-promo-button {
   display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 18px 0 14px;

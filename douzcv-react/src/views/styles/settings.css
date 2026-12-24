@@ -6,7 +6,7 @@
   padding: clamp(20px, 4vw, 40px) clamp(14px, 4vw, 28px) 96px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 24px;
 }
 
 .settings-header h1 { font-size: clamp(40px, 6vw, 60px); }
@@ -15,10 +15,10 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px;
+  padding: 28px;
   color: var(--m-ink);
   background: var(--m-paper);
-  border: 2px solid var(--m-ink);
+  border: 1px solid var(--m-line);
   border-radius: 16px;
   box-shadow: var(--m-shadow);
 }
@@ -56,7 +56,6 @@
   height: 56px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid var(--m-ink);
   background: var(--m-yellow);
 }
 .settings-name { font-size: 17px; font-weight: 800; }
@@ -66,6 +65,7 @@
 .settings-danger h2 { color: var(--m-alert); }
 
 @media (max-width: 520px) {
+  .settings-card { padding: 20px; }
   .settings-signout { margin-left: 0; width: 100%; }
 }
 
@@ -80,12 +80,11 @@
   color: var(--m-ink);
   text-decoration: none;
   background: #FFFFFF;
-  border: 2px solid var(--m-ink);
+  border: 1px solid var(--m-line-strong);
   border-radius: 12px;
-  box-shadow: 2px 2px 0 var(--m-ink);
-  transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
+  transition: background-color .15s ease;
 }
-.settings-support-link:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--m-ink); background: #FFFBE6; }
+.settings-support-link:hover { background: #FFFBE6; }
 .settings-support-link:focus-visible { outline: 3px solid var(--m-yellow); outline-offset: 2px; }
 .settings-support-icon {
   flex: none;
@@ -94,7 +93,6 @@
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  border: 2px solid var(--m-ink);
 }
 .settings-support-icon--mail { color: var(--m-ink); background: var(--m-yellow); }
 .settings-support-icon--whatsapp { color: #FFFFFF; background: #25D366; }

@@ -10,9 +10,8 @@
   padding: 0;
   color: var(--m-ink, #0B1320);
   background: #FFFFFF;
-  border: 2px solid var(--m-ink, #0B1320);
+  border: 1px solid var(--m-line-strong);
   border-radius: 50%;
-  box-shadow: 2px 2px 0 var(--m-ink, #0B1320);
   cursor: pointer;
 }
 .notif-bell:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 2px; }
@@ -55,10 +54,10 @@
   flex-direction: column;
   width: min(380px, calc(100vw - 24px));
   max-height: min(520px, calc(100vh - 90px));
-  border: 2px solid var(--m-ink, #0B1320);
-  border-radius: 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
   background: var(--m-paper, #FFFDF8);
-  box-shadow: 4px 4px 0 var(--m-ink, #0B1320);
+  box-shadow: 0 24px 48px -20px rgba(11, 19, 32, 0.45);
   color: var(--m-ink, #0B1320);
   text-align: left;
   animation: notif-open .16s ease-out;

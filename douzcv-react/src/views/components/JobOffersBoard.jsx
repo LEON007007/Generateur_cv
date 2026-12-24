@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, Download, ExternalLink, Info, Loader2, Mail, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react'
+import { Check, Download, Info, Loader2, Mail, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react'
 import { fetchJobOffers } from '../../controllers/jobSearchController'
 import { buildMatchProfile, normalizeText, scoreOffer } from '../../controllers/jobMatchController'
 import { relativeDay } from '../../models/applicationStatuses'
@@ -216,7 +216,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
             {rows.map((job) => (
               <tr key={job.id}>
                 <td data-label="Poste" className="offers-title-cell">
-                  <a href={job.url} target="_blank" rel="noreferrer">{job.title}</a>
+                  <a href={job.url} target="_blank" rel="noreferrer" title="Ouvrir l’annonce">{job.title}</a>
                   {job.score >= (aiStatus === 'done' ? 60 : 40) && <span className="offers-for-you" title={job.aiReason || undefined}>Pour vous</span>}
                 </td>
                 <td data-label="Entreprise">{job.company || '—'}</td>
@@ -234,9 +234,6 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
                   {tracked.has(job.url)
                     ? <span className="offers-tracked"><Check size={15} aria-hidden="true" /> Suivie</span>
                     : <button type="button" className="offers-track-btn" onClick={() => onTrack(job)}><Plus size={15} aria-hidden="true" /> Suivre</button>}
-                  <a className="offers-link" href={job.url} target="_blank" rel="noreferrer" title="Voir l’annonce">
-                    <ExternalLink size={15} aria-hidden="true" /><span className="sr-only">Voir l’annonce</span>
-                  </a>
                   <button type="button" className="offers-details-btn" onClick={() => setDetailsJob(job)}>
                     <Info size={15} aria-hidden="true" /> <span className="offers-details-long">Voir les détails</span><span className="offers-details-short">Détails</span>
                   </button>

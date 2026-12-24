@@ -40,7 +40,7 @@ export default function ApplicationsTracker({ applications, onUpdate, onRemove, 
                   {APPLICATION_STATUSES.map((status) => <option key={status.id} value={status.id}>{status.label}</option>)}
                 </select>
               </td>
-              <td data-label="Ajoutée">{relativeDay(application.createdAt) || '—'}</td>
+              <td data-label="Ajoutée" className="offers-date">{relativeDay(application.createdAt) || '—'}</td>
               <td data-label="Actions" className="offers-actions">
                 {application.contactEmail && (
                   <button type="button" className="offers-mail-btn" onClick={() => onEmail(application)} title={`Écrire à ${application.contactEmail}`}>

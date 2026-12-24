@@ -1,48 +1,57 @@
 /* ── Espace Candidatures (version simple) : offres réelles + suivi ─────────── */
 
-.offers-board { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.offers-board { display: flex; flex-direction: column; gap: 24px; }
 
 /* Barre de recherche */
-.offers-search-panel { position: relative; padding: 18px 20px 14px; border: 2px solid var(--m-ink, #0B1320); border-radius: 14px; background: var(--m-paper, #FFFDF8); box-shadow: 6px 6px 0 var(--m-ink, #0B1320); }
+.offers-search-panel { position: relative; padding: 26px 28px 22px; border: 1px solid var(--m-line); border-radius: 20px; background: var(--m-paper, #FFFDF8); box-shadow: var(--m-shadow); }
 .offers-search-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.offers-search-field { display: flex; flex: 1 1 320px; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border: 2px solid var(--m-ink, #0B1320); border-radius: 999px; color: var(--m-ink, #0B1320); background: #fff; transition: box-shadow .15s ease; }
+.offers-search-field { display: flex; flex: 1 1 320px; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border: 1px solid var(--m-line-strong); border-radius: 999px; color: var(--m-ink, #0B1320); background: #fff; transition: box-shadow .15s ease; }
 .offers-search-field:focus-within { box-shadow: 0 0 0 4px var(--m-yellow, #FFE14D); }
 .offers-search-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--m-ink, #0B1320); font-size: 15px; font-weight: 600; }
 /* Le cadre arrondi porte déjà le halo jaune : pas de contour noir sur le champ intérieur. */
 .offers-search-field input:focus, .offers-search-field input:focus-visible { outline: none; box-shadow: none; }
 .offers-search-field input::placeholder { color: #8A94A3; font-weight: 500; }
 .offers-clear { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; color: var(--m-ink, #0B1320); background: #F1F0EC; cursor: pointer; }
-.offers-periods { display: inline-flex; padding: 4px; border: 2px solid var(--m-ink, #0B1320); border-radius: 999px; background: #fff; }
+.offers-periods { display: inline-flex; padding: 4px; border: 1px solid var(--m-line-strong); border-radius: 999px; background: #fff; }
 .offers-period { min-height: 40px; padding: 0 14px; border-radius: 999px; color: var(--m-ink, #0B1320); font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; transition: background .15s ease; }
 .offers-period:hover { background: #FFF6C2; }
 .offers-period.is-active { color: var(--m-yellow, #FFE14D); background: var(--m-ink, #0B1320); }
-.offers-refresh { display: grid; width: 52px; height: 52px; place-items: center; border: 2px solid var(--m-ink, #0B1320); border-radius: 50%; color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D); cursor: pointer; transition: transform .2s ease; }
+.offers-refresh { display: grid; width: 52px; height: 52px; place-items: center; border-radius: 50%; color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D); cursor: pointer; transition: transform .2s ease; }
 .offers-refresh:hover:not(:disabled) { transform: rotate(-30deg); }
-.offers-profile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 4px 0; color: var(--m-ink-soft, #3B4757); font-size: 13px; }
+.offers-profile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 18px 4px 0; color: var(--m-ink-soft, #3B4757); font-size: 13px; }
 .offers-profile strong { color: var(--m-ink, #0B1320); }
 
-.offers-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--m-ink-soft, #3B4757); font-family: var(--m-typed, monospace); font-size: 13px; }
+.offers-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--m-ink-soft, #3B4757); font-size: 15px; }
 .offers-summary strong { color: var(--m-ink, #0B1320); }
-.offers-toggle-all { padding: 6px 12px; border: 2px solid var(--m-ink, #0B1320); border-radius: 999px; color: var(--m-ink, #0B1320); background: #fff; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.offers-toggle-all { padding: 6px 12px; border: 1px solid var(--m-line-strong); border-radius: 999px; color: var(--m-ink, #0B1320); background: #fff; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
 .offers-toggle-all:hover { background: var(--m-yellow, #FFE14D); }
-.offers-source { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #F1F0EC; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.offers-source { color: var(--color-text-muted); font-size: 13px; white-space: nowrap; }
 .offers-date { white-space: nowrap; }
 
-.offers-table-wrap { overflow-x: auto; border: 2px solid var(--m-ink, #0B1320); border-radius: 10px; background: #fff; box-shadow: var(--m-shadow); }
-.offers-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.offers-table th { padding: 11px 12px; color: var(--m-paper, #FFFDF8); background: var(--m-ink, #0B1320); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-align: left; text-transform: uppercase; white-space: nowrap; }
-.offers-table td { padding: 11px 12px; border-top: 1px solid #ECEAE4; vertical-align: middle; }
-.offers-table tbody tr:hover { background: #FFFBE8; }
+.offers-table-wrap { overflow-x: auto; }
+.offers-table { width: 100%; font-size: 14.5px; }
+/* Ordinateur : une ligne = une carte, séparée des autres */
+@media (min-width: 761px) {
+  .offers-table { border-collapse: separate; border-spacing: 0 12px; }
+  .offers-table th { padding: 0 16px; color: var(--color-text-muted); font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap; }
+  .offers-table td { padding: 20px 16px; border: solid var(--m-line); border-width: 1px 0; background: #fff; vertical-align: middle; }
+  .offers-table td:first-child, .offers-table th:first-child { padding-left: 24px; }
+  .offers-table td:first-child { border-left-width: 1px; border-radius: 16px 0 0 16px; }
+  .offers-table td:last-child { border-right-width: 1px; border-radius: 0 16px 16px 0; }
+  .offers-table td + td { box-shadow: -1px 0 0 #fff; } /* cache le joint entre deux cases */
+  .offers-table tbody tr:hover td { background: #FFFEF6; }
+}
 .offers-title-cell { min-width: 220px; }
-.offers-title-cell a, .offers-title-cell strong { color: var(--m-ink, #0B1320); font-weight: 750; text-decoration: none; }
+.offers-title-cell a, .offers-title-cell strong { margin-right: 8px; color: var(--m-ink, #0B1320); font-size: 16px; font-weight: 750; line-height: 1.4; text-decoration: none; }
 .offers-title-cell a:hover { text-decoration: underline; }
-.offers-for-you { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; margin-left: 8px; padding: 1px 7px; border-radius: 999px; color: #116B35; background: #DCFCE7; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.offers-for-you { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; padding: 1px 7px; border-radius: 999px; color: #116B35; background: #DCFCE7; font-size: 11px; font-weight: 800; white-space: nowrap; }
 
 .offers-actions { white-space: nowrap; }
-.offers-actions > * + * { margin-left: 6px; }
+.offers-actions > * { vertical-align: middle; }
+.offers-actions > * + * { margin-left: 8px; }
 .offers-track-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 12px; border-radius: 999px; color: var(--m-yellow, #FFE14D); background: var(--m-ink, #0B1320); font-size: 12px; font-weight: 800; cursor: pointer; }
 .offers-tracked { display: inline-flex; align-items: center; gap: 4px; color: #15803D; font-size: 12px; font-weight: 800; }
-.offers-mail-btn { display: inline-grid; width: 34px; height: 34px; place-items: center; border: 2px solid var(--m-ink, #0B1320); border-radius: 8px; color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D); cursor: pointer; vertical-align: middle; transition: transform .15s ease; }
+.offers-mail-btn { display: inline-grid; width: 34px; height: 34px; place-items: center; border-radius: 8px; color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D); cursor: pointer; vertical-align: middle; transition: transform .15s ease; }
 .offers-mail-btn:hover { transform: translateY(-2px) rotate(-4deg); }
 .offers-no-mail { color: #A0AAB5; }
 .offers-link, .tracker-remove { display: inline-grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--color-border); border-radius: 8px; color: var(--m-ink, #0B1320); background: #fff; vertical-align: middle; cursor: pointer; }
@@ -52,7 +61,7 @@
 
 .tracker { margin-top: 18px; }
 .tracker-empty { margin-top: 18px; border: 2px dashed var(--color-border); border-radius: 10px; background: #fff; }
-.tracker-status { min-height: 34px; padding: 0 8px; border: 2px solid var(--status-accent, #34495c); border-radius: 8px; color: var(--status-accent, #34495c); background: #fff; font-size: 12px; font-weight: 800; }
+.tracker-status { min-height: 34px; padding: 0 8px; border: 1px solid var(--status-accent, #34495c); border-radius: 8px; color: var(--status-accent, #34495c); background: #fff; font-size: 12px; font-weight: 800; }
 
 /* Mobile : chaque offre devient une carte (titre, entreprise, pastilles, actions) */
 @media (max-width: 760px) {
@@ -67,18 +76,16 @@
     align-items: center;
     gap: 6px;
     padding: 14px 14px 12px;
-    border: 2px solid var(--m-ink, #0B1320);
+    border: 1px solid var(--m-line);
     border-radius: 16px;
     background: #fff;
-    box-shadow: 4px 4px 0 var(--m-ink, #0B1320);
+    box-shadow: var(--m-shadow);
   }
-  .offers-table tbody tr:hover { background: #fff; }
-  .offers-table td { display: block; padding: 0; border: 0; }
+  .offers-table td { display: block; padding: 0; }
   .offers-table td::before { content: none; }
 
   /* Titre et entreprise sur toute la largeur */
   .offers-table td.offers-title-cell { flex: 1 1 100%; min-width: 0; font-size: 15.5px; line-height: 1.3; }
-  .offers-table td.offers-title-cell .offers-for-you { margin-left: 6px; }
 
   /* Offres : 2 = entreprise, 3 = ville, 4 = source, 5 = date, 6 = e-mail, 7 = actions */
   .offers-board .offers-table td:nth-child(2) { flex: 1 1 100%; margin-bottom: 4px; color: var(--m-ink-soft, #3B4757); font-size: 13px; font-weight: 600; }
@@ -90,9 +97,8 @@
     background: #F4F2EC;
     font-size: 12px;
     font-weight: 700;
-    white-space: nowrap;
   }
-  .offers-board .offers-table td:nth-child(4) .offers-source { padding: 3px 10px; border-radius: 999px; background: #FFF4BF; }
+  .offers-board .offers-table td:nth-child(4) .offers-source { padding: 3px 10px; border-radius: 999px; background: #F4F2EC; }
 
   /* Ligne des actions : Suivre et lien à gauche, enveloppe à droite */
   .offers-board .offers-table td.offers-actions {
@@ -104,13 +110,13 @@
     gap: 8px;
     margin-top: 8px;
     padding-top: 10px;
-    border-top: 1px dashed rgba(11, 19, 32, 0.18);
+    border-top: 1px solid var(--m-line);
   }
   .offers-board .offers-table td:nth-child(6) {
     order: 11;
     margin-top: 8px;
     padding-top: 10px;
-    border-top: 1px dashed rgba(11, 19, 32, 0.18);
+    border-top: 1px solid var(--m-line);
   }
   .offers-board .offers-table td:nth-child(6):has(.offers-no-mail) { display: none; }
   .offers-actions > * + * { margin-left: 0; }
@@ -129,14 +135,14 @@
     gap: 8px;
     margin-top: 8px;
     padding-top: 10px;
-    border-top: 1px dashed rgba(11, 19, 32, 0.18);
+    border-top: 1px solid var(--m-line);
   }
 }
-@media (max-width: 640px) { .offers-search-panel { box-shadow: 4px 4px 0 var(--m-ink, #0B1320); } .offers-periods { flex: 1; justify-content: space-between; } .offers-period { padding: 0 10px; } }
+@media (max-width: 640px) { .offers-periods { flex: 1; justify-content: space-between; } .offers-period { padding: 0 10px; } }
 
 /* Filtre « Avec email » et export Excel */
 .offers-tools { display: flex; flex-wrap: wrap; gap: 8px; }
-.offers-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 2px solid var(--m-ink, #0B1320); border-radius: 999px; color: var(--m-ink, #0B1320); background: #fff; font-size: 13px; font-weight: 800; cursor: pointer; }
+.offers-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--m-line-strong); border-radius: 999px; color: var(--m-ink, #0B1320); background: #fff; font-size: 13px; font-weight: 800; cursor: pointer; }
 .offers-chip:hover:not(:disabled) { background: #FFF6C2; }
 .offers-chip.is-active { color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D); }
 .offers-chip:disabled { opacity: .5; cursor: not-allowed; }
@@ -173,7 +179,6 @@
     justify-content: center;
     min-height: 42px;
     font-size: 13px;
-    background: #FFF6C2;
   }
 }
 
@@ -231,7 +236,6 @@
   .app-shell .applications-page .applications-cv-chip strong { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .app-shell .applications-page .applications-cv-chip button { flex: none; min-height: 34px; }
 
-  .app-shell .applications-page .applications-view-switcher { box-shadow: 3px 3px 0 var(--m-ink, #0B1320); }
   .app-shell .applications-page .applications-view-tab { min-height: 42px; font-size: 13px; }
 }
 
@@ -243,7 +247,7 @@
 .applications-page .applications-cv-chip { flex-wrap: nowrap; max-width: min(100%, 560px); margin: 0 0 8px; white-space: nowrap; }
 .applications-page .applications-cv-chip-dot, .applications-page .applications-cv-chip-label, .applications-page .applications-cv-chip button { flex: none; }
 .applications-page .applications-cv-chip strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.applications-page .applications-view-switcher { margin-bottom: 18px; }
+.applications-page .applications-view-switcher { margin-bottom: 28px; }
 .applications-page .applications-view-tab { min-height: 40px; padding: 0 18px; font-size: 13.5px; white-space: nowrap; }
 .applications-tab-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--m-ink, #0B1320); color: var(--m-yellow, #FFE14D); font-size: 11.5px; font-weight: 800; line-height: 18px; text-align: center; }
 .applications-view-tab.is-active .applications-tab-count { background: var(--m-yellow, #FFE14D); color: var(--m-ink, #0B1320); }

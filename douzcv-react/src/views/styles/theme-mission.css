@@ -1,10 +1,10 @@
 /* ─────────────────────────────────────────────────────────────
    DouzCv · Thème « Tableau de mission » pour l'application
-   Chargé après index.css : il redéfinit les couleurs, le fond à
-   points, les titres et les surfaces « papier » de chaque page.
+   Chargé après index.css : il redéfinit les couleurs, les
+   titres et les surfaces « papier » de chaque page.
    Les modèles de CV (aperçus et exports) ne sont pas touchés.
    ───────────────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500;700&family=Permanent+Marker&family=Special+Elite&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500;700&family=Permanent+Marker&display=swap');
 
 :root {
   --color-primary: #0B1320;
@@ -31,11 +31,13 @@
   --m-kraft: #E6D8BC;
   --m-paper: #FFFDF8;
   --m-display: 'Anton', 'Impact', sans-serif;
-  --m-typed: 'Special Elite', 'Courier New', monospace;
   --m-marker: 'Permanent Marker', cursive;
   --m-mono: 'JetBrains Mono', monospace;
-  --m-dots: radial-gradient(rgba(11, 19, 32, 0.17) 1.3px, transparent 1.5px);
-  --m-shadow: 0 2px 4px rgba(11, 19, 32, 0.08), 0 22px 40px -22px rgba(11, 19, 32, 0.45);
+  /* Traits fins : --m-line pour les cartes, --m-line-strong pour les boutons et les champs.
+     Le contour noir est réservé au bouton principal (jaune). */
+  --m-line: rgba(11, 19, 32, 0.11);
+  --m-line-strong: rgba(11, 19, 32, 0.22);
+  --m-shadow: 0 1px 2px rgba(11, 19, 32, 0.04), 0 14px 32px -22px rgba(11, 19, 32, 0.3);
 
   --shadow-level-1: 0 2px 6px rgba(11, 19, 32, 0.06);
   --shadow-level-2: var(--m-shadow);
@@ -43,8 +45,6 @@
 
 html, body {
   background-color: var(--color-background);
-  background-image: var(--m-dots);
-  background-size: 26px 26px;
 }
 
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
@@ -85,7 +85,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .mission-typed,
 .templates-eyebrow,
 .applications-eyebrow {
-  font-family: var(--m-typed) !important;
   font-size: 15px !important;
   font-weight: 400 !important;
   letter-spacing: 0 !important;
@@ -97,8 +96,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 /* ── En-tête ──────────────────────────────────────────────────── */
 .app-header {
   background: rgba(255, 253, 248, 0.9);
-  border-bottom: 2px solid var(--m-ink);
-  box-shadow: 0 10px 24px -18px rgba(11, 19, 32, 0.5);
+  border-bottom: 1px solid var(--m-line);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -116,7 +114,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .header-nav-lock.is-unlocked,
 .app-header .mobile-app-menu a .header-nav-lock.is-unlocked { color: #16a34a; }
 .mobile-app-menu .header-nav-lock { margin: 0 0 0 auto; }
-.user-account-badge { border-color: var(--m-ink) !important; background: var(--m-paper) !important; }
+.user-account-badge { border-color: var(--m-line-strong) !important; background: var(--m-paper) !important; }
 
 /* ── Logo « Le tampon » ──────────────────────────────────────── */
 .brand-logo { display: inline-flex; align-items: center; gap: calc(var(--brand-size) * 0.26); line-height: 1; }
@@ -149,7 +147,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .word-page-break-tag.next-page,
 .templates-filter-button.is-active { color: var(--m-ink) !important; }
 .job-search-submit-btn:hover { background: var(--color-coral-dark); }
-.btn-secondary { border: 2px solid var(--m-ink); color: var(--m-ink); font-weight: 700; background: var(--m-paper); }
+.btn-secondary { border: 1px solid var(--m-line-strong); color: var(--m-ink); font-weight: 700; background: var(--m-paper); }
 .btn-secondary:hover { background: var(--m-yellow); border-color: var(--m-ink); }
 .btn-outline-dashed { border-color: rgba(11, 19, 32, 0.35); color: var(--m-ink); background: rgba(255, 225, 77, 0.18); }
 .btn-outline-dashed:hover { border-color: var(--m-ink); background: var(--m-yellow); }
@@ -211,7 +209,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .applications-secondary-button,
 .applications-sources-toggle {
   color: var(--m-ink);
-  border: 2px solid var(--m-ink) !important;
+  border: 1px solid var(--m-line-strong) !important;
   border-radius: 999px !important;
   background: var(--m-paper);
   font-weight: 700;
@@ -247,20 +245,18 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .application-card { background: #fff; border: 1px solid rgba(11, 19, 32, 0.12); box-shadow: 0 10px 20px -16px rgba(11, 19, 32, 0.6); }
 .application-column { border-radius: 6px !important; }
 
-.editor-subheader { background: rgba(255, 253, 248, 0.92); border-bottom: 2px dashed rgba(11, 19, 32, 0.22); }
+.editor-subheader { background: rgba(255, 253, 248, 0.92); border-bottom: 1px solid var(--m-line); }
 .editor-left-panel,
-.export-left-panel { background: rgba(255, 253, 248, 0.72); border-right: 2px dashed rgba(11, 19, 32, 0.2); }
+.export-left-panel { background: rgba(255, 253, 248, 0.72); border-right: 1px solid var(--m-line); }
 .editor-right-panel,
 .export-right-panel,
 .cover-letter-doc-panel {
   background-color: #E2E0DA;
-  background-image: var(--m-dots);
-  background-size: 26px 26px;
 }
 
 /* ── Modèles : les « pièces à conviction » ───────────────────── */
-.templates-catalog { border-top: 2px dashed rgba(11, 19, 32, 0.2); }
-.templates-filter-button { border: 2px solid rgba(11, 19, 32, 0.25) !important; border-radius: 999px !important; color: var(--m-ink) !important; background: rgba(255, 255, 255, 0.6) !important; font-weight: 700 !important; }
+.templates-catalog { border-top: 1px solid var(--m-line); }
+.templates-filter-button { border: 1px solid var(--m-line-strong) !important; border-radius: 999px !important; color: var(--m-ink) !important; background: rgba(255, 255, 255, 0.6) !important; font-weight: 700 !important; }
 .templates-filter-button.is-active { color: var(--m-yellow) !important; border-color: var(--m-ink) !important; background: var(--m-ink) !important; }
 .template-card {
   border: none;
@@ -281,10 +277,10 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .template-card-action { color: var(--color-accent-ink); }
 
 /* ── Candidatures ────────────────────────────────────────────── */
-.applications-view-switcher { background: var(--m-paper); border: 2px solid var(--m-ink); border-radius: 999px; }
+.applications-view-switcher { background: var(--m-paper); border: 1px solid var(--m-line); border-radius: 999px; }
 .applications-view-tab { border-radius: 999px; color: var(--m-ink-soft); }
 .applications-view-tab.is-active { color: var(--m-yellow); background: var(--m-ink); box-shadow: none; }
-.applications-cv-chip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 0; padding: 6px 8px 6px 14px; border: 2px solid var(--m-ink); border-radius: 999px; background: var(--m-paper); font-size: 13px; color: var(--m-ink); }
+.applications-cv-chip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 0; padding: 6px 8px 6px 14px; border: 1px solid var(--m-line); border-radius: 999px; background: var(--m-paper); font-size: 13px; color: var(--m-ink); }
 .applications-cv-chip-dot { width: 9px; height: 9px; border-radius: 50%; background: #16A34A; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2); }
 .applications-cv-chip button { min-height: 32px; padding: 0 12px; border-radius: 999px; color: var(--m-ink); background: var(--m-yellow); font-size: 12px; font-weight: 800; }
 .applications-cv-chip button:hover { background: #FFD21A; }
@@ -328,7 +324,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .cv-lock-picker { max-width: 760px; margin: 0 auto; }
 .cv-lock-picker-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 26px; }
 .cv-lock-picker-head h2 { font-family: var(--m-display); font-weight: 400; font-size: 34px; text-transform: uppercase; letter-spacing: .5px; }
-.cv-lock-picker-head span { font-family: var(--m-typed); color: var(--color-text-muted); }
+.cv-lock-picker-head span { color: var(--color-text-muted); }
 
 .cv-lock-card { position: relative; padding: 32px 30px 28px; background: #fff; box-shadow: var(--m-shadow); rotate: -0.6deg; }
 .cv-lock-card.is-ready { outline: 3px solid #15803D; outline-offset: 6px; }
@@ -337,7 +333,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .cv-lock-card-icon { display: grid; flex: none; width: 48px; height: 48px; place-items: center; border-radius: 10px; color: var(--m-yellow); background: var(--m-ink); }
 .cv-lock-card-id { flex: 1 1 auto; min-width: 0; }
 .cv-lock-card-id h3 { font-family: var(--m-marker); font-weight: 400; font-size: 24px; overflow-wrap: anywhere; }
-.cv-lock-card-id p { margin-top: 2px; font-family: var(--m-typed); font-size: 14px; color: var(--color-text-muted); }
+.cv-lock-card-id p { margin-top: 2px; font-size: 14px; color: var(--color-text-muted); }
 .cv-lock-status { flex: none; padding: 6px 12px; color: var(--m-ink); border: 3px solid var(--m-ink); background: var(--m-yellow); font-family: var(--m-display); font-size: 18px; letter-spacing: 1.5px; transform: rotate(-6deg); }
 .cv-lock-status.is-ready { color: #15803D; border-color: #15803D; }
 .cv-lock-progress { height: 10px; margin: 22px 0 18px; overflow: hidden; border: 2px solid var(--m-ink); border-radius: 999px; background: var(--color-background); }
@@ -352,7 +348,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .cv-lock-select[aria-disabled="true"] { color: #5F6B7A; background: #DAD8D2; cursor: not-allowed; transform: none; }
 .cv-lock-edit { display: inline-flex; min-height: 52px; align-items: center; gap: 8px; padding: 0 22px; border: 2px solid var(--m-ink); border-radius: 999px; color: var(--m-ink); background: var(--m-yellow); font-weight: 800; }
 .cv-lock-edit:hover { background: #FFD21A; }
-.cv-lock-hint { margin-top: 14px; font-family: var(--m-typed); font-size: 14px; color: var(--m-alert); }
+.cv-lock-hint { margin-top: 14px; font-size: 14px; color: var(--m-alert); }
 
 /* ── Connexion : voir auth.css ──────────────────────────────── */
 
@@ -360,7 +356,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .job-period-filter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
 .job-period-button {
   display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px;
-  padding: 0 14px; border: 2px solid var(--m-ink); border-radius: 999px;
+  padding: 0 14px; border: 1px solid var(--m-line-strong); border-radius: 999px;
   color: var(--m-ink); background: var(--m-paper); cursor: pointer;
   transition: background-color .18s ease, color .18s ease, transform .18s ease;
 }
@@ -397,9 +393,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   padding: 0 14px;
   color: var(--m-ink);
   background: var(--m-yellow);
-  border: 2px solid var(--m-ink);
+  border: 0;
   border-radius: 999px;
-  box-shadow: 2px 2px 0 var(--m-ink);
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
