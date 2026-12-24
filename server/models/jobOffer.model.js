@@ -4,14 +4,18 @@
  *  - JobInfoCamer   : liste + page de chaque offre (vraie date, description, email du recruteur)
  *  - Emploi.cm      : liste (date, entreprise, contrat, région, résumé)
  *  - Offre-emploi.cm: liste (date, ville, résumé)
- *  - JobInCamer, MinaJobs, CameroonJobs.net
- *  - CameroonDesks, Remotive (télétravail), Educarriere (Côte d'Ivoire), Jobberman (Nigeria, Ghana)
- * Les détails JobInfoCamer sont mis en cache (mémoire + table Supabase `job_offers`).
+ *  - JobInCamer, CameroonJobs.net, MinaJobs (Cameroun, Gabon, Tchad, Congo, RDC)
+ *  - Voir jobSourcesAfrica.model.js : CameroonDesks, FNE, Africarrières, ONAPE (Tchad), ACPE (Congo),
+ *    Remotive (télétravail), Educarriere (Côte d'Ivoire), Jobberman (Nigeria, Ghana)
+ * Les détails lus sur la page de chaque offre sont mis en cache (mémoire + table Supabase `job_offers`).
  */
 
 import * as cheerio from 'cheerio'
 import { getKnownOffers, saveOffers } from './jobCatalog.model.js'
-import { listCameroonDesks, listEducarriere, listJobberman, listRemotive } from './jobSourcesAfrica.model.js'
+import {
+  listAcpe, listAfricarrieres, listCameroonDesks, listEducarriere, listFne, listJobberman, listOnape, listRemotive,
+  offer, parseAcpeDetail, parseEducarriereDetail, parseJobPosting
+} from './jobSourcesAfrica.model.js'
 
 const RESULTS_TTL_MS = 10 * 60 * 1000 // résultats d'une recherche : 10 min
 const DETAILS_TTL_MS = 6 * 60 * 60 * 1000 // page d'une offre : 6 h
@@ -90,11 +94,6 @@ function blockText($, element) {
   return $copy.text().split('\n').map(clean).filter(Boolean).join('\n')
 }
 
-const offer = (fields) => ({
-  company: '', city: 'Cameroun', country: 'Cameroun', contractType: '', description: '',
-  contactEmails: [], publishedAt: null, expiresAt: null, detailsFetched: false, ...fields
-})
-
 // ─── JobInfoCamer ─────────────────────────────────────────────────────────────
 
 const JIC = 'https://www.jobinfocamer.com'
@@ -162,8 +161,10 @@ function genericDetailParser(contentSelector) {
 }
 
 // Complète des offres avec leur page (cache mémoire → base → téléchargement).
-async function withDetails(offers, parseDetail) {
+async function withDetails(list, parseDetail) {
   const now = Date.now()
+  // Une offre listée deux fois ferait refuser tout l'enregistrement dans le catalogue.
+  const offers = [...new Map(list.map((item) => [item.id, item])).values()]
   const missing = offers.filter((item) => !(detailsCache.has(item.id) && now - detailsCache.get(item.id).at < DETAILS_TTL_MS))
   const known = await getKnownOffers(missing.map((item) => item.id))
   for (const [id, item] of known) remember(detailsCache, id, { at: now, offer: item }, MAX_DETAILS)
@@ -249,7 +250,7 @@ async function listOffreEmploiCm(query) {
         url: href,
         title: clean(title),
         company: clean(company),
-        city: clean($(article).find('.location a').last().text()) || 'Cameroun',
+        city: clean($(article).find('.location a[href*="/tout-le-cameroun/"]').last().text()) || 'Cameroun',
         description,
         contactEmails: extractEmails(description),
         publishedAt: parseDate($(article).find('time').attr('datetime') || '')
@@ -294,16 +295,19 @@ async function listJobInCamer(query) {
   return offers
 }
 
-// ─── MinaJobs (cm.minajobs.net) ───────────────────────────────────────────────
+// ─── MinaJobs (un sous-domaine par pays) ──────────────────────────────────────
 
-const MINAJOBS = 'https://cm.minajobs.net'
+const MINAJOBS_COUNTRIES = { cm: 'Cameroun', ga: 'Gabon', td: 'Tchad', cg: 'Congo', cd: 'RD Congo' }
 
 async function listMinaJobs(query) {
-  const urls = query ? [`${MINAJOBS}/emplois?q=${encodeURIComponent(query)}`] : [`${MINAJOBS}/emplois`, `${MINAJOBS}/emplois?page=2`]
+  const urls = Object.keys(MINAJOBS_COUNTRIES).map((code) => `https://${code}.minajobs.net/emplois${query ? `?q=${encodeURIComponent(query)}` : ''}`)
+  if (!query) urls.push('https://cm.minajobs.net/emplois?page=2')
   const pages = await Promise.allSettled(urls.map((url) => fetchHtml(url)))
   const offers = []
-  for (const page of pages) {
+  for (const [index, page] of pages.entries()) {
     if (page.status !== 'fulfilled') continue
+    const base = new URL(urls[index])
+    const country = MINAJOBS_COUNTRIES[base.hostname.split('.')[0]]
     const $ = cheerio.load(page.value)
     $('a[href^="/emplois/"]').each((_, card) => {
       const title = clean($(card).find('h3').first().text())
@@ -315,10 +319,11 @@ async function listMinaJobs(query) {
       offers.push(offer({
         id: `minajobs_${href.match(/-(\d+)$/)?.[1] || href}`,
         source: 'MinaJobs',
-        url: `${MINAJOBS}${href}`,
+        url: `${base.origin}${href}`,
         title,
         company: company.replace(/\s*-\s*Cameroun$/i, ''),
-        city: city.replace(/\s+et Région.*$/i, '') || 'Cameroun',
+        city: city.replace(/\s+et Région.*$/i, '') || country,
+        country,
         publishedAt: parseDate($(card).find('time').attr('datetime') || '')
       }))
     })
@@ -369,7 +374,12 @@ const SOURCES = {
   // Sources ajoutées (voir jobSourcesAfrica.model.js) : elles listent les offres récentes sans mot-clé.
   cameroondesks: listCameroonDesks,
   remotive: listRemotive,
-  educarriere: listEducarriere,
+  // Sans date réelle, l'offre n'est pas affichée (on ne sait pas si elle est récente).
+  educarriere: () => listEducarriere().then((offers) => withDetails(offers, parseEducarriereDetail)).then((offers) => offers.filter((item) => item.publishedAt)),
+  fne: () => listFne().then((offers) => withDetails(offers, parseJobPosting)),
+  africarrieres: () => listAfricarrieres().then((offers) => withDetails(offers, parseJobPosting)),
+  onape: () => listOnape().then((offers) => withDetails(offers, genericDetailParser('.job-description'))),
+  acpe: () => listAcpe().then((offers) => withDetails(offers, parseAcpeDetail)),
   jobberman: listJobberman
 }
 

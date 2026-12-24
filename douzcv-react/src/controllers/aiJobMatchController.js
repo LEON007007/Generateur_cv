@@ -7,6 +7,7 @@
  */
 
 import { generateWithGemini } from './geminiController'
+import { buildMatchProfile, scoreOffer } from './jobMatchController'
 import { analyzeJobMatch, buildCandidateProfile, parseJsonObject } from './applicationController'
 
 const MAX_RANKED_OFFERS = 90
@@ -49,12 +50,15 @@ function readRankingEntries(response) {
 
 /**
  * Classe les offres selon le CV. Renvoie une Map id → { score, reason }.
- * Les offres les plus récentes sont envoyées en priorité (limite de taille de la requête).
+ * Limite de taille de la requête : les offres les plus proches du CV (mots-clés), puis les plus récentes, passent d'abord.
  */
 export async function rankOffersWithAi({ cv, cvKey, offers }) {
-  const candidates = [...offers]
-    .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''))
+  const profile = buildMatchProfile(cv)
+  const candidates = offers
+    .map((offer) => ({ offer, score: scoreOffer(offer, profile).score }))
+    .sort((a, b) => b.score - a.score || (b.offer.publishedAt || '').localeCompare(a.offer.publishedAt || ''))
     .slice(0, MAX_RANKED_OFFERS)
+    .map(({ offer }) => offer)
   if (!candidates.length) return new Map()
 
   const cacheKey = `${cvKey}:${candidates.map((offer) => offer.id).join(',')}`

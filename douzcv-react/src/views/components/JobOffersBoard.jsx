@@ -13,8 +13,6 @@ const PERIODS = [
   { value: 30, label: '30 jours' }
 ]
 
-const SOURCES_LABEL = 'JobInfoCamer, CameroonDesks, Emploi.cm, Offre-emploi.cm, JobInCamer, MinaJobs, CameroonJobs.net, Educarriere, Jobberman et Remotive'
-
 /**
  * Télécharge les offres affichées dans un fichier CSV qui s'ouvre directement dans Excel
  * (séparateur « ; » et encodage UTF-8 avec BOM pour les accents).
@@ -108,7 +106,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
   const words = normalizeText(keyword).split(' ').filter(Boolean)
   const visible = words.length
     ? scored.filter((job) => {
-        const text = normalizeText(`${job.title} ${job.company} ${job.city} ${job.description || ''}`)
+        const text = normalizeText(`${job.title} ${job.company} ${job.city} ${job.country || ''} ${job.description || ''}`)
         return words.every((word) => text.includes(word))
       })
     : showAll ? scored : matching
@@ -122,7 +120,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
           <label className="offers-search-field">
             <Search size={19} aria-hidden="true" />
             <span className="sr-only">Filtrer par mot-clé</span>
-            <input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="Filtrer : poste, entreprise, ville…" />
+            <input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="Filtrer : poste, ville, pays…" />
             {keyword && (
               <button type="button" className="offers-clear" onClick={() => setKeyword('')} aria-label="Effacer le mot-clé"><X size={16} /></button>
             )}
@@ -169,7 +167,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
       <div className="offers-bar">
       <div className="offers-summary" role="status">
         {loading ? (
-          <span>Lecture des offres sur {SOURCES_LABEL}…</span>
+          <span>Lecture des sites d’emploi du Cameroun et des pays voisins…</span>
         ) : words.length ? (
           <span><strong>{rows.length}</strong> offre{rows.length > 1 ? 's' : ''} pour « {keyword} »</span>
         ) : (
@@ -222,7 +220,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
                   {job.score >= (aiStatus === 'done' ? 60 : 40) && <span className="offers-for-you" title={job.aiReason || undefined}>Pour vous</span>}
                 </td>
                 <td data-label="Entreprise">{job.company || '—'}</td>
-                <td data-label="Ville">{job.city || '—'}</td>
+                <td data-label="Ville">{[...new Set([job.city, job.country])].filter((place) => place && place !== 'Cameroun').join(', ') || 'Cameroun'}</td>
                 <td data-label="Source"><span className="offers-source">{job.source}</span></td>
                 <td data-label="Publiée" className="offers-date">{job.publishedAt ? relativeDay(job.publishedAt) : '—'}</td>
                 <td data-label="Email">

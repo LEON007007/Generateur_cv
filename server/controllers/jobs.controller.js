@@ -2,7 +2,7 @@ import { searchJobOffers } from '../models/jobOffer.model.js';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
 import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
 
-const SOURCES = new Set(['all', 'jobinfocamer', 'emploicm', 'offreemploicm', 'jobincamer', 'cameroonjobs', 'minajobs', 'cameroondesks', 'remotive', 'educarriere', 'jobberman']);
+const SOURCES = new Set(['all', 'jobinfocamer', 'emploicm', 'offreemploicm', 'jobincamer', 'cameroonjobs', 'minajobs', 'cameroondesks', 'remotive', 'educarriere', 'jobberman', 'fne', 'africarrieres', 'onape', 'acpe']);
 // La recherche lit des sites externes : 20 recherches par minute et par adresse IP.
 const RATE = { limit: 20, windowMs: 60 * 1000 };
 

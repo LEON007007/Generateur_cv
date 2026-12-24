@@ -1,9 +1,13 @@
 /**
- * Sources d'offres supplémentaires (vérifiées le 01/12/2026, robots.txt respectés) :
+ * Sources d'offres supplémentaires (vérifiées le 01/12/2026 et le 24/12/2026, robots.txt respectés) :
  *  - CameroonDesks (Cameroun)        : flux RSS Blogger autorisé (texte complet, vraie date)
  *  - Remotive (télétravail)          : API publique officielle
  *  - Educarriere (Côte d'Ivoire)     : liste + page de chaque offre (dates, description)
  *  - Jobberman (Nigeria, Ghana)      : liste (entreprise, ville, contrat, résumé, ancienneté)
+ *  - FNE (Cameroun)                  : Fonds National de l'Emploi, service public
+ *  - ONAPE (Tchad), ACPE (Congo)     : services publics de l'emploi
+ *  - Africarrières                   : Cameroun, Gabon, Congo, Tchad, Centrafrique, Guinée équatoriale
+ * FNE, ONAPE, ACPE, Africarrières et Educarriere sont complétés par la page de chaque offre (voir withDetails).
  * Chaque fonction renvoie des offres au format commun de jobOffer.model.js.
  */
 import * as cheerio from 'cheerio'
@@ -14,8 +18,13 @@ const HEADERS = {
 }
 
 const clean = (text = '') => String(text).replace(/\s+/g, ' ').trim()
+
+export const offer = (fields) => ({
+  company: '', city: 'Cameroun', country: 'Cameroun', contractType: '', description: '',
+  contactEmails: [], publishedAt: null, expiresAt: null, detailsFetched: false, ...fields
+})
 const isoDay = (date) => (date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : null)
-const IGNORED_EMAILS = [/cameroondesks?/i, /educarriere/i, /jobberman/i, /remotive/i, /@(example|domain|email)\.(com|fr)$/i, /\.(png|jpe?g|gif|webp|svg)$/i]
+const IGNORED_EMAILS = [/cameroondesks?/i, /educarriere/i, /jobberman/i, /remotive/i, /africarrieres/i, /@(example|domain|email)\.(com|fr)$/i, /\.(png|jpe?g|gif|webp|svg)$/i]
 
 export function extractEmails(text = '') {
   const found = String(text).match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || []
@@ -201,24 +210,157 @@ export function parseEducarriereDetail(html) {
 }
 
 export async function listEducarriere() {
-  const offers = parseEducarriereList(await fetchText(`${EDUCARRIERE}/`, { timeoutMs: 30000 })).slice(0, EDU_MAX_DETAILS)
-  // Pages des offres (dates réelles, description) : 3 à la fois, 20 s maximum.
-  const deadline = Date.now() + 20000
-  let next = 0
-  const worker = async () => {
-    while (next < offers.length && Date.now() < deadline) {
-      const offer = offers[next++]
-      try {
-        Object.assign(offer, parseEducarriereDetail(await fetchText(offer.url, { timeoutMs: 8000 })))
-      } catch (error) {
-        console.warn(`[jobs] Educarriere : page indisponible (${offer.url}) : ${error.message}`)
-      }
-    }
-  }
-  await Promise.all([worker(), worker(), worker()])
-  // Sans date réelle, l'offre n'est pas affichée (on ne sait pas si elle est récente).
-  return offers.filter((offer) => offer.publishedAt)
+  return parseEducarriereList(await fetchText(`${EDUCARRIERE}/`, { timeoutMs: 30000 })).slice(0, EDU_MAX_DETAILS)
 }
+
+// ─── Lecture de plusieurs pages (une page en panne ne bloque pas les autres) ──
+
+async function listPages(pages, parse) {
+  const results = await Promise.allSettled(pages.map(async ([url, ...args]) => parse(await fetchText(url), ...args)))
+  return results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []))
+}
+
+// Page d'une offre décrite au format standard JobPosting (FNE, Africarrières).
+export function parseJobPosting(html) {
+  const $ = cheerio.load(html)
+  const job = $('script[type="application/ld+json"]').map((_, script) => {
+    try { return JSON.parse($(script).text()) } catch { return null }
+  }).get().find((data) => data['@type'] === 'JobPosting')
+  if (!job) throw new Error('fiche JobPosting absente')
+  // Jour écrit par le site : toISOString() décalerait « 2027-01-08T00:00:00+01:00 » au 7 janvier.
+  const day = (value) => String(value || '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] || null
+  const description = htmlToText(job.description || '').slice(0, 5000)
+  return {
+    publishedAt: day(job.datePosted),
+    expiresAt: day(job.validThrough),
+    description,
+    contactEmails: extractEmails(description),
+    detailsFetched: true
+  }
+}
+
+// ─── FNE, Fonds National de l'Emploi (Cameroun) ───────────────────────────────
+
+const FNE = 'https://fnecm.org'
+const FNE_PAGES = 6 // 12 offres par page : toutes les offres ouvertes (70 en décembre 2026)
+
+export function parseFneList(html) {
+  const $ = cheerio.load(html)
+  return $('.offre-card').map((_, card) => {
+    const link = $(card).find('.offre-card-metier a').first()
+    const url = link.attr('href')
+    if (!url) return null
+    return offer({
+      id: `fne_${url.split('/').pop()}`,
+      source: 'FNE',
+      url: new URL(url, FNE).href,
+      title: clean(link.text()),
+      company: "Fonds National de l'Emploi",
+      city: clean($(card).find('.offre-card-row span').first().text()) || 'Cameroun',
+      contractType: clean($(card).find('.badge').first().text()).toUpperCase()
+    })
+  }).get()
+}
+
+export const listFne = () => listPages(
+  Array.from({ length: FNE_PAGES }, (_, index) => [`${FNE}/offres?page=${index + 1}&par_page=12`]), parseFneList)
+
+// ─── Africarrières (Cameroun et pays voisins) ─────────────────────────────────
+
+const AFRICARRIERES = 'https://africarrieres.com'
+const AFRICARRIERES_PAGES = [
+  ['cameroun', 'Cameroun'], ['cameroun', 'Cameroun', 2], ['gabon', 'Gabon'], ['congo', 'Congo'],
+  ['tchad', 'Tchad'], ['centrafrique', 'Centrafrique'], ['guinee-equatoriale', 'Guinée équatoriale']
+]
+
+export function parseAfricarrieresList(html, country) {
+  const $ = cheerio.load(html)
+  return $('a[href*="/emplois/"]').has('h3').map((_, card) => {
+    const url = $(card).attr('href')
+    // Sous le titre : entreprise (p), puis ville, contrat et parfois salaire (span).
+    const title = $(card).find('h3').first()
+    const [city, contractType = ''] = title.nextAll('div').first().children('span').map((__, span) => clean($(span).text())).get()
+    return offer({
+      id: `africarrieres_${country}_${url.split('/').pop()}`,
+      source: 'Africarrières',
+      url: new URL(url, AFRICARRIERES).href,
+      title: clean(title.text()),
+      company: clean(title.next('p').text()),
+      city: city || country,
+      country,
+      contractType: contractType.toUpperCase()
+    })
+  }).get()
+}
+
+export const listAfricarrieres = () => listPages(
+  AFRICARRIERES_PAGES.map(([path, country, page = 1]) => [`${AFRICARRIERES}/${path}/fr/emplois?page=${page}`, country]), parseAfricarrieresList)
+
+// ─── ONAPE (Tchad) ────────────────────────────────────────────────────────────
+
+const ONAPE = 'https://onape.td'
+
+export function parseOnapeList(html) {
+  const $ = cheerio.load(html)
+  return $('li.job_listing').map((_, item) => {
+    const url = $(item).find('a[href*="/poste/"]').attr('href')
+    if (!url) return null
+    const [title, company = ''] = $(item).find('.job-title .title').map((__, node) => clean($(node).text())).get()
+    return offer({
+      id: `onape_${$(item).attr('class').match(/post-(\d+)/)?.[1] || url}`,
+      source: 'ONAPE',
+      url: new URL(url, ONAPE).href,
+      title,
+      company,
+      city: clean($(item).find('.location').text()) || 'Tchad',
+      country: 'Tchad',
+      publishedAt: $(item).find('time').attr('datetime') || null,
+      expiresAt: $(item).text().match(/Expirer le\s*(\d{4}-\d{2}-\d{2})/)?.[1] || null
+    })
+  }).get()
+}
+
+export const listOnape = () => listPages([[`${ONAPE}/offres-recemment-publiees/`]], parseOnapeList)
+
+// ─── ACPE (Congo) ─────────────────────────────────────────────────────────────
+
+const ACPE = 'https://www.acpe.cg'
+
+export function parseAcpeList(html) {
+  const $ = cheerio.load(html)
+  return $('.job-card').map((_, card) => {
+    const url = $(card).find('a[href*="/details-offre-emplois/"]').attr('href')
+    if (!url) return null
+    const [city, contractType = ''] = $(card).find('.job-cats').map((__, node) => clean($(node).text())).get()
+    return offer({
+      id: `acpe_${url.split('/').pop()}`,
+      source: 'ACPE',
+      url: new URL(url, ACPE).href,
+      title: clean($(card).find('h4').text()),
+      company: clean($(card).find('.company-info h5').text()),
+      city: city || 'Congo',
+      country: 'Congo',
+      contractType: contractType.toUpperCase()
+    })
+  }).get()
+}
+
+export function parseAcpeDetail(html) {
+  const $ = cheerio.load(html)
+  const row = (label) => clean($('li').filter((_, item) => clean($(item).children('span').first().text()) === label).first().children('strong').text())
+  const block = $('.card-header').filter((_, header) => clean($(header).text()) === 'Description du poste').next('.card-body')
+  const description = block.length ? htmlToText(block.html()).slice(0, 5000) : ''
+  return {
+    title: clean($('h1').first().text()), // la liste coupe les longs titres (« … »)
+    publishedAt: parseFrenchDate(row('Publiée le')),
+    expiresAt: parseFrenchDate(row('Date limite')),
+    description,
+    contactEmails: extractEmails(description),
+    detailsFetched: true
+  }
+}
+
+export const listAcpe = () => listPages([[`${ACPE}/offres-emplois`]], parseAcpeList)
 
 // ─── Jobberman (Nigeria, Ghana) ───────────────────────────────────────────────
 

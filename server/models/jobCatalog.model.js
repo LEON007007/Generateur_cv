@@ -75,9 +75,13 @@ const fromRow = (row) => ({
 export async function getKnownOffers(ids) {
   if (!isCatalogEnabled() || !ids.length) return new Map()
   try {
-    const list = ids.map((id) => `"${id.replace(/"/g, '')}"`).join(',')
-    const rows = await rest(`job_offers?select=*&details_fetched_at=not.is.null&id=in.(${encodeURIComponent(list)})`)
-    return new Map(rows.map((row) => [row.id, fromRow(row)]))
+    // Par paquets de 50 : la liste passe dans l'adresse, dont la longueur est limitée.
+    const chunks = Array.from({ length: Math.ceil(ids.length / 50) }, (_, index) => ids.slice(index * 50, (index + 1) * 50))
+    const rows = await Promise.all(chunks.map((chunk) => {
+      const list = chunk.map((id) => `"${id.replace(/"/g, '')}"`).join(',')
+      return rest(`job_offers?select=*&details_fetched_at=not.is.null&id=in.(${encodeURIComponent(list)})`)
+    }))
+    return new Map(rows.flat().map((row) => [row.id, fromRow(row)]))
   } catch (error) {
     console.warn('[jobCatalog] Lecture impossible :', error.message)
     return new Map()
