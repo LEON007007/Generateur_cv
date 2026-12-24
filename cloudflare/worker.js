@@ -14,6 +14,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url)
     const handler = API[url.pathname]
+    // shortcut: le forfait gratuit (10 ms de calcul) ne peut pas lire les sites d'emploi, Vercel s'en charge ;
+    // retirer JOBS_ORIGIN de wrangler.jsonc une fois sur Workers Paid.
+    const authorization = request.headers.get('authorization')
+    if (url.pathname === '/api/jobs' && request.method === 'GET' && env.JOBS_ORIGIN && authorization) {
+      return fetch(env.JOBS_ORIGIN + url.pathname + url.search, { headers: { authorization } })
+    }
     if (handler) return runHandler(handler, request, url)
     if (/\.(mp4|mp3)$/.test(url.pathname)) return serveMedia(request, env)
     // Fichier absent (ancien fichier après une mise à jour…) : vraie erreur 404, jamais une page HTML.

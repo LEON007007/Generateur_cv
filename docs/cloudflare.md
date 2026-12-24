@@ -25,8 +25,9 @@ Fichiers :
 5. Dans le Worker : Settings → **Variables and Secrets**, de type **Secret** (une simple variable serait
    effacée au déploiement suivant), mêmes valeurs que sur Vercel :
    `CLERK_SECRET_KEY`, `GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`
-6. Passer au forfait **Workers Paid** (5 $/mois) avant d'ouvrir le site au public : le gratuit limite
-   le calcul à 10 ms et 50 requêtes sortantes par appel, la recherche d'offres les dépasserait.
+6. Forfait gratuit : 10 ms de calcul par appel, la recherche d'offres le dépasse (erreur 503). Elle est donc
+   confiée à Vercel par `JOBS_ORIGIN` (`wrangler.jsonc`). Avant de vendre ou de couper Vercel : passer à
+   **Workers Paid** (5 $/mois), puis retirer `JOBS_ORIGIN`.
 
 ## Avant de couper Vercel
 

@@ -28,6 +28,16 @@ test('vidéos et sons : servis par morceaux (iPhone)', async () => {
   }
 })
 
+test('offres : confiées à JOBS_ORIGIN avec le seul jeton, sinon traitées ici', async (t) => {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url, init) => { calls.push([url, init]); return new Response('{}') })
+  const jobs = (headers) => worker.fetch(new Request('https://douzcv.test/api/jobs?days=7', { headers }), { ...env, JOBS_ORIGIN: 'https://vercel.test' })
+  await jobs({ Authorization: 'Bearer t', Cookie: 'secret=1' })
+  assert.deepEqual(calls, [['https://vercel.test/api/jobs?days=7', { headers: { authorization: 'Bearer t' } }]])
+  assert.equal((await jobs({})).status, 401)
+  assert.equal(calls.length, 1)
+})
+
 test('les contrôleurs reçoivent req/res comme sur Vercel', async () => {
   const seen = {}
   const handler = async (req, res) => {
