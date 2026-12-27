@@ -1,0 +1,150 @@
+# « Chaque matin » : offres, candidatures automatiques et rapport à 7 h — conception
+
+## Pourquoi
+
+Demande de l'utilisateur : chaque jour à 7 h, pour les personnes qui l'acceptent, chercher les offres selon leur ville
+et leur CV, envoyer les candidatures par e-mail **aux recruteurs aussi**, et leur rendre compte par un rapport quotidien,
+même quand rien n'a été trouvé. La fonction doit être facile à trouver et à comprendre.
+
+## Objectifs
+
+- La personne active une fois ; ensuite, elle n'a rien à faire et sait chaque matin ce qui a été fait en son nom.
+- Un rapport par jour, toujours : offres trouvées, candidatures envoyées, ou « rien de nouveau aujourd'hui ».
+- Une candidature automatique ne part que vers une offre récente, très proche du CV, avec une adresse sûre.
+- Arrêt immédiat, à tout moment.
+- Aucun outil payant, aucun CV confié à un nouveau service.
+
+## Hors périmètre
+
+- Remplir les formulaires des sites d'emploi, WhatsApp, relances automatiques, choix de l'heure par la personne.
+- Lire les réponses des recruteurs : douzCv n'a que le droit d'envoyer, pas de lire Gmail.
+
+## À ne pas faire
+
+- Envoyer deux fois à la même offre, ou réessayer un envoi dont on ignore s'il est parti.
+- Envoyer un texte écrit par l'IA que la personne n'a jamais vu.
+- Joindre une lettre de motivation rédigée pour une autre entreprise.
+- Activer l'envoi automatique par défaut, ou laisser l'ancienne promesse de confidentialité en ligne.
+- Promettre un nombre de candidatures ou un emploi.
+
+## Constats (27/12/2026)
+
+- Offres publiées sur 7 jours dans la base : 209, dont 64 avec une adresse e-mail (31 %), tous métiers et pays confondus.
+  Pour une personne donnée, beaucoup de jours seront sans candidature : le rapport est donc essentiel.
+- Les annonces ont une date, pas une heure. « Dernières 24 h » veut dire : publiée hier ou aujourd'hui, et jamais encore
+  signalée à cette personne.
+- Le PDF d'un CV est fabriqué dans le navigateur ; le serveur ne sait pas le faire.
+- L'envoi passe par le Gmail de la personne (Clerk donne l'accès, renouvelé à la demande).
+- `legal/confidentialite.html` affirme : « Aucun e-mail n'est envoyé sans une action explicite de votre part (bouton "Envoyer") ».
+- Projet Google en mode « test » : 100 personnes au plus, et accès perdu 7 jours après l'accord. État actuel non vérifié.
+
+## Approches étudiées
+
+| Approche | Avantages | Inconvénients | Choix |
+|---|---|---|---|
+| A. Minuteur Supabase, travail sur Vercel | Gratuit, à l'heure, reprises possibles, rien de nouveau à installer | Deux extensions Supabase à activer | **Proposée** |
+| B. Minuteur Vercel | Très court | Gratuit : une fois par jour, entre 7 h 00 et 7 h 59, sans reprise | Écartée |
+| C. GitHub Actions | Gratuit | Départ souvent en retard, clés à recopier | Écartée |
+| D. Make, Zapier, n8n | Visuel | CV confiés à un tiers, forfaits limités ou serveur à payer | Écartée |
+
+Destinataires : la personne **et** les recruteurs (choix de l'utilisateur, 27/12/2026).
+
+## Ce que voit la personne
+
+Nouvel onglet dans **Mes candidatures** : Offres · Suivi · E-mails · **Chaque matin**.
+
+```
+Tes offres, chaque matin à 7 h
+  CV : Communication      Ville : Douala  [x] et le télétravail
+
+  (o) Me les envoyer seulement
+  ( ) Postuler aussi à ma place   3 candidatures par jour au plus
+      [ Voir l'e-mail qui partira ]
+      [ ] J'autorise douzCv à envoyer mon CV en mon nom, sans me redemander
+
+  [ Activer ]
+------------------------------------------------------------------
+En marche · prochain passage demain à 7 h            [ Arrêter ]
+  27 déc.  5 offres, 2 candidatures envoyées          Voir
+  26 déc.  Rien de nouveau (14 sites lus)             Voir
+```
+
+- « Postuler aussi » demande la case d'accord et un Gmail connecté. La date et la version de l'accord sont gardées.
+- « Voir l'e-mail » montre l'objet, le texte exact et la pièce jointe. La personne peut modifier le texte modèle.
+- Trois autres portes d'entrée : une carte en haut de l'onglet Offres, une proposition après l'enregistrement d'un CV,
+  et une partie sur la page d'accueil (« Pendant que tu dors, ton CV cherche »).
+
+Le rapport arrive par e-mail (du Gmail de la personne vers elle-même) et dans la cloche de l'application :
+
+```
+Objet : Ce matin : 5 offres, 2 candidatures envoyées
+Candidatures envoyées      Responsable communication, Wouri Finance (92/100)
+À toi de jouer             Community manager, Akanda Médias : postuler sur le site
+Sites qui n'ont pas répondu : Emploi.cm
+[ Ouvrir douzCv ]   [ Arrêter ou régler ]
+```
+
+Rien trouvé : « Rien de nouveau pour toi aujourd'hui. 14 sites lus. On recommence demain à 7 h. »
+Si Gmail n'est plus connecté : le rapport reste dans la cloche, avec le bouton pour reconnecter, et aucune candidature ne part.
+
+## Règles d'une candidature automatique (toutes obligatoires)
+
+1. Offre publiée hier ou aujourd'hui, non expirée, dans la ville choisie (ou en télétravail si coché).
+2. Note de l'IA d'au moins 75/100. IA indisponible : rapport seulement, avec le tri par mots-clés, aucune candidature.
+3. Adresse écrite dans le texte de l'annonce, qui n'appartient pas au site d'emploi.
+4. Pas d'adresse Gmail, Yahoo ou autre messagerie gratuite : l'offre va dans « À toi de jouer » (risque d'arnaque).
+5. Offre jamais candidatée, et recruteur jamais contacté par cette personne depuis 30 jours.
+6. Trois par jour au plus, les mieux notées d'abord.
+
+Contenu : le texte modèle vu par la personne, complété par le poste, l'entreprise et le site ; le CV en PDF. Pas de lettre jointe.
+Chaque envoi apparaît dans Suivi (statut « envoyée ») et dans E-mails, avec la mention « automatique ».
+
+Pause automatique des candidatures (le rapport continue et l'explique) : 14 jours sans ouvrir douzCv, ou deux refus de Gmail de suite.
+
+## Fonctionnement
+
+1. **6 h 30, heure du Cameroun (5 h 30 UTC) :** lecture des 14 sites, une seule fois pour tout le monde ; toutes les offres vont dans `job_offers`.
+2. **7 h 00 (6 h 00 UTC), puis toutes les 5 minutes jusqu'à 7 h 55 :** chaque passage traite les personnes pas encore servies, dans la limite de
+   temps de Vercel (300 s). Les passages suivants servent de reprise.
+3. Pour chaque personne : réserver sa journée, choisir les offres, noter par l'IA (un seul appel), envoyer, écrire le rapport.
+
+- **Pas de doublon :** une ligne unique par personne et par jour, et une par personne et par offre, écrites **avant** l'envoi. Un envoi au
+  résultat inconnu est marqué « à vérifier » dans le rapport et n'est jamais relancé.
+- **Accès à la route de 7 h :** le minuteur crée un jeton à usage unique dans la base ; le serveur le vérifie puis le consomme. Aucune
+  nouvelle clé à copier dans Vercel.
+- **PDF :** fabriqué à l'activation puis à chaque enregistrement de ce CV, gardé dans un espace privé. PDF plus ancien que le CV :
+  pas de candidature, et le rapport demande d'ouvrir le CV.
+- **Heure :** 7 h au Cameroun, Gabon, Congo et Tchad ; 6 h en Côte d'Ivoire. L'écran le précise.
+
+## Base de données (à créer après accord)
+
+- Extensions `pg_cron` et `pg_net` (disponibles, non installées).
+- `auto_settings` : une ligne par personne (CV, ville, télétravail, mode, texte modèle, accord, dernière visite, pause).
+- `auto_reports` : une ligne par personne et par jour ; effacée après 60 jours.
+- `auto_sends` : une ligne par personne et par offre.
+- `auto_runs` : jetons du minuteur, lisibles par le serveur seulement.
+- Espace de fichiers privé `auto-cv`.
+- Chacun lit et efface seulement ses lignes, et règle ses propres choix ; seul le serveur écrit les rapports et les envois. « Effacer toutes mes données » couvre aussi ces éléments.
+
+## Mise en route, en deux étapes
+
+1. **Rapport du matin** à la personne, sans candidature. Essayé d'abord sur le seul compte du propriétaire pendant quelques jours.
+2. **Candidatures automatiques**, d'abord en essai : les e-mails arrivent au propriétaire et non aux recruteurs. Ouverture ensuite.
+
+Avant l'étape 2 : mise à jour de la page de confidentialité et des conditions, et projet Google « en production »
+(action du propriétaire ; Google peut demander une validation).
+
+## Vérification
+
+- Tests automatiques des six règles, du jour vide, du double passage, de la panne en plein envoi, de Gmail déconnecté, de l'IA absente.
+- Essai réel sur le compte du propriétaire ; aucun recruteur contacté pendant les essais.
+- Écran contrôlé sur ordinateur et téléphone.
+
+## Décisions prises par Claude (à corriger si besoin)
+
+Note minimale de 75, trois candidatures par jour, 30 jours entre deux messages au même recruteur, messageries gratuites exclues,
+pause après 14 jours sans visite, pas de lettre jointe, nom « Chaque matin ».
+
+## Laissé au constructeur
+
+Découpage des fichiers, partage du calcul de note entre navigateur et serveur, forme HTML du rapport, taille des lots.
