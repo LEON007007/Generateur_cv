@@ -31,11 +31,12 @@ export function formatAddress(email, name = '') {
 const boundary = (label) => `douzcv_${label}_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
 
 /**
- * @param {{ from: string, fromName?: string, to: string, subject: string, text: string,
+ * `html` : mise en page déjà prête et échappée par l'appelant ; sinon, le texte est simplement mis en forme.
+ * @param {{ from: string, fromName?: string, to: string, subject: string, text: string, html?: string,
  *   attachments?: { filename: string, contentType?: string, base64: string }[] }} message
  * @returns {string} message MIME complet (CRLF)
  */
-export function buildMimeMessage({ from, fromName = '', to, subject, text, attachments = [] }) {
+export function buildMimeMessage({ from, fromName = '', to, subject, text, html: richHtml, attachments = [] }) {
   const recipient = String(to || '').trim()
   if (!EMAIL_RE.test(recipient)) throw mimeError('INVALID_RECIPIENT', 'Adresse du destinataire invalide.')
   const cleanSubject = String(subject || '').replace(/[\r\n]+/g, ' ').trim()
@@ -59,7 +60,7 @@ export function buildMimeMessage({ from, fromName = '', to, subject, text, attac
 
   const altBoundary = boundary('alt')
   const mixedBoundary = boundary('mixed')
-  const html = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.55;color:#1b1b1b">${escapeHtml(body).replace(/\n/g, '<br>')}</div>`
+  const html = richHtml || `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.55;color:#1b1b1b">${escapeHtml(body).replace(/\n/g, '<br>')}</div>`
 
   const alternative = [
     `Content-Type: multipart/alternative; boundary="${altBoundary}"`,

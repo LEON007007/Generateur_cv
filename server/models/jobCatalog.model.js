@@ -88,6 +88,18 @@ export async function getKnownOffers(ids) {
   }
 }
 
+/** Offres publiées ces 7 derniers jours, déjà gardées : elles remplacent les sites qui ne répondent pas. */
+export async function getRecentOffers() {
+  if (!isCatalogEnabled()) return []
+  try {
+    const since = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10)
+    return (await rest(`job_offers?select=*&published_at=gte.${since}&order=published_at.desc&limit=400`)).map(fromRow)
+  } catch (error) {
+    console.warn('[jobCatalog] Lecture impossible :', error.message)
+    return []
+  }
+}
+
 /** Enregistre (ou met à jour) des offres dans le catalogue. */
 export async function saveOffers(offers) {
   if (!isCatalogEnabled() || !offers.length) return

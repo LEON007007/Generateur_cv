@@ -8,7 +8,7 @@ import { getGoogleSender, sendGmailMessage } from '../models/gmail.model.js';
 import { collectOffers } from '../models/jobOffer.model.js';
 import { buildMimeMessage } from '../models/mimeMessage.model.js';
 import { selectToApply, writeApplication } from '../models/candidature.model.js';
-import { applyPause, buildReport, dayBefore, rankForReport, selectOffers } from '../models/matin.model.js';
+import { applyPause, buildReport, dayBefore, rankForReport, reportHtml, selectOffers } from '../models/matin.model.js';
 
 const TOKEN_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const BATCH = 4;
@@ -65,17 +65,19 @@ async function prepareReport(db, settings, collected, today) {
   // Sans note de l'IA, pas de candidature : le tri par mots-clés n'est pas assez sûr.
   const planned = mode === 'off' || pause || !ai ? [] : selectToApply(offers, { ...done, max: settings.apply_max });
   const apply = { mode, pause, planned, sent: sent.map((row) => row.offer) };
+  const report = { ...buildReport({ settings, cv, offers, ai, sites: collected.sites, failed: collected.failed, appUrl: appUrl(), apply }), offers: offers.map(forReport) };
   return {
-    report: { ...buildReport({ settings, cv, offers, ai, sites: collected.sites, failed: collected.failed, appUrl: appUrl(), apply }), offers: offers.map(forReport) },
+    report,
+    html: reportHtml({ report, offers, planned, sent: apply.sent, mode }),
     planned,
     cv
   };
 }
 
 /** Envoie le rapport du Gmail de la personne vers elle-même. */
-async function emailReport(userId, report) {
+async function emailReport(userId, report, html) {
   const sender = await getGoogleSender(userId);
-  await sendGmailMessage(sender.token, buildMimeMessage({ from: sender.email, fromName: 'douzCv', to: sender.email, subject: report.title, text: report.body }));
+  await sendGmailMessage(sender.token, buildMimeMessage({ from: sender.email, fromName: 'douzCv', to: sender.email, subject: report.title, text: report.body, html }));
 }
 
 /** Sert une personne réservée par matin_claim. L'e-mail est marqué « sending » avant l'envoi : jamais deux fois. */
@@ -85,7 +87,7 @@ async function serve(db, row, collected) {
 
   const [settings] = await db.rows('auto_settings', `select=*&user_id=${eq(row.user_id)}&enabled=is.true`);
   if (!settings) return db.remove('auto_reports', target); // arrêté entre-temps
-  const { report, planned } = await prepareReport(db, settings, collected, row.day);
+  const { report, planned, html } = await prepareReport(db, settings, collected, row.day);
   if (planned.length) {
     await db.insert('auto_sends', planned.map(({ to, ...offer }) => ({
       user_id: row.user_id, mode: settings.apply_mode, offer_id: offer.id, url: offer.url, to_email: to, score: offer.score,
@@ -96,7 +98,7 @@ async function serve(db, row, collected) {
   let emailStatus = 'sent';
   let body = report.body;
   try {
-    await emailReport(row.user_id, report);
+    await emailReport(row.user_id, report, html);
   } catch (error) {
     emailStatus = 'failed';
     console.warn('[matin] E-mail non envoyé :', error.code || error.message);
@@ -212,6 +214,29 @@ async function recordApplication(db, row, message, sentAt, trackedId) {
   }]);
 }
 
+// Aucune offre ne convient aujourd'hui : l'essai montre quand même un vrai message, avec une annonce inventée.
+const SAMPLE_OFFER = {
+  title: 'Poste d’exemple', company: 'Entreprise Exemple', city: 'Douala', country: 'Cameroun', source: 'douzCv', url: 'https://example.com/annonce', score: 100,
+  description: 'Annonce inventée pour l’essai. L’entreprise cherche une personne sérieuse, avec une expérience proche de celle du CV.'
+};
+
+/** Essai demandé à l'écran : une vraie candidature, envoyée tout de suite à la personne et jamais à un recruteur. */
+async function sendTrial(db, settings) {
+  const cv = settings.cv_id && (await db.rows('cvs', `select=content&id=${eq(settings.cv_id)}&user_id=${eq(settings.user_id)}`))[0]?.content;
+  if (!cv) throw httpError(400, 'Choisissez d’abord un CV, puis enregistrez.');
+  const { planned } = await prepareReport(db, settings, await collectOffers(), new Date().toISOString().slice(0, 10));
+  const { to, ...offer } = planned[0] || { ...SAMPLE_OFFER, title: cv.personalInfo?.title || SAMPLE_OFFER.title, to: 'recruteur@example.com' };
+  const row = {
+    id: randomUUID(), user_id: settings.user_id, mode: 'test', offer_id: `essai-${randomUUID()}`, url: offer.url, to_email: to, score: offer.score,
+    offer: { ...forReport(offer), description: String(offer.description || '').slice(0, 4000) }, status: 'sending', sent_at: new Date().toISOString()
+  };
+  await db.insert('auto_sends', [row]);
+  await sendOne(db, row).catch((error) => {
+    throw httpError(502, /^GMAIL_/.test(error.code || '') ? error.message : 'L’e-mail d’essai n’a pas pu partir. Réessayez dans un instant.');
+  });
+  return { sent: true, title: offer.title, sample: !planned.length };
+}
+
 async function runSends(db) {
   const startedAt = Date.now();
   let sent = 0;
@@ -229,7 +254,8 @@ async function runSends(db) {
 
 // POST /api/matin
 //  - { token } : passage de 7 h ou envoi de l'heure, appelé par le minuteur Supabase (jeton à usage unique, valable 10 minutes) ;
-//  - personne connectée : exemple de son rapport et d'un message de candidature à l'écran, rien n'est envoyé.
+//  - personne connectée : exemple de son rapport et d'un message de candidature à l'écran, rien n'est envoyé ;
+//    { action: 'trial' } : une candidature d'essai, envoyée à elle-même.
 export default async function matinController(req, res) {
   applySecurityHeaders(res);
   if (applyCors(req, res, 'POST, OPTIONS')) return;
@@ -257,6 +283,7 @@ export default async function matinController(req, res) {
     const [settings] = await db.rows('auto_settings', `select=*&user_id=${eq(userId)}`);
     if (!settings) return res.status(403).json({ error: 'Le rapport du matin n’est pas encore ouvert à votre compte.' });
     if (enforceRateLimit(req, res, `matin:${userId}`, PREVIEW_RATE)) return;
+    if (req.body?.action === 'trial') return res.status(200).json(await sendTrial(db, settings));
     const { report, planned, cv } = await prepareReport(db, settings, await collectOffers(), new Date().toISOString().slice(0, 10));
     const [first] = planned;
     const message = first ? { to: first.to, ...(await writeApplication({ cv, offer: first, generate })) } : null;

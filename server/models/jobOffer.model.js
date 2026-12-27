@@ -11,7 +11,7 @@
  */
 
 import * as cheerio from 'cheerio'
-import { getKnownOffers, saveOffers } from './jobCatalog.model.js'
+import { getKnownOffers, getRecentOffers, saveOffers } from './jobCatalog.model.js'
 import {
   listAcpe, listAfricarrieres, listCameroonDesks, listEducarriere, listFne, listJobberman, listOnape, listRemotive,
   offer, parseAcpeDetail, parseEducarriereDetail, parseJobPosting
@@ -21,7 +21,8 @@ const RESULTS_TTL_MS = 10 * 60 * 1000 // résultats d'une recherche : 10 min
 const DETAILS_TTL_MS = 6 * 60 * 60 * 1000 // page d'une offre : 6 h
 const MAX_SEARCHES = 200 // mots-clés gardés en mémoire
 const MAX_DETAILS = 3000 // pages d'offres gardées en mémoire
-const LIST_TIMEOUT_MS = 8000
+// Connexion lente ou site chargé : les pages arrivent en 5 à 20 s.
+const LIST_TIMEOUT_MS = 22000
 const DETAIL_TIMEOUT_MS = 12000 // Educarriere met 8 à 10 s : coupée avant, sa page serait redemandée à chaque recherche
 const DETAILS_BUDGET_MS = 15000
 const DETAIL_CONCURRENCY = 4
@@ -407,9 +408,12 @@ export async function collectOffers(keyword = '') {
       return []
     }
   }))
-  const jobs = [...new Map(results.flat().map((item) => [item.url, item])).values()]
+  // Sites en panne : leurs offres récentes déjà gardées prennent le relais (l'offre lue à l'instant l'emporte).
+  const kept = failed.length && !keyword ? await getRecentOffers() : []
+  const jobs = [...new Map([...kept, ...results.flat()].map((item) => [item.url, item])).values()]
   const all = { at: Date.now(), jobs, sites: results.length, failed }
-  remember(resultsCache, cacheKey, all, MAX_SEARCHES)
+  // Lecture ratée pour la plupart des sites : pas gardée, la prochaine demande réessaie.
+  if (failed.length < results.length / 2) remember(resultsCache, cacheKey, all, MAX_SEARCHES)
   return all
 }
 

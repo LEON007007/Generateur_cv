@@ -76,6 +76,31 @@ function applySection({ mode, planned, sent, pause }) {
   ].filter(Boolean).join('\n\n')
 }
 
+const escape = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** E-mail du rapport : tableaux et styles en ligne, seuls lus par toutes les messageries. Tout texte extérieur est échappé. */
+export function reportHtml({ report, offers, planned = [], sent = [], mode = 'off' }) {
+  const INK = '#0B1320'
+  const badge = (text, color, background) => `<span style="display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:bold;color:${color};background:${background}">${text}</span>`
+  const plannedUrls = new Set(planned.map((offer) => offer.url))
+  const card = (offer) => `<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E3E0D8;border-radius:12px;background:#FFFFFF"><tr>
+<td style="padding:16px 18px"><a href="${escape(offer.url)}" style="color:${INK};font-size:17px;font-weight:bold;text-decoration:none">${escape(offer.title)}</a>
+<div style="margin:4px 0 10px;color:#566273;font-size:14px">${escape([offer.company, offer.city, offer.source].filter(Boolean).join(' · '))}</div>
+${plannedUrls.has(offer.url) ? badge(mode === 'test' ? 'Essai prévu aujourd’hui' : 'Candidature prévue aujourd’hui', INK, '#FFE14D') : badge('À vous de postuler', '#3B4757', '#ECEBE7')}</td>
+<td width="70" align="center" style="padding:16px 14px 16px 0;color:${INK};font-size:26px;font-weight:bold">${offer.score}<div style="color:#566273;font-size:11px;font-weight:normal">sur 100</div></td></tr></table></td></tr>`
+  // Texte du rapport sans la liste des offres, déjà en cartes, ni les adresses, déjà en boutons.
+  const notes = report.body.split('\n\n').filter((part) => !/^\d+\. |^Postuler avec/.test(part)).map((part) => part.split('\n').filter((line) => !/^Régler ou/.test(line)).join('\n')).filter(Boolean)
+  const button = (label, url, dark) => `<a href="${escape(url)}" style="display:inline-block;margin:0 8px 8px 0;padding:13px 22px;border-radius:99px;font-size:15px;font-weight:bold;text-decoration:none;color:${dark ? '#FFE14D' : INK};background:${dark ? INK : '#FFE14D'}">${label}</a>`
+  const link = report.body.match(/https?:\/\/\S+\?onglet=matin/)?.[0] || ''
+  return `<div style="margin:0;padding:24px 12px;background:#ECEBE7;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto">
+<tr><td style="padding:26px 24px;border-radius:16px 16px 0 0;background:${INK}"><div style="color:#FFE14D;font-size:14px;font-weight:bold">douzCv, votre rapport de 7 h</div>
+<div style="margin-top:8px;color:#FFFFFF;font-size:26px;line-height:1.25;font-weight:bold">${escape(report.title)}</div>
+<div style="margin-top:12px;color:#C9D2DD;font-size:15px">${offers.length} offre${offers.length > 1 ? 's' : ''} pour vous${mode === 'off' ? '' : `, ${sent.length} candidature${sent.length > 1 ? 's' : ''} partie${sent.length > 1 ? 's' : ''} depuis hier`}</div></td></tr>
+<tr><td style="padding:22px 20px 10px;background:#FFFDF8"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${offers.map(card).join('')}</table>
+${notes.map((note) => `<p style="margin:0 0 14px;color:#3B4757;font-size:14.5px;line-height:1.55">${escape(note).replace(/\n/g, '<br>')}</p>`).join('')}</td></tr>
+<tr><td style="padding:6px 20px 22px;border-radius:0 0 16px 16px;background:#FFFDF8">${button('Voir les offres', link.replace('?onglet=matin', ''))}${button('Régler ou arrêter', link, true)}</td></tr></table></div>`
+}
+
 /** Titre et texte du rapport. `cv` absent : la personne a supprimé le CV choisi. */
 export function buildReport({ settings, cv, offers = [], ai = true, sites, failed = [], appUrl, apply = { mode: 'off' } }) {
   const place = [settings.city || settings.country, settings.remote ? 'télétravail' : ''].filter(Boolean).join(' et ')
@@ -89,7 +114,7 @@ export function buildReport({ settings, cv, offers = [], ai = true, sites, faile
   if (!cv) return report('Choisissez un CV pour recevoir vos offres', 'Le CV choisi pour votre rapport du matin n’existe plus. Choisissez-en un autre dans l’onglet « Chaque matin ».')
   if (!read) return report('Les sites d’emploi n’ont pas répondu ce matin', 'Aucun site n’a pu être lu : il y a peut-être des offres pour vous. Nous recommençons demain à 7 h.')
   if (!offers.length && read < sites / 2) {
-    return report('Lecture incomplète des sites ce matin', `Seulement ${plural(read, 'site')} sur ${sites} ${read > 1 ? 'ont' : 'a'} répondu, et aucune offre proche de votre CV n’a été trouvée. Il y en a peut-être sur les autres sites. Nous recommençons demain à 7 h.`)
+    return report('Lecture incomplète des sites ce matin', `Seulement ${plural(read, 'site')} sur ${sites} ${read > 1 ? 'ont' : 'a'} répondu. Rien de proche de votre CV pour l’instant, même parmi les offres déjà connues. Nous recommençons demain à 7 h.`)
   }
   if (!offers.length) {
     return report('Rien de nouveau pour vous aujourd’hui', `${plural(read, 'site')} lu${read > 1 ? 's' : ''}, aucune nouvelle offre proche de votre CV depuis hier (${place}). Nous recommençons demain à 7 h.`)

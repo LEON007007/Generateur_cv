@@ -94,6 +94,19 @@ test('essai : l’e-mail arrive à la personne, jamais au recruteur, et rien n�
   assert.equal(state.inserts.length, 0)
 })
 
+test('essai immédiat : même sans offre, l’e-mail part à la personne seule ; Gmail en panne est expliqué', async () => {
+  const done = await call({ action: 'trial' }, { user: 'u1' })
+  assert.deepEqual([done.code, done.data.sent, done.data.sample], [200, true, true])
+  assert.equal(state.sent.length, 1)
+  assert.match(state.sent[0], /^To: moi@example\.org/m)
+  assert.equal(inserted('auto_sends')[0].mode, 'test')
+  assert.equal(sends().at(-1).status, 'sent')
+  state.gmail = Object.assign(new Error('Aucun compte Gmail connecté.'), { code: 'GMAIL_NOT_CONNECTED' })
+  assert.deepEqual([(await call({ action: 'trial' }, { user: 'u1' })).data.error, state.sent.length], ['Aucun compte Gmail connecté.', 0])
+  state.gmail = null
+  assert.equal((await call({ action: 'trial' })).code, 401)
+})
+
 test('réel : envoi au recruteur, candidature et e-mail dans l’historique', async () => {
   Object.assign(state, { runs: [{ kind: 'send' }], claims: [send()] })
   await call({ token })

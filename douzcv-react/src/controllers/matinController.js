@@ -26,7 +26,7 @@ export async function saveMorningSettings(userId, settings) {
 /** Derniers rapports terminés, le plus récent en premier. */
 export async function listMorningReports(limit = 14) {
   const { data, error } = await getSupabase().from('auto_reports')
-    .select('id, user_id, day, title, body, email_status, created_at')
+    .select('id, user_id, day, title, body, offers, email_status, created_at')
     .eq('status', 'done').order('day', { ascending: false }).limit(limit)
   if (error) throw new Error(`Chargement des rapports : ${error.message}`)
   return data || []
@@ -47,16 +47,21 @@ export async function removeQueuedSend(id) {
   if (error) throw new Error(`Retrait de la candidature : ${error.message}`)
 }
 
-/** Exemple du rapport avec les réglages enregistrés : lit les sites maintenant, n'envoie rien. */
-export async function previewMorningReport() {
+async function askMorning(body) {
   const token = await getSessionToken()
   if (!token) throw new Error('Votre session a expiré. Reconnectez-vous.')
   const response = await fetch('/api/matin', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: '{}'
+    body: JSON.stringify(body)
   }).catch(() => { throw new Error('Impossible de joindre le serveur. Vérifiez votre connexion internet.') })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(data.error || 'Le rapport n’a pas pu être préparé. Réessayez dans un instant.')
   return data
 }
+
+/** Exemple du rapport avec les réglages enregistrés : lit les sites maintenant, n'envoie rien. */
+export const previewMorningReport = () => askMorning({})
+
+/** Une vraie candidature, envoyée tout de suite à la personne elle-même. Renvoie { title, sample }. */
+export const sendTrialEmail = () => askMorning({ action: 'trial' })

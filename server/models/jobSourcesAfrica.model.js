@@ -33,7 +33,7 @@ export function extractEmails(text = '') {
     .slice(0, 3)
 }
 
-async function fetchText(url, { timeoutMs = 15000, accept = 'text/html,application/xhtml+xml' } = {}) {
+async function fetchText(url, { timeoutMs = 22000, accept = 'text/html,application/xhtml+xml' } = {}) {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), timeoutMs)
   try {

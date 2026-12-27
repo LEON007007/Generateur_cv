@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildReport, rankForReport, selectOffers } from './matin.model.js'
+import { buildReport, rankForReport, reportHtml, selectOffers } from './matin.model.js'
 
 const today = '2026-12-28'
 const job = (id, fields = {}) => ({ id, title: 'Comptable', company: 'Wouri Finance', city: 'Douala', country: 'Cameroun', url: `https://example.com/${id}`, publishedAt: today, expiresAt: null, description: '', contactEmails: [], ...fields })
@@ -54,4 +54,15 @@ test('rapports : jour vide, sites en panne, tout en panne, CV supprimé', () => 
   assert.doesNotMatch(panne.body, /aucune nouvelle offre/)
   assert.match(buildReport({ ...base, cv: undefined }).title, /Choisissez un CV/)
   assert.equal(buildReport({ ...base, offers: [job('a', { score: 90 })] }).title, 'Ce matin : une nouvelle offre pour vous')
+})
+
+test('e-mail mis en page : textes des annonces échappés, offre prévue signalée, boutons', () => {
+  const offers = [job('a', { score: 91, title: 'Chef <script>alert(1)</script>', contactEmails: [] }), job('b', { score: 70 })]
+  const report = buildReport({ settings, cv: {}, offers, sites: 14, failed: ['fne'], appUrl: 'https://x' })
+  const html = reportHtml({ report, offers, planned: [offers[0]], mode: 'live' })
+  assert.doesNotMatch(html, /<script>/)
+  assert.match(html, /Candidature prévue aujourd’hui/)
+  assert.match(html, /À vous de postuler/)
+  assert.match(html, /href="https:\/\/x\/candidatures\?onglet=matin"/)
+  assert.doesNotMatch(html, /1\. Chef/)
 })
