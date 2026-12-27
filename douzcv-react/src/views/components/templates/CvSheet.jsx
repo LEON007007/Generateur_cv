@@ -29,16 +29,15 @@ export default function CvSheet({ template, fontFamily, personalInfo, experience
   const head = { fontFamily: CV_FONTS[fonts.head].css }
   // Couleur choisie, assombrie si besoin pour rester lisible sur la feuille blanche
   const ink = inkOn(accentColor)
-  const small = s.size - 0.5
   const center = s.align === 'center'
 
   const entry = (item, role, place) => {
     const period = dateRange(item)
-    const title = { fontSize: s.tight ? s.size : s.size + 1, fontWeight: 700, color: DARK, margin: 0, lineHeight: 1.35 }
+    const title = { fontSize: s.role, fontWeight: 700, color: DARK, margin: 0, lineHeight: 1.35 }
     const heading = (
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '16px' }}>
         <h3 style={title}>{role}{s.entry === 'line' && place && <span style={{ fontWeight: 400 }}>, {place}</span>}</h3>
-        <span style={{ fontSize: small, color: SOFT, whiteSpace: 'nowrap' }}>{period}</span>
+        <span style={{ color: SOFT, whiteSpace: 'nowrap' }}>{period}</span>
       </div>
     )
     return (
@@ -93,7 +92,7 @@ export default function CvSheet({ template, fontFamily, personalInfo, experience
           <h1 style={{ ...head, ...textStyle(s.name), margin: s.tight ? '2px 0' : '6px 0 5px', lineHeight: 1.25, color: s.name.accent ? ink : DARK }}>
             {personalInfo.firstName} {personalInfo.lastName}
           </h1>
-          <p style={{ margin: 0, fontSize: small, color: SOFT }}>
+          <p style={{ margin: 0, color: SOFT }}>
             {contacts.map((contact, index) => (
               <React.Fragment key={index}>{index > 0 && ' | '}<span>{contact}</span></React.Fragment>
             ))}

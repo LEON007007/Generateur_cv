@@ -31,7 +31,7 @@ function header(k, cv, s, ink) {
   const lines = [
     filled(info.title) && [k.run(info.title.trim(), look(s.job, s.darkJob ? DARK : ink, k.headFont)), { line: 1.15 }],
     fullName && [k.run(fullName, look(s.name, s.name.accent ? ink : DARK, k.headFont)), { before: 5, after: 4, line: 1.2, heading: HeadingLevel.TITLE }],
-    contacts && [k.run(contacts, { size: s.size - 0.5, color: SOFT }), {}]
+    contacts && [k.run(contacts, { size: s.size, color: SOFT }), {}]
   ].filter(Boolean)
   const out = photo && center ? [k.para([k.image(photo, s.photo.size)], { align, after: 10 })] : []
   lines.forEach(([run, options], index) => {
@@ -73,19 +73,19 @@ const sectionTitle = (k, s, key, ink, first) => k.para(
 )
 
 function entries(k, s, cv, list, roleKey, placeKey) {
-  const small = { size: s.size - 0.5, color: SOFT }
+  const soft = { size: s.size, color: SOFT }
   return list.flatMap((item, index) => {
-    const role = k.run((item[roleKey] || '').trim(), { size: s.tight ? s.size : s.size + 1, bold: true, color: DARK })
+    const role = k.run((item[roleKey] || '').trim(), { size: s.role, bold: true, color: DARK })
     const place = (item[placeKey] || '').trim()
     const period = cv.period(item)
     const spacing = { before: index ? (s.tight ? 5 : 9) : 0, keepNext: true }
     const text = k.rich(item.description, { size: s.size, color: BODY }, { line: s.tight ? 1.35 : 1.45 })
     if (s.entry === 'below') {
       const under = [place, period].filter(Boolean).join(', ')
-      return [k.para([role], spacing), ...(under ? [k.para([k.run(under, { size: s.size, color: SOFT })], { after: 2 })] : []), ...text]
+      return [k.para([role], spacing), ...(under ? [k.para([k.run(under, soft)], { after: 2 })] : []), ...text]
     }
-    if (s.entry === 'line') return [k.dated([role, place && k.run(`, ${place}`, { size: s.size, color: DARK })], period, small, spacing), ...text]
-    return [k.dated([role], period, small, spacing), ...(place ? [k.para([k.run(place, { size: s.size, color: SOFT })], { after: 2 })] : []), ...text]
+    if (s.entry === 'line') return [k.dated([role, place && k.run(`, ${place}`, { size: s.size, color: DARK })], period, soft, spacing), ...text]
+    return [k.dated([role], period, soft, spacing), ...(place ? [k.para([k.run(place, soft)], { after: 2 })] : []), ...text]
   })
 }
 

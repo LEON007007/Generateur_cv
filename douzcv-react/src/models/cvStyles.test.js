@@ -19,6 +19,17 @@ test('chaque modèle a son propre style, les cinq rubriques, un aperçu et des p
   assert.equal(seen.size, TEMPLATE_CATALOG.length)
 })
 
+test('tailles et graisses dans les repères d’un CV (points)', () => {
+  const pt = (px) => Math.round(px * 7.5) / 10
+  for (const { id } of TEMPLATE_CATALOG) {
+    const { size, role, job, name, h } = cvStyle(id)
+    assert.ok(pt(size) >= 10 && pt(size) <= 12, `${id} : texte ${pt(size)}`)
+    assert.ok(h.size > role, `${id} : rubrique ${pt(h.size)}, poste ${pt(role)}`)
+    assert.ok(pt(name.size) >= 14 && name.size < job.size && pt(job.size) <= 24, `${id} : nom ${pt(name.size)}, métier ${pt(job.size)}`)
+    assert.ok([job, name, h].every(({ weight }) => weight === 400 || weight === 700), id)
+  }
+})
+
 test('anciens noms, modèles retirés et noms inconnus gardent une mise en page', () => {
   assert.deepEqual(cvStyle('Le Créatif Studio'), cvStyle('Le Créatif'))
   assert.deepEqual(cvStyle('Le Tech Lead'), cvStyle('Le Silicon Valley'))
