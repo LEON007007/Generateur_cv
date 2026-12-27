@@ -100,6 +100,18 @@ test('messages : à tous, à plusieurs, refus des destinataires ou textes invali
   assert.deepEqual(calls.at(-1), ['remove', 'notifications', `id=in.(${id},${id})`]);
 });
 
+test('signalements : liste, classement et retrait des CV partagés, identifiants vérifiés', async () => {
+  const { run, calls } = setup();
+  assert.equal((await run('GET', { query: { view: 'reports' } })).statusCode, 200);
+  const id = '3f1c2a4e-1b2c-4d5e-8f90-123456789abc';
+  assert.equal((await run('POST', { body: { action: 'closeReport', reportId: id } })).statusCode, 200);
+  assert.deepEqual(calls.at(-1), ['remove', 'chat_reports', `id=eq.${id}`]);
+  assert.equal((await run('POST', { body: { action: 'unshareCvs', userId: 'user_a' } })).statusCode, 200);
+  assert.deepEqual(calls.at(-1), ['remove', 'public_cvs', 'user_id=eq.user_a']);
+  assert.equal((await run('POST', { body: { action: 'closeReport' } })).statusCode, 400);
+  assert.equal((await run('POST', { body: { action: 'unshareCvs', userId: 'user_a&or=1' } })).statusCode, 400);
+});
+
 test('calculs : tally, inscriptions par jour, fil trié', () => {
   assert.deepEqual(tally([{ s: 'a' }, { s: 'a' }, {}], 's'), { a: 2, '—': 1 });
   const series = signupsPerDay([{ createdAt: NOW }, { createdAt: NOW - DAY }, { createdAt: NOW - 40 * DAY }], { days: 30, now: NOW });

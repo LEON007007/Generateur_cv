@@ -186,8 +186,8 @@ body.mission-theme {
 .m-offer strong { font-size: 20px; line-height: 1.25; }
 .m-offer > span { grid-column: 1; font-size: 15px; color: var(--m-ink-soft); }
 .m-offer b { grid-row: 1 / span 2; grid-column: 2; padding: 6px 12px; background: var(--m-yellow); font: 400 17px/1.2 var(--m-marker); transform: rotate(-4deg); white-space: nowrap; }
-.m-offer.is-far { background: none; border: 2px dashed rgb(11 19 32 / 24%); box-shadow: none; }
-.m-offer.is-far strong { color: var(--m-muted); }
+.m-offer em { display: inline-flex; align-items: center; gap: 4px; margin-left: 12px; color: var(--m-ink); font-style: normal; font-weight: 700; }
+.m-offer em svg { width: 16px; height: 16px; color: var(--m-red); }
 .m-match-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; margin-top: 48px; }
 .m-match-foot p { max-width: 62ch; margin: 0; font-size: 15px; line-height: 1.65; color: var(--m-ink-soft); }
 
@@ -251,8 +251,12 @@ body.mission-theme {
   .m-match-grid { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 44px; }
   .m-match-cv { width: min(56%, 260px); justify-self: center; }
   .m-match-threads { display: none; }
-  .m-match-list { position: relative; margin-top: 34px; padding-left: 26px; }
-  .m-match-list::before { content: ""; position: absolute; z-index: -1; top: -130px; bottom: 36%; left: 8px; width: 45%; border: solid var(--m-coral); border-width: 3px 0 0 3px; border-radius: 26px 0 0; }
+  .m-match-list { position: relative; margin-top: 30px; padding-left: 30px; gap: 14px; }
+  .m-match-list::before { content: ""; position: absolute; z-index: -1; top: -130px; bottom: calc(83.33% + 4.7px); left: 8px; width: 45%; border: solid var(--m-coral); border-width: 3px 0 0 3px; border-radius: 26px 0 0; }
+  /* Le fil descend d'offre en offre : une branche et une punaise pour chacune. */
+  .m-offer::before { content: ""; position: absolute; z-index: -1; bottom: 50%; left: -22px; width: 24px; height: calc(100% + 14px); border: solid var(--m-coral); border-width: 0 0 3px 3px; border-radius: 0 0 0 16px; }
+  .m-offer:first-child::before { height: 30px; }
+  .m-offer::after { content: ""; position: absolute; top: 50%; left: -6px; width: 12px; height: 12px; margin-top: -8px; border: 3px solid var(--m-ink); border-radius: 50%; background: var(--m-yellow); }
 }
 @media (max-width: 640px) {
   .m-evidence-grid { gap: 26px 18px; }
@@ -267,9 +271,11 @@ body.mission-theme {
   .m-score { flex-wrap: wrap; gap: 10px 16px; }
   .m-score strong { font-size: 88px; }
   .m-step-panel { padding: 24px; }
-  .m-offer { padding: 16px 18px; gap: 4px 12px; }
-  .m-offer strong { font-size: 17px; }
-  .m-offer b { padding: 5px 9px; font-size: 14px; }
+  .m-offer { padding: 16px 16px 16px 20px; gap: 6px 10px; }
+  .m-offer strong { grid-column: 1 / -1; font-size: 18px; }
+  .m-offer > span { font-size: 14.5px; }
+  .m-offer em { display: flex; margin: 3px 0 0; font-size: 15.5px; }
+  .m-offer b { grid-row: 2; align-self: end; padding: 5px 9px; font-size: 14px; }
   .m-match-foot .m-btn { width: 100%; }
   .m-fit-next li { padding: 20px 20px 20px 66px; }
   .m-fit-next li::before { left: 20px; font-size: 38px; }

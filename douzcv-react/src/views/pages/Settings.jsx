@@ -209,7 +209,7 @@ export default function Settings() {
 
       <section className="settings-card settings-danger" aria-labelledby="settings-danger">
         <h2 id="settings-danger"><ShieldAlert size={18} aria-hidden="true" /> Zone sensible</h2>
-        <p className="settings-help">Supprime définitivement vos CV, lettres, candidatures, e-mails envoyés et images. Votre compte reste actif.</p>
+        <p className="settings-help">Supprime définitivement vos CV (partagés compris), lettres, candidatures, discussions, e-mails envoyés et images. Votre compte reste actif.</p>
         {erase.message && <p className="settings-help" role="status">{erase.message}</p>}
         <div>
           <button type="button" className="app-btn app-btn--danger" onClick={() => setConfirmErase(true)}>
@@ -221,7 +221,7 @@ export default function Settings() {
       {confirmErase && (
         <AppDialog
           title="Effacer toutes vos données ?"
-          description="Vos CV (Mes CV compris), lettres, candidatures, historique d’e-mails et images seront supprimés. Cette action est irréversible."
+          description="Vos CV (Mes CV et CV partagés compris), lettres, candidatures, discussions, historique d’e-mails et images seront supprimés. Cette action est irréversible."
           onClose={() => setConfirmErase(false)}
           busy={erase.busy}
           footer={(

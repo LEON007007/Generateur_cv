@@ -278,7 +278,7 @@ export default function JobDetailsDialog({ job, isTracked, applied, savedCv, onT
         {applied && (
           <p className="job-applied-notice" role="status">
             {applied.state === 'queued'
-              ? 'douzCv a prévu de postuler à cette offre aujourd’hui. Pour l’éviter, retirez-la dans l’onglet « Chaque matin ».'
+              ? 'douzCv a prévu de postuler à cette offre aujourd’hui. Pour l’éviter, retirez-la dans l’onglet « Envoi automatique ».'
               : `Vous avez déjà postulé à cette offre${applied.date ? ` le ${formatDate(applied.date)}` : ''}${applied.auto ? ', par l’envoi automatique' : ''}. Le message est dans l’onglet « E-mails ».`}
           </p>
         )}

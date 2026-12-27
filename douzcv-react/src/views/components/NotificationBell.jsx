@@ -1,15 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useUser } from '@clerk/react'
 import { Bell, X } from 'lucide-react'
 import { getSupabase } from '../../models/supabaseClient'
 import { buildInbox } from '../../models/notifications'
+import { useChats, usePolling } from '../../models/chatStore'
+import { ago } from '../../models/recruit'
 import { refreshAutomation } from '../../controllers/autoCvController'
 import { listMorningReports } from '../../controllers/matinController'
 import '../styles/notifications.css'
 
 const when = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
-/** Cloche des messages de l'équipe (lecture seule), à côté du profil. */
+/** Cloche : messages reçus dans Recrutement (jusqu'à leur ouverture) et messages de l'équipe. */
 export default function NotificationBell() {
   const { isSignedIn, user } = useUser()
   const [rows, setRows] = useState([])
@@ -28,6 +31,12 @@ export default function NotificationBell() {
       listMorningReports(7).catch(() => [])
     ]).then(([{ data }, reports]) => { if (data) setRows([...data, ...reports]) }, () => {})
   }, [])
+
+  // Messages reçus : vérifiés souvent dans l'espace recrutement, chaque minute ailleurs.
+  const inRecruit = useLocation().pathname.startsWith('/recrutement')
+  const { chats, load: loadChats } = useChats()
+  const checkChats = useCallback(() => { if (user?.id && getSupabase()) loadChats(user.id) }, [user?.id, loadChats])
+  usePolling(checkChats, inRecruit ? 20000 : 60000)
 
   // Une fois par visite : candidatures automatiques tenues à jour (voir autoCvController).
   const userId = user?.id
@@ -55,13 +64,15 @@ export default function NotificationBell() {
   if (!isSignedIn || !user) return null
 
   const inbox = buildInbox({ rows, createdAt: user.createdAt, seenAt: open ? shownSeenAt : seenAt })
-  const unread = buildInbox({ rows, createdAt: user.createdAt, seenAt }).filter((message) => message.unread).length
+  const unreadChats = chats?.filter((chat) => chat.unread) || []
+  const unreadInbox = buildInbox({ rows, createdAt: user.createdAt, seenAt }).filter((message) => message.unread).length
+  const unread = unreadInbox + unreadChats.length
 
   const toggle = () => {
     if (open) return setOpen(false)
     setShownSeenAt(seenAt)
     setOpen(true)
-    if (unread) {
+    if (unreadInbox) {
       user.update({ unsafeMetadata: { ...user.unsafeMetadata, notificationsVuesLe: new Date().toISOString() } })
         .catch((error) => console.warn('[notifications] Enregistrement de la lecture impossible :', error?.message))
     }
@@ -89,6 +100,13 @@ export default function NotificationBell() {
             <button type="button" className="notif-close" onClick={() => setOpen(false)} aria-label="Fermer les notifications"><X size={18} /></button>
           </div>
           <ul className="notif-list">
+            {unreadChats.map((chat) => (
+              <li key={chat.id} className="is-unread is-chat">
+                <strong><Link to={`/recrutement/messages/${chat.id}`} onClick={() => setOpen(false)}>{chat.name} vous a écrit</Link></strong>
+                <p>Pour : {chat.subject}{'\n'}« {chat.preview}{chat.preview.length >= 160 ? '…' : ''} »</p>
+                <time dateTime={chat.at}>{ago(chat.at)}. Touchez pour répondre</time>
+              </li>
+            ))}
             {inbox.map((message) => (
               <li key={message.id} className={message.unread ? 'is-unread' : ''}>
                 <strong>{message.title}</strong>
@@ -97,7 +115,7 @@ export default function NotificationBell() {
               </li>
             ))}
           </ul>
-          <p className="notif-foot">Messages de l’équipe DouzCv et rapports du matin. Pas de réponse possible ici.</p>
+          <p className="notif-foot">Messages reçus dans Recrutement, messages de l’équipe DouzCv et rapports du matin.</p>
         </div>
       )}
     </div>

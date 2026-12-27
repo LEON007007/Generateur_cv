@@ -33,76 +33,45 @@ const WELCOME = {
   label: 'Visite complète',
   steps: () => [
     {
+      // Texte lu par la voix enregistrée (public/guide/voix) : à garder mot pour mot.
       pose: 'salut',
       title: 'Bienvenue sur DouzCV !',
       text: 'Salut, moi c’est Léon, fondateur de DouzCV. En quelques étapes, je te montre comment créer un CV qui décroche des entretiens et trouver les offres faites pour toi.'
     },
     {
       pose: 'presente',
-      title: '1. Choisis ton modèle',
-      text: '12 mises en page pensées pour différents parcours : classique, créatif, tech, international… Tu peux changer de modèle à tout moment sans perdre ce que tu as écrit.',
+      title: 'Crée ton CV',
+      text: 'Choisis un des 12 modèles, puis remplis-le. Tu as déjà un CV ? Importe-le en PDF ou en Word, tu n’auras plus qu’à vérifier.',
       target: nav('/modeles')
     },
     {
       pose: 'pointe',
-      title: '2. Remplis ton CV',
-      text: 'Dans l’éditeur, tu complètes ton profil, tes expériences, ta formation et tes compétences, avec l’aperçu en direct. Tu as déjà un CV ? Importe-le en PDF ou en Word.',
-      target: nav('/editeur')
-    },
-    {
-      pose: 'astuce',
-      title: 'Astuce : l’IA t’aide à écrire',
-      text: 'Sous les champs, « Rédiger avec IA » reformule ton résumé et tes expériences de façon plus professionnelle. Elle n’invente rien : relis toujours ses propositions.'
-    },
-    {
-      pose: 'presente',
-      title: '3. Ta lettre de motivation',
-      text: 'Indique le poste et colle l’annonce : l’IA rédige le corps de ta lettre à partir de ton CV. Tu ajoutes ta signature, puis tu la télécharges en PDF.',
-      target: nav('/lettre-motivation')
-    },
-    {
-      pose: 'pointe',
-      title: '4. Exporte tes documents',
-      text: 'Dans l’éditeur, le bouton « Exporter » te donne ton CV en PDF, en Word (.docx) ou en texte brut pour les logiciels de recrutement.'
-    },
-    {
-      pose: 'presente',
-      title: '5. Mes CV',
-      text: 'Enregistre plusieurs versions de ton CV, une par métier visé par exemple. Reprends-les, duplique-les, renomme-les, et choisis celle qui part avec tes candidatures.',
-      target: nav('/mes-cv')
-    },
-    {
-      pose: 'pointe',
-      title: '6. Mes candidatures',
-      text: 'Choisis un CV dans Mes CV pour débloquer cet espace. Les offres de plus de 10 sites (Cameroun, Côte d’Ivoire, Nigeria, Ghana, télétravail) y sont réunies, et l’IA les classe selon ton CV.',
+      title: 'douzCv postule pour toi',
+      text: 'C’est le cœur de l’application. Chaque matin à 7 h, 14 sites d’emploi sont lus et tu reçois les offres proches de ton CV. Si tu l’actives, tes candidatures partent toutes seules.',
       target: nav('/candidatures')
     },
     {
       pose: 'astuce',
-      title: 'Compatibilité et CV adapté',
-      text: 'Ouvre une offre et teste ta compatibilité : un score sur 100, tes atouts et ce qui te manque. À partir de 50/100, l’IA crée une copie de ton CV adaptée à l’offre.'
+      title: 'Ta lettre en un clic',
+      text: 'Donne le poste et colle l’annonce : l’IA écrit la lettre à partir de ton CV. Tu relis, tu signes, tu télécharges.',
+      target: nav('/lettre-motivation')
     },
     {
       pose: 'presente',
-      title: 'Postule et suis tout',
-      text: 'Envoie ta candidature par e-mail depuis ton Gmail, sans quitter DouzCV, puis suis chaque offre : à postuler, envoyée, entretien, offre reçue…'
-    },
-    {
-      pose: 'pointe',
-      title: 'Ton profil et tes paramètres',
-      text: 'Touche ton profil, en haut à droite, pour ouvrir les Paramètres : ton compte, ton mot de passe, la connexion Gmail et l’assistance si tu as besoin d’aide.',
-      target: ['.user-account-badge']
+      title: 'Un CV par métier',
+      text: 'Range ici tes différentes versions et choisis celle qui part avec tes candidatures.',
+      target: nav('/mes-cv')
     },
     {
       pose: 'reflechit',
-      title: 'Une question ?',
-      text: 'Ce bouton « ? » relance le guide de la page où tu te trouves, quand tu veux. Et si tu bloques, l’équipe DouzCV te répond par e-mail ou sur WhatsApp depuis les Paramètres.',
+      title: 'Besoin de moi ?',
+      text: 'Touche « ? » sur n’importe quelle page : je t’explique celle où tu te trouves.',
       target: ['.guide-help-button']
     },
     {
       pose: 'fete',
       title: 'À toi de jouer !',
-      text: 'Tout est enregistré automatiquement dans ton compte. Commence par choisir ton modèle : je t’accompagne à chaque étape.',
+      text: 'Tout s’enregistre tout seul dans ton compte. On commence par le modèle ?',
       cta: { label: 'Choisir mon modèle', to: '/modeles' }
     }
   ]
@@ -116,20 +85,15 @@ const APPLICATIONS_LOCKED = {
   when: ({ applicationsLocked }) => applicationsLocked,
   steps: () => [
     {
-      pose: 'salut',
-      title: 'Tes candidatures',
-      text: 'C’est ici que tu trouves des offres d’emploi et que tu postules. Mais d’abord, choisis le CV qui partira avec tes candidatures.'
-    },
-    {
       pose: 'pointe',
-      title: 'Choisis ton CV',
-      text: 'Prends un CV de Mes CV bien rempli, puis « Utiliser pour mes candidatures ». L’espace se débloque aussitôt.',
+      title: 'Choisis d’abord ton CV',
+      text: 'C’est lui qui partira avec tes candidatures. Prends un CV bien rempli : l’espace s’ouvre aussitôt.',
       target: ['.cv-lock-picker']
     },
     {
       pose: 'astuce',
-      title: 'Pas encore de CV enregistré ?',
-      text: 'Remplis ton CV dans l’éditeur, puis clique « Enregistrer » : il arrive dans Mes CV et tu pourras le choisir ici.',
+      title: 'Pas encore de CV ?',
+      text: 'Remplis-le dans l’éditeur, puis touche « Enregistrer ». Tu le retrouveras ici.',
       cta: { label: 'Aller à l’éditeur', to: '/editeur' }
     }
   ]
@@ -142,43 +106,28 @@ const APPLICATIONS = {
   when: ({ applicationsLocked }) => !applicationsLocked,
   steps: () => [
     {
-      pose: 'salut',
-      title: 'Ton espace candidatures',
-      text: 'Je te montre comment trouver les bonnes offres et postuler en quelques clics.'
-    },
-    {
       pose: 'presente',
-      title: 'Les offres du moment',
-      text: 'Les offres de plus de 10 sites sont réunies ici. Choisis la période (24 h à 30 jours) et filtre par poste, entreprise ou ville.',
-      target: ['.offers-search-panel']
-    },
-    {
-      pose: 'astuce',
-      title: 'Classées par l’IA',
-      text: 'L’IA lit ton CV et classe les offres selon le sens de ton métier, pas seulement les mots exacts. Le badge « Pour vous » signale les plus proches de ton profil.',
-      target: ['.offers-ai-status', '.offers-profile']
+      title: 'L’envoi automatique',
+      text: 'Programme-le une fois : chaque jour, douzCv cherche les offres et postule avec ton CV. Commence par le mode essai : les e-mails arrivent chez toi, pas chez les recruteurs.',
+      target: ['.autopilot-actions', '.morning-card']
     },
     {
       pose: 'pointe',
-      title: 'Voir les détails',
-      text: 'Ouvre une offre : missions, profil recherché, expérience demandée, date limite et contact du recruteur.',
-      target: ['.offers-details-btn']
-    },
-    {
-      pose: 'reflechit',
-      title: 'Teste ta compatibilité',
-      text: 'Dans les détails, « Tester ma compatibilité » donne un score sur 100, tes atouts et ce qui te manque. À partir de 50/100, « Adapter mon CV » crée une copie adaptée dans Mes CV, sans rien inventer.'
-    },
-    {
-      pose: 'presente',
-      title: 'Suis et postule',
-      text: '« Suivre » range l’offre dans ton suivi. Quand l’e-mail du recruteur est connu, postule depuis ton Gmail : l’onglet E-mails garde l’historique de tes envois.',
+      title: 'Tes quatre onglets',
+      text: '« Offres » pour chercher, « Envoi auto » pour régler les envois, « Suivi » pour savoir où tu en es, « E-mails » pour relire ce qui est parti.',
       target: ['.applications-view-switcher']
     },
     {
-      pose: 'bravo',
-      title: 'C’est parti !',
-      text: 'Bonne chasse ! Le bouton « ? » en haut relance ce guide quand tu veux.'
+      pose: 'astuce',
+      title: 'Les offres pour ton CV',
+      text: 'L’IA les classe selon ton métier. Passe sur « Toutes » pour élargir la recherche.',
+      target: ['.offers-results']
+    },
+    {
+      pose: 'reflechit',
+      title: 'Avant de postuler',
+      text: 'Ouvre les détails : ta compatibilité sur 100, un CV adapté à l’offre et la lettre qui va avec.',
+      target: ['.offers-details-btn']
     }
   ]
 }
@@ -189,37 +138,27 @@ const EDITOR = {
   paths: ['/editeur'],
   steps: () => [
     {
-      pose: 'salut',
-      title: 'L’éditeur de CV',
-      text: 'Ici, tu remplis ton CV et l’aperçu se met à jour en direct. Sur téléphone, passe de « Formulaire » à « Aperçu » avec les onglets.'
-    },
-    {
-      pose: 'pointe',
-      title: 'Remplis chaque section',
-      text: 'Infos personnelles, résumé, expériences, formation, compétences, langues : ouvre chaque section et complète-la.',
-      target: ['.editor-left-panel']
-    },
-    {
-      pose: 'astuce',
-      title: 'Rédiger avec IA',
-      text: 'Sous les champs de texte, « Rédiger avec IA » propose une version plus percutante de ce que tu as écrit. Garde, modifie ou annule : c’est toi qui décides.'
-    },
-    {
       pose: 'presente',
-      title: 'Importer un CV existant',
-      text: 'PDF, Word ou texte : DouzCV lit ton ancien CV et remplit les champs pour toi. Vérifie ensuite chaque section.',
+      title: 'Tu as déjà un CV ?',
+      text: 'Importe-le en PDF, Word ou texte : les champs se remplissent, tu vérifies.',
       target: ['.btn-import-cv']
     },
     {
       pose: 'pointe',
-      title: 'Enregistre dans Mes CV',
-      text: '« Enregistrer » garde cette version dans Mes CV : tu pourras la retrouver, la dupliquer ou l’utiliser pour tes candidatures.',
+      title: 'Remplis, section par section',
+      text: 'L’aperçu suit en direct. Sous les textes, « Rédiger avec IA » propose une version plus percutante : tu gardes ou tu annules.',
+      target: ['.editor-left-panel']
+    },
+    {
+      pose: 'astuce',
+      title: 'Enregistre',
+      text: 'Ton CV rejoint « Mes CV », prêt pour tes candidatures.',
       target: ['.btn-save-cv']
     },
     {
       pose: 'bravo',
-      title: 'Exporte ton CV',
-      text: '« Exporter » te donne ton CV en PDF, en Word ou en texte pour les logiciels de recrutement.',
+      title: 'Télécharge',
+      text: '« Exporter » te donne ton CV en PDF, en Word ou en texte.',
       target: ['.editor-subheader-actions .btn-primary']
     }
   ]
@@ -232,20 +171,21 @@ const MY_CVS = {
   steps: () => [
     {
       pose: 'presente',
-      title: 'Ta bibliothèque de CV',
-      text: 'Chaque CV enregistré est ici, avec son aperçu. Les CV adaptés à une offre y arrivent aussi.'
-    },
-    {
-      pose: 'pointe',
-      title: 'Modifier ou utiliser',
-      text: '« Modifier » rouvre le CV dans l’éditeur. « Utiliser pour mes candidatures » le choisit pour postuler et débloque l’espace Candidatures.',
-      target: ['.mycv-actions']
+      title: 'Tous tes CV sont ici',
+      text: 'Modifie-les, ou touche « Utiliser pour mes candidatures » pour choisir celui qui part aux recruteurs.',
+      target: ['.mycv-use', '.mycv-actions']
     },
     {
       pose: 'astuce',
       title: 'Une version par métier',
-      text: 'Duplique un CV pour en faire une version par métier visé, renomme-le pour t’y retrouver, ou supprime ceux dont tu n’as plus besoin.',
+      text: 'Duplique un CV, renomme-le et adapte-le : tu gardes l’original.',
       target: ['.mycv-actions-secondary']
+    },
+    {
+      pose: 'pointe',
+      title: 'Fais-toi trouver',
+      text: '« Envoyer vers Recrutement » montre une copie de ton CV aux membres qui recrutent. Tu la retires quand tu veux.',
+      target: ['.mycv-share', '.mycv-tabs']
     }
   ]
 }
@@ -256,26 +196,21 @@ const COVER_LETTER = {
   paths: ['/lettre-motivation'],
   steps: () => [
     {
-      pose: 'presente',
-      title: 'Ta lettre de motivation',
-      text: 'Elle reprend automatiquement tes coordonnées depuis ton CV. Il te reste à la cibler sur l’offre.'
-    },
-    {
       pose: 'pointe',
-      title: 'Destinataire et poste',
-      text: 'Indique l’entreprise, le recruteur et le poste visé, puis choisis le style de ta lettre.',
+      title: 'À qui écris-tu ?',
+      text: 'Indique l’entreprise et le poste. Tes coordonnées viennent déjà de ton CV.',
       target: ['section[aria-labelledby="cover-letter-recipient-title"]']
     },
     {
       pose: 'astuce',
       title: 'Laisse l’IA rédiger',
-      text: 'Colle l’annonce ou les missions clés, puis « Générer le corps (IA) ». Relis et personnalise le texte avant de l’envoyer.',
+      text: 'Colle l’annonce, puis touche « Rédiger la lettre avec l’IA ». Relis toujours avant d’envoyer.',
       target: ['section[aria-labelledby="cover-letter-offer-title"]']
     },
     {
       pose: 'bravo',
       title: 'Signe et télécharge',
-      text: 'Dessine ta signature, puis « Télécharger PDF ». Ta lettre est prête.'
+      text: 'Dessine ta signature, puis touche « Télécharger PDF ». Ta lettre est prête.'
     }
   ]
 }
@@ -287,15 +222,21 @@ const TEMPLATES = {
   steps: () => [
     {
       pose: 'presente',
-      title: 'Choisis ton modèle',
-      text: '12 modèles pour tous les parcours. Filtre par catégorie pour trouver celui qui te ressemble.',
-      target: ['.templates-filter-desktop', '.templates-catalog']
+      title: 'Trouve ton style',
+      text: '12 modèles, tous faits pour être bien lus par les logiciels de recrutement. Filtre par catégorie.',
+      target: ['.category-list-button', '.templates-filter-desktop']
     },
     {
       pose: 'pointe',
-      title: 'Utiliser ce modèle',
-      text: 'Clique « Utiliser ce modèle » : tu arrives dans l’éditeur. Tu pourras changer de modèle plus tard sans perdre ton contenu.',
+      title: 'Touche « Utiliser ce modèle »',
+      text: 'Tu arrives dans l’éditeur. Tu pourras changer de modèle plus tard sans rien perdre.',
       target: ['.templates-grid']
+    },
+    {
+      pose: 'fete',
+      title: 'Une pause ?',
+      text: '« JOUER » lance « Licencié par SMS », mon jeu de bagarre de bureau.',
+      target: ['.game-promo']
     }
   ]
 }
@@ -306,44 +247,22 @@ const SETTINGS = {
   paths: ['/parametres'],
   steps: () => [
     {
-      pose: 'salut',
-      title: 'Tes paramètres',
-      text: 'C’est ici que tu gères ton compte DouzCV. Je te fais faire le tour en quelques secondes.'
-    },
-    {
       pose: 'pointe',
-      title: 'Ton compte',
-      text: 'Ton nom et ton adresse e-mail. Le bouton « Se déconnecter » ferme ta session sur cet appareil : tout reste enregistré dans ton compte.',
-      target: ['.settings-account']
+      title: 'Connecte ton Gmail',
+      text: 'Tes candidatures partent de ta propre adresse, et tu les retrouves dans tes « Envoyés ».',
+      target: ['.settings-gmail']
     },
     {
       pose: 'presente',
       title: 'Besoin d’aide ?',
-      text: 'L’assistance DouzCV te répond par e-mail ou sur WhatsApp. Touche l’un des deux pour nous écrire directement.',
+      text: 'Écris-nous par e-mail ou sur WhatsApp.',
       target: ['.settings-support']
     },
     {
-      pose: 'astuce',
-      title: 'Ton mot de passe',
-      text: 'Change ton mot de passe ici. Tu te connectes avec Google ? Tu peux aussi en définir un pour te connecter avec ton e-mail.',
-      target: ['.settings-password']
-    },
-    {
-      pose: 'pointe',
-      title: 'Envoie depuis ton Gmail',
-      text: 'Connecte ton Gmail pour envoyer tes candidatures depuis ta propre adresse : elles apparaissent dans tes « Envoyés ».',
-      target: ['.settings-gmail']
-    },
-    {
       pose: 'reflechit',
-      title: 'Zone sensible',
-      text: 'Ce bouton efface tous tes CV, lettres et candidatures, sans retour possible. Ton compte reste actif. Utilise-le seulement si tu veux tout recommencer.',
+      title: 'Attention ici',
+      text: 'Ce bouton efface tous tes CV, lettres et candidatures, sans retour possible.',
       target: ['.settings-danger']
-    },
-    {
-      pose: 'bravo',
-      title: 'Tu sais tout !',
-      text: 'Le bouton « ? » en haut relance ce guide quand tu veux.'
     }
   ]
 }

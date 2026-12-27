@@ -6,18 +6,20 @@ import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicErro
 
 const RATE = { limit: 120, windowMs: 60 * 1000 };
 const CLERK_USER_ID = /^user_[A-Za-z0-9]+$/;
-const VIEWS = new Set(['overview', 'user', 'templates', 'applications', 'offers', 'messages']);
+const VIEWS = new Set(['overview', 'user', 'templates', 'applications', 'offers', 'messages', 'reports']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_RECIPIENTS = 500;
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
 const text = (value, max) => (value === null || value === undefined || String(value).trim() === '' ? null : String(value).trim().slice(0, max));
 
 /**
- * GET  /api/admin/data?view=overview|user|templates|applications|offers|messages (&id=user_… pour view=user, &period=7d|30d pour view=overview)
+ * GET  /api/admin/data?view=overview|user|templates|applications|offers|messages|reports (&id=user_… pour view=user, &period=7d|30d pour view=overview)
  * POST /api/admin/data { action: 'template', templateId, hidden, position, title, badge }
  *                      { action: 'deleteOffer', offerId }
  *                      { action: 'sendMessage', to: 'all' | ['user_…'], title, body }
  *                      { action: 'deleteMessage', messageIds: [uuid] }
+ *                      { action: 'closeReport', reportId: uuid }
+ *                      { action: 'unshareCvs', userId: 'user_…' }
  * Réservé aux comptes de ADMIN_USER_IDS, vérifié à chaque appel. Dépendances injectables pour les tests.
  */
 export function createAdminDataController({ getUserId = getClerkUserId, clerk, db, env = process.env, now = () => Date.now() } = {}) {
@@ -113,6 +115,16 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
         allUsers(admins)
       ]);
       return { messages, users: users.map(({ id, name, email, imageUrl }) => ({ id, name, email, imageUrl })) };
+    },
+
+    // Signalements de l'espace recrutement, avec le nombre de CV encore partagés par la personne signalée.
+    async reports(admins) {
+      const [reports, shared, users] = await Promise.all([
+        database().rows('chat_reports', 'select=id,reporter_id,reported_id,reason,excerpt,created_at&order=created_at.desc&limit=200'),
+        database().rows('public_cvs', 'select=user_id'),
+        allUsers(admins)
+      ]);
+      return { reports, shared: tally(shared, 'user_id'), users: users.map(({ id, name, email, imageUrl, banned }) => ({ id, name, email, imageUrl, banned })) };
     }
   };
 
@@ -153,6 +165,16 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
       await database().remove('notifications', `id=in.(${ids.join(',')})`);
       return {};
     }
+    if (action === 'closeReport') {
+      if (!UUID.test(String(body.reportId))) throw fail(400, 'INVALID_REPORT', 'Signalement invalide.');
+      await database().remove('chat_reports', `id=eq.${body.reportId}`);
+      return {};
+    }
+    if (action === 'unshareCvs') {
+      if (!CLERK_USER_ID.test(String(body.userId))) throw fail(400, 'INVALID_TARGET', 'Utilisateur invalide.');
+      await database().remove('public_cvs', `user_id=eq.${body.userId}`);
+      return {};
+    }
     throw fail(400, 'INVALID_ACTION', 'Action inconnue.');
   }
 
@@ -176,7 +198,7 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
       }
       if (req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée', code: 'METHOD_NOT_ALLOWED' });
       const result = await act(req.body);
-      securityLog('admin_action', { adminId: userId, action: req.body?.action, target: req.body?.templateId || req.body?.offerId || req.body?.messageIds?.length || (req.body?.to === 'all' ? 'all' : req.body?.to?.length) });
+      securityLog('admin_action', { adminId: userId, action: req.body?.action, target: req.body?.templateId || req.body?.offerId || req.body?.reportId || req.body?.userId || req.body?.messageIds?.length || (req.body?.to === 'all' ? 'all' : req.body?.to?.length) });
       return res.status(200).json({ ok: true, ...result });
     } catch (error) {
       const { status, message } = publicError(error, 'Action impossible pour le moment.');

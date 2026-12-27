@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { parseCvDate } from '../../models/cvDates'
 import '../styles/date-picker.css'
 
 /**
@@ -10,27 +11,11 @@ import '../styles/date-picker.css'
  * sections repliables de l'éditeur et s'ouvre vers le haut s'il manque de place en bas.
  */
 const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.']
-const MONTH_ROOTS = ['jan', 'fev', 'mar', 'avr', 'mai', 'juin', 'juil', 'aou', 'sep', 'oct', 'nov', 'dec']
 export const PRESENT_LABEL = 'Présent'
 const POP_WIDTH = 284
 const POP_HEIGHT = 300
 
 const normalize = (value) => String(value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-
-// Lit une valeur existante (« janv 2023 », « 03/2023 », « 2023 »…) pour présélectionner le calendrier.
-export function parseCvDate(value) {
-  const text = normalize(value)
-  const year = Number(text.match(/(19|20)\d{2}/)?.[0]) || null
-  let month = null
-  const numeric = text.match(/\b(0?[1-9]|1[0-2])[/.-](19|20)\d{2}/)
-  if (numeric) month = Number(numeric[1]) - 1
-  else {
-    // « juil » et « juin » avant « jan » : on teste les racines les plus longues d'abord.
-    const order = MONTH_ROOTS.map((root, index) => ({ root, index })).sort((a, b) => b.root.length - a.root.length)
-    month = order.find(({ root }) => new RegExp(`\\b${root}`).test(text))?.index ?? null
-  }
-  return { year, month }
-}
 
 export default function MonthYearPicker({ value, onChange, placeholder = 'Mois année', allowPresent = false, label }) {
   const [open, setOpen] = useState(false)

@@ -1,5 +1,23 @@
-/* Onglet « Chaque matin » : réglages et rapports de 7 h */
-.morning-tab-short { display: none; }
+/* Carte d'accueil de l'espace Candidatures : l'envoi automatique en premier */
+.autopilot { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 28px 56px; margin-bottom: 24px; padding: 32px 36px; border: 1px solid var(--m-line); border-radius: 20px; color: var(--m-ink); background: #fff; box-shadow: var(--m-shadow); }
+.autopilot h2 { max-width: 15ch; margin: 0; color: var(--m-ink); font-family: var(--m-display, 'Anton', sans-serif); font-size: clamp(32px, 3.5vw, 48px); font-weight: 400; line-height: 1.04; text-transform: uppercase; text-wrap: balance; }
+.autopilot-state { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--m-ink-soft); font-size: 14px; font-weight: 700; }
+.autopilot-state::before { content: ''; width: 9px; height: 9px; border: 2px solid currentColor; border-radius: 50%; }
+.autopilot-state.is-on { color: #116B35; }
+.autopilot-state.is-on::before { border-color: #22C55E; background: #22C55E; }
+.autopilot-text { max-width: 52ch; margin: 12px 0 0; color: var(--m-ink-soft); font-size: 15.5px; line-height: 1.55; }
+.autopilot-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.autopilot-actions .app-btn { min-height: 48px; }
+.autopilot-steps { margin: 0; padding: 0; list-style: none; }
+.autopilot-steps li { position: relative; display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: baseline; gap: 12px; padding: 0 0 22px 28px; }
+.autopilot-steps li:last-child { padding-bottom: 0; }
+.autopilot-steps li::before { content: ''; position: absolute; top: 14px; bottom: -14px; left: 6px; width: 3px; background: var(--m-yellow); }
+.autopilot-steps li:last-child::before { display: none; }
+.autopilot-steps li::after { content: ''; position: absolute; top: 7px; left: 0; width: 15px; height: 15px; border: 3px solid var(--m-ink); border-radius: 50%; background: var(--m-yellow); }
+.autopilot-steps strong { color: var(--m-ink); font-family: var(--m-display, 'Anton', sans-serif); font-size: 23px; font-weight: 400; white-space: nowrap; }
+.autopilot-steps span { color: var(--m-ink-soft); font-size: 15px; line-height: 1.45; }
+
+/* Onglet « Envoi automatique » : réglages, candidatures et rapports */
 .morning { display: grid; gap: 24px; }
 .morning-card { padding: 28px; border: 1px solid var(--m-line); border-radius: 20px; background: var(--m-paper, #FFFDF8); box-shadow: var(--m-shadow); }
 .morning-card h3 { margin: 0 0 14px; font-size: 18px; color: var(--m-ink); }
@@ -7,6 +25,8 @@
 .morning-head > div { flex: 1 1 260px; }
 .morning-head h2 { margin: 0; font-size: 22px; line-height: 1.25; color: var(--m-ink); }
 .morning-head p { max-width: 62ch; margin: 6px 0 0; color: var(--m-ink-soft); font-size: 15px; line-height: 1.55; }
+.morning-step { margin: 30px 0 0 !important; font-size: 16px !important; }
+.morning-step + .morning-fields { margin-top: 12px; }
 .morning-icon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 14px; color: var(--m-ink); background: var(--m-yellow); }
 .morning-state { padding: 5px 12px; border-radius: 999px; color: var(--m-ink-soft); background: #ECEBE7; font-size: 13px; font-weight: 700; }
 .morning-state.is-on { color: #116B35; background: #DCFCE7; }
@@ -97,7 +117,22 @@
 .job-applied-notice { margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; color: #0F4F29; background: #DCFCE7; font-size: 14.5px; font-weight: 600; line-height: 1.5; }
 
 @media (max-width: 760px) {
-  .morning-tab-short { display: inline; }
+  .autopilot { grid-template-columns: minmax(0, 1fr); gap: 22px; margin: 14px 0 0; padding: 22px 18px; border-radius: 18px; }
+  .autopilot h2 { max-width: none; font-size: 31px; }
+  .morning { margin-top: 14px; gap: 16px; }
+  .morning-head { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: space-between; gap: 14px; }
+  .morning-head > div { grid-row: 2; grid-column: 1 / -1; }
+  .morning-state { justify-self: end; }
+  .autopilot-text { margin-top: 10px; font-size: 14.5px; }
+  .autopilot-actions { gap: 10px; margin-top: 16px; }
+  .autopilot-actions .app-btn { width: 100%; }
+  /* Une frise d'une ligne : trois heures, trois mots. */
+  .autopilot-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .autopilot-steps li { display: block; padding: 22px 10px 0 0; }
+  .autopilot-steps li::before { top: 6px; right: 0; bottom: auto; left: 8px; width: auto; height: 3px; }
+  .autopilot-steps li::after { top: 0; }
+  .autopilot-steps strong { font-size: 19px; }
+  .autopilot-steps span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; }
   .morning-card { padding: 20px 16px; }
   .morning-fields, .morning-apply { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .morning-path { grid-template-columns: minmax(0, 1fr); }

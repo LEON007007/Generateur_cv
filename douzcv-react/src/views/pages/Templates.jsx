@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCVStore } from '../../models/cvStore'
-import { Check } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import GamePromo from '../components/GamePromo'
 import { useTemplateCatalog } from '../../controllers/templateSettingsController'
 import { TEMPLATE_PREVIEWS } from '../../models/templateCatalog'
@@ -173,6 +173,45 @@ const TemplateCard = ({ id, title, category, description, badge, accentColor = '
   )
 }
 
+/** Téléphone : les catégories en liste déroulante aux couleurs de l'application. */
+function CategoryList({ categories, value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const box = useRef(null)
+  const button = useRef(null)
+  const current = categories.find((category) => category.value === value)
+
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const close = (event) => { if (!box.current?.contains(event.target)) setIsOpen(false) }
+    const onKey = (event) => { if (event.key === 'Escape') { setIsOpen(false); button.current?.focus() } }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', onKey) }
+  }, [isOpen])
+
+  return (
+    <div className={`category-list${isOpen ? ' is-open' : ''}`} ref={box}>
+      <button type="button" ref={button} className="category-list-button" aria-expanded={isOpen} aria-controls="category-list-options" onClick={() => setIsOpen(!isOpen)}>
+        <span><small>Catégorie</small>{current.label}</span>
+        <ChevronDown size={22} aria-hidden="true" />
+      </button>
+      {isOpen && (
+        <ul id="category-list-options">
+          {categories.map((category) => (
+            <li key={category.value}>
+              <button type="button" aria-pressed={category.value === value} onClick={() => { onChange(category.value); setIsOpen(false); button.current?.focus() }}>
+                <span className="category-list-check" aria-hidden="true">{category.value === value && <Check size={15} strokeWidth={3} />}</span>
+                {category.label}
+                <span className="category-list-count">{category.count}<span className="sr-only"> modèles</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 export default function Templates() {
   const navigate = useNavigate()
   const { selectedTemplate, setSelectedTemplate, setAccentColor } = useCVStore()
@@ -186,7 +225,7 @@ export default function Templates() {
     { label: 'Tech & Moderne', value: 'Tech & Moderne' },
     { label: 'Créatif & Design', value: 'Créatif & Design' },
     { label: 'Compact & Spécialisé', value: 'Compact & Spécialisé' }
-  ]
+  ].map((category) => ({ ...category, count: category.value === 'Tous' ? templatesList.length : templatesList.filter((t) => t.category === category.value).length }))
 
   const filteredTemplates = filterCategory === 'Tous'
     ? templatesList
@@ -231,16 +270,7 @@ export default function Templates() {
             </button>
           ))}
         </div>
-        <select
-          className="templates-filter-mobile"
-          aria-labelledby="templates-filter-label"
-          value={filterCategory}
-          onChange={(event) => setFilterCategory(event.target.value)}
-        >
-          {categories.map((category) => (
-            <option key={category.value} value={category.value}>{category.label}</option>
-          ))}
-        </select>
+        <CategoryList categories={categories} value={filterCategory} onChange={setFilterCategory} />
 
         {filteredTemplates.length > 0 ? (
           <div className="templates-grid" aria-live="polite">

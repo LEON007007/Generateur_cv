@@ -181,22 +181,26 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
       </div>
 
       <div className="offers-bar">
-      <div className="offers-summary" role="status">
-        {loading ? (
-          <span>Lecture des sites d’emploi du Cameroun et des pays voisins…</span>
-        ) : words.length ? (
-          <span><strong>{rows.length}</strong> offre{rows.length > 1 ? 's' : ''} pour « {keyword} »</span>
-        ) : (
-          <>
-            <span>
-              {showAll
-                ? <><strong>{scored.length}</strong> offres publiées ({PERIODS.find((p) => p.value === days)?.label})</>
-                : <><strong>{matching.length}</strong> offre{matching.length > 1 ? 's' : ''} correspond{matching.length > 1 ? 'ent' : ''} à votre CV, sur {scored.length} publiées</>}
-            </span>
-            <button type="button" className="offers-toggle-all" onClick={() => setShowAll((value) => !value)}>
-              {showAll ? 'Seulement celles de mon CV' : `Voir toutes les offres (${scored.length})`}
-            </button>
-          </>
+      <div className="offers-results">
+        <div className="offers-results-count" role="status">
+          {loading ? (
+            <span>Lecture des sites d’emploi du Cameroun et des pays voisins…</span>
+          ) : (
+            <>
+              <strong>{rows.length}</strong>
+              <span>
+                offre{rows.length > 1 ? 's' : ''}{onlyWithEmail && ' avec e-mail'}
+                {words.length ? ` pour « ${keyword} »` : showAll ? ` publiée${rows.length > 1 ? 's' : ''}` : ' pour votre CV'}
+                <small>sur {scored.length} publiées en {PERIODS.find((p) => p.value === days)?.label}</small>
+              </span>
+            </>
+          )}
+        </div>
+        {!loading && !words.length && (
+          <div className="offers-scope" role="group" aria-label="Offres affichées">
+            <button type="button" aria-pressed={!showAll} onClick={() => setShowAll(false)}>Pour mon CV <b>{matching.length}</b></button>
+            <button type="button" aria-pressed={showAll} onClick={() => setShowAll(true)}>Toutes <b>{scored.length}</b></button>
+          </div>
         )}
       </div>
       <div className="offers-tools">
@@ -259,6 +263,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
             ))}
           </tbody>
         </table>
+        {loading && !rows.length && <div className="offers-skeleton" aria-hidden="true"><i /><i /><i /></div>}
         {!loading && !rows.length && (
           <div className="offers-empty">
             {words.length

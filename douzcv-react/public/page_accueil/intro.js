@@ -44,12 +44,12 @@
 
   // ─── Mélodie ───────────────────────────────────────────────────────────────
   // Boîte à musique sur un tapis de cordes, fabriquée par le navigateur (aucun fichier à télécharger).
-  // Les navigateurs interdisent le son avant un geste du visiteur : s'il est bloqué, il part au premier clic ou à la première touche.
+  // Les navigateurs interdisent le son avant un geste du visiteur : s'il est bloqué, un bouton « Activer le son » s'affiche et le premier toucher, où qu'il soit, lance la mélodie.
   const music = (() => {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio || store(localStorage, 'douzcv:guide:son') === 'off') return { start() {}, stop() {} };
-    const gestures = ['pointerdown', 'pointerup', 'keydown'];
-    let context; let master; let playing = false; let stopped = false;
+    const gestures = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+    let context; let master; let button; let playing = false; let stopped = false;
     const note = (midi, at, length, peak, attack, type) => {
       const wave = context.createOscillator(); const gain = context.createGain();
       wave.type = type; wave.frequency.value = 440 * 2 ** ((midi - 69) / 12);
@@ -59,12 +59,13 @@
     const play = () => {
       if (playing || stopped || context.state !== 'running') return;
       playing = true;
+      button?.remove();
       const from = context.currentTime + 0.05;
       const tone = context.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 3200;
       const echo = context.createDelay(1); echo.delayTime.value = 0.36;
       const again = context.createGain(); again.gain.value = 0.34;
       master.connect(tone).connect(context.destination); tone.connect(echo); echo.connect(again).connect(echo); again.connect(context.destination);
-      master.gain.setValueAtTime(0, from); master.gain.linearRampToValueAtTime(0.5, from + 0.7);
+      master.gain.setValueAtTime(0, from); master.gain.linearRampToValueAtTime(1.5, from + 0.7);
       // Do, la mineur, fa, sol : 2,4 s chacun, deux tours.
       const bars = [[48, 55, 64], [45, 52, 60], [41, 53, 60], [43, 55, 62]];
       const tune = [[76, 0, 79, 84, 0, 83, 79, 0], [76, 0, 72, 76, 0, 81, 79, 0], [77, 0, 81, 84, 0, 81, 79, 0], [79, 0, 74, 79, 0, 83, 86, 0]];
@@ -81,6 +82,14 @@
         context = new Audio(); master = context.createGain();
         gestures.forEach((name) => addEventListener(name, unlock));
         unlock(); play();
+        setTimeout(() => {
+          if (playing || stopped) return;
+          button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'intro-son';
+          button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>Activer le son';
+          box.append(button);
+        }, 300);
       },
       stop() {
         if (!context || stopped) return;

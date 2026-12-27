@@ -14,7 +14,8 @@ export default function AppDialog({ title, description, onClose, children, foote
     const previous = document.activeElement
     const panel = panelRef.current
     const first = panel?.querySelector('[data-autofocus], input, textarea, select, button:not([data-dialog-close])')
-    ;(first || panel)?.focus()
+    // La fenêtre s'ouvre en haut, même si le bouton choisi est tout en bas (voir un CV).
+    ;(first || panel)?.focus({ preventScroll: true })
 
     const onKey = (event) => {
       if (event.key === 'Escape' && !busy) onClose?.()

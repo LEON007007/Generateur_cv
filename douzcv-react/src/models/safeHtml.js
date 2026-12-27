@@ -19,3 +19,12 @@ export function safeHtml(html) {
   const text = String(html).replace(NON_BREAKING_SPACES, ' ')
   return DOMPurify.sanitize(text, { ALLOWED_TAGS, ALLOWED_ATTR, ALLOW_DATA_ATTR: false })
 }
+
+/**
+ * Texte riche du CV d'une AUTRE personne : aucun style, aucune classe, aucun lien. Sinon il pourrait
+ * recouvrir la page, charger une image espionne ou envoyer vers un faux site.
+ */
+export function strictHtml(html) {
+  if (!html) return ''
+  return DOMPurify.sanitize(String(html), { ALLOWED_TAGS: ALLOWED_TAGS.filter((tag) => tag !== 'a'), ALLOWED_ATTR: [], ALLOW_DATA_ATTR: false })
+}

@@ -1,41 +1,24 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import React, { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
-import { BadgeCheck, Copy, FilePlus2, Files, Loader2, PencilLine, RefreshCw, Trash2, Type } from 'lucide-react'
+import { BadgeCheck, Copy, Eye, EyeOff, FilePlus2, Files, FileText, Loader2, Lock, Mail, PencilLine, Phone, RefreshCw, Send, Trash2, Type, UserRound, Users } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import {
   clearApplicationCvInCloud, deleteSavedCv, draftHasContent, duplicateSavedCv, listSavedCvs, openSavedCvInDraft,
   renameSavedCv, setApplicationCvInCloud
 } from '../../controllers/savedCvController'
-import CVPreview from '../components/CVPreview'
+import { listMySharedCvs, shareCv, unshareCv } from '../../controllers/recruitController'
+import { publicRowToCv } from '../../models/recruit'
+import CvThumbnail from '../components/CvThumbnail'
 import AppDialog from '../components/AppDialog'
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 
-// Miniature : la page A4 (794 px) est réduite à la largeur exacte de la carte.
-function CvThumbnail({ cv }) {
-  const frameRef = useRef(null)
-  const [scale, setScale] = useState(0.3)
-  useEffect(() => {
-    const frame = frameRef.current
-    if (!frame) return undefined
-    const update = () => setScale(frame.clientWidth / 794 || 0.3)
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(frame)
-    return () => observer.disconnect()
-  }, [])
-  return (
-    <div ref={frameRef} className="mycv-thumb-frame" aria-hidden="true">
-      <div className="mycv-thumb-inner" style={{ transform: `scale(${scale})` }}>
-        <CVPreview cv={cv} chrome={false} showPlaceholders={false} />
-      </div>
-    </div>
-  )
-}
+// Le CV privé a-t-il été modifié depuis le partage de sa copie ?
+const isOutdated = (savedCv, shared) => Date.parse(savedCv.updatedAt) > Date.parse(shared.updated_at)
 
-function CvCard({ savedCv, busy, flash, onEdit, onDuplicate, onRename, onDelete, onUseForApplications }) {
+function CvCard({ savedCv, shared, busy, flash, onEdit, onDuplicate, onRename, onDelete, onUseForApplications, onShare, onUpdateShared }) {
   const [isRenaming, setIsRenaming] = useState(false)
   const [title, setTitle] = useState(savedCv.title)
   const info = savedCv.cv.personalInfo
@@ -72,13 +55,28 @@ function CvCard({ savedCv, busy, flash, onEdit, onDuplicate, onRename, onDelete,
           {savedCv.cv.selectedTemplate} · modifié le {dateFormatter.format(new Date(savedCv.updatedAt))}
         </p>
 
+        <span className={`mycv-visibility${shared ? '' : ' is-private'}`}>
+          {shared ? <Eye size={14} aria-hidden="true" /> : <Lock size={14} aria-hidden="true" />}
+          {shared ? 'Copie visible dans Recrutement' : 'Vous seul le voyez'}
+        </span>
+
         <div className="mycv-actions">
           <button type="button" className="app-btn app-btn--primary app-btn--sm" onClick={() => onEdit(savedCv)} disabled={busy}>
             <PencilLine size={15} aria-hidden="true" /> Modifier
           </button>
           {!savedCv.isApplicationCv && (
-            <button type="button" className="app-btn app-btn--yellow app-btn--sm" onClick={() => onUseForApplications(savedCv)} disabled={busy}>
+            <button type="button" className="app-btn app-btn--ghost app-btn--sm mycv-use" onClick={() => onUseForApplications(savedCv)} disabled={busy}>
               <BadgeCheck size={15} aria-hidden="true" /> Utiliser pour mes candidatures
+            </button>
+          )}
+          {!shared && (
+            <button type="button" className="app-btn app-btn--yellow app-btn--sm mycv-share" onClick={() => onShare(savedCv)} disabled={busy}>
+              <Send size={15} aria-hidden="true" /> Envoyer vers Recrutement
+            </button>
+          )}
+          {shared && isOutdated(savedCv, shared) && (
+            <button type="button" className="app-btn app-btn--yellow app-btn--sm mycv-share" onClick={() => onUpdateShared(savedCv)} disabled={busy}>
+              <RefreshCw size={15} aria-hidden="true" /> Mettre à jour dans Recrutement
             </button>
           )}
           <div className="mycv-actions-secondary">
@@ -92,6 +90,36 @@ function CvCard({ savedCv, busy, flash, onEdit, onDuplicate, onRename, onDelete,
               <Trash2 size={16} aria-hidden="true" /><span className="sr-only">Supprimer {savedCv.title}</span>
             </button>
           </div>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+// Copie visible par les autres membres. « Modifier » ouvre le CV privé, la copie se met ensuite à jour d'un clic.
+function SharedCvCard({ shared, savedCv, busy, onEdit, onUpdateShared, onUnshare }) {
+  return (
+    <article className="mycv-card" aria-labelledby={`partage-${shared.id}`}>
+      <div className="mycv-thumb"><CvThumbnail cv={publicRowToCv(shared)} /></div>
+      <div className="mycv-card-body">
+        <h2 id={`partage-${shared.id}`} className="mycv-title">{savedCv?.title || shared.job_title}</h2>
+        <p className="mycv-meta">{shared.full_name} · {shared.job_title}</p>
+        <p className="mycv-meta mycv-meta--soft">Partagé le {dateFormatter.format(new Date(shared.created_at))}</p>
+        <span className="mycv-visibility"><Eye size={14} aria-hidden="true" /> Visible dans Recrutement</span>
+        <div className="mycv-actions">
+          {savedCv && (
+            <button type="button" className="app-btn app-btn--primary app-btn--sm" onClick={() => onEdit(savedCv)} disabled={busy}>
+              <PencilLine size={15} aria-hidden="true" /> Modifier
+            </button>
+          )}
+          <button type="button" className="app-btn app-btn--ghost app-btn--sm mycv-use" onClick={() => onUnshare(shared)} disabled={busy}>
+            <EyeOff size={15} aria-hidden="true" /> Retirer
+          </button>
+          {savedCv && isOutdated(savedCv, shared) && (
+            <button type="button" className="app-btn app-btn--yellow app-btn--sm mycv-share" onClick={() => onUpdateShared(savedCv)} disabled={busy}>
+              <RefreshCw size={15} aria-hidden="true" /> Mettre à jour
+            </button>
+          )}
         </div>
       </div>
     </article>
@@ -116,14 +144,19 @@ export default function MyCvs() {
     window.setTimeout(() => setFlashId((current) => (current === id ? '' : current)), 1400)
   }
 
+  const [shared, setShared] = useState(null) // copies visibles dans Recrutement, null = pas encore lues
+  const [pendingShare, setPendingShare] = useState(null)
+  const [params, setParams] = useSearchParams()
+  const showShared = params.get('partie') === 'recrutement'
+
   const load = useCallback(async () => {
     setError('')
-    try {
-      setCvs(await listSavedCvs())
-    } catch (loadError) {
-      setError(loadError.message)
-      setCvs([])
-    }
+    // Une panne de la partie Recrutement ne doit pas cacher les CV privés.
+    const [saved, copies] = await Promise.allSettled([listSavedCvs(), listMySharedCvs()])
+    if (copies.status === 'fulfilled') setShared(copies.value)
+    setCvs(saved.status === 'fulfilled' ? saved.value : [])
+    const failed = [saved, copies].find((result) => result.status === 'rejected')
+    if (failed) setError(failed.reason.message)
   }, [])
 
   useEffect(() => { load() }, [load])
@@ -178,6 +211,26 @@ export default function MyCvs() {
     navigate('/candidatures')
   })
 
+  const share = (savedCv, message) => run(savedCv.id, async () => {
+    const row = await shareCv(savedCv)
+    setShared((list) => [row, ...(list || []).filter((item) => item.id !== row.id)])
+    setNotice(message)
+  })
+
+  const confirmShare = async () => {
+    const savedCv = pendingShare
+    setPendingShare(null)
+    await share(savedCv, `« ${savedCv.title} » est maintenant visible dans Recrutement.`)
+  }
+
+  const handleUpdateShared = (savedCv) => share(savedCv, `La copie de « ${savedCv.title} » est à jour dans Recrutement.`)
+
+  const handleUnshare = (row) => run(row.source_cv_id, async () => {
+    await unshareCv(row.id)
+    setShared((list) => list.filter((item) => item.id !== row.id))
+    setNotice('Ce CV n’est plus visible dans Recrutement. Votre CV privé est conservé.')
+  })
+
   const confirmDelete = () => {
     const savedCv = pendingDelete
     setPendingDelete(null)
@@ -190,9 +243,13 @@ export default function MyCvs() {
       const state = useCVStore.getState()
       if (state.editingSavedCvId === savedCv.id) useCVStore.setState({ editingSavedCvId: null })
       setCvs((list) => list.filter((item) => item.id !== savedCv.id))
+      setShared((list) => list?.filter((item) => item.source_cv_id !== savedCv.id) ?? null) // la base retire aussi la copie
       setNotice(`« ${savedCv.title} » supprimé.`)
     })
   }
+
+  const sharedOf = (savedCv) => shared?.find((row) => row.source_cv_id === savedCv.id)
+  const shareInfo = pendingShare?.cv.personalInfo
 
   return (
     <main className="mycv-page" aria-labelledby="mycv-heading">
@@ -200,12 +257,23 @@ export default function MyCvs() {
         <div>
           <p className="mycv-eyebrow"><Files size={15} aria-hidden="true" /> Bibliothèque</p>
           <h1 id="mycv-heading" className="mission-display">Mes CV</h1>
-          <p className="mycv-intro">Vos CV enregistrés. Reprenez-en un pour le modifier, ou choisissez celui qui part avec vos candidatures.</p>
+          <p className="mycv-intro">{showShared
+            ? 'Ces CV sont visibles par les membres qui recrutent. Retirez-les quand vous voulez.'
+            : 'Vos CV privés. Modifiez-les, choisissez celui de vos candidatures, ou envoyez une copie vers Recrutement pour qu’on vous trouve.'}</p>
         </div>
         <Link to="/editeur" className="app-btn app-btn--primary">
           <FilePlus2 size={17} aria-hidden="true" /> Nouveau CV
         </Link>
       </header>
+
+      <div className="mycv-tabs" role="group" aria-label="Parties de Mes CV">
+        <button type="button" aria-pressed={!showShared} onClick={() => setParams({}, { replace: true })}>
+          <Lock size={16} aria-hidden="true" /> Privés {cvs && <b>{cvs.length}</b>}
+        </button>
+        <button type="button" aria-pressed={showShared} onClick={() => setParams({ partie: 'recrutement' }, { replace: true })}>
+          <Users size={16} aria-hidden="true" /> Recrutement {shared && <b>{shared.length}</b>}
+        </button>
+      </div>
 
       {notice && <p className="mycv-notice" role="status">{notice}</p>}
       {error && (
@@ -217,6 +285,29 @@ export default function MyCvs() {
 
       {cvs === null ? (
         <div className="mycv-loading" role="status"><Loader2 size={20} className="spin-animate" /> Chargement de vos CV…</div>
+      ) : showShared ? (
+        shared?.length ? (
+          <div className="mycv-grid">
+            {shared.map((row) => (
+              <SharedCvCard
+                key={row.id}
+                shared={row}
+                savedCv={cvs.find((item) => item.id === row.source_cv_id)}
+                busy={busyId === row.source_cv_id}
+                onEdit={handleEdit}
+                onUpdateShared={handleUpdateShared}
+                onUnshare={handleUnshare}
+              />
+            ))}
+          </div>
+        ) : (
+          <section className="mycv-empty">
+            <Users size={40} aria-hidden="true" />
+            <h2>Aucun CV visible dans Recrutement</h2>
+            <p>Dans « Privés », touchez « Envoyer vers Recrutement » sur un CV : les membres qui cherchent votre métier pourront vous trouver.</p>
+            <button type="button" className="app-btn app-btn--primary" onClick={() => setParams({}, { replace: true })}><Lock size={16} aria-hidden="true" /> Voir mes CV privés</button>
+          </section>
+        )
       ) : cvs.length === 0 ? (
         <section className="mycv-empty">
           <Files size={40} aria-hidden="true" />
@@ -230,6 +321,7 @@ export default function MyCvs() {
             <CvCard
               key={savedCv.id}
               savedCv={savedCv}
+              shared={sharedOf(savedCv)}
               busy={busyId === savedCv.id}
               flash={flashId === savedCv.id}
               onEdit={handleEdit}
@@ -237,6 +329,8 @@ export default function MyCvs() {
               onRename={handleRename}
               onDelete={setPendingDelete}
               onUseForApplications={handleUseForApplications}
+              onShare={setPendingShare}
+              onUpdateShared={handleUpdateShared}
             />
           ))}
         </div>
@@ -261,6 +355,28 @@ export default function MyCvs() {
         </AppDialog>
       )}
 
+      {pendingShare && (
+        <AppDialog
+          size="sheet"
+          title="Envoyer ce CV vers Recrutement ?"
+          description="Une copie sera visible par les membres connectés à douzCv. Votre CV privé ne change pas."
+          onClose={() => setPendingShare(null)}
+          footer={(
+            <>
+              <button type="button" className="app-btn app-btn--ghost" onClick={() => setPendingShare(null)}>Annuler</button>
+              <button type="button" className="app-btn app-btn--yellow" data-autofocus onClick={confirmShare}><Send size={16} aria-hidden="true" /> Envoyer vers Recrutement</button>
+            </>
+          )}
+        >
+          <ul className="mycv-share-list">
+            <li><UserRound size={18} aria-hidden="true" /> {`${shareInfo.firstName || ''} ${shareInfo.lastName || ''}`.trim() || 'Votre nom'}{shareInfo.avatarPath ? ', avec votre photo' : ''}</li>
+            <li><FileText size={18} aria-hidden="true" /> Tout le contenu du CV « {pendingShare.title} »</li>
+            {shareInfo.email && <li><Mail size={18} aria-hidden="true" /> {shareInfo.email}</li>}
+            {shareInfo.phone && <li><Phone size={18} aria-hidden="true" /> {shareInfo.phone}</li>}
+          </ul>
+        </AppDialog>
+      )}
+
       {pendingDelete && (
         <AppDialog
           title={`Supprimer « ${pendingDelete.title} » ?`}
@@ -273,6 +389,7 @@ export default function MyCvs() {
             </>
           )}
         >
+          {sharedOf(pendingDelete) && <p className="app-dialog-text">Sa copie sera aussi retirée de Recrutement.</p>}
           {pendingDelete.isApplicationCv && (
             <p className="app-dialog-text">C’est votre CV des candidatures : l’espace Candidatures sera verrouillé jusqu’au choix d’un autre CV.</p>
           )}

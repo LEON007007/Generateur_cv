@@ -21,10 +21,6 @@
 .offers-profile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 18px 4px 0; color: var(--m-ink-soft, #3B4757); font-size: 13px; }
 .offers-profile strong { color: var(--m-ink, #0B1320); }
 
-.offers-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--m-ink-soft, #3B4757); font-size: 15px; }
-.offers-summary strong { color: var(--m-ink, #0B1320); }
-.offers-toggle-all { padding: 6px 12px; border: 1px solid var(--m-line-strong); border-radius: 999px; color: var(--m-ink, #0B1320); background: #fff; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
-.offers-toggle-all:hover { background: var(--m-yellow, #FFE14D); }
 .offers-source { color: var(--color-text-muted); font-size: 13px; white-space: nowrap; }
 .offers-date { white-space: nowrap; }
 
@@ -164,7 +160,6 @@
   .offers-refresh { width: 46px; height: 46px; }
   .offers-profile { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.4; }
 
-  .offers-summary { flex-direction: column; align-items: flex-start; gap: 8px; font-size: 12.5px; }
   .offers-tools { flex-wrap: nowrap; gap: 8px; margin: 0 -14px; padding: 2px 14px 6px; overflow-x: auto; scrollbar-width: none; }
   .offers-tools::-webkit-scrollbar { display: none; }
   .offers-chip { flex: none; min-height: 38px; }
@@ -252,13 +247,46 @@
 .applications-tab-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--m-ink, #0B1320); color: var(--m-yellow, #FFE14D); font-size: 11.5px; font-weight: 800; line-height: 18px; text-align: center; }
 .applications-view-tab.is-active .applications-tab-count { background: var(--m-yellow, #FFE14D); color: var(--m-ink, #0B1320); }
 .offers-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
-.offers-bar .offers-summary { flex: 1 1 320px; justify-content: flex-start; gap: 8px 14px; margin-top: 0; }
 
 @media (max-width: 640px) {
   .applications-page .applications-view-switcher { display: flex; width: 100%; margin-bottom: 4px; }
   .applications-page .applications-view-tab { flex: 1 1 0; justify-content: center; padding: 0 8px; }
   .offers-bar { flex-direction: column; align-items: stretch; gap: 8px; }
-  .offers-bar .offers-summary { flex: none; }
 }
 .offers-profile { flex-wrap: nowrap; align-items: flex-start; }
 .offers-profile svg { flex: none; margin-top: 2px; }
+
+/* Envoi automatique activé : point vert sur l'onglet */
+.applications-tab-on { width: 9px; height: 9px; border-radius: 50%; background: #22C55E; }
+
+/* Offres en cours de lecture : fiches d'attente */
+.offers-skeleton { display: grid; gap: 12px; }
+.offers-skeleton i { height: 92px; border: 1px solid var(--m-line); border-radius: 16px; background: linear-gradient(90deg, #E6E4DD 0 0) 20px 22px / 46% 14px no-repeat, linear-gradient(90deg, #EEECE6 0 0) 20px 52px / 30% 12px no-repeat, #fff; animation: offers-wait 1.4s ease-in-out infinite alternate; }
+.offers-skeleton i:nth-child(2) { animation-delay: .2s; }
+.offers-skeleton i:nth-child(3) { animation-delay: .4s; }
+@keyframes offers-wait { to { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .offers-skeleton i { animation: none; } }
+
+/* Téléphone : quatre onglets égaux, icône au-dessus du nom */
+@media (max-width: 640px) {
+  .applications-page .applications-view-switcher { gap: 2px; padding: 4px; border-radius: 18px; }
+  .app-shell .applications-page .applications-view-tab { position: relative; flex-direction: column; gap: 4px; min-width: 0; min-height: 58px; padding: 6px 2px; border-radius: 14px; font-size: 12.5px; line-height: 1.2; }
+  .applications-view-tab svg { width: 19px; height: 19px; }
+  .applications-view-tab .applications-tab-count { position: absolute; top: 3px; left: calc(50% + 8px); min-width: 18px; padding: 0 5px; font-size: 10.5px; line-height: 16px; }
+  .applications-tab-on { position: absolute; top: 7px; left: calc(50% + 11px); }
+}
+
+/* Résultats : le nombre d'offres en grand, puis « Pour mon CV » ou « Toutes » */
+.offers-results { display: flex; flex: 1 1 520px; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+.offers-results-count { display: flex; align-items: center; gap: 14px; color: var(--m-ink); font-size: 19px; font-weight: 800; line-height: 1.2; }
+.offers-results-count strong { display: grid; min-width: 68px; height: 68px; padding: 0 14px; place-items: center; border-radius: 16px; color: var(--m-ink); background: var(--m-yellow); font-family: var(--m-display, 'Anton', sans-serif); font-size: 40px; font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
+.offers-results-count small { display: block; margin-top: 4px; color: var(--m-ink-soft); font-size: 14px; font-weight: 500; }
+.offers-scope { display: flex; padding: 4px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px var(--m-line-strong); }
+.offers-scope button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border: 0; border-radius: 999px; color: var(--m-ink); background: transparent; font: inherit; font-size: 14.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.offers-scope b { color: var(--m-ink-soft); font-variant-numeric: tabular-nums; }
+.offers-scope [aria-pressed="true"] { color: #FFFDF8; background: var(--m-ink); }
+.offers-scope [aria-pressed="true"] b { color: var(--m-yellow); }
+@media (max-width: 640px) {
+  .offers-results { flex: none; flex-direction: column; align-items: stretch; gap: 14px; margin: 8px 0 4px; }
+  .offers-scope button { flex: 1; }
+}

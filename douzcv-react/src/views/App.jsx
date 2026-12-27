@@ -1,12 +1,13 @@
 import React from 'react'
 import { Routes, Route, Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth, useUser } from '@clerk/react'
-import { User, ArrowLeft, LayoutGrid, PencilLine, FileText, BriefcaseBusiness, Files, Lock, LockOpen } from 'lucide-react'
+import { User, ArrowLeft, LayoutGrid, PencilLine, FileText, BriefcaseBusiness, Files, Lock, LockOpen, Users } from 'lucide-react'
 import { useCVStore } from '../models/cvStore'
 import { useSyncStatus } from '../models/syncStatusStore'
 import './styles/mobile-navigation.css'
 import './styles/mes-cv.css'
 import './styles/loading.css'
+import './styles/recrutement.css'
 import BrandLogo from './components/BrandLogo'
 import AppDialog from './components/AppDialog'
 import Guide from './components/Guide'
@@ -23,6 +24,7 @@ import Login from './pages/Login'
 import Applications from './pages/Applications'
 import MyCvs from './pages/MyCvs'
 import Settings from './pages/Settings'
+import Recrutement from './pages/Recrutement'
 
 // Cadenas de l'espace Candidatures : fermé tant que les conditions ne sont pas remplies, ouvert et vert ensuite.
 const ApplicationsLockIcon = ({ locked, size }) => (
@@ -104,9 +106,9 @@ const Navigation = () => {
 const MOBILE_TABS = [
   { to: '/modeles', label: 'Modèles', icon: LayoutGrid, paths: ['/', '/modeles', '/templates'] },
   { to: '/editeur', label: 'Éditeur', icon: PencilLine, paths: ['/editeur', '/exporter'] },
+  { to: '/candidatures', label: 'Candidatures', icon: BriefcaseBusiness, paths: ['/candidatures'], lockable: true },
   { to: '/lettre-motivation', label: 'Lettre', icon: FileText, paths: ['/lettre-motivation'] },
-  { to: '/mes-cv', label: 'Mes CV', icon: Files, paths: ['/mes-cv'] },
-  { to: '/candidatures', label: 'Candidatures', icon: BriefcaseBusiness, paths: ['/candidatures'], lockable: true }
+  { to: '/mes-cv', label: 'Mes CV', icon: Files, paths: ['/mes-cv'] }
 ]
 
 const MobileTabBar = () => {
@@ -188,6 +190,7 @@ const SyncIndicator = () => {
   return (
     <span
       role="status"
+      className={`sync-indicator is-${status}`}
       title={status === 'error' ? error : indicator.label}
       style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}
     >
@@ -237,6 +240,8 @@ const Header = () => {
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
         <SyncIndicator />
+
+        <Link to="/recrutement" className="recruit-btn"><Users size={16} aria-hidden="true" /> Recruter</Link>
 
         {/* Aide : relance le guide de la page (ou la visite complète). */}
         {syncStatus !== 'signed-out' && (
@@ -386,7 +391,7 @@ const RequireAccount = ({ children }) => {
 }
 
 // Guide automatique, réservé aux comptes qui viennent d'être créés : visite complète, puis guide de
-// chaque page à la première visite. Obligatoire jusqu'à la dernière étape. Un guide terminé est
+// chaque page à la première visite. « Arrêter » le ferme à tout moment. Un guide terminé est
 // enregistré dans le compte (Clerk) : il ne revient pas après une déconnexion ni sur un autre
 // appareil ou navigateur. Un compte existant n'a jamais de guide automatique ; le bouton « ? »
 // le relance quand on veut, et on peut alors le fermer.
@@ -435,12 +440,12 @@ const GuideAutoStart = () => {
       const createdAt = user.createdAt ? new Date(user.createdAt).getTime() : 0
       if (createdAt < GUIDE_ACCOUNT_MEMORY_SINCE || Date.now() - createdAt > NEW_ACCOUNT_MS) return
       if (!hasSeenTour(user, WELCOME_TOUR_ID)) {
-        openTourWhenReady(startGuide, WELCOME_TOUR_ID, { mandatory: true, user })
+        openTourWhenReady(startGuide, WELCOME_TOUR_ID, { user })
         return
       }
       const pageTour = tourForPath(location.pathname, { applicationsLocked })
       if (pageTour && !hasSeenTour(user, pageTour.id)) {
-        openTourWhenReady(startGuide, pageTour.id, { mandatory: true, user })
+        openTourWhenReady(startGuide, pageTour.id, { user })
       }
     }, 400)
     return () => window.clearTimeout(timer)
@@ -462,13 +467,15 @@ const AppContent = () => {
   const location = useLocation()
   // Les étapes Clerk (retour Google, vérifications…) sont des sous-chemins : /connexion/…, /inscription/…
   const isAuthPage = /^\/(connexion|inscription|login)(\/|$)/.test(location.pathname)
+  // L'espace recrutement a son propre en-tête et sa propre barre du bas.
+  const isRecruitPage = /^\/recrutement(\/|$)/.test(location.pathname)
   const protect = (element) => <RequireAccount>{element}</RequireAccount>
 
   return (
     <div className={isAuthPage ? undefined : 'app-shell'} style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <ScrollToTop />
-      {!isAuthPage && <Header />}
-      {!isAuthPage && <MobileTabBar />}
+      {!isAuthPage && !isRecruitPage && <Header />}
+      {!isAuthPage && !isRecruitPage && <MobileTabBar />}
       {!isAuthPage && <GuideAutoStart />}
       {!isAuthPage && <Guide />}
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
@@ -478,6 +485,7 @@ const AppContent = () => {
           <Route path="/modeles" element={protect(<Templates />)} />
           <Route path="/candidatures" element={protect(<Applications />)} />
           <Route path="/mes-cv" element={protect(<MyCvs />)} />
+          <Route path="/recrutement/*" element={protect(<Recrutement />)} />
           <Route path="/parametres" element={protect(<Settings />)} />
           <Route path="/suivi" element={<Navigate to="/candidatures" replace />} />
           <Route path="/templates" element={protect(<Templates />)} />

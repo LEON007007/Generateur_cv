@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useUser } from '@clerk/react'
-import { AlarmClock, CheckCircle2, Eye, Loader2, Lock, Mail, Power, RefreshCw, Send } from 'lucide-react'
+import { CheckCircle2, Eye, Loader2, Lock, Mail, Power, RefreshCw, Send } from 'lucide-react'
 import { getGmailStatus } from '../../controllers/gmailController'
 import { uploadAutoCv } from '../../controllers/autoCvController'
 import { listAutoSends, listMorningReports, previewMorningReport, removeQueuedSend, saveMorningSettings, sendTrialEmail } from '../../controllers/matinController'
@@ -30,7 +30,7 @@ function ReportText({ text }) {
   )
 }
 
-/** Onglet « Chaque matin » : activer, régler et relire le rapport de 7 h. */
+/** Onglet « Envoi automatique » : activer, régler et relire le rapport de 7 h. */
 export default function MorningReport({ settings, defaultCvId, onChange }) {
   const { user } = useUser()
   const gmail = getGmailStatus(user)
@@ -111,40 +111,25 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
     <section className="morning" aria-labelledby="morning-title">
       <form className="morning-card" onSubmit={submit}>
         <header className="morning-head">
-          <span className="morning-icon" aria-hidden="true"><AlarmClock size={24} /></span>
+          <span className="morning-icon" aria-hidden="true"><Send size={24} /></span>
           <div>
-            <h2 id="morning-title">Vos offres, chaque matin à 7&nbsp;h</h2>
-            <p>douzCv lit les sites d’emploi, garde les nouvelles offres proches de votre CV et vous envoie un rapport. Même quand il n’y a rien.</p>
+            <h2 id="morning-title">Envoi automatique</h2>
+            <p>Chaque matin à 7&nbsp;h, douzCv lit 14 sites d’emploi, garde les offres proches de votre CV et vous envoie un rapport. Si vous le voulez, il postule aussi à votre place.</p>
           </div>
           <span className={`morning-state${settings.enabled ? ' is-on' : ''}`}>{settings.enabled ? 'Activé' : 'Arrêté'}</span>
         </header>
 
-        <div className="morning-fields">
-          <label>
-            <span>CV à comparer aux offres</span>
-            <select className="input-field" value={form.cv_id} onChange={set('cv_id')} required>
-              <option value="">Choisir un CV</option>
-              {cvs.map((cv) => <option key={cv.id} value={cv.id}>{cv.title}</option>)}
-            </select>
-          </label>
-          <label>
-            <span>Pays</span>
-            <select className="input-field" value={form.country} onChange={set('country')}>
-              {COUNTRIES.map((country) => <option key={country}>{country}</option>)}
-            </select>
-          </label>
-          <label>
-            <span>Ville (vide : tout le pays)</span>
-            <input className="input-field" value={form.city} onChange={set('city')} maxLength={60} placeholder="Douala" autoComplete="address-level2" />
-          </label>
-        </div>
-        <label className="morning-check">
-          <input type="checkbox" checked={form.remote} onChange={set('remote')} />
-          <span>Ajouter les offres en télétravail</span>
-        </label>
+        {gmail.connected ? (
+          <p className="morning-mail is-ok"><CheckCircle2 size={16} aria-hidden="true" /> <span>Le rapport arrivera à <strong>{gmail.email}</strong> et dans la cloche.</span></p>
+        ) : (
+          <p className="morning-mail">
+            <Mail size={16} aria-hidden="true" /> <span>Gmail n’est pas connecté : le rapport arrivera seulement dans la cloche, et douzCv ne peut pas postuler pour vous.</span>
+            <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={() => setIsConnectOpen(true)}>Connecter Gmail</button>
+          </p>
+        )}
 
         <fieldset className="morning-apply">
-          <legend>Postuler automatiquement ?</legend>
+          <legend>Postuler à votre place ?</legend>
           {APPLY_MODES.map(({ value, label, help }) => (
             <label key={value} className={`morning-mode${form.apply_mode === value ? ' is-active' : ''}`}>
               <input type="radio" name="apply_mode" value={value} checked={form.apply_mode === value} onChange={set('apply_mode')} disabled={(value !== 'off' && !gmail.connected) || (value === 'live' && !isLiveReady)} />
@@ -185,19 +170,35 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
           </div>
         )}
 
-        {gmail.connected ? (
-          <p className="morning-mail is-ok"><CheckCircle2 size={16} aria-hidden="true" /> <span>Le rapport arrivera à <strong>{gmail.email}</strong> et dans la cloche.</span></p>
-        ) : (
-          <p className="morning-mail">
-            <Mail size={16} aria-hidden="true" /> <span>Gmail n’est pas connecté : le rapport arrivera seulement dans la cloche, et douzCv ne peut pas postuler pour vous.</span>
-            <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={() => setIsConnectOpen(true)}>Connecter Gmail</button>
-          </p>
-        )}
+        <h3 className="morning-step">Quelles offres ?</h3>
+        <div className="morning-fields">
+          <label>
+            <span>CV à comparer aux offres</span>
+            <select className="input-field" value={form.cv_id} onChange={set('cv_id')} required>
+              <option value="">Choisir un CV</option>
+              {cvs.map((cv) => <option key={cv.id} value={cv.id}>{cv.title}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>Pays</span>
+            <select className="input-field" value={form.country} onChange={set('country')}>
+              {COUNTRIES.map((country) => <option key={country}>{country}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>Ville (vide : tout le pays)</span>
+            <input className="input-field" value={form.city} onChange={set('city')} maxLength={60} placeholder="Douala" autoComplete="address-level2" />
+          </label>
+        </div>
+        <label className="morning-check">
+          <input type="checkbox" checked={form.remote} onChange={set('remote')} />
+          <span>Ajouter les offres en télétravail</span>
+        </label>
 
         <div className="morning-actions">
           <button type="submit" className="app-btn app-btn--yellow" disabled={Boolean(busy)}>
             {busy === 'save' && <Loader2 size={16} className="spin-animate" aria-hidden="true" />}
-            {settings.enabled ? 'Enregistrer' : 'Activer le rapport de 7 h'}
+            {settings.enabled ? 'Enregistrer' : form.apply_mode === 'live' ? 'Activer les envois' : 'Activer'}
           </button>
           <button type="button" className="app-btn app-btn--ghost" onClick={showExample} disabled={Boolean(busy) || !form.cv_id}>
             {busy === 'example' ? <Loader2 size={16} className="spin-animate" aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
@@ -207,7 +208,7 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
             <button type="button" className="app-btn app-btn--ghost" onClick={stop} disabled={Boolean(busy)}><Power size={16} aria-hidden="true" /> Arrêter</button>
           )}
         </div>
-        <p className="morning-note">7 h au Cameroun, au Gabon, au Congo et au Tchad ; 6 h en Côte d’Ivoire.</p>
+        <p className="morning-note">7 h au Cameroun, au Gabon, au Congo et au Tchad&nbsp;; 6&nbsp;h en Côte d’Ivoire.</p>
         <p className={`morning-message${message?.error ? ' is-error' : ''}`} role="status">{message?.text}</p>
       </form>
 

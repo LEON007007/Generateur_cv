@@ -131,8 +131,10 @@ function useGuideSound() {
 // Durée d'écriture du texte quand Léon n'a pas de voix enregistrée.
 const DEFAULT_TYPING_MS = 850
 
-function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, locked, voiceDelay = 0, onPrev, onNext, onGoTo, onClose, onFinish, onCta, onWelcome }) {
+function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, voiceDelay = 0, onPrev, onNext, onGoTo, onClose, onFinish, onCta, onWelcome }) {
   const pose = POSES[step.pose] || POSES.neutre
+  // Espaces insécables : ni guillemet ni ponctuation seuls en début ou fin de ligne.
+  const text = step.text.replace(/« | (?=[»:;!?])/g, (match) => match.replace(' ', '\u00a0'))
   const reduced = prefersReducedMotion()
   const [muted, toggleSound] = useGuideSound()
   const primaryRef = useRef(null)
@@ -161,8 +163,8 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
   useEffect(() => { if (muted && voice.state === 'playing') setVoice((current) => ({ ...current, state: 'done' })) }, [muted, voice.state])
 
   const typingMode = pending || reduced ? 'full' : voice.state === 'loading' ? 'wait' : 'type'
-  const [typed, finishTyping] = useTyping(step.text, typingMode, voice.ms)
-  const typing = typed < step.text.length
+  const [typed, finishTyping] = useTyping(text, typingMode, voice.ms)
+  const typing = typed < text.length
   const recorded = voice.state === 'playing'
   const speaking = recorded || (voice.state === 'none' && typing && !pending)
   const [mouthOpen, setMouthOpen] = useState(false)
@@ -204,30 +206,21 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
 
       <div className="guide-paper">
         <span className="guide-pin" aria-hidden="true" />
-        <button
-          type="button"
-          className={`guide-sound${(!locked || isLast) ? '' : ' is-alone'}`}
-          onClick={toggleSound}
-          aria-label={muted ? 'Activer le son du guide' : 'Couper le son du guide'}
-          aria-pressed={!muted}
-          title={muted ? 'Activer le son' : 'Couper le son'}
-          tabIndex={pending ? -1 : 0}
-        >
-          {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-        </button>
-        {/* Première fois : pas de fermeture avant la dernière étape. */}
-        {(!locked || isLast) && (
-          <button type="button" className="guide-close" onClick={isLast ? onFinish : onClose} aria-label="Fermer le guide" tabIndex={pending ? -1 : 0}>
-            <X size={16} />
+        <div className="guide-tools">
+          <button type="button" className="guide-sound" onClick={toggleSound} aria-label={muted ? 'Activer le son du guide' : 'Couper le son du guide'} aria-pressed={!muted} tabIndex={pending ? -1 : 0}>
+            {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
           </button>
-        )}
+          <button type="button" className="guide-stop" onClick={isLast ? onFinish : onClose} tabIndex={pending ? -1 : 0}>
+            <X size={16} aria-hidden="true" /> Arrêter
+          </button>
+        </div>
         <p className="guide-kicker">{pad2(index + 1)} / {pad2(total)} · {tour.label}</p>
         <h2 className="guide-title" id={pending ? undefined : 'guide-title'}>{step.title}</h2>
         <p className="guide-text" onClick={finishTyping}>
-          <span className="sr-only">{step.text}</span>
+          <span className="sr-only">{text}</span>
           <span aria-hidden="true">
-            {step.text.slice(0, typed)}
-            <span className="guide-text-rest">{step.text.slice(typed)}</span>
+            {text.slice(0, typed)}
+            <span className="guide-text-rest">{text.slice(typed)}</span>
           </span>
         </p>
 
@@ -245,11 +238,7 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
         </div>
 
         <div className="guide-actions">
-          {index > 0
-            ? <button type="button" className="guide-btn guide-btn--ghost" onClick={onPrev} tabIndex={pending ? -1 : 0}><ArrowLeft size={15} aria-hidden="true" /> Précédent</button>
-            : locked
-              ? <span className="guide-required">Guide de démarrage</span>
-              : <button type="button" className="guide-btn guide-btn--link" onClick={onClose} tabIndex={pending ? -1 : 0}>Passer</button>}
+          {index > 0 && <button type="button" className="guide-btn guide-btn--ghost" onClick={onPrev} tabIndex={pending ? -1 : 0}><ArrowLeft size={15} aria-hidden="true" /> Précédent</button>}
           {step.cta ? (
             <button ref={primaryRef} type="button" className="guide-btn guide-btn--primary" onClick={() => onCta(step.cta)} tabIndex={pending ? -1 : 0}>
               {step.cta.label} <ArrowRight size={15} aria-hidden="true" />
@@ -275,7 +264,7 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
   )
 }
 
-function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
+function GuideTour({ tour, steps, onClose, onStart }) {
   const navigate = useNavigate()
   const [active, setActive] = useState({ index: 0, pos: null })
   const [pending, setPending] = useState(null) // { index, pos, spot }
@@ -285,7 +274,6 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
   const pathRef = useRef(null)
   const headRef = useRef(null)
   const busy = useRef(false)
-  const maxSeen = useRef(0)
   const frame = useRef(0)
 
   // Images chargées d'avance : pas de clignement quand la bouche bouge.
@@ -388,12 +376,9 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
 
   const goTo = useCallback((index) => {
     if (busy.current || index < 0 || index >= steps.length || index === active.index) return
-    // Guide obligatoire : on avance étape par étape, retour libre sur les étapes déjà vues.
-    if (mandatory && index > Math.max(active.index + 1, maxSeen.current)) return
-    maxSeen.current = Math.max(maxSeen.current, index)
     busy.current = true
     setPending({ index, pos: null, spot: null })
-  }, [active.index, steps.length, mandatory])
+  }, [active.index, steps.length])
 
   // Redimensionnement : la note et la mise en lumière se replacent.
   useEffect(() => {
@@ -406,23 +391,22 @@ function GuideTour({ tour, steps, mandatory, onClose, onStart }) {
     return () => { window.removeEventListener('resize', onResize); window.clearTimeout(timer) }
   }, [])
 
-  // Clavier : Échap ferme, flèches pour naviguer.
+  // Clavier : Échap arrête, flèches pour naviguer.
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === 'Escape') { if (!mandatory) { guideSounds.close(); onClose() } }
+      if (event.key === 'Escape') { guideSounds.close(); onClose() }
       else if (event.key === 'ArrowRight') goTo(active.index + 1)
       else if (event.key === 'ArrowLeft') goTo(active.index - 1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [active.index, goTo, onClose, mandatory])
+  }, [active.index, goTo, onClose])
 
-  // Guide terminé (dernière étape) : il est marqué « vu » et devient facultatif.
   const finish = () => { guideSounds.success(); onClose({ completed: true }) }
   const dismiss = () => { guideSounds.close(); onClose() }
   const handleCta = (cta) => { finish(); navigate(cta.to) }
   const common = {
-    total: steps.length, tour, locked: mandatory, onClose: dismiss, onFinish: finish, onGoTo: goTo, onCta: handleCta,
+    total: steps.length, tour, onClose: dismiss, onFinish: finish, onGoTo: goTo, onCta: handleCta,
     onWelcome: () => { finish(); onStart(WELCOME_TOUR_ID) }
   }
 
@@ -475,11 +459,10 @@ export default function Guide() {
   const tourId = useGuide((state) => state.tourId)
   const run = useGuide((state) => state.run)
   const close = useGuide((state) => state.close)
-  const mandatory = useGuide((state) => state.mandatory)
   const start = useGuide((state) => state.start)
   const tour = getTour(tourId)
   // Étapes figées à l'ouverture du guide.
   const steps = useMemo(() => (tour ? tour.steps() : []), [tour, run]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!tour || !steps.length) return null
-  return <GuideTour key={run} tour={tour} steps={steps} mandatory={mandatory} onClose={close} onStart={start} />
+  return <GuideTour key={run} tour={tour} steps={steps} onClose={close} onStart={start} />
 }

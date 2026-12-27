@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { SignIn, useAuth, useClerk, useUser } from '@clerk/react'
-import { BriefcaseBusiness, ExternalLink, LayoutDashboard, LayoutTemplate, LogOut, MessageSquare, Send, Users as UsersIcon } from 'lucide-react'
+import { BriefcaseBusiness, ExternalLink, Flag, LayoutDashboard, LayoutTemplate, LogOut, MessageSquare, Send, Users as UsersIcon } from 'lucide-react'
 import BrandLogo from '../views/components/BrandLogo'
 import { getAdminData } from '../controllers/adminController'
 import { ErrorBox, Loading } from './shared'
@@ -12,6 +12,7 @@ import Templates from './Templates'
 import Applications from './Applications'
 import Offers from './Offers'
 import Messages from './Messages'
+import Reports from './Reports'
 
 const NAV = [
   { to: '/', label: 'Vue d’ensemble', icon: LayoutDashboard, end: true },
@@ -19,13 +20,17 @@ const NAV = [
   { to: '/modeles', label: 'Modèles de CV', icon: LayoutTemplate },
   { to: '/candidatures', label: 'Candidatures', icon: Send },
   { to: '/offres', label: 'Offres d’emploi', icon: BriefcaseBusiness },
-  { to: '/messages', label: 'Messages', icon: MessageSquare }
+  { to: '/messages', label: 'Messages', icon: MessageSquare },
+  { to: '/signalements', label: 'Signalements', icon: Flag }
 ]
 const SITE_URL = 'https://generateur-cv-delta-coral.vercel.app'
 
 function Shell() {
   const { user } = useUser()
   const { signOut } = useClerk()
+  const { pathname } = useLocation()
+  // Sur téléphone, le menu du bas défile : la rubrique ouverte reste visible.
+  useEffect(() => { document.querySelector('.adm-nav .is-active')?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [pathname])
   return (
     <div className="adm">
       <aside className="adm-side">
@@ -52,6 +57,7 @@ function Shell() {
           <Route path="/candidatures" element={<Applications />} />
           <Route path="/offres" element={<Offers />} />
           <Route path="/messages" element={<Messages />} />
+          <Route path="/signalements" element={<Reports />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

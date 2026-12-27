@@ -1,7 +1,7 @@
 import { getSupabase } from '../models/supabaseClient'
 
 /**
- * Efface toutes les données du compte connecté : CV, lettre, candidatures, emails et images.
+ * Efface toutes les données du compte connecté : CV (partagés compris), lettre, candidatures, emails, discussions et images.
  * Le profil (identité Clerk) est conservé ; un CV vide est recréé au rechargement.
  */
 export async function deleteAllMyData(userId) {
@@ -14,6 +14,12 @@ export async function deleteAllMyData(userId) {
       if (error) throw new Error(`Suppression des images : ${error.message}`)
     }
   }
+
+  // Discussions de l'espace recrutement (effacées pour les deux) ; les CV partagés partent avec `cvs`.
+  const chats = await supabase.from('conversations').delete().or(`seeker_id.eq.${userId},candidate_id.eq.${userId}`)
+  if (chats.error) throw new Error(`Suppression (conversations) : ${chats.error.message}`)
+  const blocks = await supabase.from('chat_blocks').delete().eq('blocker_id', userId)
+  if (blocks.error) throw new Error(`Suppression (chat_blocks) : ${blocks.error.message}`)
 
   for (const table of ['auto_sends', 'auto_reports', 'auto_settings', 'application_emails', 'applications', 'cover_letters', 'cvs']) {
     const { error } = await supabase.from(table).delete().eq('user_id', userId)

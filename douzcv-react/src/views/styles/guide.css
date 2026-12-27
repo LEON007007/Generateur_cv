@@ -76,24 +76,13 @@
   background: var(--g-yellow);
   box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.25), 0 4px 6px rgba(0, 0, 0, 0.35);
 }
-.guide-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  color: var(--g-ink);
-  background: transparent;
-  border: 0;
-  border-radius: 50%;
-  cursor: pointer;
-}
-.guide-close:hover { background: rgba(11, 19, 32, 0.08); }
-
-.guide-kicker { padding-right: 64px; font-family: var(--m-mono, monospace); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--m-ink-soft, #3B4757); }
-.guide-title { margin: 6px 0 0; padding-right: 48px; font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 26px; font-weight: 400; line-height: 1.05; text-transform: uppercase; }
+/* Son et « Arrêter » : toujours là, à chaque étape. */
+.guide-tools { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: -10px -8px 8px 0; }
+.guide-tools button { display: inline-flex; min-width: 40px; min-height: 40px; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 999px; color: var(--g-ink); background: transparent; cursor: pointer; }
+.guide-tools .guide-stop { padding: 0 14px 0 11px; background: #ECEBE7; font-size: 14px; font-weight: 700; }
+.guide-tools button:hover { background: #E0DED8; }
+.guide-kicker { font-family: var(--m-mono, monospace); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--m-ink-soft, #3B4757); }
+.guide-title { margin: 6px 0 0; font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 26px; font-weight: 400; line-height: 1.05; text-transform: uppercase; }
 .guide-text { margin: 10px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--m-ink-soft, #3B4757); cursor: default; }
 .guide-text-rest { visibility: hidden; }
 
@@ -105,11 +94,10 @@
 .guide-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
 .guide-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; font-size: 14px; font-weight: 800; border-radius: 999px; cursor: pointer; transition: transform .15s ease, background .2s ease; }
 .guide-btn:active { transform: scale(.96); }
-.guide-btn--primary { color: var(--g-ink); background: var(--g-yellow); border: 0; }
+.guide-btn--primary { margin-left: auto; color: var(--g-ink); background: var(--g-yellow); border: 0; }
 .guide-btn--primary:hover { background: #FFD21A; }
 .guide-btn--ghost { color: var(--g-ink); background: transparent; border: 1px solid rgba(11, 19, 32, 0.22); }
-.guide-btn--link { min-height: 40px; padding: 0 4px; color: var(--m-ink-soft, #3B4757); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; }
-.guide-btn:focus-visible, .guide-close:focus-visible, .guide-tour-link:focus-visible { outline: 3px solid var(--g-ink); outline-offset: 2px; }
+.guide-btn:focus-visible, .guide-tools button:focus-visible, .guide-tour-link:focus-visible { outline: 3px solid var(--g-ink); outline-offset: 2px; }
 .guide-tour-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 0; font-size: 13px; font-weight: 700; color: var(--g-ink); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 @keyframes guide-card-in { from { opacity: 0; translate: 0 -18px; scale: .96; } }
@@ -117,16 +105,18 @@
 @keyframes guide-avatar-in { from { opacity: 0; translate: 0 22px; } }
 @keyframes guide-talk { 50% { translate: 0 -3px; } }
 
-/* Téléphone : avatar au-dessus de la note. */
+/* Ordinateur : la main de Léon ne cache pas les points. */
+@media (min-width: 641px) { .guide-dots { justify-content: flex-end; } }
+
+/* Téléphone : avatar dans le coin de la note, pour ne pas cacher ce qu'elle montre. */
 @media (max-width: 640px) {
   .guide-card { grid-template-columns: minmax(0, 1fr); width: min(370px, calc(100vw - 24px)); }
-  .guide-avatar { height: 128px; margin: 0 0 -14px; }
-  .guide-avatar img { left: 50%; width: 220px; margin-left: -110px; }
+  .guide-avatar { width: 130px; height: 96px; margin: 0 0 -64px 4px; }
+  .guide-avatar img { left: -20px; width: 164px; }
   .guide-paper { padding: 22px 16px 14px; }
   .guide-title { font-size: 22px; }
   .guide-text { font-size: 14px; }
   .guide-actions .guide-btn { flex: 1 1 auto; justify-content: center; }
-  .guide-actions .guide-btn--link { flex: 0 0 auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -155,26 +145,3 @@
 .guide-help-button:hover { transform: translateY(-1px) rotate(-8deg); }
 .guide-help-button:active { transform: scale(.92); }
 .guide-help-button:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 2px; }
-
-/* Guide obligatoire (première fois) : mention à la place de « Passer ». */
-.guide-required { font-family: var(--m-mono, monospace); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--m-ink-soft, #3B4757); }
-
-/* Bouton son : à gauche du bouton fermer (ou seul dans le coin quand la fermeture est masquée). */
-.guide-sound {
-  position: absolute;
-  top: 8px;
-  right: 42px;
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  color: var(--m-ink-soft, #3B4757);
-  background: transparent;
-  border: 0;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: background-color .15s ease, color .15s ease;
-}
-.guide-sound.is-alone { right: 8px; }
-.guide-sound:hover { color: var(--g-ink); background: rgba(11, 19, 32, 0.08); }
-.guide-sound:focus-visible { outline: 3px solid var(--g-ink); outline-offset: 2px; }

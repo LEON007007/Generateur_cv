@@ -111,7 +111,7 @@ export function buildReport({ settings, cv, offers = [], ai = true, sites, faile
   ].filter(Boolean).join('\n')
   const report = (title, ...parts) => ({ title, body: [...parts, cv ? applySection(apply) : '', foot].filter(Boolean).join('\n\n') })
 
-  if (!cv) return report('Choisissez un CV pour recevoir vos offres', 'Le CV choisi pour votre rapport du matin n’existe plus. Choisissez-en un autre dans l’onglet « Chaque matin ».')
+  if (!cv) return report('Choisissez un CV pour recevoir vos offres', 'Le CV choisi pour votre rapport du matin n’existe plus. Choisissez-en un autre dans l’onglet « Envoi automatique ».')
   if (!read) return report('Les sites d’emploi n’ont pas répondu ce matin', 'Aucun site n’a pu être lu : il y a peut-être des offres pour vous. Nous recommençons demain à 7 h.')
   if (!offers.length && read < sites / 2) {
     return report('Lecture incomplète des sites ce matin', `Seulement ${plural(read, 'site')} sur ${sites} ${read > 1 ? 'ont' : 'a'} répondu. Rien de proche de votre CV pour l’instant, même parmi les offres déjà connues. Nous recommençons demain à 7 h.`)

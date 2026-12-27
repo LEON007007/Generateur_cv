@@ -66,9 +66,8 @@
     bottom: 0;
     left: 0;
     display: grid;
-    /* Une colonne par onglet (5 : Modèles, Éditeur, Lettre, Mes CV, Candidatures) */
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    /* Cinq onglets ; Candidatures, au milieu, a le nom le plus long */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--m-line);
     background: rgba(255, 253, 248, 0.97);
@@ -227,8 +226,10 @@
   }
 }
 
+@media (min-width: 641px) { .category-list { display: none; } }
+
 /* ═════════════════════════════════════════════════════════════
-   MODÈLES — grille compacte 2 colonnes, filtres en pastilles
+   MODÈLES : grille compacte 2 colonnes, catégories en liste
    ═════════════════════════════════════════════════════════════ */
 @media (max-width: 640px) {
   .app-shell .templates-page {
@@ -246,7 +247,7 @@
   .app-shell .templates-eyebrow,
   .app-shell .templates-intro,
   .app-shell .templates-filter-label,
-  .app-shell .templates-filter-mobile {
+  .app-shell .templates-filter-desktop {
     display: none !important;
   }
 
@@ -269,33 +270,18 @@
     padding-top: 14px;
   }
 
-  /* Filtres : une seule ligne qui défile au doigt */
-  .app-shell .templates-filter.templates-filter-desktop {
-    display: flex !important;
-    flex-wrap: nowrap;
-    justify-content: flex-start !important;
-    gap: 8px;
-    margin: 0 -14px 18px;
-    padding: 2px 14px 8px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: 14px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .app-shell .templates-filter.templates-filter-desktop::-webkit-scrollbar {
-    display: none;
-  }
-
-  .app-shell .templates-filter-button {
-    flex: 0 0 auto;
-    min-height: 40px;
-    padding: 0 14px;
-    font-size: 13px;
-    white-space: nowrap;
-    scroll-snap-align: start;
-  }
+  /* Catégories : liste déroulante */
+  .app-shell .category-list { position: relative; z-index: 5; display: block; margin-bottom: 18px; }
+  .category-list-button { display: flex; width: 100%; min-height: 60px; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px 8px 18px; border-radius: 14px; color: #FFF5E1; background: var(--m-ink); font-size: 16.5px; font-weight: 700; text-align: left; }
+  .category-list-button small { display: block; margin-bottom: 1px; color: var(--m-yellow); font-size: 12.5px; font-weight: 600; }
+  .category-list-button svg { flex: none; color: var(--m-yellow); transition: transform .2s ease; }
+  .category-list.is-open .category-list-button svg { transform: rotate(180deg); }
+  .category-list ul { position: absolute; top: calc(100% + 8px); right: 0; left: 0; margin: 0; padding: 6px; border: 1.5px solid var(--m-ink); border-radius: 14px; background: #fff; box-shadow: 0 22px 40px -18px rgb(11 19 32 / 55%); list-style: none; }
+  .category-list li button { display: flex; width: 100%; min-height: 50px; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; color: var(--m-ink); background: transparent; font-size: 15.5px; font-weight: 600; text-align: left; }
+  .category-list li button[aria-pressed="true"] { background: var(--m-yellow); font-weight: 800; }
+  .category-list-check { display: grid; flex: none; width: 24px; height: 24px; place-items: center; border: 2px solid var(--m-line-strong); border-radius: 50%; }
+  [aria-pressed="true"] > .category-list-check { border-color: var(--m-ink); color: var(--m-yellow); background: var(--m-ink); }
+  .category-list-count { margin-left: auto; color: var(--m-ink-soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 
   /* Grille : 2 fiches par ligne, l'aperçu d'abord */
   .app-shell .templates-grid {

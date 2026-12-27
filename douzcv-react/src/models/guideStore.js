@@ -2,22 +2,22 @@ import { create } from 'zustand'
 
 /**
  * Guide ouvert : identifiant du scénario (null = fermé).
- * mandatory : première fois (nouvel inscrit) — le guide ne peut pas être fermé avant la dernière
- * étape. Il n'est marqué « vu » qu'une fois terminé.
+ * user : présent quand le guide s'est ouvert tout seul (nouvel inscrit). Terminé, ce guide est « vu » ;
+ * arrêté, plus aucun guide ne s'ouvre tout seul (le bouton « ? » les relance).
  */
+const ALL_TOURS = 'tous'
+
 export const useGuide = create((set, get) => ({
   tourId: null,
-  mandatory: false,
   user: null,
   // Incrémenté à chaque ouverture : relancer le même guide le reprend du début.
   run: 0,
-  start: (tourId, { mandatory = false, user = null } = {}) => set((state) => ({ tourId, mandatory, user, run: state.run + 1 })),
+  start: (tourId, { user = null } = {}) => set((state) => ({ tourId, user, run: state.run + 1 })),
   // completed : l'utilisateur est allé jusqu'au bout.
   close: ({ completed = false } = {}) => {
-    const { tourId, mandatory, user } = get()
-    if (mandatory && !completed) return
-    if (completed && tourId && user) markTourSeen(user, tourId)
-    set({ tourId: null, mandatory: false })
+    const { tourId, user } = get()
+    if (tourId && user) markTourSeen(user, completed ? tourId : ALL_TOURS)
+    set({ tourId: null, user: null })
   }
 }))
 
@@ -29,8 +29,9 @@ const localKey = (userId, tourId) => `douzcv:guide:${userId || 'invite'}:${tourI
 const accountTours = (user) => (Array.isArray(user?.unsafeMetadata?.guidesVus) ? user.unsafeMetadata.guidesVus : [])
 
 export function hasSeenTour(user, tourId) {
-  if (accountTours(user).includes(tourId)) return true
-  try { return window.localStorage.getItem(localKey(user?.id, tourId)) === '1' } catch { return false }
+  const ids = [tourId, ALL_TOURS]
+  if (ids.some((id) => accountTours(user).includes(id))) return true
+  try { return ids.some((id) => window.localStorage.getItem(localKey(user?.id, id)) === '1') } catch { return false }
 }
 
 /** Recopie dans le compte les guides terminés dans ce navigateur (une seule mise à jour). */

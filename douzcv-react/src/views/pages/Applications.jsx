@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlarmClock, BriefcaseBusiness, ClipboardList, Mail, Search } from 'lucide-react'
+import { BriefcaseBusiness, ClipboardList, Loader2, Mail, Search, Send } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
 import { clearApplicationCvInCloud, getSavedCv, listSavedCvs, setApplicationCvInCloud } from '../../controllers/savedCvController'
 import { getMorningSettings } from '../../controllers/matinController'
+import AutopilotCard from '../components/AutopilotCard'
 import CandidatureLock from '../components/CandidatureLock'
 import JobOffersBoard from '../components/JobOffersBoard'
 import ApplicationsTracker from '../components/ApplicationsTracker'
@@ -21,8 +22,9 @@ export default function Applications() {
   // Lien des rapports : /candidatures?onglet=matin
   const [searchParams] = useSearchParams()
   const [view, setView] = useState(searchParams.get('onglet') === 'matin' ? 'morning' : 'offers') // 'offers' | 'tracking' | 'emails' | 'morning'
-  // null : réglages pas encore chargés, l'onglet « Chaque matin » attend.
+  // null : réglages de l'envoi automatique pas encore chargés.
   const [morningSettings, setMorningSettings] = useState(null)
+  const [morningError, setMorningError] = useState('')
   const [savedCvs, setSavedCvs] = useState(null)
   const [lockError, setLockError] = useState('')
   // Fenêtre d'envoi : { application } (✉ d'une offre ou d'une candidature), { application: null } (nouvel e-mail)
@@ -41,9 +43,11 @@ export default function Applications() {
     }
   }, [])
 
-  useEffect(() => {
-    getMorningSettings().then(setMorningSettings, (error) => console.warn('[matin]', error.message))
+  const loadMorningSettings = useCallback(() => {
+    setMorningError('')
+    getMorningSettings().then(setMorningSettings, (error) => setMorningError(error.message))
   }, [])
+  useEffect(loadMorningSettings, [loadMorningSettings])
 
   useEffect(() => {
     if (!applicationCv) loadSavedCvs()
@@ -143,9 +147,9 @@ export default function Applications() {
 
   const tabs = [
     { id: 'offers', label: 'Offres', icon: Search },
+    { id: 'morning', label: <>Envoi auto<span className="hide-on-mobile">matique</span></>, icon: Send, isOn: morningSettings?.enabled },
     { id: 'tracking', label: <>Suivi<span className="hide-on-mobile"> de mes candidatures</span></>, count: applications.length, icon: ClipboardList },
-    { id: 'emails', label: 'E-mails', icon: Mail },
-    ...(morningSettings ? [{ id: 'morning', label: <><span className="hide-on-mobile">Chaque matin</span><span className="morning-tab-short">7 h</span></>, icon: AlarmClock }] : [])
+    { id: 'emails', label: 'E-mails', icon: Mail }
   ]
 
   return (
@@ -164,22 +168,23 @@ export default function Applications() {
       </header>
 
       <div className="applications-view-switcher" role="tablist" aria-label="Espaces de candidature">
-        {tabs.map(({ id, label, count, icon: Icon }) => (
+        {tabs.map(({ id, label, count, isOn, icon: Icon }) => (
           <button
             key={id}
             type="button"
             role="tab"
             aria-selected={view === id}
-            aria-label={id === 'morning' ? 'Chaque matin à 7 h' : undefined}
             className={`applications-view-tab${view === id ? ' is-active' : ''}`}
             onClick={() => setView(id)}
           >
             <Icon size={16} aria-hidden="true" /><span>{label}</span>
-            {count !== undefined && <span className="applications-tab-count">{count}</span>}
+            {count > 0 && <span className="applications-tab-count">{count}</span>}
+            {isOn && <span className="applications-tab-on"><span className="sr-only">activé</span></span>}
           </button>
         ))}
       </div>
 
+      {view === 'offers' && <AutopilotCard settings={morningSettings} onOpen={() => setView('morning')} onDirect={() => setIsDirectOpen(true)} />}
       {view === 'offers' && (
         <JobOffersBoard
           applications={applications}
@@ -188,9 +193,13 @@ export default function Applications() {
           onEmail={emailRecruiter}
         />
       )}
-      {view === 'morning' && morningSettings && (
+      {view === 'morning' && (morningSettings ? (
         <MorningReport settings={morningSettings} defaultCvId={applicationCv.cvId} onChange={setMorningSettings} />
-      )}
+      ) : morningError ? (
+        <p className="mycv-error" role="alert">{morningError} <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={loadMorningSettings}>Réessayer</button></p>
+      ) : (
+        <p className="mycv-loading" role="status"><Loader2 size={18} className="spin-animate" aria-hidden="true" /> Chargement de vos réglages…</p>
+      ))}
       {view === 'tracking' && <ApplicationsTracker applications={applications} onUpdate={updateApplication} onRemove={removeApplication} onEmail={emailRecruiter} />}
       {view === 'emails' && (
         <EmailHistory
