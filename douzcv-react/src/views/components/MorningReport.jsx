@@ -49,6 +49,9 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
     listMorningReports().then(setReports, (error) => setMessage({ error: true, text: error.message }))
   }, [])
 
+  // Envoi réel : seulement après avoir reçu un premier e-mail d'essai, pour savoir ce que verront les recruteurs.
+  const isLiveReady = settings.apply_mode === 'live' || sends.some((send) => send.mode === 'test' && send.status === 'sent')
+
   const set = (field) => (event) => {
     const value = event.target.type === 'checkbox' ? event.target.checked : event.target.value
     setForm((current) => ({ ...current, [field]: value }))
@@ -137,8 +140,8 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
           <legend>Postuler automatiquement ?</legend>
           {APPLY_MODES.map(({ value, label, help }) => (
             <label key={value} className={`morning-mode${form.apply_mode === value ? ' is-active' : ''}`}>
-              <input type="radio" name="apply_mode" value={value} checked={form.apply_mode === value} onChange={set('apply_mode')} disabled={value !== 'off' && !gmail.connected} />
-              <span><strong>{label}</strong><small>{help}</small></span>
+              <input type="radio" name="apply_mode" value={value} checked={form.apply_mode === value} onChange={set('apply_mode')} disabled={(value !== 'off' && !gmail.connected) || (value === 'live' && !isLiveReady)} />
+              <span><strong>{label}</strong><small>{value === 'live' && !isLiveReady ? 'Se débloque après votre premier e-mail d’essai.' : help}</small></span>
             </label>
           ))}
         </fieldset>

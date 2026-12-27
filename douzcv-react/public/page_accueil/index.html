@@ -13,8 +13,10 @@
     <link rel="preload" as="image" href="/sequences/hero/f-001.jpg" fetchpriority="high">
     <link rel="stylesheet" href="/page_accueil/style.css">
     <link rel="stylesheet" href="/page_accueil/mission.css">
+    <link rel="stylesheet" href="/page_accueil/matin.css">
     <script src="/page_accueil/script.js" defer></script>
     <script src="/page_accueil/mission.js" defer></script>
+    <script src="/page_accueil/matin.js" defer></script>
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -85,7 +87,7 @@
             <div class="metric-item"><span class="m-index">01</span><div class="m-text"><strong>14 SITES D’EMPLOI</strong><span>Lus pour toi</span></div></div>
             <div class="metric-item"><span class="m-index">02</span><div class="m-text"><strong>OFFRES TRIÉES</strong><span>Selon ton CV</span></div></div>
             <div class="metric-item"><span class="m-index">03</span><div class="m-text"><strong>CV &amp; LETTRE</strong><span>Adaptés à l’offre</span></div></div>
-            <div class="metric-item"><span class="m-index">04</span><div class="m-text"><strong>SUIVI</strong><span>Jusqu’à l’entretien</span></div></div>
+            <div class="metric-item"><span class="m-index">04</span><div class="m-text"><strong>CHAQUE MATIN</strong><span>Ton rapport à 7 h</span></div></div>
           </div>
         </div>
       </section>
@@ -124,6 +126,32 @@
           <div class="m-match-foot">
             <p>Offres d’exemple. Une fois ton CV enregistré, tu vois les vraies offres du Cameroun, du Gabon, du Congo, du Tchad et de Côte d’Ivoire.</p>
             <a class="m-btn m-btn-dark" href="/candidatures">Voir les offres pour moi</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chaque matin : scène plein écran, de la nuit au rapport (matin.css, matin.js). Offres et rapport inventés. -->
+      <section class="am" id="chaque-matin" aria-labelledby="am-title">
+        <div class="am-stage">
+          <div class="am-sky" aria-hidden="true">
+            <i class="am-night"></i><i class="am-dawn"></i><i class="am-day"></i><i class="am-stars"></i><i class="am-sun"></i><b class="am-clock">04:12</b>
+            <svg class="am-city" viewBox="0 0 1440 200" preserveAspectRatio="xMidYMax slice"><path fill="currentColor" d="M0 200V138H88V154H192V60H262V154H350V104H472V122H542V104H664V122H768V82H872V60H942V138H1046V82H1116V104H1204V82H1292V154H1346V60H1416V60H1440V200z"/><path fill="currentColor" d="M300 200V70h4v130zM290 84h24v3h-24zM294 74h16v3h-16zM1118 200l8-92h20l8 92zM1108 82h56v28h-56z"/><path class="am-lit" d="M32 150h8v10h-8zM76 150h8v10h-8zM54 174h8v10h-8zM76 174h8v10h-8zM142 166h8v10h-8zM246 96h8v10h-8zM246 120h8v10h-8zM202 144h8v10h-8zM202 168h8v10h-8zM294 166h8v10h-8zM316 166h8v10h-8zM338 166h8v10h-8zM360 140h8v10h-8zM404 140h8v10h-8zM426 164h8v10h-8zM482 134h8v10h-8zM526 134h8v10h-8zM574 140h8v10h-8zM640 164h8v10h-8zM674 134h8v10h-8zM696 134h8v10h-8zM718 134h8v10h-8zM674 158h8v10h-8zM674 182h8v10h-8zM800 118h8v10h-8zM822 118h8v10h-8zM844 118h8v10h-8zM778 142h8v10h-8zM778 166h8v10h-8zM904 168h8v10h-8zM952 150h8v10h-8zM996 150h8v10h-8zM1018 174h8v10h-8zM1100 118h8v10h-8zM1078 166h8v10h-8zM1148 116h8v10h-8zM1170 116h8v10h-8zM1148 140h8v10h-8zM1192 140h8v10h-8zM1236 94h8v10h-8zM1258 118h8v10h-8zM1236 166h8v10h-8zM1356 120h8v10h-8zM1378 120h8v10h-8zM1378 168h8v10h-8zM1426 72h8v10h-8z"/></svg>
+          </div>
+          <div class="am-shell">
+            <ol class="am-steps">
+              <li class="am-step"><h2 id="am-title">Ton CV se lève avant toi.</h2><p>Il est 4 h 12, tu dors encore. Continue de défiler : ta matinée commence.</p></li>
+              <li class="am-step"><h3>À 7 h, douzCv lit 14 sites d’emploi.</h3><p>Il garde les offres toutes fraîches, dans ta ville ou en télétravail, qui vont vraiment avec ton CV.</p></li>
+              <li class="am-step"><h3>Il postule pour toi, si tu veux.</h3><p>Un message écrit pour chaque entreprise, ton CV joint, un envoi par heure au plus. C’est toi qui actives, c’est toi qui arrêtes.</p></li>
+              <li class="am-step"><h3>Au réveil, ton rapport t’attend.</h3><p>Chaque jour, dans ta boîte mail, même quand il n’y a rien de nouveau.</p><a class="m-btn m-btn-dark" href="/candidatures?onglet=matin">Recevoir mes offres à 7 h</a></li>
+            </ol>
+            <div class="am-scene" aria-hidden="true">
+              <article class="am-job"><strong>Responsable communication</strong><span>Wouri Finance, Douala</span><b>Pour toi</b></article>
+              <article class="am-job is-far"><strong>Conducteur de travaux</strong><span>Sahel Bâtiment, N’Djamena</span></article>
+              <article class="am-job"><strong>Community manager</strong><span>Akanda Médias, Libreville</span><b>Pour toi</b></article>
+              <article class="am-job is-far"><strong>Technicien de forage</strong><span>Chari Énergie, Moundou</span></article>
+              <div class="am-plane"><svg viewBox="0 0 120 90"><path fill="#fff" stroke="currentColor" stroke-width="4" stroke-linejoin="round" d="M6 44 114 6 78 84 50 58z"/><path fill="#FFE14D" stroke="currentColor" stroke-width="4" stroke-linejoin="round" d="M50 58 114 6 44 78z"/></svg></div>
+              <div class="am-report"><strong>Ce matin : 5 offres, 2 candidatures</strong><ul><li><b>Envoyée</b> Responsable communication</li><li><b>Prévue à 9 h 10</b> Community manager</li><li>3 offres à regarder toi-même</li></ul><small>Exemple de rapport.</small></div>
+            </div>
           </div>
         </div>
       </section>

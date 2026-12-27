@@ -92,7 +92,10 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
 
   // Classement IA à chaque nouvelle liste d'offres (un seul appel Gemini, mis en cache).
   useEffect(() => {
-    if (!savedCv || !jobs.length || loading) return undefined
+    if (!savedCv || !jobs.length || loading) {
+      setAiStatus('idle')
+      return undefined
+    }
     let cancelled = false
     setAiStatus('loading')
     rankOffersWithAi({ cv: savedCv.cv, cvKey: `${savedCv.id}:${savedCv.updatedAt}`, offers: jobs })

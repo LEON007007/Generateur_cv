@@ -20,7 +20,7 @@ export async function uploadAutoCv(userId, cvId) {
 /** À l'ouverture de l'application et après l'enregistrement d'un CV : signale la visite et refait le PDF s'il est périmé. */
 export async function refreshAutomation(userId) {
   const settings = await getMorningSettings()
-  if (!settings || settings.apply_mode === 'off') return
+  if (settings.apply_mode === 'off') return
   await saveMorningSettings(userId, { last_seen_at: new Date().toISOString() })
   if (!settings.cv_id) return
   const { data } = await getSupabase().from('cvs').select('updated_at').eq('id', settings.cv_id).maybeSingle()

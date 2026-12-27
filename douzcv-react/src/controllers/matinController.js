@@ -4,15 +4,21 @@ import { getSessionToken } from './geminiController'
 
 const SETTINGS = 'enabled, cv_id, country, city, remote, apply_mode, apply_max, consent_at, pdf_for'
 
-/** Réglages du compte, ou null si la fonction n'est pas encore ouverte à ce compte. */
+// Compte qui n'a encore rien réglé : tout est éteint.
+const DEFAULTS = { enabled: false, cv_id: null, country: 'Cameroun', city: '', remote: true, apply_mode: 'off', apply_max: 5, consent_at: null, pdf_for: null }
+
+/** Réglages du compte (éteints par défaut). */
 export async function getMorningSettings() {
   const { data, error } = await getSupabase().from('auto_settings').select(SETTINGS).maybeSingle()
   if (error) throw new Error(`Chargement des réglages : ${error.message}`)
-  return data
+  return data || DEFAULTS
 }
 
 export async function saveMorningSettings(userId, settings) {
-  const { data, error } = await getSupabase().from('auto_settings').update(settings).eq('user_id', userId).select(SETTINGS).single()
+  const table = getSupabase().from('auto_settings')
+  let { data, error } = await table.update(settings).eq('user_id', userId).select(SETTINGS).maybeSingle()
+  // Première activation : la ligne n'existe pas encore.
+  if (!error && !data) ({ data, error } = await table.insert({ user_id: userId, ...settings }).select(SETTINGS).single())
   if (error) throw new Error(`Enregistrement des réglages : ${error.message}`)
   return data
 }

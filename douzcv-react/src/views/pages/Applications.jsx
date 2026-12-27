@@ -21,7 +21,7 @@ export default function Applications() {
   // Lien des rapports : /candidatures?onglet=matin
   const [searchParams] = useSearchParams()
   const [view, setView] = useState(searchParams.get('onglet') === 'matin' ? 'morning' : 'offers') // 'offers' | 'tracking' | 'emails' | 'morning'
-  // null : « Chaque matin » n'est pas ouvert à ce compte, l'onglet reste caché.
+  // null : réglages pas encore chargés, l'onglet « Chaque matin » attend.
   const [morningSettings, setMorningSettings] = useState(null)
   const [savedCvs, setSavedCvs] = useState(null)
   const [lockError, setLockError] = useState('')
