@@ -10,10 +10,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!chips.length || !items.length) return;
 
   const steps = [
-    { title: 'Ton parcours', body: 'Tout part de toi : tes expériences, tes compétences, tes envies. L’IA ne réinvente pas ton parcours, elle t’aide à le dire.', cta: 'Commencer mon profil' },
-    { title: '12 modèles', body: 'Choisis une mise en page adaptée à ton secteur et à ton parcours, puis remplis-la à ton rythme.', cta: 'Voir les modèles' },
-    { title: 'Adaptée à l’offre', body: 'L’assistant reprend les infos de ton CV et t’aide à formuler une lettre personnelle, prête à être retravaillée.', cta: 'Rédiger une lettre' },
-    { title: 'L’objectif', body: 'Un CV lisible par les ATS, une lettre ciblée, un PDF propre : tout pour décrocher la convocation.', cta: 'Créer mon CV' }
+    { title: 'Ton CV', body: 'Choisis un modèle et raconte ton parcours. L’IA t’aide à bien le dire, sans rien inventer.', cta: 'Créer mon CV', href: '/connexion' },
+    { title: 'Les offres', body: 'douzCv lit 14 sites d’emploi et met en premier les offres qui vont avec ton CV.', cta: 'Voir les offres pour moi', href: '/candidatures' },
+    { title: 'Ta candidature', body: 'Ton CV et ta lettre s’adaptent à l’offre choisie. Tu relis, tu corriges, tu envoies.', cta: 'Préparer ma candidature', href: '/candidatures' },
+    { title: 'L’entretien', body: 'Chaque candidature reste dans ton suivi, de l’envoi jusqu’à l’entretien.', cta: 'Créer mon CV', href: '/connexion' }
   ];
 
   let active = 0;
@@ -30,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     title.textContent = steps[index].title;
     body.textContent = steps[index].body;
     cta.textContent = `${steps[index].cta} →`;
+    cta.href = steps[index].href;
   };
 
   // Fils rouges : tracés entre les punaises réelles, quelle que soit la mise en page

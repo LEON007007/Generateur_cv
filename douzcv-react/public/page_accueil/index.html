@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b1320">
-    <meta name="description" content="Créez un CV clair et une lettre de motivation personnalisée avec l'aide de l'IA.">
-    <title>DouzCv</title>
+    <meta name="description" content="Crée ton CV et trouve les offres d’emploi qui te correspondent, au Cameroun et dans les pays voisins. L’IA adapte ton CV et ta lettre à chaque offre.">
+    <title>douzCv : ton CV trouve tes offres d’emploi</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -73,19 +73,19 @@
               <span class="hero-title-line"><span>Décroche</span> <span class="hero-title-accent">plus d’entretiens</span></span>
               <span class="hero-title-line"><span>avec</span> <span class="hero-title-accent hero-title-underlined">moins</span> <span>de candidatures.</span></span>
             </h1>
-            <p class="hero-intro">Créez votre CV, puis adaptez votre lettre à l’offre avec l’aide de l’IA.</p>
+            <p class="hero-intro">Crée ton CV. douzCv trouve les offres qui te correspondent et t’aide à postuler.</p>
             <div class="hero-actions">
               <a class="button button-lime" href="/connexion">Créer mon CV <svg><use href="#icon-arrow"/></svg></a>
               <a class="button button-quiet" href="#video"><svg><use href="#icon-play"/></svg> Voir la vidéo · 55 s</a>
             </div>
           </div>
-          <a class="scroll-cue" href="#video"><span>Défiler pour découvrir</span><svg><use href="#icon-down"/></svg></a>
+          <a class="scroll-cue" href="#offres"><span>Défiler pour découvrir</span><svg><use href="#icon-down"/></svg></a>
           <div class="hero-index" aria-hidden="true"><span>01</span><i></i><span>02</span></div>
           <div class="hero-metrics-bar" aria-label="Fonctions douzCv">
-            <div class="metric-item"><span class="m-index">01</span><div class="m-text"><strong>12 MODÈLES</strong><span>Pour différents parcours</span></div></div>
-            <div class="metric-item"><span class="m-index">02</span><div class="m-text"><strong>AIDE À LA RÉDACTION</strong><span>Des suggestions à relire</span></div></div>
-            <div class="metric-item"><span class="m-index">03</span><div class="m-text"><strong>CV &amp; LETTRE</strong><span>Deux documents, un parcours</span></div></div>
-            <div class="metric-item"><span class="m-index">04</span><div class="m-text"><strong>EXPORT PDF</strong><span>Pour finaliser vos documents</span></div></div>
+            <div class="metric-item"><span class="m-index">01</span><div class="m-text"><strong>14 SITES D’EMPLOI</strong><span>Lus pour toi</span></div></div>
+            <div class="metric-item"><span class="m-index">02</span><div class="m-text"><strong>OFFRES TRIÉES</strong><span>Selon ton CV</span></div></div>
+            <div class="metric-item"><span class="m-index">03</span><div class="m-text"><strong>CV &amp; LETTRE</strong><span>Adaptés à l’offre</span></div></div>
+            <div class="metric-item"><span class="m-index">04</span><div class="m-text"><strong>SUIVI</strong><span>Jusqu’à l’entretien</span></div></div>
           </div>
         </div>
       </section>
@@ -100,10 +100,38 @@
         </div>
       </div>
 
-      <!-- Film de présentation : juste après le héros, affiché tout de suite (pas d'animation d'apparition) -->
+      <!-- Le cœur de douzCv : le CV trouve les offres. Offres et entreprises inventées. -->
+      <section class="m-section m-match" id="offres" aria-labelledby="match-title">
+        <div class="m-shell">
+          <h2 id="match-title" class="m-display">Ton CV <mark>cherche</mark> pour toi.</h2>
+          <p class="m-lead">Fais ton CV une fois. douzCv lit 14 sites d’emploi, puis met en premier les offres qui correspondent à ton métier.</p>
+          <div class="m-match-grid reveal">
+            <figure class="m-match-cv">
+              <span class="m-pin"></span>
+              <img src="/page_accueil/cv-exemple.webp" alt="Exemple de CV créé avec douzCv : Awa Ngono, chargée de communication digitale" loading="lazy">
+              <figcaption class="m-tag">ton CV</figcaption>
+            </figure>
+            <svg class="m-match-threads" viewBox="0 0 100 400" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 200 C 50 200, 45 46, 100 46"/><path d="M0 200 C 50 200, 50 149, 100 149"/><path d="M0 200 C 50 200, 50 251, 100 251"/>
+            </svg>
+            <ul class="m-match-list">
+              <li class="m-offer"><strong>Responsable communication</strong><span>Wouri Finance, Douala</span><b>Pour toi</b></li>
+              <li class="m-offer"><strong>Community manager</strong><span>Akanda Médias, Libreville</span><b>Pour toi</b></li>
+              <li class="m-offer"><strong>Chargé de marketing digital</strong><span>Lagune Studio, Abidjan</span><b>Pour toi</b></li>
+              <li class="m-offer is-far"><strong>Conducteur de travaux</strong><span>Sahel Bâtiment, N’Djamena</span></li>
+            </ul>
+          </div>
+          <div class="m-match-foot">
+            <p>Offres d’exemple. Une fois ton CV enregistré, tu vois les vraies offres du Cameroun, du Gabon, du Congo, du Tchad et de Côte d’Ivoire.</p>
+            <a class="m-btn m-btn-dark" href="/candidatures">Voir les offres pour moi</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Film de présentation : affiché tout de suite (pas d'animation d'apparition) -->
       <section class="m-section m-film" id="video" aria-labelledby="film-title">
         <div class="m-shell m-film-grid">
-          <h2 id="film-title" class="m-display">Découvrez <span class="m-brand">Douz<span>Cv</span></span> en <mark>55 s</mark></h2>
+          <h2 id="film-title" class="m-display">Découvre <span class="m-brand">Douz<span>Cv</span></span> en <mark>55 s</mark></h2>
           <figure class="m-film-frame">
             <span class="m-film-tape m-film-tape-a" aria-hidden="true"></span>
             <span class="m-film-tape m-film-tape-b" aria-hidden="true"></span>
@@ -146,19 +174,24 @@
               <div class="m-sway">
                 <figure class="m-polaroid" style="--rot:-4deg">
                   <span class="m-pin"></span>
-                  <img src="/images/ezgif-frame-001.jpg" alt="Le candidat se prépare" loading="lazy">
-                  <figcaption>01 · le candidat : toi</figcaption>
+                  <img src="/images/ezgif-frame-001.jpg" alt="Un candidat, son CV à la main" loading="lazy">
+                  <figcaption>01 · ton CV</figcaption>
                 </figure>
               </div>
             </div>
 
             <div class="m-item m-item-2" data-step="1">
               <div class="m-sway" style="animation-delay:-3s">
-                <figure class="m-paper" style="--rot:3deg">
+                <div class="m-paper m-paper-offers" style="--rot:3deg">
                   <span class="m-pin m-pin-yellow"></span>
-                  <img src="/templates/cv_executive.jpg" alt="Aperçu du modèle L’Exécutif" loading="lazy">
-                  <figcaption class="m-tag">02 · ton CV</figcaption>
-                </figure>
+                  <p class="m-marker">02 · les offres</p>
+                  <ul class="m-typewriter">
+                    <li>Responsable communication</li>
+                    <li>Community manager</li>
+                    <li>Chargé de marketing digital</li>
+                  </ul>
+                  <span class="m-mini-stamp">POUR TOI</span>
+                </div>
               </div>
             </div>
 
@@ -166,10 +199,10 @@
               <div class="m-sway" style="animation-delay:-5s">
                 <div class="m-card-lined" style="--rot:-2deg">
                   <span class="m-pin"></span>
-                  <p class="m-marker">03 · ta lettre</p>
+                  <p class="m-marker">03 · ta candidature</p>
                   <p class="m-typewriter">Madame, Monsieur,</p>
                   <p class="m-typewriter"><span class="m-type">votre offre a retenu mon attention</span><span class="m-caret" aria-hidden="true">|</span></p>
-                  <p class="m-typewriter m-muted">[ adaptée à l’offre visée ]</p>
+                  <p class="m-typewriter m-muted">[ CV et lettre adaptés&nbsp;]</p>
                 </div>
               </div>
             </div>
@@ -191,19 +224,40 @@
             <div>
               <p class="m-mono m-steps-label">CLIQUE SUR UNE ÉTAPE</p>
               <div class="m-chips" role="group" aria-label="Étapes de la mission">
-                <button type="button" class="m-chip is-active" data-step="0" aria-pressed="true">01 · Le candidat</button>
-                <button type="button" class="m-chip" data-step="1" aria-pressed="false">02 · Le CV</button>
-                <button type="button" class="m-chip" data-step="2" aria-pressed="false">03 · La lettre</button>
+                <button type="button" class="m-chip is-active" data-step="0" aria-pressed="true">01 · Le CV</button>
+                <button type="button" class="m-chip" data-step="1" aria-pressed="false">02 · Les offres</button>
+                <button type="button" class="m-chip" data-step="2" aria-pressed="false">03 · La candidature</button>
                 <button type="button" class="m-chip" data-step="3" aria-pressed="false">04 · L’entretien</button>
               </div>
             </div>
             <div class="m-step-panel" aria-live="polite">
               <p class="m-mono m-step-num" id="step-num">PIÈCE 01 / 04</p>
-              <h3 id="step-title">Ton parcours</h3>
-              <p id="step-body">Tout part de toi : tes expériences, tes compétences, tes envies. L’IA ne réinvente pas ton parcours, elle t’aide à le dire.</p>
-              <a class="m-btn m-btn-dark" id="step-cta" href="/connexion">Commencer mon profil →</a>
+              <h3 id="step-title">Ton CV</h3>
+              <p id="step-body">Choisis un modèle et raconte ton parcours. L’IA t’aide à bien le dire, sans rien inventer.</p>
+              <a class="m-btn m-btn-dark" id="step-cta" href="/connexion">Créer mon CV →</a>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- Test de compatibilité et candidature. Résultat inventé, présenté comme un exemple. -->
+      <section class="m-section m-fit" id="compatibilite" aria-labelledby="fit-title">
+        <div class="m-shell m-two">
+          <div class="reveal">
+            <h2 id="fit-title" class="m-display">Ton CV face à <mark>l’offre.</mark></h2>
+            <div class="m-score"><strong>87<small>/100</small></strong><span>de compatibilité avec<br>« Responsable communication »</span></div>
+            <div class="m-report">
+              <p><span>Réseaux sociaux</span><b>Atout</b></p>
+              <p><span>Rédaction web</span><b>Atout</b></p>
+              <p><span>Gestion de budget</span><b class="is-missing">À montrer</b></p>
+            </div>
+            <p class="m-fit-note">Exemple de résultat. Le tien est calculé avec ton CV et l’annonce choisie.</p>
+          </div>
+          <ol class="m-fit-next reveal">
+            <li><h3>Ton CV s’adapte</h3><p>L’IA met en avant ce que l’offre demande, sans rien inventer.</p></li>
+            <li><h3>Ta lettre s’écrit</h3><p>Elle part de ton CV et de l’annonce. Tu la relis et tu la changes comme tu veux.</p></li>
+            <li><h3>Ta candidature part</h3><p>Tu l’envoies depuis ton Gmail quand l’annonce donne une adresse, puis tu la retrouves dans ton suivi.</p></li>
+          </ol>
         </div>
       </section>
 
@@ -219,48 +273,18 @@
           </div>
           <div class="m-evidence-grid">
             <a class="m-ev reveal" href="/connexion" style="--rot:-2deg"><img src="/templates/cv_creative.jpg" alt="Aperçu du modèle Le Créatif" loading="lazy"><span class="m-ev-tag">PIÈCE N°01</span><strong>Le Créatif</strong><span>design &amp; studio</span></a>
-            <a class="m-ev reveal" href="/connexion" style="--rot:1.5deg"><img src="/templates/cv_techlead.jpg" alt="Aperçu du modèle Le Tech Lead" loading="lazy"><span class="m-ev-tag">PIÈCE N°02</span><strong>Le Tech Lead</strong><span>tech &amp; développement</span></a>
+            <a class="m-ev reveal" href="/connexion" style="--rot:1.5deg"><img src="/templates/cv_engineer.jpg" alt="Aperçu du modèle L’Ingénieur &amp; Industriel" loading="lazy"><span class="m-ev-tag">PIÈCE N°02</span><strong>L’Ingénieur</strong><span>technique &amp; industrie</span></a>
             <a class="m-ev reveal" href="/connexion" style="--rot:-1deg"><img src="/templates/cv_international.jpg" alt="Aperçu du modèle L’International" loading="lazy"><span class="m-ev-tag">PIÈCE N°03</span><strong>L’International</strong><span>parcours multiculturel</span></a>
             <a class="m-ev reveal" href="/connexion" style="--rot:2deg"><img src="/templates/cv_proafrique.jpg" alt="Aperçu du modèle Pro Afrique" loading="lazy"><span class="m-ev-tag">PIÈCE N°04</span><strong>Pro Afrique</strong><span>pro afrique</span></a>
           </div>
-        </div>
-      </section>
-
-      <!-- Analyse ATS -->
-      <section class="m-section" id="compatibilite-ats" aria-labelledby="ats-title">
-        <div class="m-shell m-two">
-          <div class="m-scan-frame reveal">
-            <div class="m-scan-inner">
-              <img src="/templates/cv_minimalist.jpg" alt="Aperçu du modèle Le Minimaliste en cours d’analyse" loading="lazy">
-              <span class="m-scan-line" aria-hidden="true"></span>
-            </div>
-            <span class="m-scan-label">ANALYSE EN COURS<span class="m-caret">_</span></span>
-          </div>
-          <div class="reveal" id="ats-compatibility">
-            <p class="m-typed">Rapport d’analyse · robots recruteurs</p>
-            <h2 id="ats-title" class="m-display">Lisible par les <mark>ATS.</mark></h2>
+          <div class="m-robots reveal">
+            <h3>Lisibles par les robots des recruteurs (ATS)</h3>
             <div class="m-report">
               <p><span>Rubriques faciles à repérer</span><b>OK</b></p>
               <p><span>Structure claire</span><b>OK</b></p>
               <p><span>Export PDF propre</span><b>OK</b></p>
             </div>
-            <div class="m-score"><strong><span data-count-to="98">0</span>%</strong><span>structure lisible<br>par les ATS</span></div>
-            <small>Indicateur de conception des modèles, pas un score calculé sur ton CV.</small>
           </div>
-        </div>
-      </section>
-
-      <!-- Séquence animée lettre : inchangée -->
-      <section class="letter-track" id="letter-track" aria-labelledby="letter-title">
-        <div class="letter-stage">
-          <img class="story-frame" id="letter-img" src="/sequences/letter/f-001.jpg" alt="Une rue animée de Dakar, symbole des opportunités qui s’ouvrent" loading="lazy">
-          <div class="letter-shade" aria-hidden="true"></div>
-          <div class="letter-content reveal">
-            <p class="eyebrow eyebrow-light"><span></span> Une candidature, pas un modèle générique</p>
-            <h2 id="letter-title">Votre histoire,<br><em>mise en mouvement.</em></h2>
-            <p>Reliez votre expérience aux besoins du poste. L’assistant vous aide à formuler une lettre personnelle, claire et prête à être retravaillée.</p>
-          </div>
-          <div class="letter-caption"><span>DOUZCV / CANDIDATURE</span><span>Une étape après l’autre</span></div>
         </div>
       </section>
 
@@ -268,11 +292,11 @@
       <section class="m-final" aria-labelledby="final-title">
         <div class="m-shell reveal">
           <p class="m-typed m-typed-light">Affaire à suivre…</p>
-          <h2 id="final-title" class="m-display m-display-xl">Ouvre ton <span>dossier.</span></h2>
-          <p class="m-lead m-lead-light">Décris ton parcours et le poste visé. L’IA t’aide à structurer tes idées, sans inventer ton parcours à ta place.</p>
+          <h2 id="final-title" class="m-display m-display-xl">Trouve ton <span>poste.</span></h2>
+          <p class="m-lead m-lead-light">Crée ton CV, choisis une offre qui te va, postule. L’IA t’aide à chaque étape, sans rien inventer.</p>
           <div class="m-final-actions">
             <a class="m-btn m-btn-yellow m-pulse" href="/connexion">Créer mon CV <svg><use href="#icon-arrow"/></svg></a>
-            <a class="m-btn m-btn-ghost" href="/connexion">Rédiger une lettre</a>
+            <a class="m-btn m-btn-ghost" href="/candidatures">Voir les offres pour moi</a>
           </div>
         </div>
       </section>
