@@ -133,7 +133,7 @@
     font-weight: 800;
   }
 
-  .mobile-tabbar-link:focus-visible {
+  html:not([data-pointer]) .mobile-tabbar-link:focus-visible {
     outline: 3px solid var(--m-yellow);
     outline-offset: -3px;
     box-shadow: inset 0 0 0 5px var(--m-ink);

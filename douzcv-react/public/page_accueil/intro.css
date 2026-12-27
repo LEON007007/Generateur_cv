@@ -14,20 +14,9 @@
 .intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
 .intro.is-ready canvas { opacity: 1; }
 .intro-logo { display: none; }
-.intro-foot {
-  position: absolute; right: 0; bottom: max(28px, env(safe-area-inset-bottom)); left: 0; display: grid; justify-items: center; gap: 12px;
-  transition: opacity .35s;
-}
-.intro-bar { --p: 0; width: min(240px, 56vw); height: 8px; overflow: hidden; border-radius: 8px; background: rgb(11 19 32 / 22%); }
-.intro-bar::before { content: ''; display: block; height: 100%; border-radius: 8px; background: #FFE14D; transform: translateX(calc((var(--p) - 1) * 100%)); }
-.intro-skip {
-  min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; color: #0B1320; background: none; font: 600 15px/1 Inter, system-ui, sans-serif; cursor: pointer;
-  opacity: 0; animation: intro-skip .4s 1.8s forwards;
-}
-.intro-skip:hover { background: rgb(255 255 255 / 45%); }
-.intro-skip:focus-visible { outline: 3px solid #0B1320; outline-offset: -4px; }
-@keyframes intro-skip { to { opacity: 1; } }
-.intro.is-leaving .intro-foot { opacity: 0; pointer-events: none; }
+/* Tout ce qui bouge sous les nuages attend : la carte graphique ne travaille que pour l'ouverture. */
+.has-intro body > :not(.intro), .has-intro body > :not(.intro) *, .has-intro body > :not(.intro) *::before, .has-intro body > :not(.intro) *::after { animation-play-state: paused !important; }
+.has-intro .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; }
 
 /* La page prend sa place pendant que les nuages s'écartent. */
 .has-intro .hero-stage { transform: scale(1.14); }

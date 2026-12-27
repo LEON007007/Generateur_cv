@@ -9,8 +9,6 @@
   if (!root.classList.contains('has-intro') || !box) return;
 
   const canvas = box.querySelector('canvas');
-  const bar = box.querySelector('.intro-bar');
-  const skip = box.querySelector('.intro-skip');
   const store = (area, key, value) => { try { return value ? area.setItem(key, value) : area.getItem(key); } catch { return null; } };
   // Première visite : animation complète. Ensuite les images sont en mémoire : version courte.
   const short = Boolean(store(localStorage, 'douzcv-intro'));
@@ -19,11 +17,13 @@
   let loaded = 0;
   let skipped = false;
   let finished = false;
-  window.douzcvIntro = { progress(value) { loaded = Math.max(loaded, Math.min(1, value)); } };
+  let end;
+  // `done` : script.js attend la fin pour décoder les images, sinon l'animation saccade.
+  window.douzcvIntro = { progress(value) { loaded = Math.max(loaded, Math.min(1, value)); }, done: new Promise((resolve) => { end = resolve; }) };
 
   const others = [...document.body.children].filter((node) => node !== box && !node.inert && node.tagName !== 'SCRIPT');
   others.forEach((node) => { node.inert = true; });
-  const reveal = () => { root.classList.add('intro-opening'); };
+  const reveal = () => { root.classList.add('intro-opening'); music.stop(); };
   const finish = () => {
     if (finished) return;
     finished = true;
@@ -32,27 +32,72 @@
     root.classList.remove('has-intro');
     box.remove();
     store(localStorage, 'douzcv-intro', '1');
-    store(sessionStorage, 'douzcv-intro', '1');
+    history.scrollRestoration = 'auto';
     window.dispatchEvent(new Event('resize'));
+    end();
   };
-  skip.addEventListener('click', () => { skipped = true; });
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') skipped = true; });
 
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-  const showProgress = (value) => {
-    const percent = Math.round(value * 100);
-    bar.style.setProperty('--p', value);
-    if (bar.getAttribute('aria-valuenow') !== String(percent)) bar.setAttribute('aria-valuenow', percent);
-  };
+
+  // ─── Mélodie ───────────────────────────────────────────────────────────────
+  // Boîte à musique sur un tapis de cordes, fabriquée par le navigateur (aucun fichier à télécharger).
+  // Les navigateurs interdisent le son avant un geste du visiteur : s'il est bloqué, il part au premier clic ou à la première touche.
+  const music = (() => {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio || store(localStorage, 'douzcv:guide:son') === 'off') return { start() {}, stop() {} };
+    const gestures = ['pointerdown', 'pointerup', 'keydown'];
+    let context; let master; let playing = false; let stopped = false;
+    const note = (midi, at, length, peak, attack, type) => {
+      const wave = context.createOscillator(); const gain = context.createGain();
+      wave.type = type; wave.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+      gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(peak, at + attack); gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+      wave.connect(gain).connect(master); wave.start(at); wave.stop(at + length + 0.05);
+    };
+    const play = () => {
+      if (playing || stopped || context.state !== 'running') return;
+      playing = true;
+      const from = context.currentTime + 0.05;
+      const tone = context.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 3200;
+      const echo = context.createDelay(1); echo.delayTime.value = 0.36;
+      const again = context.createGain(); again.gain.value = 0.34;
+      master.connect(tone).connect(context.destination); tone.connect(echo); echo.connect(again).connect(echo); again.connect(context.destination);
+      master.gain.setValueAtTime(0, from); master.gain.linearRampToValueAtTime(0.5, from + 0.7);
+      // Do, la mineur, fa, sol : 2,4 s chacun, deux tours.
+      const bars = [[48, 55, 64], [45, 52, 60], [41, 53, 60], [43, 55, 62]];
+      const tune = [[76, 0, 79, 84, 0, 83, 79, 0], [76, 0, 72, 76, 0, 81, 79, 0], [77, 0, 81, 84, 0, 81, 79, 0], [79, 0, 74, 79, 0, 83, 86, 0]];
+      for (let bar = 0; bar < 8; bar += 1) {
+        const at = from + bar * 2.4;
+        bars[bar % 4].forEach((midi) => note(midi, at, 3.1, 0.09, 0.7, 'triangle'));
+        tune[bar % 4].forEach((midi, i) => { if (midi) { note(midi, at + i * 0.3, 1.5, 0.17, 0.008, 'sine'); note(midi + 12, at + i * 0.3, 0.5, 0.035, 0.005, 'sine'); } });
+      }
+    };
+    const unlock = () => context.resume().then(play, () => {});
+    return {
+      start() {
+        if (context) return;
+        context = new Audio(); master = context.createGain();
+        gestures.forEach((name) => addEventListener(name, unlock));
+        unlock(); play();
+      },
+      stop() {
+        if (!context || stopped) return;
+        stopped = true;
+        gestures.forEach((name) => removeEventListener(name, unlock));
+        master.gain.cancelScheduledValues(context.currentTime); master.gain.setTargetAtTime(0, context.currentTime, 0.55);
+        setTimeout(() => context.close(), 3200);
+      },
+    };
+  })();
 
   // ─── Sans carte graphique compatible : logo simple, même attente ───────────
   const startSimple = () => {
     box.classList.add('is-simple');
+    music.start();
     const start = performance.now();
     const tick = () => {
       const elapsed = (performance.now() - start) / 1000;
-      showProgress(loaded);
       if (!skipped && elapsed < MAX_WAIT && (loaded < 1 || elapsed < 1.4)) return requestAnimationFrame(tick);
       reveal();
       box.classList.add('is-leaving');
@@ -441,12 +486,27 @@
 
     // ─── Déroulé ─────────────────────────────────────────────────────────────
     const DIVE = 2.7;
-    let last = 0; let time = 0; let idle = 0; let scene = short ? LANDINGS[6] - 0.5 : 0; let dive = 0; let shown = 0; let slow = 0;
+    let last = 0; let time = 0; let idle = 0; let scene = short ? LANDINGS[6] - 0.5 : 0; let dive = 0; let shown = 0; let slow = 0; let pace = 1 / 60;
+    // Avant de montrer quoi que ce soit : on mesure la carte graphique sur le moment le plus lourd, et on choisit la finesse des nuages.
+    const pixel = new Uint8Array(4);
+    const measure = () => {
+      const from = performance.now();
+      draw({ time: 40, scene: END, idle: 0, dive: 0.47, dawn: 0.7 }); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      return performance.now() - from;
+    };
+    measure();
+    for (let i = 0; i < 3; i += 1) {
+      const cost = Math.min(measure(), measure(), measure());
+      if (cost < 10 || quality <= 0.16) break;
+      quality = Math.max(0.16, quality * Math.max(0.5, Math.sqrt(8.5 / cost))); resize();
+    }
+    fresh = true;
     const tick = (now) => {
       if (finished) return;
       if (gl.isContextLost()) { finish(); return; }
       const gap = last ? (now - last) / 1000 : 0.016; last = now;
-      const dt = Math.min(gap, 0.12); // appareil lent : moins d'images, mais la même durée
+      pace += (Math.min(gap, 0.12) - pace) * 0.25;
+      const dt = pace; // cadence lissée : une image en retard ne fait pas sauter le mouvement
       time += dt;
       const ready = skipped || time > MAX_WAIT ? 1 : loaded;
       shown += (ready - shown) * Math.min(1, dt * 5);
@@ -464,10 +524,9 @@
         dive += dt / (skipped ? 1.3 : short ? 1.7 : DIVE);
         if (dive > 0.52) reveal();
       }
-      showProgress(shown);
       if (dive >= 1) { finish(); return; }
       draw({ time: time + 40, scene, idle, dive, dawn: 0.72 * (short ? 1 : smooth(0, 1, shown)) });
-      if (!box.classList.contains('is-ready')) box.classList.add('is-ready');
+      if (!box.classList.contains('is-ready')) { box.classList.add('is-ready'); music.start(); }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

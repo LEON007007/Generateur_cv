@@ -1,4 +1,4 @@
-// Tableau de mission : étapes cliquables, défilement automatique jusqu'au premier clic.
+// Tableau de mission : le défilement tire le fil et accroche les feuilles ; les étapes sont cliquables.
 document.addEventListener('DOMContentLoaded', () => {
   const board = document.getElementById('mission-board');
   const chips = [...document.querySelectorAll('.m-chip')];
@@ -33,23 +33,25 @@ document.addEventListener('DOMContentLoaded', () => {
     cta.href = steps[index].href;
   };
 
-  // Fils rouges : tracés entre les punaises réelles, quelle que soit la mise en page
-  // (tableau libre sur ordinateur, zigzag sur tablette et mobile).
+  // Le fil : tracé entre les punaises, quelle que soit la mise en page (tableau libre sur ordinateur, zigzag
+  // sur tablette et mobile). Positions calculées sans les animations, pour que le fil ne tremble jamais.
   const svg = board.querySelector('.m-strings');
-  const paths = svg ? [...svg.querySelectorAll('path')] : [];
+  const paths = [...svg.querySelectorAll('path')];
+  const needle = svg.querySelector('.m-needle');
+  let pins = [];
   const layoutStrings = () => {
-    if (!svg || !paths.length) return;
-    const box = board.getBoundingClientRect();
-    if (!box.width || !box.height) return;
-    svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
-    const pins = items.map((item) => {
-      const pin = item.querySelector('.m-pin')?.getBoundingClientRect();
-      const rect = item.getBoundingClientRect();
+    const [width, height] = [board.offsetWidth, board.offsetHeight];
+    if (!width || !height) return;
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    pins = items.map((item) => {
+      const card = item.querySelector('[style*="--rot"]');
+      const turn = parseFloat(card.style.getPropertyValue('--rot')) * Math.PI / 180;
+      const half = card.offsetHeight / 2;
       return {
-        x: (pin ? pin.left + pin.width / 2 : rect.left + rect.width / 2) - box.left,
-        y: (pin ? pin.top + pin.height / 2 : rect.top) - box.top,
-        left: rect.left - box.left,
-        right: box.right - rect.right
+        x: item.offsetLeft + item.offsetWidth / 2 + Math.sin(turn) * half,
+        y: item.offsetTop + half - Math.cos(turn) * half,
+        left: item.offsetLeft,
+        right: width - item.offsetLeft - item.offsetWidth
       };
     });
     paths.forEach((path, i) => {
@@ -63,35 +65,65 @@ document.addEventListener('DOMContentLoaded', () => {
         // Pièces empilées : le fil passe par le côté libre de la pièce du haut.
         // Le sommet d'une courbe quadratique est à mi-chemin du point de contrôle,
         // d'où ce calcul pour que le fil atteigne bien la marge visible.
-        const peak = a.right > a.left ? box.width - Math.max(10, a.right * 0.35) : Math.max(10, a.left * 0.35);
+        const peak = a.right > a.left ? width - Math.max(10, a.right * 0.35) : Math.max(10, a.left * 0.35);
         cx = 2 * peak - (a.x + b.x) / 2;
         cy = (a.y + b.y) / 2;
       }
       path.setAttribute('d', `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`);
     });
   };
-  let stringFrame = 0;
-  const requestStrings = () => {
-    cancelAnimationFrame(stringFrame);
-    stringFrame = requestAnimationFrame(layoutStrings);
+
+  // Le défilement tire le fil : `drawn` va de 0 à 3, une unité par feuille à rejoindre.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const track = board.parentElement;
+  let drawn = 0;
+  let frame = 0;
+  let reached = -1;
+  const wanted = () => {
+    if (reduceMotion) return 3;
+    const top = board.getBoundingClientRect().top;
+    const room = track.offsetHeight - board.offsetHeight;
+    // Ordinateur : le tableau reste à l'écran pendant qu'on défile ; un petit arrêt au début et à la fin.
+    if (room > 100) return Math.min(3, Math.max(0, ((top - track.getBoundingClientRect().top) / room) * 3.5 - 0.2));
+    // Téléphone : le fil suit une ligne située aux deux tiers de l'écran.
+    const line = window.innerHeight * 0.66 - top;
+    const next = pins.findIndex((pin) => pin.y > line);
+    if (next < 0) return 3;
+    return next === 0 ? 0 : next - 1 + (line - pins[next - 1].y) / (pins[next].y - pins[next - 1].y);
   };
-  if ('ResizeObserver' in window) new ResizeObserver(requestStrings).observe(board);
-  window.addEventListener('resize', requestStrings, { passive: true });
-  window.addEventListener('load', requestStrings);
-  board.querySelectorAll('img').forEach((img) => img.addEventListener('load', requestStrings));
-  items.forEach((item) => item.addEventListener('transitionend', requestStrings));
-  document.fonts?.ready.then(requestStrings);
-  requestStrings();
+  const render = () => {
+    frame = 0;
+    if (!pins.length) return;
+    const goal = wanted();
+    drawn = reduceMotion || Math.abs(goal - drawn) < 0.002 ? goal : drawn + (goal - drawn) * 0.16;
+    paths.forEach((path, i) => { path.style.strokeDashoffset = String(100 - 100 * Math.min(1, Math.max(0, drawn - i))); });
+    const current = Math.min(2, Math.floor(drawn));
+    const tip = paths[current].getPointAtLength(paths[current].getTotalLength() * (drawn - current));
+    needle.setAttribute('transform', `translate(${tip.x.toFixed(1)} ${tip.y.toFixed(1)})`);
+    needle.style.opacity = drawn > 0.02 && drawn < 2.98 ? '1' : '0';
+    const last = Math.floor(drawn + 0.04);
+    if (last !== reached) {
+      reached = last;
+      items.forEach((item, i) => item.classList.toggle('is-pinned', i <= last));
+      if (!manual) show(last);
+    }
+    if (drawn !== goal) frame = requestAnimationFrame(render);
+  };
+  const requestRender = () => { if (!frame) frame = requestAnimationFrame(render); };
+  const relayout = () => { layoutStrings(); requestRender(); };
+  if ('ResizeObserver' in window) { const watcher = new ResizeObserver(relayout); [board, ...items].forEach((node) => watcher.observe(node)); }
+  window.addEventListener('resize', relayout, { passive: true });
+  window.addEventListener('scroll', requestRender, { passive: true });
+  relayout();
 
   const pick = (index) => { manual = true; show(index); };
   chips.forEach((chip, i) => chip.addEventListener('click', () => pick(i)));
   items.forEach((item, i) => item.addEventListener('click', () => pick(i)));
 
-  show(0);
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Tout est accroché : le texte des étapes tourne jusqu'au premier clic.
   if (!reduceMotion) {
     window.setInterval(() => {
-      if (!manual && !document.hidden) show((active + 1) % steps.length);
+      if (!manual && !document.hidden && reached === 3) show((active + 1) % steps.length);
     }, 3200);
   }
 });

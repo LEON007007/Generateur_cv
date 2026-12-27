@@ -10,6 +10,10 @@ import App from './views/App.jsx'
 import './views/styles/mobile-polish.css'
 import CloudSync from './views/components/CloudSync.jsx'
 
+// Le cadre de sélection reste pour le clavier (touche Tab), jamais après un clic (voir theme-mission.css).
+addEventListener('pointerdown', () => { document.documentElement.dataset.pointer = '' }, true)
+addEventListener('keydown', (event) => { if (event.key === 'Tab') delete document.documentElement.dataset.pointer }, true)
+
 const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
 // Variables lues au moment du build : sur Vercel, elles doivent exister AVANT le déploiement.

@@ -7,9 +7,18 @@
     <meta name="description" content="Crée ton CV et trouve les offres d’emploi qui te correspondent, au Cameroun et dans les pays voisins. L’IA adapte ton CV et ta lettre à chaque offre.">
     <title>douzCv : ton CV trouve tes offres d’emploi</title>
     <script>
-      // Ouverture animée : une fois par visite, sauf animations réduites ou lien vers une section. Filet de sécurité : 25 s.
+      // Ouverture animée : à l'arrivée sur l'accueil et à chaque rechargement, jamais en revenant d'une autre page de douzCv.
+      // Pas d'ouverture si les animations sont réduites. Filet de sécurité : 25 s.
       (function (root) {
-        try { if (location.hash || sessionStorage.getItem('douzcv-intro') || matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { return; }
+        try {
+          var type = (performance.getEntriesByType('navigation')[0] || {}).type;
+          var inside = document.referrer.indexOf(location.origin + '/') === 0;
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash.indexOf('=') > 0) return;
+          if (type !== 'reload' && (type === 'back_forward' || inside || location.hash)) return;
+          // La page s'ouvre toujours en haut, là où les nuages s'écartent.
+          history.scrollRestoration = 'manual';
+          if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+        } catch (e) { return; }
         root.classList.add('has-intro');
         setTimeout(function () { if (!window.douzcvIntro) root.classList.remove('has-intro'); }, 25000);
       })(document.documentElement);
@@ -40,10 +49,6 @@
     <div class="intro" id="intro">
       <canvas aria-hidden="true"></canvas>
       <img class="intro-logo" src="/douzcv-logo.svg" alt="douzCv" loading="lazy">
-      <div class="intro-foot">
-        <div class="intro-bar" role="progressbar" aria-label="Chargement de douzCv" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
-        <button class="intro-skip" type="button">Passer</button>
-      </div>
     </div>
     <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></symbol>
@@ -211,11 +216,13 @@
             <p class="m-lead">Quatre pièces, un fil rouge. Suis le tableau : chaque étape t’amène un peu plus près de la convocation.</p>
           </div>
 
-          <div class="m-board reveal" id="mission-board">
+          <div class="m-board-track">
+          <div class="m-board" id="mission-board">
             <svg class="m-strings" viewBox="0 0 1000 780" preserveAspectRatio="none" aria-hidden="true">
               <path pathLength="100" d="M125 40 Q 250 210 385 186"/>
               <path pathLength="100" d="M385 186 Q 520 40 645 26"/>
               <path pathLength="100" d="M645 26 Q 770 220 880 216"/>
+              <circle class="m-needle" r="6"/>
             </svg>
 
             <div class="m-item m-item-1" data-step="0">
@@ -266,6 +273,7 @@
                 </div>
               </div>
             </div>
+          </div>
           </div>
 
           <div class="m-steps">

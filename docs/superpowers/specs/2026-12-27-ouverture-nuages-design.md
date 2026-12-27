@@ -8,6 +8,8 @@
 
 **Fonctionnement :**
 - `intro.js` attend `douzcvIntro.progress(0 → 1)`, envoyé par `script.js` : une image sur deux du défilement, images de la page, images du guide. Au plus 5 s après le début de la scène ; ensuite le reste se charge derrière.
-- Pas d'ouverture : animations réduites, lien vers une section, déjà vue pendant la visite. Sans WebGL 2 : logo simple.
-- Appareil lent : nuages calculés plus petits. Bouton « Passer » et touche Échap.
+- Elle joue à l'arrivée sur l'accueil et à chaque rechargement ; jamais en revenant d'une autre page de douzCv, ni avec les animations réduites. Sans WebGL 2 : logo simple.
+- Ni barre de chargement ni bouton (demande du propriétaire) ; la touche Échap abrège.
+- Fluidité : la carte graphique est mesurée avant l'affichage pour choisir la finesse des nuages ; les images sont téléchargées pendant l'ouverture, décodées après ; les autres animations de la page sont en pause.
+- Mélodie créée par le navigateur (Web Audio). Bloqué avant un geste du visiteur, le son part au premier clic ; il respecte le réglage du son du guide.
 - Logo 3D : `scripts/intro_logo.py` (Blender) produit `page_accueil/intro-logo.bin`.

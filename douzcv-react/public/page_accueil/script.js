@@ -1,3 +1,7 @@
+// Le cadre de sélection reste pour le clavier (touche Tab), jamais après un clic.
+addEventListener('pointerdown', () => { document.documentElement.dataset.pointer = ''; }, true);
+addEventListener('keydown', (event) => { if (event.key === 'Tab') delete document.documentElement.dataset.pointer; }, true);
+
 document.addEventListener('DOMContentLoaded', () => {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const progressBar = document.getElementById('progress-bar');
@@ -165,7 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
     story.loading = false;
   });
 
-  const loadFrames = (story, indexes, onLoad) => {
+  const loadFrames = (story, indexes) => {
     const queue = indexes.filter((index) => !story.frames[index]);
     const worker = async () => {
       while (queue.length) {
@@ -178,7 +182,6 @@ document.addEventListener('DOMContentLoaded', () => {
           story.frames[index] = image;
           if (Math.abs(index - (story.target || 1)) <= 16) requestDraw();
         } catch { /* image manquante : la plus proche la remplacera */ }
-        onLoad?.();
       }
     };
     return Promise.all(Array.from({ length: 6 }, worker));
@@ -190,6 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // Ouverture animée (intro.js) : elle attend une image sur deux de la séquence, les images de la page et celles de Léon, le guide.
+  // On télécharge seulement ; le décodage, qui ferait saccader l'animation, attend la fin.
   const loadForIntro = async () => {
     // D'abord une image sur quatre : si l'attente est coupée, le défilement est déjà correct.
     const half = (story) => loadOrder(story.total).slice(0, Math.ceil(story.total / 2));
@@ -198,12 +202,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const total = stories.reduce((sum, story) => sum + half(story).length, pictures.length + guide.length);
     let done = 0;
     const count = () => { done += 1; window.douzcvIntro?.progress(done / total); };
-    for (const story of stories) await loadFrames(story, half(story), count);
-    await Promise.all([...pictures, ...guide].map((source) => new Promise((resolve) => {
-      const image = new Image();
-      image.onload = image.onerror = () => { count(); resolve(); };
-      image.src = source;
-    })));
+    const queue = [...stories.flatMap((story) => half(story).map((index) => frameUrl(story, index))), ...pictures, ...guide];
+    const worker = async () => {
+      while (queue.length) {
+        try { await (await fetch(queue.shift())).blob(); } catch { /* elle sera redemandée au défilement */ }
+        count();
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
   };
 
   // Image chargée la plus proche de celle demandée.
@@ -248,7 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
       requestUpdate();
     }, { rootMargin: '150% 0px' });
     const observe = () => stories.forEach(({ track }) => storyObserver.observe(track));
-    if (window.douzcvIntro) loadForIntro().finally(observe); else observe();
+    if (window.douzcvIntro) { loadForIntro(); window.douzcvIntro.done.then(observe); } else observe();
   } else {
     activeStories = new Set(stories);
     stories.forEach(preload);

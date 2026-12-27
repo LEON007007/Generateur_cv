@@ -34,6 +34,11 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .scroll-progress { position: fixed; z-index: 100; top: 0; right: 0; left: 0; height: 3px; background: transparent; }
 .scroll-progress span { display: block; width: 0; height: 100%; background: var(--coral); transform-origin: left; }
 .site-header { position: sticky; z-index: 20; top: 12px; width: min(1280px, calc(100% - 48px)); height: var(--header-height); margin: 12px auto calc(-1 * (var(--header-height) + 12px)); padding: 0 22px; display: flex; align-items: center; justify-content: space-between; color: var(--paper); border: 1px solid rgb(255 255 255 / 12%); border-radius: 999px; background: rgb(19 34 53 / 78%); box-shadow: 0 12px 40px rgb(0 0 0 / 18%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+/* Pas de cadre ni de voile bleu après un clic ; la navigation au clavier garde le sien. */
+html { -webkit-tap-highlight-color: transparent; }
+html[data-pointer] :focus { outline: none !important; }
+.wordmark { -webkit-user-select: none; user-select: none; }
+.wordmark img { -webkit-user-drag: none; }
 .wordmark { display: inline-flex; align-items: center; flex: 0 0 auto; }
 .logo-panel { display: inline-flex; width: auto; align-items: center; gap: 10px; padding: 0; background: transparent; }
 .wordmark img { display: block; width: 100%; height: auto; }
