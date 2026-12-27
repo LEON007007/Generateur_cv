@@ -8,8 +8,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // [avancement, minutes depuis minuit] : 4 h 12, 7 h 00, 8 h 10, 9 h 00.
   const TIMES = [[0.1, 252], [0.3, 420], [0.45, 420], [0.58, 490], [0.72, 490], [0.86, 540]];
   const SCENES = [0.24, 0.5, 0.76];
-  // Écran trop bas (téléphone à l'horizontale) ou animations réduites : version simple, sans scène.
-  const allowed = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 600px)');
+  // Animations réduites, petit téléphone ou téléphone à l'horizontale : version simple, sans scène.
+  // Ordinateur portable 1366 × 768 : il ne reste que 550 à 620 px de haut dans le navigateur.
+  const allowed = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 600px), (prefers-reduced-motion: no-preference) and (min-width: 861px) and (min-height: 440px)');
 
   const minutesAt = (p) => {
     const next = TIMES.findIndex(([at]) => p < at);

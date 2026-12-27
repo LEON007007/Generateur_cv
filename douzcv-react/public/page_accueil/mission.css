@@ -378,3 +378,18 @@ body.mission-theme {
 @media (prefers-reduced-motion: reduce) {
   .m-film-play-disc::after, .m-film-badge i { animation: none; }
 }
+
+/* ─── Ordinateur : titres et textes à une taille de lecture confortable ─────────────────── */
+@media (min-width: 861px) {
+  .m-display { font-size: clamp(48px, 5vw, 76px); }
+  .m-display-xl { font-size: clamp(64px, 6.8vw, 104px); }
+  .m-section-head .m-display, .m-match .m-display, .m-fit .m-display, .m-film .m-display { font-size: clamp(44px, 4.4vw, 66px); }
+  .mission-theme .hero-content .hero-title-reference { font-size: clamp(46px, 5vw, 74px); }
+  .m-section { padding: clamp(64px, 6.4vw, 100px) 0; }
+  .m-mission-head { max-width: 720px; }
+  .m-stamp { font-size: 26px; }
+  .m-lead { margin-top: 18px; font-size: 17px; }
+  .m-score strong { font-size: 92px; }
+  .m-step-panel h3 { font-size: 32px; }
+  .m-tape-track { font-size: 24px; }
+}
