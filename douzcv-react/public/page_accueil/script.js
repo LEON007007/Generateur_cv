@@ -2,8 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const progressBar = document.getElementById('progress-bar');
   const stories = [
-    { track: document.getElementById('hero-track'), image: document.getElementById('anim-img'), total: 118, path: '/sequences/hero/f-' },
-    { track: document.getElementById('letter-track'), image: document.getElementById('letter-img'), total: 120, path: '/sequences/letter/f-' }
+    { track: document.getElementById('hero-track'), image: document.getElementById('anim-img'), total: 118, path: '/sequences/hero/f-' }
   ].filter((story) => story.track && story.image);
 
   const menuButton = document.querySelector('.menu-toggle');
@@ -142,7 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Les images de chaque séquence sont préchargées en arrière-plan (d'abord quelques images
   // réparties sur toute la séquence, puis les autres), et dessinées sur un canvas : le défilement
   // n'attend plus jamais le réseau. Tant qu'une image manque, la plus proche déjà chargée s'affiche.
-  const frameUrl = (story, index) => `${story.path}${String(index).padStart(3, '0')}.jpg`;
+  const frameUrl = (story, index) => `${story.path}${String(index).padStart(3, '0')}.webp`;
 
   // Ordre de chargement : 1, puis une image sur 16, sur 8, sur 4, sur 2, puis toutes.
   const loadOrder = (total) => {
@@ -166,10 +165,8 @@ document.addEventListener('DOMContentLoaded', () => {
     story.loading = false;
   });
 
-  const preload = (story) => {
-    if (story.loading) return Promise.resolve();
-    story.loading = true;
-    const queue = loadOrder(story.total);
+  const loadFrames = (story, indexes, onLoad) => {
+    const queue = indexes.filter((index) => !story.frames[index]);
     const worker = async () => {
       while (queue.length) {
         const index = queue.shift();
@@ -181,9 +178,32 @@ document.addEventListener('DOMContentLoaded', () => {
           story.frames[index] = image;
           if (Math.abs(index - (story.target || 1)) <= 16) requestDraw();
         } catch { /* image manquante : la plus proche la remplacera */ }
+        onLoad?.();
       }
     };
     return Promise.all(Array.from({ length: 6 }, worker));
+  };
+  const preload = (story) => {
+    if (story.loading) return Promise.resolve();
+    story.loading = true;
+    return loadFrames(story, loadOrder(story.total));
+  };
+
+  // Ouverture animée (intro.js) : elle attend une image sur deux de la séquence, les images de la page et celles de Léon, le guide.
+  const loadForIntro = async () => {
+    // D'abord une image sur quatre : si l'attente est coupée, le défilement est déjà correct.
+    const half = (story) => loadOrder(story.total).slice(0, Math.ceil(story.total / 2));
+    const guide = ['salut', 'salut-ferme', 'neutre', 'neutre-parle', 'presente', 'presente-parle', 'pointe', 'pointe-parle', 'astuce', 'astuce-parle', 'reflechit', 'bravo', 'fete'].map((name) => `/guide/${name}.webp`);
+    const pictures = [...new Set([...document.querySelectorAll('main img[src]')].map((image) => image.getAttribute('src')))];
+    const total = stories.reduce((sum, story) => sum + half(story).length, pictures.length + guide.length);
+    let done = 0;
+    const count = () => { done += 1; window.douzcvIntro?.progress(done / total); };
+    for (const story of stories) await loadFrames(story, half(story), count);
+    await Promise.all([...pictures, ...guide].map((source) => new Promise((resolve) => {
+      const image = new Image();
+      image.onload = image.onerror = () => { count(); resolve(); };
+      image.src = source;
+    })));
   };
 
   // Image chargée la plus proche de celle demandée.
@@ -227,7 +247,8 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       requestUpdate();
     }, { rootMargin: '150% 0px' });
-    stories.forEach(({ track }) => storyObserver.observe(track));
+    const observe = () => stories.forEach(({ track }) => storyObserver.observe(track));
+    if (window.douzcvIntro) loadForIntro().finally(observe); else observe();
   } else {
     activeStories = new Set(stories);
     stories.forEach(preload);

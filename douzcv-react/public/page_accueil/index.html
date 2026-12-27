@@ -6,14 +6,26 @@
     <meta name="theme-color" content="#0b1320">
     <meta name="description" content="Crée ton CV et trouve les offres d’emploi qui te correspondent, au Cameroun et dans les pays voisins. L’IA adapte ton CV et ta lettre à chaque offre.">
     <title>douzCv : ton CV trouve tes offres d’emploi</title>
+    <script>
+      // Ouverture animée : une fois par visite, sauf animations réduites ou lien vers une section. Filet de sécurité : 25 s.
+      (function (root) {
+        try { if (location.hash || sessionStorage.getItem('douzcv-intro') || matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { return; }
+        root.classList.add('has-intro');
+        setTimeout(function () { if (!window.douzcvIntro) root.classList.remove('has-intro'); }, 25000);
+      })(document.documentElement);
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800;900&family=Permanent+Marker&family=Special+Elite&display=swap" rel="stylesheet">
-    <link rel="preload" as="image" href="/sequences/hero/f-001.jpg" fetchpriority="high">
+    <!-- Sans bloquer : sur une connexion lente, cette feuille retardait toute la page. -->
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800;900&family=Permanent+Marker&family=Special+Elite&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800;900&family=Permanent+Marker&family=Special+Elite&display=swap" rel="stylesheet"></noscript>
+    <link rel="preload" as="image" href="/sequences/hero/f-001.webp" fetchpriority="high">
     <link rel="stylesheet" href="/page_accueil/style.css">
     <link rel="stylesheet" href="/page_accueil/mission.css">
     <link rel="stylesheet" href="/page_accueil/matin.css">
+    <link rel="stylesheet" href="/page_accueil/intro.css">
+    <script src="/page_accueil/intro.js" defer></script>
     <script src="/page_accueil/script.js" defer></script>
     <script src="/page_accueil/mission.js" defer></script>
     <script src="/page_accueil/matin.js" defer></script>
@@ -25,6 +37,14 @@
     <script src="/pwa-install.js" defer></script>
   </head>
   <body class="mission-theme">
+    <div class="intro" id="intro">
+      <canvas aria-hidden="true"></canvas>
+      <img class="intro-logo" src="/douzcv-logo.svg" alt="douzCv" loading="lazy">
+      <div class="intro-foot">
+        <div class="intro-bar" role="progressbar" aria-label="Chargement de douzCv" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+        <button class="intro-skip" type="button">Passer</button>
+      </div>
+    </div>
     <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></symbol>
       <symbol id="icon-file" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M13 3v5h5M8 13h8M8 17h6"/></symbol>
@@ -68,7 +88,7 @@
       <!-- Séquence animée héros : inchangée -->
       <section class="hero-track" id="hero-track" aria-labelledby="hero-title">
         <div class="hero-stage">
-          <img class="story-frame" id="anim-img" src="/sequences/hero/f-001.jpg" alt="Un candidat se prépare à un entretien professionnel" fetchpriority="high">
+          <img class="story-frame" id="anim-img" src="/sequences/hero/f-001.webp" alt="Un candidat se prépare à un entretien professionnel" fetchpriority="high">
           <div class="hero-shade" aria-hidden="true"></div>
           <div class="hero-content">
             <h1 id="hero-title" class="hero-title hero-title-reference" aria-label="Décroche plus d’entretiens avec moins de candidatures.">
