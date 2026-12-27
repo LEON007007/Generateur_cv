@@ -27,7 +27,8 @@ Fichiers :
    `CLERK_SECRET_KEY`, `GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`
 6. Forfait gratuit : 10 ms de calcul par appel, la recherche d'offres le dépasse (erreur 503). Elle est donc
    confiée à Vercel par `JOBS_ORIGIN` (`wrangler.jsonc`). Avant de vendre ou de couper Vercel : passer à
-   **Workers Paid** (5 $/mois), puis retirer `JOBS_ORIGIN`.
+   **Workers Paid** (5 $/mois), puis retirer `JOBS_ORIGIN`. « Chaque matin » (`/api/matin`) passe aussi
+   par là : ajouter alors son contrôleur à `API` dans `cloudflare/worker.js`.
 
 ## Avant de couper Vercel
 

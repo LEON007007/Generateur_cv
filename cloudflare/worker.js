@@ -20,6 +20,12 @@ export default {
     if (url.pathname === '/api/jobs' && request.method === 'GET' && env.JOBS_ORIGIN && authorization) {
       return fetch(env.JOBS_ORIGIN + url.pathname + url.search, { headers: { authorization } })
     }
+    // « Chaque matin » lit aussi les sites d'emploi : toujours traité par Vercel, qui vérifie la connexion.
+    if (url.pathname === '/api/matin' && request.method === 'POST' && env.JOBS_ORIGIN) {
+      return fetch(env.JOBS_ORIGIN + url.pathname, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', authorization: authorization || '' }, body: await request.text()
+      })
+    }
     if (handler) return runHandler(handler, request, url)
     if (/\.(mp4|mp3)$/.test(url.pathname)) return serveMedia(request, env)
     // Fichier absent (ancien fichier après une mise à jour…) : vraie erreur 404, jamais une page HTML.
