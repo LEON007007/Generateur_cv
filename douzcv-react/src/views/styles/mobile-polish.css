@@ -325,7 +325,7 @@
   .app-shell .template-card-preview {
     min-height: 0 !important;
     height: auto !important;
-    aspect-ratio: 3 / 4 !important;
+    aspect-ratio: 210 / 297 !important;
     padding: 8px !important;
   }
 

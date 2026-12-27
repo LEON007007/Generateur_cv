@@ -7,9 +7,6 @@ import { renderPreviewToPdfBlob } from './pdfExportController'
 import { ensureLetterStructure } from './coverLetterController'
 import { documentName } from '../models/documentName'
 
-// Qualité « e-mail » : fichiers légers (≈ 300 à 600 Ko par document).
-const EMAIL_PDF_OPTIONS = { scale: 1.5, quality: 0.85 }
-
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -29,7 +26,7 @@ async function renderOffscreen(element, selector) {
     await wait(250)
     const node = host.querySelector(selector)
     if (!node) throw new Error('Aperçu introuvable pour le PDF.')
-    return await renderPreviewToPdfBlob(node, EMAIL_PDF_OPTIONS)
+    return await renderPreviewToPdfBlob(node)
   } finally {
     root.unmount()
     host.remove()

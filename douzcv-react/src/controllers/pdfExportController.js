@@ -1,6 +1,7 @@
-import html2pdf from 'html2pdf.js'
+import { jsPDF } from 'jspdf'
 import { saveAs } from 'file-saver'
 import { A4_WIDTH, A4_HEIGHT } from './cvPaginationController'
+import { CV_FONTS, ttfFor } from '../models/cvFonts'
 
 function replaceEditableFieldsWithText(root) {
   root.querySelectorAll('input, textarea, select').forEach((field) => {
@@ -24,101 +25,258 @@ function replaceEditableFieldsWithText(root) {
   })
 }
 
-// ─── Calque de texte invisible (lecture par les logiciels de recrutement, ATS) ─────────────
-// Le PDF est une image de l'aperçu : sans texte, un ATS ne peut rien lire. On pose donc par-dessus
-// chaque ligne de texte, invisible, à la même place et à la même largeur que sur l'image : le CV
-// reste identique à l'écran, mais il devient lisible, sélectionnable et consultable (Ctrl+F).
+// ─── Le PDF est écrit en vrai texte, à la même place que dans l'aperçu ────────────────────────
+// Texte sélectionnable et lisible par les logiciels de recrutement (ATS), polices intégrées, traits et
+// fonds dessinés : aucune photo de la page, aucun texte caché.
 
-// Caractères en plus du Latin-1 que les polices standard du PDF (WinAnsi) savent écrire.
-const WIN_ANSI_EXTRA = 'ŒœŠšŸŽžƒˆ˜–—‘’‚“”„†‡•…‰‹›€™'
-const SYMBOLS = { '→': '->', '←': '<-', '⇒': '=>', '−': '-', '‐': '-', '‑': '-', '‒': '-', '″': '"', '′': "'" }
+/** « rgb(17 24 39 / 50%) » posé sur du papier blanc → [r, g, b], ou null si transparent. */
+function onPaper(color, opacity = 1) {
+  const [r, g, b, a = 1] = (color.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number)
+  const alpha = a * opacity
+  return alpha ? [r, g, b].map((c) => Math.round(255 + (c - 255) * alpha)) : null
+}
 
-/** Une ligne contenant un seul caractère hors WinAnsi serait illisible : on le remplace. */
-function toWinAnsi(text) {
-  return text
-    .normalize('NFC')
-    .replace(/[\s   ]+/g, ' ')
-    .replace(/[^\x20-\x7e\xa0-\xff]/g, (ch) => {
-      if (WIN_ANSI_EXTRA.includes(ch)) return ch
-      if (ch in SYMBOLS) return SYMBOLS[ch]
-      const base = ch.normalize('NFKD').replace(/[̀-ͯ]/g, '')
-      return /^[\x20-\x7e\xa0-\xff]+$/.test(base) ? base : ''
-    })
+/** Marque d'un élément de liste, comme à l'écran : « • », « 1. » ou rien. */
+function listMark(li) {
+  const type = getComputedStyle(li).listStyleType
+  if (type === 'none') return ''
+  if (type !== 'decimal') return '•'
+  return `${[...li.parentElement.children].filter((el) => el.tagName === 'LI').indexOf(li) + 1}.`
 }
 
 /**
- * Lignes de texte de l'aperçu avec leur position (px, depuis le coin haut gauche de `root`).
- * Chaque nœud de texte est découpé en mots, puis les mots sont regroupés par ligne affichée.
+ * Lignes de texte affichées, avec leur position (px, depuis le coin haut gauche de `root`) et leur style.
+ * Chaque nœud de texte est découpé en mots, regroupés par ligne ; un texte justifié reste mot par mot.
  */
 function collectTextLines(root) {
+  root.normalize()
   const origin = root.getBoundingClientRect()
   const range = document.createRange()
+  const measure = document.createElement('canvas').getContext('2d')
   const lines = []
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const markedItems = new Set()
 
   while (walker.nextNode()) {
     const node = walker.currentNode
-    const value = node.nodeValue
-    if (!value || !value.trim() || !node.parentElement) continue
-    const style = getComputedStyle(node.parentElement)
-    if (style.visibility === 'hidden' || style.display === 'none') continue
-    const fontSize = parseFloat(style.fontSize) || 12
-    const upper = style.textTransform === 'uppercase'
+    const parent = node.parentElement
+    if (!node.nodeValue.trim() || !parent) continue
+    const style = getComputedStyle(parent)
+    const color = onPaper(style.color)
+    if (style.visibility === 'hidden' || style.display === 'none' || !color) continue
 
-    // Un mot très long (adresse e-mail, lien) peut être coupé sur deux lignes à l'écran : il est
-    // gardé entier, sur sa première ligne, pour qu'un ATS le lise d'un seul tenant.
-    const pieces = []
-    const words = /\S+/g
-    let match
-    while ((match = words.exec(value))) {
-      range.setStart(node, match.index)
-      range.setEnd(node, match.index + match[0].length)
-      const rect = [...range.getClientRects()].find((r) => r.width > 0)
-      if (rect) pieces.push({ text: match[0], rect })
+    const size = parseFloat(style.fontSize)
+    measure.font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`
+    const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = measure.measureText('x')
+    const look = {
+      size, color,
+      family: style.fontFamily.split(',')[0].replace(/["']/g, '').trim(),
+      weight: Number(style.fontWeight) || 400,
+      italic: style.fontStyle !== 'normal',
+      underline: Boolean(parent.closest('u, a')),
+      strike: Boolean(parent.closest('s, strike, del'))
     }
+    const place = (rect) => ({
+      left: rect.left - origin.left, right: rect.right - origin.left, top: rect.top - origin.top,
+      baseline: rect.top - origin.top + rect.height * ascent / (ascent + descent)
+    })
 
-    let line = null
-    for (const piece of pieces) {
-      const { rect } = piece
-      const sameLine = line && Math.abs(rect.top - line.top) < fontSize * 0.5
-      if (sameLine) {
-        line.text += ' ' + piece.text
-        line.right = Math.max(line.right, rect.right)
-        line.bottom = Math.max(line.bottom, rect.bottom)
-      } else {
-        if (line) lines.push(line)
-        line = { text: piece.text, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, fontSize, upper }
+    // Un mot trop long pour la ligne (lien, adresse) est coupé à l'écran : il l'est au même endroit ici.
+    const shown = (text) => (style.textTransform === 'uppercase' ? text.toLocaleUpperCase('fr-FR') : text)
+    const pieces = []
+    const rectsOf = (start, end) => {
+      range.setStart(node, start)
+      range.setEnd(node, end)
+      return [...range.getClientRects()].filter((rect) => rect.width > 0)
+    }
+    for (const match of node.nodeValue.matchAll(/\S+/g)) {
+      const rects = rectsOf(match.index, match.index + match[0].length)
+      if (rects.length === 1) pieces.push({ text: shown(match[0]), rect: rects[0], space: true })
+      else {
+        [...match[0]].reduce((offset, char, index) => {
+          const [rect] = rectsOf(match.index + offset, match.index + offset + char.length)
+          if (rect) pieces.push({ text: shown(char), rect, space: index === 0 })
+          return offset + char.length
+        }, 0)
       }
     }
-    if (line) lines.push(line)
-  }
 
-  return lines.map((l) => ({
-    text: l.upper ? l.text.toLocaleUpperCase('fr-FR') : l.text,
-    x: l.left - origin.left,
-    top: l.top - origin.top,
-    // Ligne de base : environ un quart de la hauteur du texte au-dessus du bas
-    baseline: l.bottom - origin.top - (l.bottom - l.top) * 0.25,
-    width: l.right - l.left,
-    fontSize: l.fontSize
-  }))
+    const justified = style.textAlign === 'justify'
+    let line = null
+    for (const { text, rect, space } of pieces) {
+      const at = place(rect)
+      if (line && Math.abs(at.top - line.top) < size * 0.5 && !(justified && space)) {
+        line.text += (space ? ' ' : '') + text
+        line.right = at.right
+      } else {
+        line = { ...look, ...at, text }
+        lines.push(line)
+      }
+    }
+
+    const item = parent.closest('li')
+    const mark = item && pieces.length && !markedItems.has(item) ? listMark(item) : ''
+    if (mark) {
+      markedItems.add(item)
+      const at = place(pieces[0].rect)
+      const width = measure.measureText(mark).width
+      const left = item.getBoundingClientRect().left - origin.left - width - size * 0.6
+      lines.splice(lines.findIndex((l) => l.top === at.top && l.left === at.left), 0, { ...look, ...at, underline: false, strike: false, text: mark, left, right: left + width })
+    }
+  }
+  return lines
 }
 
-/** Écrit les lignes, invisibles, sur les pages du PDF (même découpage que l'image : 1 page = A4_HEIGHT px). */
-function addInvisibleTextLayer(pdf, lines) {
-  const pages = pdf.internal.getNumberOfPages()
-  const pointsPerUnit = pdf.internal.scaleFactor
-  pdf.setFont('helvetica', 'normal')
+const fontFiles = new Map() // un fichier de police n'est téléchargé qu'une fois par visite
+
+function loadFontFile(url) {
+  if (!fontFiles.has(url)) {
+    // Réseau lent : 20 s au plus par essai, deux essais.
+    const download = async () => {
+      const response = await fetch(url, { signal: AbortSignal.timeout(20000) })
+      if (!response.ok) throw new Error(`Police ${response.status}`)
+      return new Uint8Array(await response.arrayBuffer())
+    }
+    const file = download().catch(download).then((bytes) => {
+      let binary = ''
+      for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
+      return btoa(binary)
+    })
+    file.catch(() => fontFiles.delete(url))
+    fontFiles.set(url, file)
+  }
+  return fontFiles.get(url)
+}
+
+/** Ajoute au PDF les polices des lignes ; renvoie de quoi choisir celle d'une ligne. */
+async function embedFonts(pdf, lines) {
+  const embedded = new Set()
+  const wanted = new Map(lines.map((line) => ttfFor(line.family, line.weight, line.italic)).filter(Boolean).map((file) => [file.key, file.url]))
+  await Promise.all([...wanted].map(async ([key, url]) => {
+    try {
+      pdf.addFileToVFS(`${key}.ttf`, await loadFontFile(url))
+      pdf.addFont(`${key}.ttf`, key, 'normal')
+      embedded.add(key)
+    } catch {
+      /* police inaccessible : une police standard du PDF la remplace, le texte reste lisible */
+    }
+  }))
+  return (line) => {
+    const key = ttfFor(line.family, line.weight, line.italic)?.key
+    if (embedded.has(key)) {
+      pdf.setFont(key, 'normal')
+      const { metadata } = pdf.getFont()
+      return (char) => metadata.characterToGlyph(char.codePointAt(0)) > 0
+    }
+    const style = `${line.weight >= 600 ? 'bold' : ''}${line.italic ? (CV_FONTS[line.family]?.serif ? 'italic' : 'oblique') : ''}`
+    pdf.setFont(CV_FONTS[line.family]?.serif ? 'times' : 'helvetica', style.replace('oblique', 'italic') || 'normal')
+    return (char) => /[\x20-\x7e\xa0-\xffŒœŠšŸŽž–—‘’‚“”„†‡•…‰‹›€™]/.test(char)
+  }
+}
+
+const SYMBOLS = { '→': '->', '←': '<-', '⇒': '=>', '−': '-', '‐': '-', '‑': '-', '‒': '-', '″': '"', '′': "'" }
+
+/** Un caractère absent de la police (flèche, emoji) est remplacé par un équivalent, sinon retiré. */
+function writable(text, has) {
+  return [...text.normalize('NFC').replace(/[\u00a0\u2000-\u200a\u202f]/g, ' ').replace(/[\u200b-\u200d\ufeff]/g, '')]
+    .map((char) => {
+      if (char === ' ' || has(char)) return char
+      const other = SYMBOLS[char] || char.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      return [...other].every(has) ? other : ''
+    })
+    .join('')
+}
+
+function writeLines(pdf, lines, pickFont) {
+  const points = pdf.internal.scaleFactor
   for (const line of lines) {
-    const text = toWinAnsi(line.text).trim()
-    if (!text) continue
-    const page = Math.floor((line.top + 1) / A4_HEIGHT) + 1
-    if (page < 1 || page > pages) continue
-    pdf.setPage(page)
-    pdf.setFontSize(line.fontSize * pointsPerUnit)
-    const natural = pdf.getTextWidth(text)
-    const horizontalScale = natural > 0 ? Math.min(3, Math.max(0.3, line.width / natural)) : 1
-    pdf.text(text, line.x, line.baseline - (page - 1) * A4_HEIGHT, { renderingMode: 'invisible', horizontalScale })
+    const page = Math.floor((line.top + 1) / A4_HEIGHT)
+    if (page < 0 || page >= pdf.getNumberOfPages()) continue
+    const text = writable(line.text, pickFont(line))
+    if (!text.trim()) continue
+    pdf.setPage(page + 1)
+    pdf.setFontSize(line.size * points)
+    pdf.setTextColor(...line.color)
+    // L'écart avec la largeur à l'écran (interlettrage, crénage) est réparti entre les lettres.
+    const width = line.right - line.left
+    const charSpace = (width - pdf.getTextWidth(text)) / [...text].length
+    const y = line.baseline - page * A4_HEIGHT
+    pdf.text(text, line.left, y, { charSpace })
+    pdf.setFillColor(...line.color)
+    if (line.underline) pdf.rect(line.left, y + line.size * 0.12, width, line.size * 0.06, 'F')
+    if (line.strike) pdf.rect(line.left, y - line.size * 0.28, width, line.size * 0.06, 'F')
+  }
+}
+
+/** Photo ou signature, recadrée comme à l'écran (object-fit, coins arrondis), sur fond blanc. */
+async function drawableImage(img, width, height, style) {
+  const bitmap = await createImageBitmap(await (await fetch(img.src)).blob())
+  const density = 3
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(width * density)
+  canvas.height = Math.round(height * density)
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  const radius = style.borderTopLeftRadius.endsWith('%') ? canvas.width * parseFloat(style.borderTopLeftRadius) / 100 : parseFloat(style.borderTopLeftRadius) * density
+  ctx.beginPath()
+  ctx.roundRect(0, 0, canvas.width, canvas.height, Math.min(radius, canvas.width / 2, canvas.height / 2))
+  ctx.clip()
+  const ratios = [canvas.width / bitmap.width, canvas.height / bitmap.height]
+  const scale = style.objectFit === 'contain' ? Math.min(...ratios) : Math.max(...ratios)
+  const [x, y] = style.objectPosition.split(' ').map((part) => parseFloat(part) / 100)
+  ctx.drawImage(bitmap, (canvas.width - bitmap.width * scale) * x, (canvas.height - bitmap.height * scale) * y, bitmap.width * scale, bitmap.height * scale)
+  return canvas.toDataURL('image/jpeg', 0.92)
+}
+
+/** Fonds, traits et images de l'aperçu. */
+async function drawShapes(pdf, root) {
+  const origin = root.getBoundingClientRect()
+  const pages = pdf.getNumberOfPages()
+  // Un élément à cheval sur plusieurs pages est dessiné sur chacune (le papier coupe ce qui dépasse).
+  const onPages = (top, height, draw) => {
+    for (let page = Math.max(0, Math.floor(top / A4_HEIGHT)); page < pages && page * A4_HEIGHT < top + height - 0.5; page += 1) {
+      pdf.setPage(page + 1)
+      draw(top - page * A4_HEIGHT)
+    }
+  }
+  const fill = (color, x, top, width, height) => {
+    if (!color || width <= 0 || height <= 0) return
+    onPages(top, height, (y) => { pdf.setFillColor(...color); pdf.rect(x, y, width, height, 'F') })
+  }
+
+  for (const element of root.querySelectorAll('*')) {
+    const rect = element.getBoundingClientRect()
+    const style = getComputedStyle(element)
+    if (!rect.width || !rect.height || style.visibility === 'hidden') continue
+    const { width, height } = rect
+    const x = rect.left - origin.left
+    const top = rect.top - origin.top
+    const opacity = Number(style.opacity)
+
+    if (element.tagName === 'IMG') {
+      try {
+        const data = await drawableImage(element, width, height, style)
+        onPages(top, height, (y) => pdf.addImage(data, 'JPEG', x, y, width, height))
+      } catch {
+        /* image inaccessible : le document est créé sans elle */
+      }
+      continue
+    }
+    fill(onPaper(style.backgroundColor, opacity), x, top, width, height)
+    for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
+      const size = parseFloat(style[`border${side}Width`])
+      const kind = style[`border${side}Style`]
+      if (!size || kind === 'none') continue
+      const color = onPaper(style[`border${side}Color`], opacity)
+      const line = (offset, thickness) => {
+        if (side === 'Top') fill(color, x, top + offset, width, thickness)
+        if (side === 'Bottom') fill(color, x, top + height - offset - thickness, width, thickness)
+        if (side === 'Left') fill(color, x + offset, top, thickness, height)
+        if (side === 'Right') fill(color, x + width - offset - thickness, top, thickness, height)
+      }
+      if (kind === 'double') { line(0, size / 3); line(size * 2 / 3, size / 3) } else line(0, size)
+    }
   }
 }
 
@@ -152,16 +310,12 @@ function addLetterPageMargins(root, marginTop, marginBottom) {
 
 /**
  * Rend un élément DOM (aperçu A4) en PDF et renvoie le fichier (Blob), sans le télécharger.
- * Le PDF contient l'image de l'aperçu et, par-dessus, son texte invisible (lisible par les ATS).
  *
  * CV : l'aperçu est déjà paginé (data-page-count, blocs repoussés par cvPaginationController).
- * Le clone garde la même largeur, les mêmes marges et les mêmes décalages : le PDF est découpé
- * exactement aux mêmes endroits que l'aperçu, sans ligne coupée entre deux pages.
- *
- * Pour une pièce jointe d'e-mail, une échelle de 1,5 et une qualité JPEG de 0,85
- * gardent le fichier léger.
+ * Le clone garde la même largeur, les mêmes marges et les mêmes décalages : le PDF a exactement
+ * les mêmes pages que l'aperçu, sans ligne coupée entre deux pages.
  */
-export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality = 0.98, title = '' } = {}) {
+export async function renderPreviewToPdfBlob(sourceElement, { title = '' } = {}) {
   if (!sourceElement) {
     throw new Error('Aucun aperçu à exporter.')
   }
@@ -223,9 +377,8 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
   offScreenContainer.appendChild(clone)
   document.body.appendChild(offScreenContainer)
 
-  // Page zoomée (ex. texte agrandi dans les réglages du téléphone) : html2canvas agrandit alors le rendu,
-  // le coupe à droite et décale les mots. La copie annule ce zoom pour être photographiée à 100 %
-  // (sur la copie elle-même : html2pdf la recopie dans son propre conteneur).
+  // Page zoomée (ex. texte agrandi dans les réglages du téléphone) : la copie annule ce zoom,
+  // pour que les positions soient relevées à 100 %.
   const pageZoom = offScreenContainer.currentCSSZoom ?? offScreenContainer.getBoundingClientRect().width / A4_WIDTH
   if (Math.abs(pageZoom - 1) > 0.01) clone.style.setProperty('zoom', String(1 / pageZoom), 'important')
 
@@ -238,33 +391,19 @@ export async function renderPreviewToPdfBlob(sourceElement, { scale = 2, quality
     clone.style.setProperty('height', `${pages * A4_HEIGHT}px`, 'important')
   }
 
-  // Positions du texte relevées sur le clone, tel qu'il sera photographié
-  const textLines = collectTextLines(clone)
-
-  const opt = {
-    margin: 0,
-    image: { type: 'jpeg', quality },
-    html2canvas: {
-      scale,
-      useCORS: true,
-      logging: false,
-      width: A4_WIDTH,
-      windowWidth: A4_WIDTH,
-      backgroundColor: '#FFFFFF'
-    },
-    // Les sauts de page sont déjà calculés : html2pdf découpe simplement toutes les 1123 px.
-    pagebreak: { mode: [] },
-    jsPDF: { unit: 'px', format: [A4_WIDTH, A4_HEIGHT], orientation: 'portrait', hotfixes: ['px_scaling'] }
-  }
-
   try {
-    const pdf = await html2pdf().set(opt).from(clone).toPdf().get('pdf')
-    // Sécurité : un arrondi ne doit jamais ajouter une page blanche à la fin.
-    if (pages) {
-      while (pdf.internal.getNumberOfPages() > pages) pdf.deletePage(pdf.internal.getNumberOfPages())
-    }
-    addInvisibleTextLayer(pdf, textLines)
-    if (title) pdf.setProperties({ title, creator: 'douzCv' })
+    if (!pages) pages = Math.max(1, Math.ceil((clone.scrollHeight - 1) / A4_HEIGHT))
+    const pdf = new jsPDF({ unit: 'px', format: [A4_WIDTH, A4_HEIGHT], orientation: 'portrait', hotfixes: ['px_scaling'], compress: true })
+    while (pdf.getNumberOfPages() < pages) pdf.addPage()
+
+    const lines = collectTextLines(clone)
+    const pickFont = await embedFonts(pdf, lines)
+    await drawShapes(pdf, clone)
+    writeLines(pdf, lines, pickFont)
+
+    // Dans un CV, le nom est le titre principal (h1) : il est aussi écrit comme auteur du document.
+    pdf.setProperties({ title, author: clone.querySelector('h1')?.textContent.trim() || '', creator: 'douzCv' })
+    pdf.setLanguage('fr-FR')
     return pdf.output('blob')
   } finally {
     document.body.removeChild(offScreenContainer)

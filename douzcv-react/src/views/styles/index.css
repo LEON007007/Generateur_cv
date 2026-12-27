@@ -732,12 +732,6 @@ input, textarea, select {
   letter-spacing: normal;
 }
 
-.cv-preview-container[data-cv-font="Playfair Display"] h1,
-.cv-preview-container[data-cv-font="Playfair Display"] h2,
-.cv-preview-container[data-cv-font="Playfair Display"] h3 {
-  font-family: 'Playfair Display', Georgia, serif;
-}
-
 /* Puces des descriptions : retrait et interlignage d'un CV imprimé */
 .cv-preview-container .rich-text-content ul,
 .cv-preview-container .rich-text-content ol {
@@ -765,13 +759,6 @@ input, textarea, select {
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.cv-preview-container .cv-preview-grid > * {
-  min-width: 0;
-}
-
-/* Citation (modèle Prestige) : guillemets français autour du résumé */
-.cv-quote > :first-child::before { content: '« '; }
-.cv-quote > :last-child::after { content: ' »'; }
 
 /* Spacing Densities (Autofit 1 page or expand to 2+ pages) */
 /* Marges de la feuille A4 : 2 cm (76 px), marge standard des modèles de CV.
@@ -782,7 +769,7 @@ input, textarea, select {
 }
 
 .cv-spacing-compact section {
-  margin-bottom: 14px !important;
+  margin-bottom: min(14px, var(--cv-gap, 14px)) !important;
 }
 
 .cv-spacing-normal {
@@ -835,17 +822,7 @@ input, textarea, select {
   line-height: 1.5;
 }
 
-.cv-preview-grid {
-  display: grid;
-  grid-template-columns: 1fr 260px;
-  gap: clamp(20px, 3.5vw, 40px);
-}
-
 @media (max-width: 680px) {
-  .cv-preview-grid {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
   .cv-preview-container {
     padding: 18px 14px;
     border-radius: var(--radius-sm);
@@ -1627,7 +1604,7 @@ input, textarea, select {
   position: relative;
   display: grid;
   width: 100%;
-  aspect-ratio: 1 / 1.08;
+  aspect-ratio: 210 / 297; /* page A4 entière */
   place-items: center;
   padding: 14px;
   overflow: hidden;

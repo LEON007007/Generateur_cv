@@ -20,11 +20,18 @@ d'initiales, et la même police partout.
 ## Objectifs
 
 - Un PDF en **vrai texte visible**, avec la police du CV intégrée. Plus aucun texte invisible.
-- Une seule colonne, lue dans le même ordre par une personne et par un logiciel : nom, titre, coordonnées sur une
+- Une seule colonne, lue dans le même ordre par une personne et par un logiciel : métier, nom, coordonnées sur une
   ligne, puis des rubriques aux titres actuels (Profil professionnel, Expériences professionnelles, Formation,
   Compétences, Langues).
 - 12 modèles qui se distinguent par la typographie : police, alignement, titres, traits, densité, ordre des rubriques.
 - Même structure dans l'aperçu, le PDF, le Word et les pièces jointes des e-mails.
+
+## Décisions de l'utilisateur (2026-12-27)
+
+- **La profession en premier, puis le nom.** Le nom reste facile à repérer pour un logiciel : il est le titre principal
+  du document Word et l'auteur du fichier PDF.
+- **Des aperçus avec une photo de profil**, pour voir le CV final d'un coup d'œil, sur la page Modèles et l'accueil.
+  Personne et parcours inventés ; le visage est celui du candidat déjà présent dans l'animation de l'accueil.
 
 ## Hors périmètre
 
@@ -52,13 +59,14 @@ d'initiales, et la même police partout.
 - Chaque modèle a sa police ; Poppins reste celle de L'ATS Bleu (modèle Word de départ). Une autre police choisie par
   la personne reste prioritaire. La couleur choisie sert au nom, aux titres et aux traits.
 - PDF : les traits, bandes et photos restent dessinés ; le texte est écrit par jsPDF (déjà installé) à la même place que
-  dans l'aperçu. Polices en `.ttf` dans `public/fonts/`, chargées au moment du téléchargement seulement.
+  dans l'aperçu. Polices en `.ttf` lues chez Google Fonts, au moment du téléchargement seulement ; si elles sont
+  injoignables, une police standard du PDF les remplace.
 - Word : mêmes styles, sans tableau de mise en page.
 - Vignettes, descriptions et badges des modèles, textes du guide et page d'accueil mis à jour.
 
 ## Vérification
 
-- Les 12 PDF relus par `pdftotext`, en ordre du fichier et de gauche à droite : nom en première ligne, cinq rubriques
+- Les 12 PDF relus par `pdftotext`, en ordre du fichier et de gauche à droite : métier puis nom en tête, cinq rubriques
   dans l'ordre, dates à côté du poste, accents exacts, aucun texte invisible.
 - CV court, CV de deux pages, CV avec photo, champs vides, noms longs, caractères spéciaux.
 - Aperçu et PDF comparés à l'œil ; Word relu ; pièces jointes d'e-mail ; téléphone.

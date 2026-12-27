@@ -153,8 +153,8 @@ body.mission-theme {
 .m-ev { position: relative; display: block; padding: 12px 12px 18px; color: var(--m-ink); background: #fff; box-shadow: var(--m-shadow); text-decoration: none; }
 .m-ev.reveal.is-visible { transform: rotate(var(--rot)); transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .7s ease; }
 .m-ev.reveal.is-visible:hover { transform: rotate(0deg) scale(1.05); }
-.m-ev img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; background: #F4EAD8; }
-.m-ev-tag { position: absolute; top: 22px; right: -10px; padding: 6px 12px; background: var(--m-yellow); box-shadow: 0 4px 8px rgb(0 0 0 / 20%); font: 700 12px/1.2 var(--m-mono); letter-spacing: 1px; }
+.m-ev img { display: block; width: 100%; aspect-ratio: 210 / 297; object-fit: cover; object-position: top; background: #F4EAD8; }
+.m-ev-tag { position: absolute; bottom: 82px; right: -10px; padding: 6px 12px; background: var(--m-yellow); box-shadow: 0 4px 8px rgb(0 0 0 / 20%); font: 700 12px/1.2 var(--m-mono); letter-spacing: 1px; }
 .m-ev strong { display: block; margin-top: 12px; font-family: var(--m-marker); font-size: 22px; font-weight: 400; }
 .m-ev > span:last-child { font-family: var(--m-typed); font-size: 14px; color: #4A5568; }
 
@@ -177,7 +177,7 @@ body.mission-theme {
 .m-match .m-display, .m-fit .m-display { font-size: clamp(46px, 6.4vw, 92px); }
 .m-match-grid { position: relative; z-index: 0; display: grid; grid-template-columns: minmax(0, 300px) minmax(60px, 1fr) minmax(0, 640px); align-items: stretch; margin-top: 64px; }
 .m-match-cv { position: relative; align-self: center; margin: 0; padding: 10px; background: #fff; box-shadow: var(--m-shadow); transform: rotate(-3deg); }
-.m-match-cv img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; }
+.m-match-cv img { display: block; width: 100%; aspect-ratio: 210 / 297; object-fit: cover; object-position: top; }
 .m-match-threads { width: 100%; height: 0; min-height: 100%; overflow: visible; }
 .m-match-threads path { fill: none; stroke: var(--m-coral); stroke-width: 3; vector-effect: non-scaling-stroke; }
 .m-match-list { display: grid; grid-auto-rows: 1fr; gap: 16px; margin: 0; padding: 0; list-style: none; }
@@ -189,6 +189,8 @@ body.mission-theme {
 .m-offer.is-far strong { color: var(--m-muted); }
 .m-match-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; margin-top: 48px; }
 .m-match-foot p { max-width: 62ch; margin: 0; font-size: 15px; line-height: 1.65; color: var(--m-ink-soft); }
+
+.m-match-cv .m-tag { bottom: -8px; }
 
 /* À l'apparition : le fil se dessine, puis les étiquettes se posent une par une. */
 .m-match-threads { clip-path: inset(0 100% 0 0); transition: clip-path .9s .25s cubic-bezier(.5,0,.2,1); }
@@ -255,7 +257,7 @@ body.mission-theme {
   .m-ev { padding: 8px 8px 14px; }
   .m-ev strong { font-size: clamp(14px, 4.2vw, 16px); }
   .m-ev > span:last-child { font-size: 13px; }
-  .m-ev-tag { top: 12px; right: -8px; padding: 5px 8px; font-size: 10px; }
+  .m-ev-tag { bottom: 76px; right: -8px; padding: 5px 8px; font-size: 10px; }
   .m-board { gap: 44px; }
   .m-stamp { top: -88px; }
   .m-item { width: 78%; }

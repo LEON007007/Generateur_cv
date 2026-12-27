@@ -1,17 +1,16 @@
 /**
- * Catalogue des modèles de CV (la mise en page de chacun est dans views/components/templates/).
+ * Catalogue des modèles de CV (la mise en page de chacun est dans models/cvStyles.js).
  * Les réglages de l'Administration (table Supabase template_settings) peuvent masquer un modèle,
  * changer son ordre, son nom affiché ou son badge, sans toucher au code.
  */
 export const TEMPLATE_CATALOG = [
-  // Nouveau modèle, affiché en premier
   {
     id: "L'Européen",
     title: "L'Européen",
     category: "ATS & Classique",
     categoryKey: "ats",
-    description: "Deux colonnes nettes : dates alignées à gauche, compétences et langues sur le côté. Clair pour le recruteur comme pour les ATS.",
-    badge: "Nouveau",
+    description: "Titres bleus soulignés, entreprise et dates sous chaque poste. Clair et direct.",
+    badge: "Classique",
     accentColor: "#24527A"
   },
   // 1. ATS & Classique
@@ -20,7 +19,7 @@ export const TEMPLATE_CATALOG = [
     title: "L'Exécutif Standard",
     category: "ATS & Classique",
     categoryKey: "ats",
-    description: "Classique et rigoureux, parfait pour cadres supérieurs, banques, conseil et postes de direction.",
+    description: "En-tête centré et police à empattement, pour cadres, banques, conseil et postes de direction.",
     badge: "Populaire",
     accentColor: "#1B3041"
   },
@@ -29,16 +28,16 @@ export const TEMPLATE_CATALOG = [
     title: "Le Minimaliste Pur",
     category: "ATS & Classique",
     categoryKey: "ats",
-    description: "Structure 100% linéaire et épurée. Taux de lecture et de succès maximal auprès des robots ATS.",
-    badge: "100% ATS",
-    accentColor: "#334155"
+    description: "Noir sur blanc, sans aucun trait. Le plus simple à lire, pour une personne comme pour un logiciel.",
+    badge: "Sobre",
+    accentColor: "#111827"
   },
   {
     id: "L'ATS Bleu",
     title: "L'ATS Bleu",
     category: "ATS & Classique",
     categoryKey: "ats",
-    description: "Une seule colonne aux grands titres bleus, pensée pour passer les logiciels de recrutement sans perdre en élégance.",
+    description: "Grands titres bleus en majuscules, dates à droite. L'allure du CV Word classique.",
     badge: "ATS",
     accentColor: "#0F4761"
   },
@@ -47,7 +46,7 @@ export const TEMPLATE_CATALOG = [
     title: "L'Académique & Recherche",
     category: "ATS & Classique",
     categoryKey: "ats",
-    description: "Mise en avant du cursus universitaire, des publications et des travaux d'enseignement.",
+    description: "La formation passe avant l'expérience. Pour l'enseignement, la recherche et les jeunes diplômés.",
     badge: "Académique",
     accentColor: "#0F766E"
   },
@@ -58,7 +57,7 @@ export const TEMPLATE_CATALOG = [
     title: "Le Silicon Valley",
     category: "Tech & Moderne",
     categoryKey: "tech",
-    description: "Style startup moderne avec encadrés visuels et hiérarchie par compétences clés.",
+    description: "Grands titres épais et compétences en tête. Pour les métiers du numérique et les startups.",
     badge: "Tendance",
     accentColor: "#4338CA"
   },
@@ -67,7 +66,7 @@ export const TEMPLATE_CATALOG = [
     title: "L'Ingénieur & Industriel",
     category: "Tech & Moderne",
     categoryKey: "tech",
-    description: "Mise en page rigoureuse orientée métriques, livrables chiffrés et gestion de projets.",
+    description: "Compétences en tête et rubriques bien séparées par un trait. Pour les métiers techniques.",
     badge: "Ingénierie",
     accentColor: "#0369A1"
   },
@@ -78,7 +77,7 @@ export const TEMPLATE_CATALOG = [
     title: "Le Créatif Studio",
     category: "Créatif & Design",
     categoryKey: "creative",
-    description: "Barre latérale colorée percutante, idéal pour designers, marketing, communication et freelances.",
+    description: "Métier en très grand et bandeau de couleur. Pour la communication, le marketing et le design.",
     badge: "Design Pro",
     accentColor: "#BE185D"
   },
@@ -87,7 +86,7 @@ export const TEMPLATE_CATALOG = [
     title: "L'Élégant Prestige",
     category: "Créatif & Design",
     categoryKey: "creative",
-    description: "Typographie de prestige avec séparateurs dorés/bordeaux, adapté aux profils luxe et droit.",
+    description: "Titres centrés dans une police de caractère. Pour le droit, le luxe et l'hôtellerie.",
     badge: "Élégance",
     accentColor: "#881337"
   },
@@ -98,7 +97,7 @@ export const TEMPLATE_CATALOG = [
     title: "Le Condensé 1-Page",
     category: "Compact & Spécialisé",
     categoryKey: "compact",
-    description: "Haute densité d'information. Idéal pour faire tenir 15 ans d'expérience sans dépasser 1 page.",
+    description: "Texte serré et une ligne par poste. Pour faire tenir un long parcours sur une page.",
     badge: "Compact",
     accentColor: "#1E293B"
   },
@@ -107,7 +106,7 @@ export const TEMPLATE_CATALOG = [
     title: "L'International / Expat",
     category: "Compact & Spécialisé",
     categoryKey: "compact",
-    description: "Matrice de langues mise en avant, fuseaux horaires et mobilité internationale.",
+    description: "Les langues juste après le profil. Pour les ONG, l'expatriation et les postes bilingues.",
     badge: "Global",
     accentColor: "#0D9488"
   },
@@ -116,7 +115,7 @@ export const TEMPLATE_CATALOG = [
     title: "Le Polyvalent Pro-Afrique",
     category: "Compact & Spécialisé",
     categoryKey: "compact",
-    description: "Standards francophones et internationaux avec références et compétences institutionnelles.",
+    description: "Titres sur bandes claires, faciles à repérer. Convient à tous les métiers.",
     badge: "Polyvalent",
     accentColor: "#1B3041"
   }

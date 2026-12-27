@@ -7,8 +7,7 @@ export const px = (value) => Math.round(value * 15) // px CSS → twips
 export const halfPoints = (value) => Math.round(value * 1.5) // px CSS → demi-points (taille de police)
 export const eighths = (value) => Math.max(2, Math.round(value * 6)) // épaisseur en px → 1/8 de point
 
-export const SERIF = 'Georgia'
-export const MONO = 'Consolas'
+const SERIF = 'Georgia'
 
 // Polices présentes partout (Windows, Mac, LibreOffice, Google Docs) proches de celles de l'application.
 export const WORD_FONTS = {

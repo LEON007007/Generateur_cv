@@ -374,7 +374,7 @@ export default function Editor() {
                     style={{ appearance: 'none', paddingRight: '32px', cursor: 'pointer' }}
                   >
                     <optgroup label="Sans empattement (moderne)">
-                      <option value="Poppins">Poppins (Recommandé)</option>
+                      <option value="Poppins">Police du modèle (Recommandé)</option>
                       <option value="Source Sans 3">Source Sans 3 (Classique pro)</option>
                       <option value="Lato">Lato (Chaleureux)</option>
                       <option value="Plus Jakarta Sans">Plus Jakarta (Tech)</option>

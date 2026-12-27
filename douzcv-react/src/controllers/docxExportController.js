@@ -2,34 +2,31 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
-  HeightRule,
+  HorizontalPositionAlign,
+  HorizontalPositionRelativeFrom,
   ImageRun,
   LevelFormat,
   Packer,
   Paragraph,
   ShadingType,
   Tab,
-  Table,
-  TableCell,
-  TableLayoutType,
-  TableRow,
   TabStopType,
   TextRun,
-  VerticalAlignTable,
-  WidthType
+  TextWrappingSide,
+  TextWrappingType,
+  VerticalPositionRelativeFrom
 } from 'docx'
 import { buildTemplateLayout } from './docxTemplateLayouts'
 import { inkOn } from '../models/cvColors'
-import { PAGE, WORD_FONTS, eighths, filled, halfPoints, hex, mix, px } from './docxUnits'
+import { cvFonts, cvStyle } from '../models/cvStyles'
+import { PAGE, WORD_FONTS, eighths, filled, halfPoints, hex, px } from './docxUnits'
 
 /**
  * Export du CV en document Word natif (.docx), modifiable dans Word, LibreOffice ou Google Docs.
- * La mise en page reprend celle du modèle choisi dans l'application (en-tête, colonnes, bandeaux,
- * couleurs, étiquettes de compétences, photo, icônes) avec des tableaux Word sans bordure.
+ * La mise en page reprend celle du modèle choisi dans l'application : une seule colonne, avec de vrais
+ * titres Word et sans tableau, pour rester lisible par les logiciels de recrutement (ATS).
  * Seul ce que l'utilisateur a saisi est écrit : aucun texte d'exemple pour un champ vide.
  */
-
-export { PAGE, filled, hex, mix, tint } from './docxUnits'
 
 // « Janv. 2022 – Présent », ou une seule date si l'autre est vide ou identique.
 export function formatPeriod(startDate, endDate) {
@@ -111,7 +108,7 @@ export function htmlToBlocks(html) {
   return blocks
 }
 
-// ─── Images : photo recadrée (rond, coins arrondis, carré), initiales, icônes ───────────────
+// ─── Photo recadrée (rond, coins arrondis, carré) ───────────────────────────────────────────
 const canBuildImages = () => typeof document !== 'undefined' && typeof createImageBitmap === 'function'
 
 function canvasPng(size, draw) {
@@ -126,7 +123,7 @@ function shapePath(ctx, shape, size) {
   ctx.beginPath()
   if (shape === 'circle') ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2)
   else if (shape === 'square' || typeof ctx.roundRect !== 'function') ctx.rect(0, 0, size, size)
-  else ctx.roundRect(0, 0, size, size, size * (shape === 'rounded-lg' ? 0.2 : 0.08))
+  else ctx.roundRect(0, 0, size, size, size * 0.1)
 }
 
 async function buildAvatars(url) {
@@ -142,7 +139,7 @@ async function buildAvatars(url) {
       ctx.clip()
       ctx.drawImage(bitmap, (size - bitmap.width * scale) / 2, (size - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale)
     })
-    const shapes = ['circle', 'rounded', 'rounded-lg', 'square']
+    const shapes = ['circle', 'rounded', 'square']
     const images = await Promise.all(shapes.map(draw))
     return Object.fromEntries(shapes.map((shape, index) => [shape, images[index]]).filter(([, data]) => data))
   } catch {
@@ -150,56 +147,11 @@ async function buildAvatars(url) {
   }
 }
 
-function buildInitials(text, { shape, fill, border, color }) {
-  if (!canBuildImages()) return null
-  return canvasPng(240, (ctx, size) => {
-    shapePath(ctx, shape, size)
-    ctx.fillStyle = `#${fill}`
-    ctx.fill()
-    if (border) { ctx.lineWidth = size * 0.05; ctx.strokeStyle = `#${border}`; ctx.stroke() }
-    ctx.fillStyle = `#${color}`
-    ctx.font = `800 ${Math.round(size * 0.34)}px Arial, sans-serif`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(text, size / 2, size / 2 + size * 0.02)
-  })
-}
-
-async function buildIcons(colors) {
-  if (!canBuildImages()) return {}
-  try {
-    const [{ createElement }, { renderToStaticMarkup }, lucide] = await Promise.all([
-      import('react'), import('react-dom/server'), import('lucide-react')
-    ])
-    const names = { mail: lucide.Mail, phone: lucide.Phone, pin: lucide.MapPin, globe: lucide.Globe, user: lucide.User, briefcase: lucide.Briefcase, graduation: lucide.GraduationCap }
-    const icons = {}
-    for (const color of colors) {
-      for (const [name, Icon] of Object.entries(names)) {
-        const svg = renderToStaticMarkup(createElement(Icon, { size: 96, color: `#${color}`, strokeWidth: 2 }))
-        const image = new Image()
-        image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-        await image.decode()
-        const data = await canvasPng(96, (ctx, size) => ctx.drawImage(image, 0, 0, size, size))
-        if (data) icons[`${name}:${color}`] = data
-      }
-    }
-    return icons
-  } catch {
-    return {} // Sans icônes, les coordonnées restent lisibles.
-  }
-}
-
 // ─── Boîte à outils Word partagée par les mises en page ─────────────────────────────────────
-const NO_BORDER = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }
-const NO_BORDERS = { top: NO_BORDER, bottom: NO_BORDER, left: NO_BORDER, right: NO_BORDER, insideHorizontal: NO_BORDER, insideVertical: NO_BORDER }
-const NBSP = ' '
 const lineFor = (lineHeight) => Math.round(240 * lineHeight / 1.2)
 
-export function createKit({ accent, font, assets }) {
+export function createKit({ accent, barColor, font, headFont, assets }) {
   let listInstance = 0
-  let cellDepth = 0
-  /** Construit le contenu d'une cellule de tableau. */
-  const inCell = (build) => { cellDepth += 1; try { return build() } finally { cellDepth -= 1 } }
 
   /** Bordure : épaisseur en px, espace en points. */
   const border = (color, width = 1, style = BorderStyle.SINGLE, space = 4) => ({ style, size: eighths(width), color: hex(color), space })
@@ -222,9 +174,8 @@ export function createKit({ accent, font, assets }) {
   const para = (children, p = {}) => new Paragraph({
     children: children.filter(Boolean),
     alignment: p.align,
-    // « Lier au suivant » dans une cellule ferait repousser toute la rangée à la page suivante.
-    keepNext: cellDepth ? undefined : p.keepNext,
-    keepLines: p.keepLines,
+    heading: p.heading,
+    keepNext: p.keepNext,
     spacing: { before: px(p.before || 0), after: px(p.after || 0), line: p.line ? lineFor(p.line) : undefined },
     indent: p.indent,
     border: p.border,
@@ -235,19 +186,27 @@ export function createKit({ accent, font, assets }) {
   const spacer = (heightPx = 4) => new Paragraph({ spacing: { before: 0, after: 0, line: Math.max(20, px(heightPx)), lineRule: 'exact' }, children: [new TextRun({ text: '', size: 2 })] })
 
   const image = (data, width, height = width) => data ? new ImageRun({ type: 'png', data, transformation: { width, height } }) : null
-  const icon = (name, color, size = 13) => image(assets.icons?.[`${name}:${hex(color)}`], size, size)
+  /** Photo posée à droite ou à gauche de la page ; le texte passe à côté. */
+  const floatingImage = (data, size, side) => new ImageRun({
+    type: 'png',
+    data,
+    transformation: { width: size, height: size },
+    floating: {
+      horizontalPosition: { relative: HorizontalPositionRelativeFrom.MARGIN, align: side === 'left' ? HorizontalPositionAlign.LEFT : HorizontalPositionAlign.RIGHT },
+      verticalPosition: { relative: VerticalPositionRelativeFrom.PARAGRAPH, offset: 0 },
+      wrap: { type: TextWrappingType.SQUARE, side: TextWrappingSide.BOTH_SIDES },
+      margins: { left: side === 'left' ? 0 : 200000, right: side === 'left' ? 200000 : 0 }
+    }
+  })
 
   /** Texte riche de l'éditeur → paragraphes (puces, listes numérotées, gras, italique…). */
   const rich = (html, s = {}, p = {}) => {
     const blocks = htmlToBlocks(html)
     const numbered = new Map()
-    return blocks.map((block, index) => {
-      const runs = block.runs.map((item, runIndex) => {
+    return blocks.map((block) => {
+      const runs = block.runs.map((item) => {
         if (item.break) return new TextRun({ break: 1 })
-        let text = item.text
-        if (p.quote && index === 0 && runIndex === 0) text = `« ${text}`
-        if (p.quote && index === blocks.length - 1 && runIndex === block.runs.length - 1) text = `${text} »`
-        return run(text, { ...s, bold: item.bold || s.bold, italics: item.italics || s.italics, underline: item.underline, strike: item.strike })
+        return run(item.text, { ...s, bold: item.bold || s.bold, italics: item.italics || s.italics, underline: item.underline, strike: item.strike })
       })
       const left = p.indent?.left || 0
       let numbering
@@ -269,96 +228,13 @@ export function createKit({ accent, font, assets }) {
   }
 
   /** Ligne avec un texte à gauche et la période calée à droite (tabulation à droite). */
-  const dated = (runs, period, width, dateStyle = {}, p = {}) => para([
+  const dated = (runs, period, dateStyle = {}, p = {}) => para([
     ...runs,
     filled(period) ? new TextRun({ children: [new Tab()] }) : null,
     filled(period) ? run(period, dateStyle) : null
-  ], { ...p, tabStops: filled(period) ? [{ type: TabStopType.RIGHT, position: Math.max(600, width - (p.indent?.left || 0)) }] : undefined })
+  ], { ...p, tabStops: filled(period) ? [{ type: TabStopType.RIGHT, position: PAGE.width - 2 * PAGE.margin }] : undefined })
 
-  /** Étiquettes de compétences : fond coloré (et bordure) autour de chaque mot. */
-  const chips = (items, s = {}, p = {}) => {
-    const list = (items || []).filter(filled)
-    if (!list.length) return []
-    const runs = []
-    list.forEach((item, index) => {
-      // Espaces insécables + « coupure facultative sans largeur » (U+200B) : la ligne ne se coupe
-      // qu'entre deux étiquettes, jamais au milieu d'un mot.
-      if (index) runs.push(run(`${NBSP}${NBSP}​`, { size: s.size || 12 }))
-      runs.push(run(`${NBSP}${(s.prefix || '') + item.trim()}${NBSP}`.replace(/ /g, NBSP), {
-        ...s,
-        border: s.borderColor ? border(s.borderColor, 1, BorderStyle.SINGLE, 0) : undefined
-      }))
-    })
-    return [para(runs, { line: 1.9, after: 4, ...p })]
-  }
-
-  /**
-   * Rangée de colonnes : [{ width (twips), children, fill, padding: [haut, droite, bas, gauche] px,
-   * borders, valign }]. Les tableaux sont sans bordure et de largeur fixe.
-   */
-  const columns = (cells, o = {}) => new Table({
-    layout: TableLayoutType.FIXED,
-    width: { size: cells.reduce((total, cell) => total + cell.width, 0), type: WidthType.DXA },
-    columnWidths: cells.map((cell) => cell.width),
-    borders: NO_BORDERS,
-    alignment: o.align,
-    indent: o.indent ? { size: o.indent, type: WidthType.DXA } : undefined,
-    margins: { top: 0, bottom: 0, left: 0, right: 0 },
-    rows: [new TableRow({
-      cantSplit: o.cantSplit,
-      height: o.minHeight ? { value: o.minHeight, rule: HeightRule.ATLEAST } : undefined,
-      children: cells.map((cell) => {
-        const [top = 0, right = 0, bottom = 0, left = 0] = cell.padding || []
-        const children = cell.children.filter(Boolean)
-        // Une cellule Word doit finir par un paragraphe.
-        if (!children.length || children[children.length - 1] instanceof Table) children.push(spacer(1))
-        return new TableCell({
-          width: { size: cell.width, type: WidthType.DXA },
-          children,
-          shading: cell.fill ? { type: ShadingType.CLEAR, color: 'auto', fill: hex(cell.fill) } : undefined,
-          margins: { top: px(top), right: px(right), bottom: px(bottom), left: px(left), marginUnitType: WidthType.DXA },
-          verticalAlign: cell.valign || VerticalAlignTable.TOP,
-          borders: cell.borders || { top: NO_BORDER, bottom: NO_BORDER, left: NO_BORDER, right: NO_BORDER }
-        })
-      })
-    })]
-  })
-
-  /** Bloc titre + nom, précédé de la photo si elle existe. */
-  const withAvatar = (width, avatar, paragraphs, o = {}) => {
-    if (!avatar?.data) return paragraphs
-    const box = px(avatar.size + (o.gap ?? 16))
-    const photo = { width: box, children: [para([image(avatar.data, avatar.size)], o.avatarRight ? { align: AlignmentType.RIGHT } : {})], valign: VerticalAlignTable.CENTER }
-    const text = { width: Math.max(600, width - box), children: paragraphs, valign: VerticalAlignTable.CENTER }
-    // avatarRight : photo à droite du texte (L'Européen) ; sinon à gauche, comme avant.
-    return [columns(o.avatarRight ? [text, photo] : [photo, text])]
-  }
-
-  const contactList = (info) => [
-    ['mail', info.email], ['phone', info.phone], ['pin', info.location]
-  ].filter(([, value]) => filled(value)).map(([name, value]) => ({ icon: name, text: value.trim() }))
-
-  /** Coordonnées sur une ligne (icône + texte), séparées par un espace large. */
-  const contactsInline = (info, s = {}, p = {}) => {
-    const items = contactList(info)
-    if (!items.length) return []
-    const runs = []
-    items.forEach((item, index) => {
-      if (index) runs.push(run(s.separator ?? '     ', s))
-      if (s.iconColor) runs.push(icon(item.icon, s.iconColor, s.iconSize || 12), run(NBSP, s))
-      runs.push(run(item.text, s))
-    })
-    return [para(runs, p)]
-  }
-
-  /** Coordonnées l'une sous l'autre. */
-  const contactsStacked = (info, s = {}, p = {}) => contactList(info).map((item) => para([
-    s.iconColor ? icon(item.icon, s.iconColor, s.iconSize || 13) : null,
-    s.iconColor ? run(`${NBSP}${NBSP}`, s) : null,
-    run(item.text, s)
-  ], { after: 3, ...p }))
-
-  return { accent, font, assets, inCell, border, run, para, spacer, image, icon, rich, dated, chips, columns, withAvatar, contactsInline, contactsStacked, NBSP, px }
+  return { accent, barColor, headFont, assets, border, run, para, spacer, image, floatingImage, rich, dated, px }
 }
 
 // ─── Export ────────────────────────────────────────────────────────────────────────────────
@@ -369,18 +245,14 @@ export async function generateNativeDocx({
   // Accent assombri si besoin pour rester lisible (même règle que l'aperçu).
   const accent = hex(inkOn(accentColor))
   const fullName = [personalInfo.firstName, personalInfo.lastName].filter(filled).join(' ').trim()
-  const initials = `${(personalInfo.firstName || '').trim()[0] || ''}${(personalInfo.lastName || '').trim()[0] || ''}`.toUpperCase()
-
-  const [avatars, icons, creativeInitials] = await Promise.all([
-    buildAvatars(personalInfo.avatar),
-    buildIcons([accent, 'FFFFFF']),
-    initials ? buildInitials(initials, { shape: 'circle', fill: mix(accent, 'FFFFFF', 0.15), border: mix(accent, 'FFFFFF', 0.4), color: 'FFFFFF' }) : null
-  ])
-
+  const style = cvStyle(selectedTemplate)
+  const fonts = cvFonts(style, fontFamily)
   const kit = createKit({
     accent,
-    font: WORD_FONTS[fontFamily] || 'Poppins',
-    assets: { avatars, icons, initials: { creative: creativeInitials } }
+    barColor: hex(accentColor),
+    font: WORD_FONTS[fonts.text],
+    headFont: WORD_FONTS[fonts.head],
+    assets: { avatars: await buildAvatars(personalInfo.avatar) }
   })
 
   const cv = {
@@ -393,12 +265,6 @@ export async function generateNativeDocx({
     period: (item) => formatPeriod(item.startDate, item.endDate)
   }
 
-  const layout = buildTemplateLayout(selectedTemplate, kit, cv)
-  const margin = layout.margin ?? PAGE.margin
-  // Après un tableau final, Word ajouterait un paragraphe de taille normale (parfois sur une page
-  // de plus) : on termine par un paragraphe minuscule.
-  if (layout.children[layout.children.length - 1] instanceof Table) layout.children.push(kit.spacer(1))
-
   const doc = new Document({
     creator: 'douzCv',
     title: fullName ? `CV - ${fullName}` : 'CV',
@@ -406,7 +272,7 @@ export async function generateNativeDocx({
     styles: {
       default: {
         document: {
-          run: { font: kit.font, size: 20, color: '1E293B' },
+          run: { font: WORD_FONTS[fonts.text], size: 20, color: '1E293B' },
           paragraph: { spacing: { before: 0, after: 0 } }
         }
       }
@@ -427,11 +293,10 @@ export async function generateNativeDocx({
       properties: {
         page: {
           size: { width: PAGE.width, height: PAGE.height },
-          margin: { top: margin, right: margin, bottom: margin, left: margin, header: 300, footer: 300 },
-          ...(layout.pageBorders ? { borders: layout.pageBorders } : {})
+          margin: { top: PAGE.margin, right: PAGE.margin, bottom: PAGE.margin, left: PAGE.margin, header: 300, footer: 300 }
         }
       },
-      children: layout.children
+      children: buildTemplateLayout(style, kit, cv)
     }]
   })
 

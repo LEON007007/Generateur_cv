@@ -3,18 +3,7 @@ import React, { useState, useLayoutEffect, useRef } from 'react'
 import { ZoomIn, ZoomOut, RotateCcw, FileText } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
 import { paginate, A4_HEIGHT } from '../../controllers/cvPaginationController'
-import ExecutiveTemplate from './templates/ExecutiveTemplate'
-import CreativeTemplate from './templates/CreativeTemplate'
-import MinimalistTemplate from './templates/MinimalistTemplate'
-import AcademicTemplate from './templates/AcademicTemplate'
-import SiliconTemplate from './templates/SiliconTemplate'
-import EngineerTemplate from './templates/EngineerTemplate'
-import PrestigeTemplate from './templates/PrestigeTemplate'
-import CompactOnePageTemplate from './templates/CompactOnePageTemplate'
-import InternationalTemplate from './templates/InternationalTemplate'
-import ProAfriqueTemplate from './templates/ProAfriqueTemplate'
-import AtsBlueTemplate from './templates/AtsBlueTemplate'
-import EuropeanTemplate from './templates/EuropeanTemplate'
+import CvSheet from './templates/CvSheet'
 
 /**
  * Aperçu A4 du CV.
@@ -138,33 +127,6 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
     showPlaceholders
   ])
 
-  // Police du texte du CV. Playfair Display est une police de titre : choisie, elle sert aux
-  // titres (voir index.css, [data-cv-font]) et le texte courant passe en Lora, plus lisible.
-  const getFontFamilyCSS = () => {
-    switch (fontFamily) {
-      case 'Source Sans 3':
-        return "'Source Sans 3', 'Segoe UI', sans-serif"
-      case 'Lato':
-        return "'Lato', 'Segoe UI', sans-serif"
-      case 'Plus Jakarta Sans':
-        return "'Plus Jakarta Sans', sans-serif"
-      case 'DM Sans':
-        return "'DM Sans', sans-serif"
-      case 'Lora':
-      case 'Playfair Display':
-        return "'Lora', Georgia, serif"
-      case 'Merriweather':
-        return "'Merriweather', Georgia, serif"
-      // Police du modèle Word « CV bleu » ; les CV enregistrés avec l'ancienne police par défaut
-      // (Inter) passent aussi en Poppins.
-      case 'Poppins':
-      case 'Inter':
-      default:
-        return "'Poppins', 'Segoe UI', sans-serif"
-    }
-  }
-
-  // Template renderer for all 13 templates
   const renderTemplateContent = () => {
     // Champ vide : le texte d'aide du champ s'affiche en gris à sa place, puis disparaît dès la saisie.
     // À l'export (showPlaceholders = false), seules les vraies saisies sont imprimées.
@@ -211,56 +173,18 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
       level: isFilled(item.level) ? item.level : (showPlaceholders ? P.language.level : '')
     }))
 
-    const props = { 
-      personalInfo: effectivePersonalInfo, 
-      experiences: effectiveExperiences, 
-      education: effectiveEducation, 
-      skills: effectiveSkills, 
-      languages: effectiveLanguages, 
-      accentColor 
-    }
-    
-    switch (selectedTemplate) {
-      case 'Le Créatif':
-      case 'Le Créatif Studio':
-      case 'Le Portfolio Visuel': // modèle retiré
-      case 'Le Portfolio':
-        return <CreativeTemplate {...props} />
-      case 'Le Minimaliste (ATS)':
-      case 'Le Minimaliste Pur':
-        return <MinimalistTemplate {...props} />
-      case "L'Académique & Recherche":
-      case "L'Académique":
-        return <AcademicTemplate {...props} />
-      case 'Le Silicon Valley':
-      case 'Le Silicon':
-      case 'Le Tech Lead': // modèle retiré
-      case 'Le Tech Lead / Dev':
-        return <SiliconTemplate {...props} />
-      case "L'Ingénieur & Industriel":
-      case "L'Ingénieur":
-        return <EngineerTemplate {...props} />
-      case "L'Élégant Prestige":
-      case 'Le Prestige':
-        return <PrestigeTemplate {...props} />
-      case 'Le Condensé 1-Page':
-      case 'Le Condensé':
-        return <CompactOnePageTemplate {...props} />
-      case "L'International / Expat":
-      case "L'International":
-        return <InternationalTemplate {...props} />
-      case 'Le Polyvalent Pro-Afrique':
-      case 'Pro-Afrique':
-        return <ProAfriqueTemplate {...props} />
-      case "L'ATS Bleu":
-        return <AtsBlueTemplate {...props} />
-      case "L'Européen":
-        return <EuropeanTemplate {...props} />
-      case "L'Exécutif":
-      case "L'Exécutif Standard":
-      default:
-        return <ExecutiveTemplate {...props} />
-    }
+    return (
+      <CvSheet
+        template={selectedTemplate}
+        fontFamily={fontFamily}
+        personalInfo={effectivePersonalInfo}
+        experiences={effectiveExperiences}
+        education={effectiveEducation}
+        skills={effectiveSkills}
+        languages={effectiveLanguages}
+        accentColor={accentColor}
+      />
+    )
   }
 
   // Sans « chrome » (miniatures, rendu hors écran), la feuille garde sa taille réelle :
@@ -390,14 +314,12 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
           ref={containerRef}
           className={`cv-preview-container cv-spacing-${spacing || 'normal'}`}
           data-page-count={pageCount}
-          data-cv-font={fontFamily}
           style={{
             width: '794px',
             minWidth: '794px',
             maxWidth: '794px',
             // Feuille découpée en pages A4 entières (la dernière page est complète, comme sur papier)
             minHeight: `${pageCount * A4_HEIGHT}px`,
-            fontFamily: getFontFamilyCSS(),
             transform: `scale(${finalScale})`,
             transformOrigin: 'top center',
             transition: 'transform 0.15s ease-out',

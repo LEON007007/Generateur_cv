@@ -17,10 +17,15 @@ import { Link } from 'react-router-dom'
 import { useCVStore } from '../../models/cvStore'
 import { documentName } from '../../models/documentName'
 import CVPreview from '../components/CVPreview'
-import { generateNativeDocx } from '../../controllers/docxExportController'
+import { generateNativeDocx, htmlToBlocks } from '../../controllers/docxExportController'
 import { exportPreviewToPdf } from '../../controllers/pdfExportController'
 import { saveAs } from 'file-saver'
 import { safeHtml } from '../../models/safeHtml'
+
+// Texte riche de l'éditeur → texte simple, une ligne par paragraphe ou par puce (sans balises HTML).
+const plainText = (html) => htmlToBlocks(html)
+  .map(({ kind, runs }) => `${kind === 'paragraph' ? '' : '- '}${runs.map((run) => run.text).join('')}`)
+  .join('\n')
 
 // Texte simple échappé pour le fichier Word de secours.
 const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -175,13 +180,13 @@ export default function Export() {
     content += `=====================================================\n\n`
     
     if (personalInfo.summary) {
-      content += `RÉSUMÉ PROFESSIONNEL\n--------------------\n${personalInfo.summary}\n\n`
+      content += `RÉSUMÉ PROFESSIONNEL\n--------------------\n${plainText(personalInfo.summary)}\n\n`
     }
 
     content += `EXPÉRIENCES PROFESSIONNELLES\n----------------------------\n`
     experiences.forEach(exp => {
       content += `• ${exp.title} - ${exp.company} (${exp.startDate} - ${exp.endDate})\n`
-      content += `  ${exp.description}\n\n`
+      content += `${plainText(exp.description)}\n\n`
     })
 
     content += `FORMATION\n---------\n`
@@ -434,7 +439,7 @@ export default function Export() {
                 <FileText size={16} color="#2563EB" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <div>
                   <strong style={{ color: '#1E3A8A' }}>Fichier Microsoft Word (.docx) natif :</strong><br />
-                  Document 100% modifiable qui reprend la mise en page de votre modèle (en-tête, colonnes, couleurs, photo et étiquettes), compatible Microsoft Word, Office 365, LibreOffice et Google Docs.
+                  Document 100% modifiable qui reprend la mise en page de votre modèle (titres, couleurs et photo), compatible Microsoft Word, Office 365, LibreOffice et Google Docs.
                 </div>
               </div>
             )}
