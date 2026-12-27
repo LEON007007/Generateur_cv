@@ -140,9 +140,17 @@ Avant l'étape 2 : mise à jour de la page de confidentialité et des conditions
 - Essai réel sur le compte du propriétaire ; aucun recruteur contacté pendant les essais.
 - Écran contrôlé sur ordinateur et téléphone.
 
+## Changements demandés par l'utilisateur pour l'étape 2 (27/12/2026)
+
+- **Message écrit par l'IA** pour chaque entreprise, sans relecture avant l'envoi (remplace le texte modèle). Il est contrôlé : aucun chiffre absent
+  du CV et de l'annonce, entreprise nommée, ni lien ni adresse ; sinon un message simple le remplace. Chaque texte envoyé reste visible.
+- **Un e-mail par heure au plus**, de 8 h 10 à 18 h 10 au Cameroun, et de 1 à 8 par jour selon le choix de la personne (5 par défaut).
+- **Offre déjà candidatée signalée** dans la recherche manuelle : « Déjà postulé », « Déjà postulé par douzCv » ou « Candidature prévue ».
+- Trois modes : rapport seul, **essai** (les e-mails arrivent à la personne) et réel (aux recruteurs, avec accord coché).
+
 ## Décisions prises par Claude (à corriger si besoin)
 
-Note minimale de 75, trois candidatures par jour, 30 jours entre deux messages au même recruteur, messageries gratuites exclues,
+Note minimale de 75, annonces qui demandent de l'argent écartées, 30 jours entre deux messages au même recruteur, messageries gratuites exclues,
 pause après 14 jours sans visite, pas de lettre jointe, nom « Chaque matin ».
 
 ## Laissé au constructeur

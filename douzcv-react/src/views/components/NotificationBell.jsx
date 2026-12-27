@@ -3,6 +3,7 @@ import { useUser } from '@clerk/react'
 import { Bell, X } from 'lucide-react'
 import { getSupabase } from '../../models/supabaseClient'
 import { buildInbox } from '../../models/notifications'
+import { refreshAutomation } from '../../controllers/autoCvController'
 import { listMorningReports } from '../../controllers/matinController'
 import '../styles/notifications.css'
 
@@ -27,6 +28,12 @@ export default function NotificationBell() {
       listMorningReports(7).catch(() => [])
     ]).then(([{ data }, reports]) => { if (data) setRows([...data, ...reports]) }, () => {})
   }, [])
+
+  // Une fois par visite : candidatures automatiques tenues à jour (voir autoCvController).
+  const userId = user?.id
+  useEffect(() => {
+    if (userId && getSupabase()) refreshAutomation(userId).catch((error) => console.warn('[matin]', error.message))
+  }, [userId])
 
   useEffect(() => {
     if (!isSignedIn) return undefined

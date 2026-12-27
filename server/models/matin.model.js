@@ -55,15 +55,36 @@ export async function rankForReport({ cv, offers, generate }) {
   }
 }
 
+/** Pourquoi les candidatures automatiques sont en pause ('' si tout va bien). Mêmes conditions que envoi_claim (base). */
+export function applyPause(settings, cvUpdatedAt, now = Date.now()) {
+  if (settings.apply_failures >= 2) return 'Gmail a refusé deux envois de suite. Vérifiez la connexion à Gmail, puis enregistrez de nouveau vos réglages.'
+  if (now - Date.parse(settings.last_seen_at) > 14 * 86400000) return 'vous n’avez pas ouvert douzCv depuis 14 jours. Ouvrez-le pour reprendre.'
+  if (settings.pdf_for !== cvUpdatedAt) return 'votre CV a changé. Ouvrez douzCv pour préparer son nouveau PDF.'
+  return ''
+}
+
+/** Partie du rapport sur les candidatures automatiques. */
+function applySection({ mode, planned, sent, pause }) {
+  if (mode === 'off') return ''
+  const name = ({ title, company }) => `- ${title}${company ? `, ${company}` : ''}`
+  const trial = mode === 'test' ? ' (essai : les e-mails arrivent chez vous, pas chez les recruteurs)' : ''
+  return [
+    sent.length ? `Candidatures parties depuis hier${trial} :\n${sent.map(name).join('\n')}` : '',
+    pause ? `Candidatures automatiques en pause : ${pause}`
+      : planned.length ? `Candidatures prévues aujourd’hui, une par heure au plus à partir de 8 h 10${trial} :\n${planned.map(name).join('\n')}`
+        : 'Aucune candidature automatique aujourd’hui : aucune offre à la fois très proche de votre CV et avec une adresse de recruteur sûre.'
+  ].filter(Boolean).join('\n\n')
+}
+
 /** Titre et texte du rapport. `cv` absent : la personne a supprimé le CV choisi. */
-export function buildReport({ settings, cv, offers = [], ai = true, sites, failed = [], appUrl }) {
+export function buildReport({ settings, cv, offers = [], ai = true, sites, failed = [], appUrl, apply = { mode: 'off' } }) {
   const place = [settings.city || settings.country, settings.remote ? 'télétravail' : ''].filter(Boolean).join(' et ')
   const read = sites - failed.length
   const foot = [
     failed.length && read ? `Sites qui n'ont pas répondu : ${failed.map((name) => SITE_NAMES[name] || name).join(', ')}.` : '',
     `Régler ou arrêter ce rapport : ${appUrl}/candidatures?onglet=matin`
   ].filter(Boolean).join('\n')
-  const report = (title, ...parts) => ({ title, body: [...parts, foot].join('\n\n') })
+  const report = (title, ...parts) => ({ title, body: [...parts, cv ? applySection(apply) : '', foot].filter(Boolean).join('\n\n') })
 
   if (!cv) return report('Choisissez un CV pour recevoir vos offres', 'Le CV choisi pour votre rapport du matin n’existe plus. Choisissez-en un autre dans l’onglet « Chaque matin ».')
   if (!read) return report('Les sites d’emploi n’ont pas répondu ce matin', 'Aucun site n’a pu être lu : il y a peut-être des offres pour vous. Nous recommençons demain à 7 h.')

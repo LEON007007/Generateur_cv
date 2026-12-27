@@ -3,7 +3,7 @@
  * Les données d'un autre compte ne peuvent être effacées qu'avec la clé secrète Supabase (SUPABASE_SECRET_KEY, serveur uniquement).
  */
 
-const IMAGE_BUCKETS = ['avatars', 'signatures'];
+const IMAGE_BUCKETS = ['avatars', 'signatures', 'auto-cv'];
 
 export function adminIds(env = process.env) {
   return new Set(String(env.ADMIN_USER_IDS || '').split(',').map((id) => id.trim()).filter(Boolean));

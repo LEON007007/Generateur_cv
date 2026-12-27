@@ -246,7 +246,7 @@ function Fact({ icon: Icon, label, value, tone }) {
  * Fenêtre « Voir les détails » d'une offre : poste, entreprise, dates, expérience demandée,
  * niveau d'études, missions, profil recherché, et actions (suivre, postuler, annonce).
  */
-export default function JobDetailsDialog({ job, isTracked, savedCv, onTrack, onEmail, onClose, onCvAdapted }) {
+export default function JobDetailsDialog({ job, isTracked, applied, savedCv, onTrack, onEmail, onClose, onCvAdapted }) {
   const details = useMemo(() => extractJobDetails(job), [job])
   const remaining = daysLeft(job.expiresAt)
   const deadline = job.expiresAt
@@ -268,13 +268,20 @@ export default function JobDetailsDialog({ job, isTracked, savedCv, onTrack, onE
             : <button type="button" className="app-btn app-btn--ghost" onClick={() => onTrack(job)}><Plus size={16} aria-hidden="true" /> Suivre</button>}
           {job.contactEmails?.length > 0 && (
             <button type="button" className="app-btn app-btn--primary" data-autofocus onClick={() => onEmail(job)}>
-              <Mail size={16} aria-hidden="true" /> Postuler par e-mail
+              <Mail size={16} aria-hidden="true" /> {applied?.state === 'sent' ? 'Écrire de nouveau' : 'Postuler par e-mail'}
             </button>
           )}
         </div>
       )}
     >
       <article className="job-details">
+        {applied && (
+          <p className="job-applied-notice" role="status">
+            {applied.state === 'queued'
+              ? 'douzCv a prévu de postuler à cette offre aujourd’hui. Pour l’éviter, retirez-la dans l’onglet « Chaque matin ».'
+              : `Vous avez déjà postulé à cette offre${applied.date ? ` le ${formatDate(applied.date)}` : ''}${applied.auto ? ', par l’envoi automatique' : ''}. Le message est dans l’onglet « E-mails ».`}
+          </p>
+        )}
         <header className="job-details-head">
           <div className="job-details-tags">
             {job.contractType && <span className="job-tag is-contract">{job.contractType}</span>}

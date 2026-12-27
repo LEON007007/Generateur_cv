@@ -4,6 +4,7 @@ import { useAuth } from '@clerk/react'
 import { Check, Loader2, Save } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
+import { refreshAutomation } from '../../controllers/autoCvController'
 import { saveDraftAsCv, suggestCvTitle, validateCvForSaving } from '../../controllers/savedCvController'
 import AppDialog from './AppDialog'
 
@@ -36,6 +37,7 @@ export default function SaveToMyCvsButton() {
       await flush()
       const state = useCVStore.getState()
       const result = await saveDraftAsCv({ state, userId, title: cvTitle })
+      refreshAutomation(userId).catch((error) => console.warn('[matin]', error.message))
       // Vidage seulement après la réponse du serveur : rien n'est perdu en cas d'erreur.
       useCVStore.getState().clearDraftContent()
       setIsDialogOpen(false)

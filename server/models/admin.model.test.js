@@ -45,7 +45,8 @@ const config = (fetchImpl) => ({ url: 'https://p.supabase.co', serviceKey: 'serv
 test('deleteUserData efface les images puis le profil (cascade), avec la clé secrète', async () => {
   const { calls, fetchImpl } = fakeFetch({
     'list/avatars': { json: [{ name: 'photo-1.jpg' }] },
-    'list/signatures': { json: [] }
+    'list/signatures': { json: [] },
+    'list/auto-cv': { json: [{ name: 'cv.pdf' }] }
   });
   await deleteUserData('user_a', config(fetchImpl));
 
@@ -53,6 +54,8 @@ test('deleteUserData efface les images puis le profil (cascade), avec la clé se
     'POST /storage/v1/object/list/avatars',
     'DELETE /storage/v1/object/avatars',
     'POST /storage/v1/object/list/signatures',
+    'POST /storage/v1/object/list/auto-cv',
+    'DELETE /storage/v1/object/auto-cv',
     'DELETE /rest/v1/profiles?id=eq.user_a'
   ]);
   assert.deepEqual(JSON.parse(calls[1].body), { prefixes: ['user_a/photo-1.jpg'] });

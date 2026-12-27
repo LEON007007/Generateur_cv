@@ -3,6 +3,8 @@ import { Check, Download, Info, Loader2, Mail, Plus, RefreshCw, Search, Sparkles
 import { fetchJobOffers } from '../../controllers/jobSearchController'
 import { buildMatchProfile, normalizeText, scoreOffer } from '../../controllers/jobMatchController'
 import { relativeDay } from '../../models/applicationStatuses'
+import { appliedOffers } from '../../models/appliedOffers'
+import { listAutoSends } from '../../controllers/matinController'
 import JobDetailsDialog from './JobDetailsDialog'
 import { rankOffersWithAi } from '../../controllers/aiJobMatchController'
 
@@ -33,6 +35,13 @@ function downloadOffersForExcel(rows) {
   link.click()
   link.remove()
   URL.revokeObjectURL(url)
+}
+
+/** « Déjà postulé » (à la main ou par douzCv) ou « Candidature prévue » par l'envoi automatique. */
+function AppliedBadge({ applied }) {
+  if (!applied) return null
+  if (applied.state === 'queued') return <span className="offer-applied is-queued">Candidature prévue par douzCv</span>
+  return <span className="offer-applied"><Check size={13} aria-hidden="true" /> Déjà postulé{applied.auto ? ' par douzCv' : ''}{applied.date ? `, ${relativeDay(applied.date).toLowerCase()}` : ''}</span>
 }
 
 const EMPTY_CV = { personalInfo: {}, skills: [], experiences: [], education: [], languages: [] }
@@ -75,6 +84,10 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
 
   const profile = useMemo(() => buildMatchProfile({ personalInfo, skills, experiences, education }), [personalInfo, skills, experiences, education])
   const profileLabel = [personalInfo.title, ...skills.slice(0, 3)].filter(Boolean).join(' · ')
+  // Candidatures automatiques : l'offre retrouvée ici est signalée, pour ne pas postuler deux fois.
+  const [sends, setSends] = useState([])
+  useEffect(() => { listAutoSends().then(setSends, (sendsError) => console.warn('[matin]', sendsError.message)) }, [])
+  const applied = useMemo(() => appliedOffers({ applications, sends }), [applications, sends])
   const tracked = useMemo(() => new Set(applications.map((item) => item.url)), [applications])
 
   // Classement IA à chaque nouvelle liste d'offres (un seul appel Gemini, mis en cache).
@@ -218,6 +231,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
                 <td data-label="Poste" className="offers-title-cell">
                   <a href={job.url} target="_blank" rel="noreferrer" title="Ouvrir l’annonce">{job.title}</a>
                   {job.score >= (aiStatus === 'done' ? 60 : 40) && <span className="offers-for-you" title={job.aiReason || undefined}>Pour vous</span>}
+                  <AppliedBadge applied={applied.get(job.url)} />
                 </td>
                 <td data-label="Entreprise">{job.company || '—'}</td>
                 <td data-label="Ville">{[...new Set([job.city, job.country])].filter((place) => place && place !== 'Cameroun').join(', ') || 'Cameroun'}</td>
@@ -225,7 +239,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
                 <td data-label="Publiée" className="offers-date">{job.publishedAt ? relativeDay(job.publishedAt) : '—'}</td>
                 <td data-label="Email">
                   {job.contactEmails?.length ? (
-                    <button type="button" className="offers-mail-btn" onClick={() => onEmail(job)} title={`Écrire à ${job.contactEmails[0]}`}>
+                    <button type="button" className="offers-mail-btn" onClick={() => onEmail(job)} title={applied.get(job.url)?.state === 'sent' ? `Déjà postulé : écrire de nouveau à ${job.contactEmails[0]}` : `Écrire à ${job.contactEmails[0]}`}>
                       <Mail size={16} aria-hidden="true" /><span className="sr-only">Écrire à {job.contactEmails[0]}</span>
                     </button>
                   ) : <span className="offers-no-mail">—</span>}
@@ -258,6 +272,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
         <JobDetailsDialog
           job={detailsJob}
           isTracked={tracked.has(detailsJob.url)}
+          applied={applied.get(detailsJob.url)}
           savedCv={savedCv}
           onCvAdapted={onCvAdapted}
           onTrack={(job) => onTrack(job)}

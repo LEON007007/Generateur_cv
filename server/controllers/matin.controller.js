@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { documentName } from '../../douzcv-react/src/models/documentName.js';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
 import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
 import { createSupabaseAdmin } from '../models/adminData.model.js';
@@ -5,7 +7,8 @@ import { generateText } from '../models/gemini.model.js';
 import { getGoogleSender, sendGmailMessage } from '../models/gmail.model.js';
 import { collectOffers } from '../models/jobOffer.model.js';
 import { buildMimeMessage } from '../models/mimeMessage.model.js';
-import { buildReport, dayBefore, rankForReport, selectOffers } from '../models/matin.model.js';
+import { selectToApply, writeApplication } from '../models/candidature.model.js';
+import { applyPause, buildReport, dayBefore, rankForReport, selectOffers } from '../models/matin.model.js';
 
 const TOKEN_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const BATCH = 4;
@@ -23,23 +26,49 @@ function database() {
   return createSupabaseAdmin({ url, serviceKey });
 }
 
+const generate = async (options) => (await generateText(options)).text;
 const appUrl = () => `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'generateur-cv-delta-coral.vercel.app'}`;
 
-/** Prépare le rapport d'une personne, sans rien envoyer ni enregistrer. */
+/** Ce que la personne a déjà fait : offres candidatées et recruteurs joints depuis 30 jours, à la main ou automatiquement. */
+async function pastApplications(db, userId) {
+  const mine = `user_id=${eq(userId)}`;
+  const since = encodeURIComponent(new Date(Date.now() - 30 * 86400000).toISOString());
+  const [applications, emails, sends] = await Promise.all([
+    db.rows('applications', `select=url&${mine}&status=neq.interested&url=not.is.null`),
+    db.rows('application_emails', `select=to_email&${mine}&status=eq.sent&created_at=gte.${since}`),
+    db.rows('auto_sends', `select=url,to_email&${mine}&mode=eq.live&status=in.(sending,sent,unknown)&created_at=gte.${since}`)
+  ]);
+  return {
+    applied: new Set([...applications, ...sends].map((row) => row.url)),
+    contacted: new Set([...emails, ...sends].map((row) => row.to_email.toLowerCase()))
+  };
+}
+
+const forReport = ({ id, title, company, city, country, url, source, score }) => ({ id, title, company, city, country, url, source, score });
+
+/** Prépare le rapport d'une personne et ses candidatures du jour, sans rien envoyer ni enregistrer. */
 async function prepareReport(db, settings, collected, today) {
-  const [cvRows, past] = await Promise.all([
-    settings.cv_id ? db.rows('cvs', `select=content&id=${eq(settings.cv_id)}&user_id=${eq(settings.user_id)}`) : [],
-    db.rows('auto_reports', `select=offers&user_id=${eq(settings.user_id)}&day=gte.${dayBefore(today, 3)}&day=lt.${today}`)
+  const mine = `user_id=${eq(settings.user_id)}`;
+  const mode = settings.apply_mode;
+  const [cvRows, past, sent, done] = await Promise.all([
+    settings.cv_id ? db.rows('cvs', `select=content,updated_at&id=${eq(settings.cv_id)}&${mine}`) : [],
+    db.rows('auto_reports', `select=offers&${mine}&day=gte.${dayBefore(today, 3)}&day=lt.${today}`),
+    mode === 'off' ? [] : db.rows('auto_sends', `select=offer&${mine}&mode=${eq(mode)}&status=eq.sent&sent_at=gte.${dayBefore(today)}T06:00:00Z&order=sent_at`),
+    mode === 'off' ? {} : pastApplications(db, settings.user_id)
   ]);
   const cv = cvRows[0]?.content;
   const seen = new Set(past.flatMap((report) => report.offers.map((offer) => offer.id)));
-  const generate = async (options) => (await generateText(options)).text;
   const { offers, ai } = cv
     ? await rankForReport({ cv, offers: selectOffers({ offers: collected.jobs, settings, seen, today }), generate })
     : { offers: [], ai: true };
+  const pause = mode === 'off' || !cv ? '' : applyPause(settings, cvRows[0].updated_at);
+  // Sans note de l'IA, pas de candidature : le tri par mots-clés n'est pas assez sûr.
+  const planned = mode === 'off' || pause || !ai ? [] : selectToApply(offers, { ...done, max: settings.apply_max });
+  const apply = { mode, pause, planned, sent: sent.map((row) => row.offer) };
   return {
-    ...buildReport({ settings, cv, offers, ai, sites: collected.sites, failed: collected.failed, appUrl: appUrl() }),
-    offers: offers.map(({ id, title, company, city, country, url, source, score }) => ({ id, title, company, city, country, url, source, score }))
+    report: { ...buildReport({ settings, cv, offers, ai, sites: collected.sites, failed: collected.failed, appUrl: appUrl(), apply }), offers: offers.map(forReport) },
+    planned,
+    cv
   };
 }
 
@@ -56,7 +85,13 @@ async function serve(db, row, collected) {
 
   const [settings] = await db.rows('auto_settings', `select=*&user_id=${eq(row.user_id)}&enabled=is.true`);
   if (!settings) return db.remove('auto_reports', target); // arrêté entre-temps
-  const report = await prepareReport(db, settings, collected, row.day);
+  const { report, planned } = await prepareReport(db, settings, collected, row.day);
+  if (planned.length) {
+    await db.insert('auto_sends', planned.map(({ to, ...offer }) => ({
+      user_id: row.user_id, mode: settings.apply_mode, offer_id: offer.id, url: offer.url, to_email: to, score: offer.score,
+      offer: { ...forReport(offer), description: String(offer.description || '').slice(0, 4000), publishedAt: offer.publishedAt }
+    })), 'user_id,offer_id,mode');
+  }
   await db.update('auto_reports', target, { ...report, email_status: 'sending' });
   let emailStatus = 'sent';
   let body = report.body;
@@ -90,9 +125,111 @@ async function runMorning(db) {
   return { served, failed };
 }
 
+const CLEAR_REFUSAL = new Set(['GMAIL_NOT_CONNECTED', 'GMAIL_SCOPE_MISSING', 'GMAIL_QUOTA', 'INVALID_RECIPIENT', 'PAYLOAD_TOO_LARGE']);
+
+/** Envoie une candidature réservée par envoi_claim (statut « sending »). En essai, l'e-mail arrive à la personne. */
+async function sendOne(db, row) {
+  const target = `id=${eq(row.id)}`;
+  const mine = `user_id=${eq(row.user_id)}`;
+  // La ligne en cours est elle-même « sending » : seules les démarches antérieures comptent.
+  const others = await db.rows('auto_sends', `select=id&${mine}&mode=eq.live&status=in.(sent,unknown)&to_email=${eq(row.to_email)}`);
+  const manual = await db.rows('applications', `select=id,status&${mine}&url=${eq(row.url)}`);
+  const emailed = await db.rows('application_emails', `select=id&${mine}&status=eq.sent&to_email=${eq(row.to_email)}&created_at=gte.${encodeURIComponent(new Date(Date.now() - 30 * 86400000).toISOString())}`);
+  if (others.length || emailed.length || manual.some((item) => item.status !== 'interested')) {
+    return db.update('auto_sends', target, { status: 'skipped', sent_at: null, note: 'Vous aviez déjà postulé ou écrit à ce recruteur.' });
+  }
+
+  let message;
+  let mime;
+  let sender;
+  const test = row.mode === 'test';
+  try {
+    const [settings] = await db.rows('auto_settings', `select=cv_id&${mine}`);
+    const [saved] = await db.rows('cvs', `select=content&id=${eq(settings.cv_id)}&${mine}`);
+    const cv = saved.content;
+    const [pdf, account] = await Promise.all([db.file('auto-cv', `${row.user_id}/cv.pdf`), getGoogleSender(row.user_id)]);
+    if (pdf.toString('latin1', 0, 4) !== '%PDF') throw new Error('PDF du CV illisible.');
+    sender = account;
+    message = await writeApplication({ cv, offer: row.offer, generate });
+    const fullName = [cv.personalInfo?.firstName, cv.personalInfo?.lastName].filter(Boolean).join(' ');
+    mime = buildMimeMessage({
+      from: sender.email,
+      fromName: fullName || sender.name,
+      to: test ? sender.email : row.to_email,
+      subject: test ? `[Essai douzCv] ${message.subject}`.slice(0, 200) : message.subject,
+      text: test ? `ESSAI : ce message serait parti à ${row.to_email}. Rien n'a été envoyé au recruteur.\n\n----------\n\n${message.body}` : message.body,
+      attachments: [{ filename: `${documentName('CV', { personalInfo: cv.personalInfo })}.pdf`, contentType: 'application/pdf', base64: pdf.toString('base64') }]
+    });
+  } catch (error) {
+    await refuse(db, row, error);
+    throw error;
+  }
+
+  try {
+    await sendGmailMessage(sender.token, mime);
+  } catch (error) {
+    await refuse(db, row, error, message);
+    throw error;
+  }
+  const sentAt = new Date().toISOString();
+  await db.update('auto_sends', target, { status: 'sent', sent_at: sentAt, subject: message.subject, body: message.body, note: message.ai ? '' : 'Message simple : l’IA était indisponible.' });
+  await db.update('auto_settings', mine, { apply_failures: 0 });
+  // L'e-mail est parti : une panne de l'historique ne doit pas le faire passer pour un échec.
+  if (!test) await recordApplication(db, row, message, sentAt, manual[0]?.id).catch((error) => console.warn('[candidature] Historique non enregistré :', error.message));
+}
+
+/** Échec : jamais relancé tout seul. Deux refus de Gmail de suite mettent les envois en pause (envoi_claim). */
+async function refuse(db, row, error, message = {}) {
+  const uncertain = error.code === 'GMAIL_UNAVAILABLE';
+  await db.update('auto_sends', `id=${eq(row.id)}`, {
+    status: uncertain ? 'unknown' : 'failed',
+    subject: message.subject || '',
+    body: message.body || '',
+    note: uncertain ? 'Gmail n’a pas confirmé : vérifiez vos messages envoyés.' : CLEAR_REFUSAL.has(error.code) ? error.message : 'La candidature n’a pas pu être préparée.'
+  });
+  if (/^GMAIL_/.test(error.code || '')) {
+    const [settings] = await db.rows('auto_settings', `select=apply_failures&user_id=${eq(row.user_id)}`);
+    await db.update('auto_settings', `user_id=${eq(row.user_id)}`, { apply_failures: (settings?.apply_failures || 0) + 1 });
+  }
+}
+
+/** Ajoute la candidature au Suivi (ou met à jour l'offre déjà suivie) et l'e-mail à l'historique. */
+async function recordApplication(db, row, message, sentAt, trackedId) {
+  const id = trackedId || randomUUID();
+  const [settings] = await db.rows('auto_settings', `select=cv_id&user_id=${eq(row.user_id)}`);
+  const cvId = settings?.cv_id || null;
+  if (trackedId) await db.update('applications', `id=${eq(id)}`, { status: 'applied', applied_at: sentAt, contact_email: row.to_email });
+  else {
+    const { offer } = row;
+    await db.insert('applications', [{
+      id, user_id: row.user_id, cv_id: cvId, status: 'applied', title: offer.title, company: offer.company || '', city: offer.city || '', url: row.url,
+      source: offer.source, description: offer.description || offer.title, published_at: offer.publishedAt || null, job_offer_id: row.offer_id, contact_email: row.to_email, applied_at: sentAt
+    }]);
+  }
+  await db.insert('application_emails', [{
+    user_id: row.user_id, application_id: id, cv_id: cvId, to_email: row.to_email, subject: message.subject, body: message.body,
+    channel: 'gmail_api', status: 'sent', sent_at: sentAt, attachments: [{ name: 'CV.pdf' }]
+  }]);
+}
+
+async function runSends(db) {
+  const startedAt = Date.now();
+  let sent = 0;
+  let failed = 0;
+  while (Date.now() - startedAt < WORK_BUDGET_MS) {
+    const rows = await db.rpc('envoi_claim', { p_limit: BATCH });
+    if (!rows.length) break;
+    for (const result of await Promise.allSettled(rows.map((row) => sendOne(db, row)))) {
+      if (result.status === 'fulfilled') sent += 1;
+      else { failed += 1; console.error('[candidature] Envoi en échec :', result.reason?.code || result.reason?.message); }
+    }
+  }
+  return { sent, failed };
+}
+
 // POST /api/matin
-//  - { token } : passage de 7 h, appelé par le minuteur Supabase (jeton à usage unique, valable 10 minutes) ;
-//  - personne connectée : exemple de son rapport à l'écran, rien n'est envoyé.
+//  - { token } : passage de 7 h ou envoi de l'heure, appelé par le minuteur Supabase (jeton à usage unique, valable 10 minutes) ;
+//  - personne connectée : exemple de son rapport et d'un message de candidature à l'écran, rien n'est envoyé.
 export default async function matinController(req, res) {
   applySecurityHeaders(res);
   if (applyCors(req, res, 'POST, OPTIONS')) return;
@@ -111,7 +248,7 @@ export default async function matinController(req, res) {
         securityLog('auth_refused', { path: '/api/matin', ip: clientIp(req) });
         return res.status(401).json({ error: 'Jeton refusé.' });
       }
-      return res.status(200).json(await runMorning(db));
+      return res.status(200).json(used[0].kind === 'send' ? await runSends(db) : await runMorning(db));
     }
 
     const userId = await getClerkUserId(req);
@@ -120,7 +257,10 @@ export default async function matinController(req, res) {
     const [settings] = await db.rows('auto_settings', `select=*&user_id=${eq(userId)}`);
     if (!settings) return res.status(403).json({ error: 'Le rapport du matin n’est pas encore ouvert à votre compte.' });
     if (enforceRateLimit(req, res, `matin:${userId}`, PREVIEW_RATE)) return;
-    return res.status(200).json(await prepareReport(db, settings, await collectOffers(), new Date().toISOString().slice(0, 10)));
+    const { report, planned, cv } = await prepareReport(db, settings, await collectOffers(), new Date().toISOString().slice(0, 10));
+    const [first] = planned;
+    const message = first ? { to: first.to, ...(await writeApplication({ cv, offer: first, generate })) } : null;
+    return res.status(200).json({ ...report, message });
   } catch (error) {
     const { status, message } = publicError(error, 'Le rapport n’a pas pu être préparé. Réessayez dans un instant.');
     return res.status(status).json({ error: message });

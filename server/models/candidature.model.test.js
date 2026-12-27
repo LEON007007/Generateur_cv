@@ -1,0 +1,44 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { checkMessage, recruiterEmail, selectToApply, writeApplication } from './candidature.model.js'
+
+const offer = (fields = {}) => ({ id: 'o1', title: 'Responsable communication', company: 'Wouri Finance', city: 'Douala', source: 'MinaJobs', url: 'https://cm.minajobs.net/emplois/x-1', score: 90,
+  description: 'Envoyez votre CV à rh@wourifinance.cm', contactEmails: ['rh@wourifinance.cm'], ...fields })
+const cv = { personalInfo: { firstName: 'Marc', lastName: 'Essomba', title: 'Chargé de communication', phone: '+237 600000000', email: 'marc@example.com' }, experiences: [{ title: 'Responsable', company: 'Mboa Digital', description: '<p>+120 % d’abonnés</p>' }], skills: ['Réseaux sociaux'] }
+const good = `Madame, Monsieur,\n\nVotre offre de Responsable communication chez Wouri Finance a retenu mon attention. ${'Je pilote des réseaux sociaux et une équipe. '.repeat(6)}\n\nChez Mboa Digital, la communauté a progressé de 120 %.\n\nCordialement,`
+
+test('adresse : écrite dans l’annonce, ni gratuite, ni celle du site d’emploi', () => {
+  assert.equal(recruiterEmail(offer()), 'rh@wourifinance.cm')
+  assert.equal(recruiterEmail(offer({ description: 'Postulez en ligne' })), '')
+  assert.equal(recruiterEmail(offer({ description: 'x@gmail.com contact@minajobs.net', contactEmails: ['x@gmail.com', 'contact@minajobs.net'] })), '')
+  assert.equal(recruiterEmail(offer({ description: 'a@yahoo.fr puis rh@agl.cm', contactEmails: ['a@yahoo.fr', 'rh@agl.cm'] })), 'rh@agl.cm')
+})
+
+test('choix : note de 75, une seule fois par recruteur, jamais deux fois la même offre, arnaques écartées, limite', () => {
+  const mail = (id, score, address = `rh@${id}.cm`, more = '') => offer({ id, score, url: `https://site.cm/${id}`, description: `${address} ${more}`, contactEmails: [address] })
+  const offers = [mail('a', 80), mail('b', 95), mail('c', 74), mail('d', 90, 'rh@b.cm'), mail('e', 88), mail('f', 87), mail('g', 86, undefined, 'Frais de dossier : 5000 FCFA'), mail('h', 76)]
+  const ids = (options) => selectToApply(offers, options).map((item) => item.id)
+  assert.deepEqual(ids({ max: 8, applied: new Set(['https://site.cm/e']), contacted: new Set(['RH@f.cm']) }), ['b', 'a', 'h'])
+  assert.deepEqual(ids({ max: 2 }), ['b', 'e'])
+})
+
+test('contrôle du message : chiffres inventés, entreprise absente, liens et champs vides refusés', () => {
+  assert.equal(checkMessage(good, { cv, offer: offer() }), good)
+  for (const bad of [good.replace('120', '300'), good.replace('Wouri Finance', 'votre groupe'), `${good} https://x.com`, `${good} [Nom]`, `${good} moi@x.com`, 'Trop court', undefined]) {
+    assert.throws(() => checkMessage(bad, { cv, offer: offer() }), /refusé/)
+  }
+})
+
+test('message : signature du CV ajoutée ; second essai, puis message simple si l’IA échoue', async () => {
+  const replies = [JSON.stringify({ message: 'court' }), JSON.stringify({ message: good })]
+  const written = await writeApplication({ cv, offer: offer(), generate: async () => replies.shift() })
+  assert.equal(written.ai, true)
+  assert.match(written.body, /Cordialement,\n\nMarc Essomba\nChargé de communication\n\+237 600000000/)
+  assert.equal(written.subject, 'Candidature au poste de Responsable communication – Wouri Finance')
+  let calls = 0
+  const plain = await writeApplication({ cv, offer: offer({ company: 'Confidentiel' }), generate: async () => { calls += 1; throw Object.assign(new Error('quota'), { status: 429 }) } })
+  assert.equal(calls, 1)
+  assert.equal(plain.ai, false)
+  assert.match(plain.body, /votre entreprise/)
+  assert.doesNotMatch(plain.body + plain.subject, /Confidentiel/)
+})

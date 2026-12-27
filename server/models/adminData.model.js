@@ -7,7 +7,8 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** Petit client REST Supabase (PostgREST) avec la clé secrète. */
 export function createSupabaseAdmin({ url, serviceKey, fetchImpl = fetch }) {
-  const base = `${String(url).replace(/\/+$/, '')}/rest/v1`;
+  const root = String(url).replace(/\/+$/, '');
+  const base = `${root}/rest/v1`;
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' };
 
   async function call(path, { method = 'GET', body, prefer, range } = {}) {
@@ -42,6 +43,16 @@ export function createSupabaseAdmin({ url, serviceKey, fetchImpl = fetch }) {
     async rpc(name, args) {
       const response = await call(`rpc/${name}`, { method: 'POST', body: args });
       return response.json();
+    },
+    /** Ajoute des lignes ; celles qui existent déjà (`onConflict`) sont laissées telles quelles. */
+    async insert(table, rows, onConflict) {
+      await call(`${table}${onConflict ? `?on_conflict=${onConflict}` : ''}`, { method: 'POST', body: rows, prefer: `${onConflict ? 'resolution=ignore-duplicates,' : ''}return=minimal` });
+    },
+    /** Fichier d'un espace privé (Buffer). */
+    async file(bucket, path) {
+      const response = await fetchImpl(`${root}/storage/v1/object/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`, { headers: { apikey: serviceKey, Authorization: headers.Authorization } });
+      if (!response.ok) throw new Error(`Fichier introuvable (${response.status}).`);
+      return Buffer.from(await response.arrayBuffer());
     },
     async remove(table, query) {
       await call(`${table}?${query}`, { method: 'DELETE', prefer: 'return=minimal' });

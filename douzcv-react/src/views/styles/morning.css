@@ -14,7 +14,7 @@
 .morning-fields label > span { display: block; margin-bottom: 6px; color: var(--m-ink); font-size: 14px; font-weight: 600; }
 .morning-fields .input-field { width: 100%; min-height: 46px; }
 .morning-check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 10px; color: var(--m-ink); font-size: 15px; cursor: pointer; }
-.morning-check input { width: 20px; height: 20px; accent-color: var(--m-ink); }
+.morning-check input { flex: none; width: 20px; height: 20px; accent-color: var(--m-ink); }
 .morning-mail { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--m-ink-soft); font-size: 14.5px; }
 .morning-mail svg { flex: none; }
 .morning-mail.is-ok svg { color: #15803D; }
@@ -29,10 +29,36 @@
 .morning-report summary time { color: var(--m-ink-soft); font-weight: 500; }
 .morning-report .morning-text { padding-bottom: 16px; }
 
+/* Candidatures automatiques */
+.morning-apply { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0 0; padding: 0; border: 0; }
+.morning-apply legend { margin-bottom: 10px; color: var(--m-ink); font-size: 16px; font-weight: 700; }
+.morning-mode { display: flex; gap: 10px; padding: 14px 16px; border: 1.5px solid var(--m-line-strong); border-radius: 14px; background: #fff; cursor: pointer; }
+.morning-mode.is-active { border-color: var(--m-ink); background: #FFF8D6; }
+.morning-mode:has(input:disabled) { opacity: .55; cursor: not-allowed; }
+.morning-mode:focus-within { box-shadow: 0 0 0 3px var(--m-yellow); }
+.morning-mode input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--m-ink); }
+.morning-mode strong, .morning-mode small { display: block; color: var(--m-ink); font-size: 15px; line-height: 1.35; }
+.morning-mode small { margin-top: 4px; color: var(--m-ink-soft); font-size: 13.5px; }
+.morning-apply-more { margin-top: 14px; }
+.morning-apply-more > p { max-width: 76ch; margin: 0; color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.6; }
+.morning-max { display: inline-flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--m-ink); font-size: 15px; }
+.morning-max .input-field { width: 76px; min-height: 44px; }
+.morning-example-mail { margin-top: 24px !important; }
+.auto-send-status { display: inline-block; padding: 2px 9px; border-radius: 999px; color: var(--m-ink); background: #ECEBE7; font-size: 12.5px; font-weight: 700; }
+.auto-send-status.is-sent { color: #116B35; background: #DCFCE7; }
+.auto-send-status.is-queued, .auto-send-status.is-sending { background: var(--m-yellow); }
+.auto-send-status.is-failed, .auto-send-status.is-unknown { color: #8A1C12; background: #FDE4E1; }
+.auto-send-remove { margin-bottom: 16px; }
+
+/* Offre déjà candidatée, dans le tableau et la fenêtre de détails */
+.offer-applied { margin-top: 4px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; padding: 2px 9px; border-radius: 999px; color: #116B35; background: #DCFCE7; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.offer-applied.is-queued { color: var(--m-ink); background: var(--m-yellow); }
+.job-applied-notice { margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; color: #0F4F29; background: #DCFCE7; font-size: 14.5px; font-weight: 600; line-height: 1.5; }
+
 @media (max-width: 760px) {
   .morning-tab-short { display: inline; }
   .morning-card { padding: 20px 16px; }
-  .morning-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .morning-fields, .morning-apply { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .morning-actions .app-btn { width: 100%; min-height: 46px; }
   .morning-mail:has(button) { flex-wrap: wrap; }
   .morning-mail:has(button) span { flex: 1; }
