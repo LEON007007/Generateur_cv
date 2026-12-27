@@ -56,8 +56,3 @@ function pushAway(color, background, ratio) {
 export function inkOn(color, background = WHITE, ratio = READABLE) {
   return pushAway(color, background, ratio)
 }
-
-/** Couleur d'accent pour un fond (bandeau, colonne) qui porte du texte blanc. */
-export function fillForWhiteText(color, ratio = READABLE) {
-  return pushAway(color, WHITE, ratio)
-}
