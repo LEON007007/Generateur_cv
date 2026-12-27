@@ -43,16 +43,9 @@ const Navigation = () => {
   return (
     <nav className="header-nav">
       {/* 1. Bouton Retour à la Page d'accueil HTML/CSS/JS */}
-      <a 
+      <a
         href="/"
-          className="header-nav-link header-home-link"
-        style={{ 
-          color: 'var(--color-text-main)', 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: '5px',
-          fontWeight: '600'
-        }}
+        className="header-nav-link header-home-link"
         title="Retourner à la page d'accueil"
       >
         <ArrowLeft size={14} color="var(--color-accent-ink)" />

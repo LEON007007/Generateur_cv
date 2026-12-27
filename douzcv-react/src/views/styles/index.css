@@ -359,7 +359,7 @@ input, textarea, select {
     transition: background-color 160ms ease, transform 160ms ease;
   }
   .app-header .header-nav-link::after { display: none; }
-  .app-header .header-nav-link svg { width: 16px; height: 16px; }
+  .app-header .header-nav-link svg { width: 16px; height: 16px; margin: 0; }
   .app-header .header-nav-link:hover { background: rgb(11 19 32 / 7%); }
   .app-header .header-nav-link.is-active {
     background: var(--m-yellow, #FFE14D);
