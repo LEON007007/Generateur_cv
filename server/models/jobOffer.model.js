@@ -386,6 +386,34 @@ const SOURCES = {
 const normalize = (value = '') => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
 /**
+ * Lit tous les sites. Liste brute mise en cache par mot-clé : changer de période ne relit pas les sites.
+ * @returns {Promise<{ at: number, jobs: object[], sites: number, failed: string[] }>} failed : sites qui n'ont pas répondu
+ */
+export async function collectOffers(keyword = '') {
+  const cacheKey = normalize(keyword)
+  const cached = resultsCache.get(cacheKey)
+  if (cached && Date.now() - cached.at < RESULTS_TTL_MS) return cached
+
+  const failed = []
+  const results = await Promise.all(Object.entries(SOURCES).map(async ([name, list]) => {
+    try {
+      const offers = await list(keyword)
+      // Sans mot-clé, un site qui ne liste rien est en panne ou a changé ses pages.
+      if (!keyword && !offers.length) failed.push(name)
+      return offers
+    } catch (error) {
+      console.warn(`[jobs] Source ${name} indisponible : ${error.message}`)
+      failed.push(name)
+      return []
+    }
+  }))
+  const jobs = [...new Map(results.flat().map((item) => [item.url, item])).values()]
+  const all = { at: Date.now(), jobs, sites: results.length, failed }
+  remember(resultsCache, cacheKey, all, MAX_SEARCHES)
+  return all
+}
+
+/**
  * @param {Object} params
  * @param {string} [params.query] mot-clé (ex. titre du CV)
  * @param {string} [params.city] ville ("" pour toutes)
@@ -396,24 +424,7 @@ export async function searchJobOffers({ query = '', city = '', days = 30 } = {})
   const keyword = query.trim()
   const cityFilter = normalize(city)
 
-  // Liste brute mise en cache par mot-clé : changer de période ne relit pas les sites.
-  const cacheKey = normalize(keyword)
-  let all = resultsCache.get(cacheKey)
-  if (!all || Date.now() - all.at >= RESULTS_TTL_MS) {
-    const results = await Promise.allSettled(Object.entries(SOURCES).map(async ([name, list]) => {
-      try {
-        return await list(keyword)
-      } catch (error) {
-        console.warn(`[jobs] Source ${name} indisponible : ${error.message}`)
-        return []
-      }
-    }))
-    const jobs = [...new Map(
-      results.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])).map((item) => [item.url, item])
-    ).values()]
-    all = { at: Date.now(), jobs }
-    remember(resultsCache, cacheKey, all, MAX_SEARCHES)
-  }
+  const all = await collectOffers(keyword)
 
   const today = new Date().toISOString().slice(0, 10)
   return all.jobs

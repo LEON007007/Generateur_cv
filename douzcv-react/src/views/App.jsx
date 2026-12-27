@@ -371,7 +371,7 @@ const RequireAccount = ({ children }) => {
   const { hydrated, status, error, retry } = useSyncStatus()
 
   if (!isLoaded) return <LoadingGate />
-  if (!isSignedIn) return <Navigate to="/connexion" replace state={{ from: location.pathname }} />
+  if (!isSignedIn) return <Navigate to="/connexion" replace state={{ from: location.pathname + location.search }} />
   if (!hydrated && status === 'error') {
     return (
       <div style={gateStyle} role="alert">

@@ -1,0 +1,39 @@
+/* Onglet « Chaque matin » : réglages et rapports de 7 h */
+.morning-tab-short { display: none; }
+.morning { display: grid; gap: 24px; }
+.morning-card { padding: 28px; border: 1px solid var(--m-line); border-radius: 20px; background: var(--m-paper, #FFFDF8); box-shadow: var(--m-shadow); }
+.morning-card h3 { margin: 0 0 14px; font-size: 18px; color: var(--m-ink); }
+.morning-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.morning-head > div { flex: 1 1 260px; }
+.morning-head h2 { margin: 0; font-size: 22px; line-height: 1.25; color: var(--m-ink); }
+.morning-head p { max-width: 62ch; margin: 6px 0 0; color: var(--m-ink-soft); font-size: 15px; line-height: 1.55; }
+.morning-icon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 14px; color: var(--m-ink); background: var(--m-yellow); }
+.morning-state { padding: 5px 12px; border-radius: 999px; color: var(--m-ink-soft); background: #ECEBE7; font-size: 13px; font-weight: 700; }
+.morning-state.is-on { color: #116B35; background: #DCFCE7; }
+.morning-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+.morning-fields label > span { display: block; margin-bottom: 6px; color: var(--m-ink); font-size: 14px; font-weight: 600; }
+.morning-fields .input-field { width: 100%; min-height: 46px; }
+.morning-check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 10px; color: var(--m-ink); font-size: 15px; cursor: pointer; }
+.morning-check input { width: 20px; height: 20px; accent-color: var(--m-ink); }
+.morning-mail { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--m-ink-soft); font-size: 14.5px; }
+.morning-mail svg { flex: none; }
+.morning-mail.is-ok svg { color: #15803D; }
+.morning-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.morning-note { margin: 16px 0 0; color: var(--m-ink-soft); font-size: 13.5px; line-height: 1.55; }
+.morning-message { margin: 10px 0 0; color: #15803D; font-size: 14.5px; font-weight: 600; }
+.morning-message:empty { display: none; }
+.morning-message.is-error { color: var(--m-alert, #B42318); }
+.morning-text { margin: 0; color: var(--m-ink); font-size: 15px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.morning-report { border-top: 1px solid var(--m-line); }
+.morning-report summary { padding: 14px 0; color: var(--m-ink); font-size: 15px; font-weight: 600; cursor: pointer; }
+.morning-report summary time { color: var(--m-ink-soft); font-weight: 500; }
+.morning-report .morning-text { padding-bottom: 16px; }
+
+@media (max-width: 760px) {
+  .morning-tab-short { display: inline; }
+  .morning-card { padding: 20px 16px; }
+  .morning-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .morning-actions .app-btn { width: 100%; min-height: 46px; }
+  .morning-mail:has(button) { flex-wrap: wrap; }
+  .morning-mail:has(button) span { flex: 1; }
+}

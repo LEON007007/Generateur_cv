@@ -3,6 +3,7 @@ import { useUser } from '@clerk/react'
 import { Bell, X } from 'lucide-react'
 import { getSupabase } from '../../models/supabaseClient'
 import { buildInbox } from '../../models/notifications'
+import { listMorningReports } from '../../controllers/matinController'
 import '../styles/notifications.css'
 
 const when = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
@@ -20,8 +21,11 @@ export default function NotificationBell() {
   const load = useCallback(() => {
     const client = getSupabase()
     if (!client) return
-    client.from('notifications').select('id,user_id,title,body,created_at').order('created_at', { ascending: false }).limit(50)
-      .then(({ data }) => { if (data) setRows(data) }, () => {})
+    // Messages de l'équipe et derniers rapports du matin.
+    Promise.all([
+      client.from('notifications').select('id,user_id,title,body,created_at').order('created_at', { ascending: false }).limit(50),
+      listMorningReports(7).catch(() => [])
+    ]).then(([{ data }, reports]) => { if (data) setRows([...data, ...reports]) }, () => {})
   }, [])
 
   useEffect(() => {
@@ -86,7 +90,7 @@ export default function NotificationBell() {
               </li>
             ))}
           </ul>
-          <p className="notif-foot">Messages de l’équipe DouzCv. Pas de réponse possible ici.</p>
+          <p className="notif-foot">Messages de l’équipe DouzCv et rapports du matin. Pas de réponse possible ici.</p>
         </div>
       )}
     </div>

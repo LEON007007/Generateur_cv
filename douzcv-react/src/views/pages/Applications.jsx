@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { BriefcaseBusiness, ClipboardList, Mail, Search } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { AlarmClock, BriefcaseBusiness, ClipboardList, Mail, Search } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
 import { clearApplicationCvInCloud, getSavedCv, listSavedCvs, setApplicationCvInCloud } from '../../controllers/savedCvController'
+import { getMorningSettings } from '../../controllers/matinController'
 import CandidatureLock from '../components/CandidatureLock'
 import JobOffersBoard from '../components/JobOffersBoard'
 import ApplicationsTracker from '../components/ApplicationsTracker'
 import EmailComposer from '../components/EmailComposer'
 import EmailHistory from '../components/EmailHistory'
 import DirectEmailDialog from '../components/DirectEmailDialog'
+import MorningReport from '../components/MorningReport'
 import '../styles/applications-space.css'
 
 export default function Applications() {
@@ -15,7 +18,11 @@ export default function Applications() {
     applications, addApplication, updateApplication, removeApplication,
     applicationCv, setApplicationCv, clearApplicationCv
   } = useCVStore()
-  const [view, setView] = useState('offers') // 'offers' | 'tracking' | 'emails'
+  // Lien des rapports : /candidatures?onglet=matin
+  const [searchParams] = useSearchParams()
+  const [view, setView] = useState(searchParams.get('onglet') === 'matin' ? 'morning' : 'offers') // 'offers' | 'tracking' | 'emails' | 'morning'
+  // null : « Chaque matin » n'est pas ouvert à ce compte, l'onglet reste caché.
+  const [morningSettings, setMorningSettings] = useState(null)
   const [savedCvs, setSavedCvs] = useState(null)
   const [lockError, setLockError] = useState('')
   // Fenêtre d'envoi : { application } (✉ d'une offre ou d'une candidature), { application: null } (nouvel e-mail)
@@ -32,6 +39,10 @@ export default function Applications() {
       setLockError(error.message)
       setSavedCvs([])
     }
+  }, [])
+
+  useEffect(() => {
+    getMorningSettings().then(setMorningSettings, (error) => console.warn('[matin]', error.message))
   }, [])
 
   useEffect(() => {
@@ -133,7 +144,8 @@ export default function Applications() {
   const tabs = [
     { id: 'offers', label: 'Offres', icon: Search },
     { id: 'tracking', label: <>Suivi<span className="hide-on-mobile"> de mes candidatures</span></>, count: applications.length, icon: ClipboardList },
-    { id: 'emails', label: 'E-mails', icon: Mail }
+    { id: 'emails', label: 'E-mails', icon: Mail },
+    ...(morningSettings ? [{ id: 'morning', label: <><span className="hide-on-mobile">Chaque matin</span><span className="morning-tab-short">7 h</span></>, icon: AlarmClock }] : [])
   ]
 
   return (
@@ -158,6 +170,7 @@ export default function Applications() {
             type="button"
             role="tab"
             aria-selected={view === id}
+            aria-label={id === 'morning' ? 'Chaque matin à 7 h' : undefined}
             className={`applications-view-tab${view === id ? ' is-active' : ''}`}
             onClick={() => setView(id)}
           >
@@ -174,6 +187,9 @@ export default function Applications() {
           onTrack={trackOffer}
           onEmail={emailRecruiter}
         />
+      )}
+      {view === 'morning' && morningSettings && (
+        <MorningReport settings={morningSettings} defaultCvId={applicationCv.cvId} onChange={setMorningSettings} />
       )}
       {view === 'tracking' && <ApplicationsTracker applications={applications} onUpdate={updateApplication} onRemove={removeApplication} onEmail={emailRecruiter} />}
       {view === 'emails' && (

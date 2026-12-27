@@ -15,7 +15,7 @@ export async function deleteAllMyData(userId) {
     }
   }
 
-  for (const table of ['application_emails', 'applications', 'cover_letters', 'cvs']) {
+  for (const table of ['auto_reports', 'auto_settings', 'application_emails', 'applications', 'cover_letters', 'cvs']) {
     const { error } = await supabase.from(table).delete().eq('user_id', userId)
     if (error) throw new Error(`Suppression (${table}) : ${error.message}`)
   }

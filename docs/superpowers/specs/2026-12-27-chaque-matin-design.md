@@ -103,8 +103,8 @@ Pause automatique des candidatures (le rapport continue et l'explique) : 14 jour
 
 ## Fonctionnement
 
-1. **6 h 30, heure du Cameroun (5 h 30 UTC) :** lecture des 14 sites, une seule fois pour tout le monde ; toutes les offres vont dans `job_offers`.
-2. **7 h 00 (6 h 00 UTC), puis toutes les 5 minutes jusqu'à 7 h 55 :** chaque passage traite les personnes pas encore servies, dans la limite de
+1. **7 h 00, heure du Cameroun (6 h 00 UTC), puis toutes les 5 minutes jusqu'à 7 h 55 :** le minuteur s'arrête aussitôt si tout le monde est servi.
+2. Chaque passage lit les 14 sites une seule fois pour tout le monde, puis traite les personnes pas encore servies, dans la limite de
    temps de Vercel (300 s). Les passages suivants servent de reprise.
 3. Pour chaque personne : réserver sa journée, choisir les offres, noter par l'IA (un seul appel), envoyer, écrire le rapport.
 

@@ -34,6 +34,15 @@ export function createSupabaseAdmin({ url, serviceKey, fetchImpl = fetch }) {
     async upsert(table, row) {
       await call(table, { method: 'POST', body: row, prefer: 'resolution=merge-duplicates,return=minimal' });
     },
+    /** Modifie les lignes visées et les renvoie. */
+    async update(table, query, row) {
+      const response = await call(`${table}?${query}`, { method: 'PATCH', body: row, prefer: 'return=representation' });
+      return response.json();
+    },
+    async rpc(name, args) {
+      const response = await call(`rpc/${name}`, { method: 'POST', body: args });
+      return response.json();
+    },
     async remove(table, query) {
       await call(`${table}?${query}`, { method: 'DELETE', prefer: 'return=minimal' });
     }
