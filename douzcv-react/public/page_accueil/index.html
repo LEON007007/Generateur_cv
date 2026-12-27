@@ -8,7 +8,7 @@
     <title>douzCv : ton CV trouve tes offres d’emploi</title>
     <script>
       // Ouverture animée : à l'arrivée sur l'accueil et à chaque rechargement, jamais en revenant d'une autre page de douzCv.
-      // Pas d'ouverture si les animations sont réduites. Filet de sécurité : 25 s.
+      // Pas d'ouverture si les animations sont réduites. Connexion trop lente : la page s'affiche sans elle après 7 s.
       (function (root) {
         try {
           var type = (performance.getEntriesByType('navigation')[0] || {}).type;
@@ -20,7 +20,10 @@
           if (location.hash) history.replaceState(null, '', location.pathname + location.search);
         } catch (e) { return; }
         root.classList.add('has-intro');
-        setTimeout(function () { if (!window.douzcvIntro) root.classList.remove('has-intro'); }, 25000);
+        // Le logo 3D part en premier, avant les images de la page.
+        window.douzcvLogo = fetch('/page_accueil/intro-logo.bin').then(function (r) { if (!r.ok) throw new Error('Logo introuvable'); return r.arrayBuffer(); });
+        window.douzcvLogo.catch(function () {});
+        setTimeout(function () { if (window.douzcvIntro) window.douzcvIntro.giveUp(); else root.classList.remove('has-intro'); }, 7000);
       })(document.documentElement);
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">

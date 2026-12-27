@@ -12,4 +12,5 @@
 - Ni barre de chargement ni bouton (demande du propriétaire) ; la touche Échap abrège.
 - Fluidité : la carte graphique est mesurée avant l'affichage pour choisir la finesse des nuages ; les images sont téléchargées pendant l'ouverture, décodées après ; les autres animations de la page sont en pause.
 - Mélodie créée par le navigateur (Web Audio). Bloqué avant un geste du visiteur, le son part au premier clic ; il respecte le réglage du son du guide.
+- Connexion très lente : si la scène n'est pas prête en 7 s, la page s'affiche sans elle. Le logo 3D est téléchargé avant les images.
 - Logo 3D : `scripts/intro_logo.py` (Blender) produit `page_accueil/intro-logo.bin`.

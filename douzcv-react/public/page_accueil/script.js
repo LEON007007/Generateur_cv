@@ -202,6 +202,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const total = stories.reduce((sum, story) => sum + half(story).length, pictures.length + guide.length);
     let done = 0;
     const count = () => { done += 1; window.douzcvIntro?.progress(done / total); };
+    // Le logo 3D d'abord : sur une connexion lente, les images lui prendraient toute la place.
+    await Promise.race([window.douzcvLogo, window.douzcvIntro.done]).catch(() => {});
     const queue = [...stories.flatMap((story) => half(story).map((index) => frameUrl(story, index))), ...pictures, ...guide];
     const worker = async () => {
       while (queue.length) {

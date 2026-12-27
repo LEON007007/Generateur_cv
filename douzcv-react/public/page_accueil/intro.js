@@ -18,8 +18,9 @@
   let skipped = false;
   let finished = false;
   let end;
+  let started = false;
   // `done` : script.js attend la fin pour décoder les images, sinon l'animation saccade.
-  window.douzcvIntro = { progress(value) { loaded = Math.max(loaded, Math.min(1, value)); }, done: new Promise((resolve) => { end = resolve; }) };
+  window.douzcvIntro = { progress(value) { loaded = Math.max(loaded, Math.min(1, value)); }, done: new Promise((resolve) => { end = resolve; }), giveUp() { if (!started) finish(); } };
 
   const others = [...document.body.children].filter((node) => node !== box && !node.inert && node.tagName !== 'SCRIPT');
   others.forEach((node) => { node.inert = true; });
@@ -93,6 +94,8 @@
 
   // ─── Sans carte graphique compatible : logo simple, même attente ───────────
   const startSimple = () => {
+    if (finished) return;
+    started = true;
     box.classList.add('is-simple');
     music.start();
     const start = performance.now();
@@ -352,7 +355,7 @@
       noise: program(QUAD, NOISE), clouds: program(QUAD, CLOUDS.replace(/STEPS/g, phone ? '64' : '84')), show: program(QUAD, SHOW),
       mesh: program(MESH_V, MESH_F), shadow: program(MESH_V, SHADOW_F)
     };
-    const [file] = await Promise.all([fetch('/page_accueil/intro-logo.bin').then((r) => { if (!r.ok) throw new Error('Logo introuvable'); return r.arrayBuffer(); }),
+    const [file] = await Promise.all([window.douzcvLogo,
       // La compilation se fait à côté : la page ne se fige pas.
       parallel && new Promise((resolve) => {
         const wait = () => (Object.values(programs).every((p) => gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR)) ? resolve() : setTimeout(wait, 30));
@@ -494,6 +497,8 @@
       draw({ time: 40, scene: END, idle: 0, dive: 0.47, dawn: 0.7 }); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
       return performance.now() - from;
     };
+    if (finished) return;
+    started = true;
     measure();
     for (let i = 0; i < 3; i += 1) {
       const cost = Math.min(measure(), measure(), measure());
