@@ -25,7 +25,7 @@ export async function adminAction(action, userId) {
   return (await request('/api/admin/users', { method: 'POST', body: JSON.stringify({ action, userId }) })).user
 }
 
-/** view : 'overview' | 'user' | 'templates' | 'applications' | 'offers' (+ id pour 'user'). */
+/** view : une rubrique de api/admin/data (+ id pour 'user'). */
 export function getAdminData(view, params = {}) {
   return request(`/api/admin/data?${new URLSearchParams({ view, ...params })}`)
 }

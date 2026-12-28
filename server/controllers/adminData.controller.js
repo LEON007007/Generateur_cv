@@ -2,18 +2,19 @@ import { createClerkClient } from '@clerk/backend';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
 import { adminIds, toAdminUser } from '../models/admin.model.js';
 import { DAY, activeSince, activityBuckets, activityFeed, createSupabaseAdmin, signupsPerDay, sinceFilter, tally } from '../models/adminData.model.js';
+import { pushTo } from '../models/push.model.js';
 import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
 
 const RATE = { limit: 120, windowMs: 60 * 1000 };
 const CLERK_USER_ID = /^user_[A-Za-z0-9]+$/;
-const VIEWS = new Set(['overview', 'user', 'templates', 'applications', 'offers', 'messages', 'reports']);
+const VIEWS = new Set(['overview', 'user', 'templates', 'applications', 'offers', 'messages', 'reports', 'push']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_RECIPIENTS = 500;
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
 const text = (value, max) => (value === null || value === undefined || String(value).trim() === '' ? null : String(value).trim().slice(0, max));
 
 /**
- * GET  /api/admin/data?view=overview|user|templates|applications|offers|messages|reports (&id=user_… pour view=user, &period=7d|30d pour view=overview)
+ * GET  /api/admin/data?view=overview|user|templates|applications|offers|messages|reports|push (&id=user_… pour view=user, &period=7d|30d pour view=overview)
  * POST /api/admin/data { action: 'template', templateId, hidden, position, title, badge }
  *                      { action: 'deleteOffer', offerId }
  *                      { action: 'sendMessage', to: 'all' | ['user_…'], title, body }
@@ -32,11 +33,14 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
   // shortcut: 500 inscrits lus au plus pour les statistiques, paginer au-delà.
   const allUsers = async (admins) => (await clerkClient().users.getUserList({ limit: 500, orderBy: '-created_at' })).data.map((user) => toAdminUser(user, admins));
 
+  // Personnes qui ont accepté les notifications sur au moins un appareil.
+  const pushUsers = async () => [...new Set((await database().rows('push_subscriptions', 'select=user_id')).map((row) => row.user_id))];
+
   const views = {
     async overview(admins, query) {
       const period = ['7d', '30d'].includes(query.period) ? query.period : 'all';
       const since = sinceFilter(period, now());
-      const [users, counts, cvs, letters, applications, templateRows, statusRows] = await Promise.all([
+      const [users, counts, cvs, letters, applications, templateRows, statusRows, reports, reachable] = await Promise.all([
         allUsers(admins),
         Promise.all(['cvs', 'cover_letters', 'applications', 'job_offers'].map((table) => database().count(table)))
           .then(async ([cvsCount, lettersCount, applicationsCount, offersCount]) => ({
@@ -47,7 +51,9 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
         database().rows('cover_letters', 'select=user_id,updated_at&order=updated_at.desc&limit=10'),
         database().rows('applications', 'select=user_id,title,company,status,updated_at&order=updated_at.desc&limit=10'),
         database().rows('cvs', `select=template${since}`),
-        database().rows('applications', `select=status${since}`)
+        database().rows('applications', `select=status${since}`),
+        database().count('chat_reports'),
+        pushUsers()
       ]);
       const time = now();
       const names = new Map(users.map((user) => [user.id, user.name || user.email]));
@@ -62,6 +68,8 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
         },
         period,
         counts,
+        reports,
+        reachable: reachable.length,
         signups: signupsPerDay(users, { days: 30, now: time }),
         templates: tally(templateRows, 'template'),
         statuses: tally(statusRows, 'status'),
@@ -74,14 +82,15 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
       const id = String(query.id || '');
       if (!CLERK_USER_ID.test(id)) throw fail(400, 'INVALID_TARGET', 'Utilisateur invalide.');
       const filter = `user_id=eq.${encodeURIComponent(id)}`;
-      const [user, cvs, applications, letters, emails] = await Promise.all([
+      const [user, cvs, applications, letters, emails, devices] = await Promise.all([
         clerkClient().users.getUser(id).then((found) => toAdminUser(found, admins)),
         database().rows('cvs', `select=id,title,template,accent_color,is_application_cv,updated_at&${filter}&order=updated_at.desc`),
         database().rows('applications', `select=id,title,company,city,status,applied_at,updated_at&${filter}&order=updated_at.desc`),
         database().count('cover_letters', filter),
-        database().count('application_emails', `${filter}&status=eq.sent`)
+        database().count('application_emails', `${filter}&status=eq.sent`),
+        database().rows('push_subscriptions', `select=device,created_at&${filter}&order=created_at.desc`)
       ]);
-      return { user, cvs, applications, counts: { cvs: cvs.length, applications: applications.length, letters, emails } };
+      return { user, cvs, applications, devices, counts: { cvs: cvs.length, applications: applications.length, letters, emails } };
     },
 
     async templates() {
@@ -110,11 +119,12 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
     },
 
     async messages(admins) {
-      const [messages, users] = await Promise.all([
+      const [messages, users, reachable] = await Promise.all([
         database().rows('notifications', 'select=id,user_id,title,body,created_at&order=created_at.desc&limit=200'),
-        allUsers(admins)
+        allUsers(admins),
+        pushUsers()
       ]);
-      return { messages, users: users.map(({ id, name, email, imageUrl }) => ({ id, name, email, imageUrl })) };
+      return { messages, reachable, users: users.map(({ id, name, email, imageUrl }) => ({ id, name, email, imageUrl })) };
     },
 
     // Signalements de l'espace recrutement, avec le nombre de CV encore partagés par la personne signalée.
@@ -124,7 +134,12 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
         database().rows('public_cvs', 'select=user_id'),
         allUsers(admins)
       ]);
-      return { reports, shared: tally(shared, 'user_id'), users: users.map(({ id, name, email, imageUrl, banned }) => ({ id, name, email, imageUrl, banned })) };
+      return { reports, shared: tally(shared, 'user_id'), users: users.map(({ id, name, email, imageUrl, banned, isAdmin }) => ({ id, name, email, imageUrl, banned, isAdmin })) };
+    },
+
+    // Appareils qui reçoivent les notifications (sans leur adresse, qui reste secrète).
+    async push() {
+      return { devices: await database().rows('push_subscriptions', 'select=user_id,device,created_at&order=created_at') };
     }
   };
 
@@ -156,7 +171,10 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
         if (!recipients.length || recipients.length > MAX_RECIPIENTS || !recipients.every((id) => CLERK_USER_ID.test(id))) throw fail(400, 'INVALID_TARGET', 'Choisissez au moins un destinataire valide.');
       }
       await database().upsert('notifications', recipients.map((userId) => ({ user_id: userId, title, body: message })));
-      return { sent: recipients.length };
+      // Le message est dans la cloche ; ceux qui ont accepté sont aussi prévenus sur leur téléphone.
+      const reached = await pushTo(database(), body.to === 'all' ? null : recipients, { title, body: message, url: '/mes-cv?notifications=1' })
+        .catch((error) => { console.warn('[admin] Notification non envoyée :', error.message); return 0; });
+      return { sent: recipients.length, reached };
     }
     if (action === 'deleteMessage') {
       // Un envoi à plusieurs personnes = une ligne par personne, supprimées ensemble.

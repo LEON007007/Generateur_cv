@@ -209,97 +209,77 @@
 .mycv-empty h2 { font-size: 20px; font-weight: 800; }
 .mycv-empty p { max-width: 420px; color: var(--m-ink-soft); line-height: 1.5; }
 
-.mycv-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 28px;
-}
+/* ── Mes CV : cartes ─────────────────────────────────────────────
+   Aperçu posé comme une feuille ; puis nom, « Modifier » et petites actions ;
+   puis deux lignes au même endroit sur chaque carte (candidatures, recrutement). */
+.mycv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 26px; }
 
 .mycv-card {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--m-paper);
-  border: 1px solid var(--m-line);
-  border-radius: 16px;
-  box-shadow: var(--m-shadow);
-  transition: transform .18s ease;
-}
-.mycv-card:hover { transform: translateY(-2px); }
-.mycv-card.is-application-cv { box-shadow: 0 0 0 4px var(--m-yellow), var(--m-shadow); }
-
-/* Miniature : l'aperçu A4 s'adapte à la largeur et est coupé à la première page */
-.mycv-thumb {
-  position: relative;
-  display: block;
-  aspect-ratio: 210 / 297;
-  overflow: hidden;
-  padding: 0;
-  background: #E9E7E1;
-  border-bottom: 1px solid var(--m-line);
-  cursor: pointer;
-}
-.mycv-thumb-frame { position: absolute; inset: 0; overflow: hidden; background: #FFFFFF; }
-.mycv-thumb-inner { width: 794px; transform-origin: top left; pointer-events: none; }
-.mycv-thumb-inner .cv-preview-container { box-shadow: none !important; }
-.mycv-badge {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--m-ink);
-  background: var(--m-yellow);
-
-  border-radius: 999px;
-}
-
-.mycv-card-body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 18px 18px 16px; }
-.mycv-title { font-size: 16px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
-.mycv-meta { font-size: 13px; color: var(--m-ink-soft); }
-.mycv-meta--soft { font-size: 12px; opacity: .85; }
-.mycv-rename { display: flex; gap: 6px; }
-.mycv-rename input {
-  flex: 1;
   min-width: 0;
-  padding: 6px 10px;
-  font: inherit;
-  font-size: 14px;
-  border: 1.5px solid var(--m-ink);
-  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1px solid var(--m-line);
+  border-radius: 20px;
+  box-shadow: var(--m-shadow);
 }
+.mycv-card.is-application-cv { border-color: var(--m-yellow); box-shadow: 0 0 0 2px var(--m-yellow), var(--m-shadow); }
 
-.mycv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 10px; }
-.mycv-actions-secondary { display: flex; gap: 4px; margin-left: auto; }
-.mycv-icon-btn {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  color: var(--m-ink-soft);
-}
+.mycv-thumb { position: relative; display: block; width: 100%; height: 220px; overflow: hidden; padding: 0; background: #E4E1D8; cursor: pointer; }
+.is-application-cv .mycv-thumb { background: #FFF0A3; }
+div.mycv-thumb { cursor: default; }
+.mycv-thumb-frame { position: absolute; inset: 0; overflow: hidden; background: #FFFFFF; }
+/* text-align : la miniature est dans un bouton, qui centre son texte. */
+.mycv-thumb-inner { width: 794px; transform-origin: top left; pointer-events: none; text-align: left; }
+.mycv-thumb-inner .cv-preview-container { box-shadow: none !important; }
+.mycv-thumb .mycv-thumb-frame { inset: 22px 30px 0; border-radius: 5px 5px 0 0; box-shadow: 0 8px 22px rgba(11, 19, 32, .18); transition: transform .2s ease-out; }
+@media (hover: hover) { button.mycv-thumb:hover .mycv-thumb-frame { transform: translateY(-6px); } }
+
+.mycv-info { flex: 1; min-width: 0; padding: 18px 18px 0; }
+.mycv-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16.5px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.mycv-meta { margin-top: 5px; color: var(--m-ink); font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.mycv-meta--soft { color: var(--m-ink-soft); font-size: 12.5px; }
+.mycv-rename { display: flex; flex-wrap: wrap; gap: 6px; }
+.mycv-rename input { flex: 1 1 100%; min-width: 0; padding: 9px 12px; font: inherit; font-size: 16px; border: 1.5px solid var(--m-ink); border-radius: 10px; }
+.mycv-rename .app-btn { flex: 1; }
+
+.mycv-foot { padding: 16px 18px 8px; }
+.mycv-actions { display: flex; align-items: center; gap: 10px; }
+.mycv-actions .app-btn { flex: 1; min-width: 0; min-height: 42px; padding: 0 12px; }
+.mycv-actions-secondary { display: flex; flex: none; gap: 2px; }
+.mycv-icon-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--m-ink-soft); cursor: pointer; }
 .mycv-icon-btn:hover:not(:disabled) { color: var(--m-ink); background: rgba(11, 19, 32, 0.07); }
 .mycv-icon-btn--danger:hover:not(:disabled) { color: var(--m-alert); background: #FDECEA; }
 
-/* Téléphone : une carte par ligne, miniature à gauche, informations et actions à droite */
+.mycv-rows { margin-top: 14px; }
+.mycv-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 6px 0; border-top: 1px solid var(--m-line); color: var(--m-ink); font-size: 13.5px; font-weight: 600; line-height: 1.25; text-align: left; }
+.mycv-row > span:nth-child(2) { flex: 1; min-width: 0; }
+.mycv-row > svg { flex: none; color: var(--m-ink-soft); transition: transform .15s ease-out; }
+button.mycv-row { cursor: pointer; }
+button.mycv-row:disabled { opacity: .55; cursor: default; }
+@media (hover: hover) { button.mycv-row:hover:not(:disabled) > svg { transform: translateX(3px); } }
+.mycv-row-icon { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(11, 19, 32, .07); }
+.mycv-row.is-yellow .mycv-row-icon { background: var(--m-yellow); }
+.mycv-row.is-green { color: #1F5135; }
+.mycv-row.is-green .mycv-row-icon { background: #D3EEDC; }
+.mycv-row.is-done { font-weight: 700; }
+:is(.mycv-thumb, .mycv-icon-btn, .mycv-row):focus-visible { outline: 3px solid var(--m-ink); outline-offset: -3px; }
+
+/* Téléphone : aperçu à gauche, nom à droite, actions sur toute la largeur. */
 @media (max-width: 600px) {
   .mycv-header { align-items: stretch; }
   .mycv-header .app-btn { width: 100%; }
-  .mycv-grid { grid-template-columns: 1fr; gap: 14px; }
-  .mycv-card { flex-direction: row; }
-  .mycv-card.is-application-cv { box-shadow: 0 0 0 3px var(--m-yellow), var(--m-shadow); }
-  .mycv-thumb { flex: none; width: 38%; max-width: 150px; border-bottom: 0; border-right: 1px solid var(--m-line); }
-  .mycv-badge { top: auto; bottom: 6px; left: 6px; right: 6px; justify-content: center; padding: 3px 6px; font-size: 10.5px; }
-  .mycv-card-body { min-width: 0; padding: 12px; }
-  .mycv-title { font-size: 15px; }
-  .mycv-actions { flex-direction: column; align-items: stretch; gap: 6px; }
-  .mycv-actions .app-btn { width: 100%; min-height: 38px; }
-  .mycv-actions-secondary { margin-left: 0; justify-content: space-between; }
+  .mycv-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .mycv-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); }
+  .mycv-thumb { height: auto; min-height: 142px; border-bottom-right-radius: 14px; }
+  .mycv-thumb .mycv-thumb-frame { inset: 12px 12px 0; border-radius: 3px 3px 0 0; }
+  .mycv-info { align-self: center; padding: 14px 14px 10px; }
+  .mycv-title { -webkit-line-clamp: 3; font-size: 16px; }
+  .mycv-foot { grid-column: 1 / -1; padding: 14px 14px 6px; }
+  .mycv-actions .app-btn { min-height: 46px; }
+  .mycv-icon-btn { width: 44px; height: 44px; }
+  .mycv-row { min-height: 52px; font-size: 14.5px; }
   .app-toast { bottom: 84px; font-size: 13px; }
 }
 
@@ -437,32 +417,11 @@
 /* Carte de Mes CV après une action réussie : halo jaune bref */
 .mycv-card.is-flash { animation: mycv-flash 1.3s ease-out; }
 @keyframes mycv-flash {
-  0% { box-shadow: 0 0 0 0 rgba(255, 225, 77, 0.95), var(--m-shadow); transform: scale(1.02); }
-  35% { box-shadow: 0 0 0 10px rgba(255, 225, 77, 0.55), var(--m-shadow); transform: scale(1); }
+  0% { box-shadow: 0 0 0 0 rgba(255, 225, 77, 0.95), var(--m-shadow); }
+  35% { box-shadow: 0 0 0 10px rgba(255, 225, 77, 0.55), var(--m-shadow); }
   100% { box-shadow: 0 0 0 0 rgba(255, 225, 77, 0), var(--m-shadow); }
 }
 .mycv-notice { animation: app-pop .3s ease both; }
-
-/* ── Mes CV sur téléphone : textes qui ne débordent plus ─────── */
-@media (max-width: 600px) {
-  .mycv-card-body { gap: 4px; }
-  .mycv-title { font-size: 14.5px; overflow-wrap: anywhere; }
-  .mycv-meta { font-size: 12.5px; overflow-wrap: anywhere; }
-  .mycv-meta--soft { font-size: 11.5px; }
-  .mycv-actions .app-btn {
-    min-height: 38px;
-    padding: 7px 10px;
-    font-size: 12.5px;
-    line-height: 1.2;
-    white-space: normal;
-    text-align: center;
-  }
-  .mycv-actions .app-btn svg { flex: none; }
-  .mycv-badge { font-size: 10px; letter-spacing: 0; }
-  .mycv-rename { flex-wrap: wrap; }
-  .mycv-rename input { flex: 1 1 100%; }
-  .mycv-rename .app-btn { flex: 1; }
-}
 
 /* ── Bouton « Voir les détails » d'une offre ─────────────────── */
 .offers-details-btn {
@@ -564,31 +523,13 @@
 .job-compat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 
 /* ── Mes CV compact (ordinateur et tablette) : tout tient sur un écran ──────────
-   La miniature montre le haut du CV (nom, titre, résumé) au lieu de la page A4 entière,
-   les cartes sont plus étroites et l'en-tête plus court. */
+   L'en-tête est plus court. */
 @media (min-width: 601px) {
   .mycv-page { max-width: 1400px; padding-top: clamp(24px, 3vw, 40px); padding-bottom: 48px; }
   .mycv-header { align-items: center; gap: 14px; margin-bottom: 28px; }
   .mycv-eyebrow { margin-bottom: 8px; }
   .mycv-header h1 { font-size: clamp(36px, 4.2vw, 50px); line-height: 1; }
   .mycv-intro { margin-top: 6px; font-size: 14px; }
-  .mycv-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 24px; }
-  .mycv-card { border-radius: 14px; }
-  .mycv-thumb { aspect-ratio: 210 / 190; }
-  .mycv-badge { top: 8px; left: 8px; padding: 3px 8px; font-size: 11px; }
-  .mycv-card-body { gap: 4px; padding: 14px; }
-  .mycv-title { font-size: 15px; line-height: 1.25; }
-  .mycv-meta { font-size: 12.5px; line-height: 1.35; }
-  .mycv-meta--soft { font-size: 11.5px; }
-  .mycv-actions { gap: 6px; padding-top: 8px; }
-  .mycv-actions .app-btn { min-height: 34px; padding: 6px 12px; font-size: 13px; }
-  .mycv-actions .app-btn--yellow { order: 3; flex: 1 1 100%; min-width: 0; justify-content: center; padding: 6px 10px; font-size: 12.5px; line-height: 1.2; white-space: normal; text-align: center; }
-  .mycv-icon-btn { width: 32px; height: 32px; }
-}
-
-/* Écrans peu hauts (portables 768 px) : encore un peu plus compact. */
-@media (min-width: 601px) and (max-height: 820px) {
-  .mycv-thumb { aspect-ratio: 210 / 165; }
 }
 
 /* Récapitulatif de ce que l’IA a changé dans le CV adapté. */
@@ -652,38 +593,11 @@
   .direct-email-banner-text span { font-size: 13px; }
 }
 
-/* ── Mes CV sur téléphone : cartes compactes ────────────────────────────────
-   Miniature à gauche ; titre, infos et petites actions à droite ;
-   « Modifier » et « Utiliser pour mes candidatures » sur une seule ligne en bas. */
+/* ── Mes CV sur téléphone : en-tête compact ──────────────────────────────── */
 @media (max-width: 600px) {
   .app-shell .mycv-header { gap: 12px; margin-bottom: 16px; }
   .app-shell .mycv-header h1 { font-size: 36px; }
   .app-shell .mycv-intro { margin-top: 6px; font-size: 13.5px; }
-  .app-shell .mycv-card { display: grid; grid-template-columns: 108px minmax(0, 1fr); }
-  .app-shell .mycv-thumb {
-    grid-column: 1;
-    grid-row: 1 / span 4;
-    width: auto;
-    max-width: none;
-    min-height: 140px;
-    aspect-ratio: auto;
-    border-right: 1px solid var(--m-line);
-    border-bottom: 1px solid var(--m-line);
-    border-bottom-right-radius: 12px;
-  }
-  .app-shell .mycv-badge { left: 4px; right: 4px; bottom: 4px; padding: 2px 4px; font-size: 9.5px; line-height: 1.15; text-align: center; }
-  .app-shell .mycv-badge svg { display: none; }
-  .app-shell .mycv-card-body,
-  .app-shell .mycv-actions { display: contents; }
-  .app-shell .mycv-card-body > .mycv-title,
-  .app-shell .mycv-card-body > .mycv-rename { grid-column: 2; margin: 12px 12px 2px; font-size: 15px; }
-  .app-shell .mycv-card-body > .mycv-meta { grid-column: 2; margin: 0 12px 2px; }
-  .app-shell .mycv-actions-secondary { grid-column: 2; grid-row: 4; align-self: end; justify-content: flex-end; gap: 6px; margin: 4px 10px 6px; }
-  .app-shell .mycv-icon-btn { width: 38px; height: 38px; border: 1.5px solid rgba(11, 19, 32, 0.18); }
-  .app-shell .mycv-actions .app-btn { grid-row: 5; width: auto; min-width: 0; min-height: 42px; margin: 10px 12px 12px; padding: 6px 10px; }
-  .app-shell .mycv-actions .app-btn--primary { grid-column: 1; margin-right: 0; padding: 6px 8px; }
-  .app-shell .mycv-actions .app-btn--yellow { grid-column: 2; margin-left: 8px; }
-  .app-shell .mycv-card.is-application-cv .mycv-actions .app-btn--primary { grid-column: 1 / -1; margin-right: 12px; }
 }
 
 .applications-page .email-history { margin-top: 18px; }

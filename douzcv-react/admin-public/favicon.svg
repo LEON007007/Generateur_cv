@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="douzCv Administration">
+  <rect width="64" height="64" rx="15" fill="#FFE14D"/>
+  <g transform="rotate(-10 32 32)">
+    <circle cx="32" cy="32" r="22" stroke="#0B1320" stroke-width="3.4"/>
+    <circle cx="32" cy="32" r="17.5" stroke="#0B1320" stroke-width="1.3" stroke-dasharray="2.4 2.4"/>
+    <path d="M25 21h7.5c6.4 0 11 4.6 11 11s-4.6 11-11 11H25Z" fill="#0B1320"/>
+    <path d="M30 26.5h2.5c3.2 0 5.5 2.4 5.5 5.5s-2.3 5.5-5.5 5.5H30Z" fill="#FFE14D"/>
+  </g>
+</svg>

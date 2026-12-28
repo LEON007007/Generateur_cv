@@ -41,9 +41,9 @@ export async function listAutoSends(limit = 60) {
   return data || []
 }
 
-/** Retire une candidature prévue, si elle n'est pas déjà partie. */
+/** Retire une candidature prévue ou à valider, si elle n'est pas déjà partie. */
 export async function removeQueuedSend(id) {
-  const { error } = await getSupabase().from('auto_sends').delete().eq('id', id).eq('status', 'queued')
+  const { error } = await getSupabase().from('auto_sends').delete().eq('id', id).in('status', ['queued', 'review'])
   if (error) throw new Error(`Retrait de la candidature : ${error.message}`)
 }
 
@@ -65,3 +65,6 @@ export const previewMorningReport = () => askMorning({})
 
 /** Une vraie candidature, envoyée tout de suite à la personne elle-même. Renvoie { title, sample }. */
 export const sendTrialEmail = () => askMorning({ action: 'trial' })
+
+/** « Envoyer » d'une candidature à valider. Renvoie { status, note, applicationId }. */
+export const sendReviewedApplication = (id, { subject, body }) => askMorning({ action: 'validate', id, subject, body })

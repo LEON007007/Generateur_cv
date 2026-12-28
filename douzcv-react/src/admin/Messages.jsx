@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Loader2, Megaphone, Search, Send, Trash2 } from 'lucide-react'
+import { BellRing, Loader2, Megaphone, Search, Send, Trash2 } from 'lucide-react'
 import { adminDataAction } from '../controllers/adminController'
 import AppDialog from '../views/components/AppDialog'
 import { Avatar, ErrorBox, Loading, PageHeader, Panel, RefreshButton, Since, displayName, useAdminData } from './shared'
@@ -39,6 +39,8 @@ export default function Messages() {
     return users.filter((user) => !needle || `${user.name} ${user.email}`.toLowerCase().includes(needle))
   }, [users, query])
   const sent = useMemo(() => groupSent(data?.messages || []), [data])
+  const reachable = useMemo(() => new Set(data?.reachable), [data])
+  const willReach = mode === 'all' ? reachable.size : [...picked].filter((id) => reachable.has(id)).length
 
   const toggle = (id) => setPicked((current) => {
     const next = new Set(current)
@@ -60,8 +62,8 @@ export default function Messages() {
     setNotice('')
     try {
       const to = mode === 'all' ? 'all' : [...picked]
-      await adminDataAction({ action: 'sendMessage', to, title, body })
-      setNotice(mode === 'all' ? 'Message envoyé à tous les utilisateurs.' : `Message envoyé à ${recipientsText([...picked])}.`)
+      const { reached } = await adminDataAction({ action: 'sendMessage', to, title, body })
+      setNotice(`Message envoyé à ${mode === 'all' ? 'tous les utilisateurs' : recipientsText([...picked])}. ${reached ? `Notification reçue par ${reached} personne${reached > 1 ? 's' : ''}.` : 'Aucune notification sur téléphone.'}`)
       setTitle('')
       setBody('')
       reload()
@@ -88,7 +90,7 @@ export default function Messages() {
 
   return (
     <>
-      <PageHeader title="Messages" lede="Les messages arrivent dans la cloche à côté du profil. Les utilisateurs peuvent les lire, pas y répondre.">
+      <PageHeader title="Messages" lede="Les messages arrivent dans la cloche à côté du profil, et sur le téléphone de ceux qui ont accepté les notifications. Ils se lisent, sans réponse possible.">
         <RefreshButton onClick={reload} loading={loading} />
       </PageHeader>
       {notice && <p className="adm-notice" role="status">{notice}</p>}
@@ -122,6 +124,7 @@ export default function Messages() {
                           <input type="checkbox" checked={picked.has(user.id)} onChange={() => toggle(user.id)} aria-label={displayName(user)} />
                           <Avatar user={user} size={28} />
                           <span><strong>{displayName(user)}</strong>{user.name && <small>{user.email}</small>}</span>
+                          {reachable.has(user.id) && <BellRing size={15} className="adm-pick-bell" role="img" aria-label="Notifications acceptées" />}
                         </label>
                       </li>
                     ))}
@@ -139,6 +142,7 @@ export default function Messages() {
                 <textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={2000} rows={5} required placeholder="Écrivez votre message…" />
                 <small className="adm-muted">{body.length} / 2000</small>
               </label>
+              <p className="adm-reach"><BellRing size={16} aria-hidden="true" /> {willReach ? `Dont ${willReach} personne${willReach > 1 ? 's' : ''} avec une notification sur téléphone ou ordinateur.` : 'Aucun de ces destinataires n’a accepté les notifications : message dans la cloche seulement.'}</p>
               <div className="adm-page-actions">
                 <button type="submit" className="app-btn app-btn--primary" disabled={!canSend}>
                   {sending ? <Loader2 size={16} className="spin-animate" /> : <Send size={16} />}

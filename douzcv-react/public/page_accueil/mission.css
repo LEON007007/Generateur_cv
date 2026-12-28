@@ -164,7 +164,6 @@ body.mission-theme {
 .m-robots .m-report { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; margin-top: 14px; }
 
 /* Deux colonnes, lignes de rapport et grand score */
-.m-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; align-items: center; }
 .m-report { margin-top: 28px; font-family: var(--m-typed); font-size: 17px; line-height: 2; }
 .m-report p { display: flex; gap: 12px; margin: 0; }
 .m-report span { flex: 1 1 auto; border-bottom: 2px dotted rgb(11 19 32 / 25%); }
@@ -175,7 +174,7 @@ body.mission-theme {
 .m-report b.is-missing { color: #B45309; }
 
 /* Ton CV cherche pour toi : CV punaisé, fil et offres */
-.m-match .m-display, .m-fit .m-display { font-size: clamp(46px, 6.4vw, 92px); }
+.m-match .m-display { font-size: clamp(46px, 6.4vw, 92px); }
 .m-match-grid { position: relative; z-index: 0; display: grid; grid-template-columns: minmax(0, 300px) minmax(60px, 1fr) minmax(0, 640px); align-items: stretch; margin-top: 64px; }
 .m-match-cv { position: relative; align-self: center; margin: 0; padding: 10px; background: #fff; box-shadow: var(--m-shadow); transform: rotate(-3deg); }
 .m-match-cv img { display: block; width: 100%; aspect-ratio: 210 / 297; object-fit: cover; object-position: top; }
@@ -200,18 +199,6 @@ body.mission-theme {
 .m-match-grid.is-visible .m-offer:nth-child(2) b { animation-delay: 1.05s; }
 .m-match-grid.is-visible .m-offer:nth-child(3) b { animation-delay: 1.2s; }
 
-/* Ton CV face à l'offre : compatibilité, puis candidature */
-.m-fit { background: rgb(255 253 248 / 72%); border-block: 2px dashed rgb(11 19 32 / 18%); }
-.m-fit .m-two { align-items: start; }
-.m-fit .m-score { margin-top: 32px; }
-.m-fit .m-score strong small { font-size: .42em; }
-.m-fit-note { margin: 18px 0 0; font-size: 14px; color: var(--m-muted); }
-.m-fit-next { display: grid; gap: 22px; margin: 0; padding: 0; list-style: none; counter-reset: fit; }
-.m-fit-next li { position: relative; padding: 24px 28px 24px 84px; background: #fff; box-shadow: var(--m-shadow); counter-increment: fit; }
-.m-fit-next li::before { content: counter(fit); position: absolute; top: 22px; left: 26px; font: 400 44px/1 var(--m-display); }
-.m-fit-next li:nth-child(1) { transform: rotate(-.8deg); } .m-fit-next li:nth-child(2) { transform: rotate(.7deg); } .m-fit-next li:nth-child(3) { transform: rotate(-.4deg); }
-.m-fit-next h3 { margin: 0; font: 400 23px/1.2 var(--m-marker); }
-.m-fit-next p { margin: 6px 0 0; font-size: 16px; line-height: 1.55; color: var(--m-ink-soft); }
 
 
 /* Appel final : bande bleu nuit */
@@ -245,7 +232,7 @@ body.mission-theme {
   .m-strings { z-index: 0; }
   .m-item { z-index: 1; }
   .m-evidence-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .m-steps, .m-two { grid-template-columns: minmax(0, 1fr); }
+  .m-steps { grid-template-columns: minmax(0, 1fr); }
   .m-stamp { right: 0; top: -62px; font-size: 24px; }
   .m-robots .m-report { grid-template-columns: minmax(0, 1fr); }
   .m-match-grid { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 44px; }
@@ -277,8 +264,6 @@ body.mission-theme {
   .m-offer em { display: flex; margin: 3px 0 0; font-size: 15.5px; }
   .m-offer b { grid-row: 2; align-self: end; padding: 5px 9px; font-size: 14px; }
   .m-match-foot .m-btn { width: 100%; }
-  .m-fit-next li { padding: 20px 20px 20px 66px; }
-  .m-fit-next li::before { left: 20px; font-size: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .m-tape-track, .m-sway, .m-type, .m-caret, .m-pulse, .m-match-grid.is-visible .m-offer b { animation: none; }
@@ -392,7 +377,7 @@ body.mission-theme {
 @media (min-width: 861px) {
   .m-display { font-size: clamp(48px, 5vw, 76px); }
   .m-display-xl { font-size: clamp(64px, 6.8vw, 104px); }
-  .m-section-head .m-display, .m-match .m-display, .m-fit .m-display, .m-film .m-display { font-size: clamp(44px, 4.4vw, 66px); }
+  .m-section-head .m-display, .m-match .m-display, .m-film .m-display { font-size: clamp(44px, 4.4vw, 66px); }
   .mission-theme .hero-content .hero-title-reference { font-size: clamp(46px, 5vw, 74px); }
   .m-section { padding: clamp(64px, 6.4vw, 100px) 0; }
   .m-mission-head { max-width: 720px; }

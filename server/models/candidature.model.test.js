@@ -20,6 +20,10 @@ test('choix : note de 75, une seule fois par recruteur, jamais deux fois la mêm
   const ids = (options) => selectToApply(offers, options).map((item) => item.id)
   assert.deepEqual(ids({ max: 8, applied: new Set(['https://site.cm/e']), contacted: new Set(['RH@f.cm']) }), ['b', 'a', 'h'])
   assert.deepEqual(ids({ max: 2 }), ['b', 'e'])
+  // À valider : seulement les adresses gratuites, avec les mêmes refus (note, arnaque, déjà joint).
+  offers.push(mail('i', 92, 'boutique@gmail.com'), mail('j', 60, 'autre@gmail.com'), mail('k', 91, 'gain@yahoo.fr', 'Frais de dossier : 5000 FCFA'), mail('l', 90, 'vu@yahoo.fr'))
+  assert.deepEqual(ids({ max: 3, review: true, contacted: new Set(['vu@yahoo.fr']) }), ['i'])
+  assert.deepEqual(ids({ max: 2 }), ['b', 'e'])
 })
 
 test('contrôle du message : chiffres inventés, entreprise absente, liens et champs vides refusés', () => {

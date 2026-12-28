@@ -9,10 +9,8 @@
   if (!root.classList.contains('has-intro') || !box) return;
 
   const canvas = box.querySelector('canvas');
-  const store = (area, key, value) => { try { return value ? area.setItem(key, value) : area.getItem(key); } catch { return null; } };
-  // Première visite : animation complète. Ensuite les images sont en mémoire : version courte.
-  const short = Boolean(store(localStorage, 'douzcv-intro'));
-  const MAX_WAIT = short ? 2.5 : 5; // secondes ; au-delà, la page s'ouvre et le chargement continue derrière
+  const isMuted = () => { try { return localStorage.getItem('douzcv:guide:son') === 'off'; } catch { return false; } };
+  const MAX_WAIT = 5; // secondes ; au-delà, la page s'ouvre et le chargement continue derrière
 
   let loaded = 0;
   let skipped = false;
@@ -32,7 +30,6 @@
     others.forEach((node) => { node.inert = false; });
     root.classList.remove('has-intro');
     box.remove();
-    store(localStorage, 'douzcv-intro', '1');
     history.scrollRestoration = 'auto';
     window.dispatchEvent(new Event('resize'));
     end();
@@ -44,12 +41,12 @@
 
   // ─── Mélodie ───────────────────────────────────────────────────────────────
   // Boîte à musique sur un tapis de cordes, fabriquée par le navigateur (aucun fichier à télécharger).
-  // Les navigateurs interdisent le son avant un geste du visiteur : s'il est bloqué, un bouton « Activer le son » s'affiche et le premier toucher, où qu'il soit, lance la mélodie.
+  // Elle part toute seule. Si le navigateur la bloque (règle de Chrome et Safari avant le premier geste), le premier toucher, où qu'il soit, la lance.
   const music = (() => {
     const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio || store(localStorage, 'douzcv:guide:son') === 'off') return { start() {}, stop() {} };
+    if (!Audio || isMuted()) return { start() {}, stop() {} };
     const gestures = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
-    let context; let master; let button; let playing = false; let stopped = false;
+    let context; let master; let playing = false; let stopped = false;
     const note = (midi, at, length, peak, attack, type) => {
       const wave = context.createOscillator(); const gain = context.createGain();
       wave.type = type; wave.frequency.value = 440 * 2 ** ((midi - 69) / 12);
@@ -59,7 +56,6 @@
     const play = () => {
       if (playing || stopped || context.state !== 'running') return;
       playing = true;
-      button?.remove();
       const from = context.currentTime + 0.05;
       const tone = context.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 3200;
       const echo = context.createDelay(1); echo.delayTime.value = 0.36;
@@ -82,14 +78,6 @@
         context = new Audio(); master = context.createGain();
         gestures.forEach((name) => addEventListener(name, unlock));
         unlock(); play();
-        setTimeout(() => {
-          if (playing || stopped) return;
-          button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'intro-son';
-          button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>Activer le son';
-          box.append(button);
-        }, 300);
       },
       stop() {
         if (!context || stopped) return;
@@ -498,7 +486,7 @@
 
     // ─── Déroulé ─────────────────────────────────────────────────────────────
     const DIVE = 2.7;
-    let last = 0; let time = 0; let idle = 0; let scene = short ? LANDINGS[6] - 0.5 : 0; let dive = 0; let shown = 0; let slow = 0; let pace = 1 / 60;
+    let last = 0; let time = 0; let idle = 0; let scene = 0; let dive = 0; let shown = 0; let slow = 0; let pace = 1 / 60;
     // Avant de montrer quoi que ce soit : on mesure la carte graphique sur le moment le plus lourd, et on choisit la finesse des nuages.
     const pixel = new Uint8Array(4);
     const measure = () => {
@@ -533,13 +521,13 @@
       const gate = leg > 0 && ready < NEEDS[leg] ? LANDINGS[leg - 1] + 0.12 : Infinity;
       if (scene + dt > gate && scene <= LANDINGS[Math.max(0, leg - 1)] + 0.2) idle += dt;
       else { scene = Math.min(scene + dt * (time > MAX_WAIT ? 1.6 : 1), END); idle = Math.max(0, idle - dt * 3); }
-      if (skipped || (scene >= END - (short ? 0.35 : 0) && ready === 1)) {
+      if (skipped || (scene >= END && ready === 1)) {
         if (!dive) box.classList.add('is-leaving');
-        dive += dt / (skipped ? 1.3 : short ? 1.7 : DIVE);
+        dive += dt / (skipped ? 1.3 : DIVE);
         if (dive > 0.52) reveal();
       }
       if (dive >= 1) { finish(); return; }
-      draw({ time: time + 40, scene, idle, dive, dawn: 0.72 * (short ? 1 : smooth(0, 1, shown)) });
+      draw({ time: time + 40, scene, idle, dive, dawn: 0.72 * smooth(0, 1, shown) });
       if (!box.classList.contains('is-ready')) { box.classList.add('is-ready'); music.start(); }
       requestAnimationFrame(tick);
     };

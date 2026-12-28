@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react'
 import { useUser } from '@clerk/react'
-import { CheckCircle2, Eye, Loader2, Lock, Mail, Power, RefreshCw, Send } from 'lucide-react'
+import { CheckCircle2, Eye, Laptop, Loader2, Lock, Mail, Power, RefreshCw, Send } from 'lucide-react'
 import { getGmailStatus } from '../../controllers/gmailController'
 import { uploadAutoCv } from '../../controllers/autoCvController'
-import { listAutoSends, listMorningReports, previewMorningReport, removeQueuedSend, saveMorningSettings, sendTrialEmail } from '../../controllers/matinController'
+import { listMorningReports, previewMorningReport, removeQueuedSend, saveMorningSettings, sendTrialEmail } from '../../controllers/matinController'
 import { listSavedCvs } from '../../controllers/savedCvController'
+import { useAutoSends } from '../../models/autoSendStore'
 import AutoSends from './AutoSends'
 import GmailConnectDialog from './GmailConnectDialog'
 import MorningReportCard from './MorningReportCard'
+import ReviewList from './ReviewList'
+import TickCard from './TickCard'
 import '../styles/morning.css'
 
 // Mêmes noms de pays que dans les offres lues par le serveur.
@@ -15,9 +18,17 @@ const COUNTRIES = ['Cameroun', 'Gabon', 'Congo', 'RD Congo', 'Tchad', 'Côte d\'
 const APPLY_MODES = [
   { value: 'off', label: 'Non, seulement le rapport', help: 'Vous postulez vous-même.' },
   { value: 'test', label: 'Essai, pour voir d’abord', help: 'Tout est pareil, sauf l’adresse : les e-mails arrivent chez vous. Aucun recruteur ne reçoit rien.' },
-  { value: 'live', label: 'Oui, postuler à ma place', help: 'Les mêmes e-mails partent aux recruteurs, sans vous redemander.' }
+  { value: 'live', label: 'Oui, postuler à ma place', help: 'Les mêmes e-mails partent aux recruteurs, sans vous redemander. Seule exception : une adresse gratuite (Gmail, Yahoo…), que vous validez d’abord.' }
 ]
 const dayFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+// Les envois s'arrêtent après 48 h sans visite (applyPause sur le serveur, envoi_claim dans la base).
+// Heure annoncée : 47 h, car la visite n'est notée qu'une fois par heure (NotificationBell).
+const returnFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric' })
+const returnBefore = () => {
+  const limit = new Date(Date.now() + 47 * 3600000)
+  if (!limit.getHours()) limit.setHours(-1) // « 23 h » la veille : « 0 h » prête à confusion
+  return returnFormat.format(limit)
+}
 
 /** Texte du rapport : les adresses web deviennent des liens. */
 function ReportText({ text }) {
@@ -37,18 +48,22 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
   const [form, setForm] = useState({ ...settings, cv_id: settings.cv_id || defaultCvId || '' })
   const [cvs, setCvs] = useState([])
   const [reports, setReports] = useState([])
-  const [sends, setSends] = useState([])
+  const { sends: allSends, reviews, load: loadSends } = useAutoSends()
+  // Une candidature à valider a sa propre carte ; après 48 h sans réponse, elle ne s'affiche plus.
+  const sends = allSends.filter((send) => send.status !== 'review')
+  const reportSends = [...sends, ...reviews]
   const [consent, setConsent] = useState(Boolean(settings.consent_at) && settings.apply_mode === 'live')
   const [example, setExample] = useState(null)
   const [busy, setBusy] = useState('') // '' | 'save' | 'example' | 'trial'
   const [message, setMessage] = useState(null) // { error?: boolean, text }
+  const [deadline] = useState(returnBefore)
   const [isConnectOpen, setIsConnectOpen] = useState(false)
 
   useEffect(() => {
     listSavedCvs().then(setCvs, (error) => setMessage({ error: true, text: error.message }))
-    listAutoSends().then(setSends, (error) => setMessage({ error: true, text: error.message }))
+    loadSends().catch((error) => setMessage({ error: true, text: error.message }))
     listMorningReports().then(setReports, (error) => setMessage({ error: true, text: error.message }))
-  }, [])
+  }, [loadSends])
 
   // Envoi réel : seulement après avoir reçu un premier e-mail d'essai, pour savoir ce que verront les recruteurs.
   const isLiveReady = settings.apply_mode === 'live' || sends.some((send) => send.mode === 'test' && send.status === 'sent')
@@ -80,6 +95,7 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
       // Reprend après une pause : visite signalée, refus de Gmail oubliés, PDF à jour.
       ...(applies && { apply_failures: 0, last_seen_at: new Date().toISOString(), pdf_for: await uploadAutoCv(user.id, form.cv_id) })
     }))
+    await loadSends()
   }
   const submit = (event) => {
     event.preventDefault()
@@ -91,13 +107,14 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
   }
   const stop = () => run('save', async () => {
     onChange(await saveMorningSettings(user.id, { enabled: false }))
+    await loadSends()
     setMessage({ text: 'C’est arrêté : plus de rapport, plus de candidature automatique.' })
   })
-  const removeSend = (id) => run('save', async () => { await removeQueuedSend(id); setSends(await listAutoSends()) })
+  const removeSend = (id) => run('save', async () => { await removeQueuedSend(id); await loadSends() })
   const sendTrial = () => run('trial', async () => {
     await save(settings.enabled)
     const { title, sample } = await sendTrialEmail()
-    setSends(await listAutoSends())
+    await loadSends()
     setMessage({ text: `C’est parti : ouvrez votre boîte ${gmail.email}. ${sample ? 'Aucune offre ne convenait aujourd’hui : l’e-mail répond à une annonce inventée.' : `Il répond à l’offre « ${title} ».`} L’envoi réel est maintenant débloqué.` })
   })
   const showExample = () => run('example', async () => {
@@ -109,6 +126,8 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
 
   return (
     <section className="morning" aria-labelledby="morning-title">
+      <ReviewList />
+
       <form className="morning-card" onSubmit={submit}>
         <header className="morning-head">
           <span className="morning-icon" aria-hidden="true"><Send size={24} /></span>
@@ -142,9 +161,17 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
             <ol className="morning-path">
               <li><strong>7&nbsp;h</strong><span>douzCv choisit les offres très proches de votre CV (75/100 ou plus) qui donnent l’adresse du recruteur.</span></li>
               <li><strong>8&nbsp;h&nbsp;10</strong><span>L’IA écrit un message pour la première entreprise et joint votre CV.</span></li>
-              <li><strong>{form.apply_mode === 'live' ? 'Départ' : 'Essai'}</strong><span>{form.apply_mode === 'live' ? 'L’e-mail part de votre Gmail vers le recruteur.' : 'L’e-mail part de votre Gmail vers votre propre boîte, pour que vous le lisiez.'}</span></li>
+              <li><strong>{form.apply_mode === 'live' ? 'Départ' : 'Essai'}</strong><span>{form.apply_mode === 'live' ? 'L’e-mail part de votre Gmail vers le recruteur. Si son adresse est gratuite (Gmail, Yahoo…), vous validez d’abord.' : 'L’e-mail part de votre Gmail vers votre propre boîte, pour que vous le lisiez.'}</span></li>
               <li><strong>Ensuite</strong><span>Un e-mail par heure au plus, jusqu’à 18&nbsp;h&nbsp;10. Jamais deux fois la même offre.</span></li>
             </ol>
+            <div className="morning-alive">
+              <strong className="morning-alive-hours">48&nbsp;h</strong>
+              <div>
+                <h3>Ouvrez douzCv au moins une fois toutes les 48&nbsp;h</h3>
+                <p>Sans visite pendant 48&nbsp;h, les envois s’arrêtent. Ils reprennent tout seuls dès que vous revenez.</p>
+                {settings.enabled && settings.apply_mode !== 'off' && <p className="morning-alive-date">Prochaine visite avant&nbsp;: <strong>{deadline}</strong></p>}
+              </div>
+            </div>
             {form.apply_mode === 'test' && (
               <div className="morning-trial">
                 <p>Pas envie d’attendre demain ? Recevez tout de suite un vrai exemple dans votre boîte.</p>
@@ -162,10 +189,9 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
               <span>par jour</span>
             </label>
             {form.apply_mode === 'live' && (
-              <label className="morning-check">
-                <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required />
-                <span>J’autorise douzCv à envoyer mon CV et ces messages en mon nom, sans me redemander. Je peux arrêter à tout moment.</span>
-              </label>
+              <TickCard stamp="Bon pour accord" title="Votre accord" checked={consent} onChange={(event) => setConsent(event.target.checked)} required>
+                J’autorise douzCv à envoyer mon CV et ces messages en mon nom, sans me redemander, sauf si l’adresse du recruteur est gratuite. Je peux arrêter à tout moment.
+              </TickCard>
             )}
           </div>
         )}
@@ -190,10 +216,9 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
             <input className="input-field" value={form.city} onChange={set('city')} maxLength={60} placeholder="Douala" autoComplete="address-level2" />
           </label>
         </div>
-        <label className="morning-check">
-          <input type="checkbox" checked={form.remote} onChange={set('remote')} />
-          <span>Ajouter les offres en télétravail</span>
-        </label>
+        <TickCard icon={Laptop} title="Ajouter les offres en télétravail" checked={form.remote} onChange={set('remote')}>
+          Des postes à faire de chez vous, même pour une entreprise à l’étranger.
+        </TickCard>
 
         <div className="morning-actions">
           <button type="submit" className="app-btn app-btn--yellow" disabled={Boolean(busy)}>
@@ -216,7 +241,7 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
         <article className="morning-card morning-example">
           <p className="report-kicker">Exemple, rien n’a été envoyé</p>
           <h3 className="report-title">{example.title}</h3>
-          <MorningReportCard report={example} sends={sends} />
+          <MorningReportCard report={example} sends={reportSends} />
           <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={showExample} disabled={Boolean(busy)}><RefreshCw size={14} aria-hidden="true" /> Relire les sites</button>
           {example.message && (
             <>
@@ -234,7 +259,7 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
         {reports.length ? reports.map((report) => (
           <details key={report.id} className="morning-report">
             <summary><time dateTime={report.day}>{dayFormat.format(new Date(report.day))}</time> <span>{report.title}</span></summary>
-            <MorningReportCard report={report} sends={sends} />
+            <MorningReportCard report={report} sends={reportSends} />
           </details>
         )) : <p className="morning-note">Pas encore de rapport. Le premier apparaîtra ici.</p>}
       </div>

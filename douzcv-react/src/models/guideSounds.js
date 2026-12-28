@@ -5,6 +5,7 @@
  *  - land    : la nouvelle note se pose (carillon clair, une note de plus à chaque étape)
  *  - success : guide terminé (petit carillon)
  *  - close   : guide fermé avant la fin (deux notes qui descendent)
+ *  - check, uncheck : case cochée ou décochée (voir TickCard)
  * Le son peut être coupé depuis le guide ; le choix est mémorisé dans le navigateur.
  */
 
@@ -52,6 +53,13 @@ function audio() {
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {})
   return ctx.state === 'running' ? ctx : null
+}
+
+// Sur téléphone, le tout premier toucher débloque l'audio avec un léger retard : le son l'attend.
+function whenAudible(play) {
+  const ac = audio()
+  if (ac) play(ac)
+  else if (!muted && ctx) ctx.resume().then(() => play(ctx), () => {})
 }
 
 // Débloque l'audio au premier geste (clic, touche, toucher).
@@ -161,6 +169,22 @@ export const guideSounds = {
     const ac = audio(); if (!ac) return
     tone(ac, { freq: 659.25, length: 0.2, volume: 0.05 })
     tone(ac, { freq: 493.88, at: 0.09, length: 0.3, volume: 0.05 })
+  },
+  // Case cochée : deux notes claires qui montent. Avec `stamp`, le choc sourd d'un tampon d'abord.
+  check(stamp = false) {
+    whenAudible((ac) => {
+      if (stamp) {
+        breath(ac, { length: 0.09, from: 900, to: 180, volume: 0.16, q: 0.7 })
+        tone(ac, { freq: 150, to: 62, length: 0.16, volume: 0.34, attack: 0.003 })
+      }
+      const at = stamp ? 0.13 : 0
+      tone(ac, { freq: 783.99, at, attack: 0.005, length: 0.16, volume: 0.09 })
+      bell(ac, { freq: 1174.66, at: at + 0.075, volume: 0.1, length: 0.7 })
+    })
+  },
+  // Case décochée : une note basse, discrète.
+  uncheck() {
+    whenAudible((ac) => tone(ac, { freq: 392, to: 294, length: 0.16, volume: 0.06, attack: 0.005 }))
   },
   // Petit son de confirmation quand on réactive le son.
   toggleOn() {

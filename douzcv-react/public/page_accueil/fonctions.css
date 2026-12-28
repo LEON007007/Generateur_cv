@@ -1,0 +1,178 @@
+/* « Ouvre ton dossier » : quatre feuilles à onglet qui se posent l'une sur l'autre (position: sticky, sans JavaScript).
+   Puis « Et si on te cherchait ? » : l'espace Recrutement, mur de CV en perspective (recrute.js). */
+
+/* ─── Dossier ─── */
+.ds { padding-bottom: 0; }
+.ds-head { margin-bottom: clamp(36px, 5vw, 64px); }
+.ds-head .m-display { max-width: 12ch; font-size: clamp(46px, 6.4vw, 92px); }
+.ds-stack { width: min(1440px, calc(100% - 32px)); margin: 0 auto; }
+.ds-sheet { --tab: 48px; --sheet: var(--m-kraft); position: relative; padding-top: var(--tab); color: var(--m-ink); }
+.ds-sheet:nth-child(2) { --sheet: var(--m-yellow); }
+.ds-sheet:nth-child(3) { --sheet: var(--m-paper); }
+.ds-sheet:nth-child(4) { --sheet: var(--m-ink); color: var(--m-cream); }
+.ds-tab { position: absolute; top: 0; left: calc(28px + (100% - 56px) / 4 * var(--i)); display: grid; width: calc((100% - 56px) / 4 - 10px); max-width: 210px; height: calc(var(--tab) + 2px); place-items: center; margin: 0; background: var(--sheet); border-radius: 12px 12px 0 0; font: 400 18px/1 var(--m-marker); white-space: nowrap; }
+.ds-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 88px); align-items: center; padding: clamp(28px, 4vw, 64px) clamp(24px, 6vw, 96px); background: var(--sheet); border-radius: 16px; box-shadow: 0 -22px 44px -30px rgb(11 19 32 / 55%); }
+.ds-body h3 { margin: 0; font: 400 clamp(38px, 4.4vw, 66px)/1.1 var(--m-display); text-transform: uppercase; text-wrap: balance; }
+.ds-body p { max-width: 46ch; margin: 20px 0 0; font-size: 18px; line-height: 1.6; }
+.ds-show { position: relative; display: grid; min-width: 0; place-items: center; }
+.ds-body .ds-note { margin-top: 16px; font-size: 14px; opacity: .78; }
+
+/* Mes CV : trois versions en éventail */
+.ds-fan { position: relative; width: min(100%, 540px); aspect-ratio: 540 / 360; }
+.ds-fan figure { position: absolute; top: 2%; left: 50%; width: 42%; margin: 0; padding: 7px; background: #fff; box-shadow: var(--m-shadow); transform: translateX(-50%); transform-origin: 50% 120%; transition: transform .9s cubic-bezier(.2,.9,.25,1.1); }
+.ds-fan img { display: block; width: 100%; aspect-ratio: 210 / 270; object-fit: cover; object-position: top; }
+.ds-fan figcaption { position: absolute; right: -8px; bottom: 16px; padding: 6px 12px; background: var(--m-yellow); color: var(--m-ink); font: 400 16px/1.2 var(--m-marker); transform: rotate(-3deg); }
+.ds-fan.is-visible figure:nth-child(1) { transform: translateX(-98%) rotate(-11deg); }
+.ds-fan.is-visible figure:nth-child(2) { transform: translateX(-2%) rotate(11deg); }
+.ds-fan figure:nth-child(1) figcaption { right: auto; left: -12px; }
+.ds-fan figure:nth-child(-n + 2) figcaption { bottom: 46%; }
+
+/* L'offre : note sur 100 */
+.ds-score { width: min(100%, 460px); padding: 30px 32px 24px; background: var(--m-paper); box-shadow: var(--m-shadow); transform: rotate(1.4deg); }
+.ds-score .m-score { margin-top: 0; }
+.ds-score .m-score strong small { font-size: .42em; }
+.ds-score .m-report p { max-width: none; font-size: 16px; }
+
+/* La lettre : le texte, puis la signature qui se dessine */
+.ds-letter { width: min(100%, 440px); padding: 34px 36px 28px; background: #fff; box-shadow: var(--m-shadow); font: 400 16px/1.65 var(--m-typed); transform: rotate(-1.6deg); }
+.ds-letter p { max-width: none; margin: 0 0 12px; font-size: inherit; line-height: inherit; }
+.ds-letter svg { display: block; width: 190px; height: auto; margin: 4px 0 0 auto; fill: none; stroke: #1D3FA8; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ds-letter path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ds-letter.is-visible path { stroke-dashoffset: 0; transition: stroke-dashoffset 1.7s .5s ease-in-out; }
+
+/* Le suivi : mêmes étapes que dans l'application */
+.ds-track { width: min(100%, 500px); margin: 0; padding: 0; list-style: none; }
+.ds-track li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; padding: 18px 0; border-bottom: 1px solid rgb(255 245 225 / 24%); }
+.ds-track strong { font-size: 18px; line-height: 1.3; }
+.ds-track span { grid-column: 1; font-size: 15px; opacity: .8; }
+.ds-track b { grid-row: 1 / span 2; grid-column: 2; padding: 7px 14px; border-radius: 99px; background: rgb(255 245 225 / 14%); font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+.ds-track li:first-child b { background: var(--m-yellow); color: var(--m-ink); }
+
+/* Assez de hauteur : les feuilles s'empilent, les onglets restent visibles. */
+@media (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  .ds-sheet { position: sticky; top: 88px; height: calc(100vh - 88px); height: calc(100svh - 88px); }
+  .ds-body { height: 100%; border-radius: 16px 16px 0 0; }
+}
+@media (max-height: 599px), (prefers-reduced-motion: reduce) { .ds-stack { display: grid; gap: 28px; padding-bottom: 72px; } }
+
+@media (min-width: 861px) and (max-height: 760px) {
+  .ds-body { padding-block: 24px; }
+  .ds-body h3 { font-size: clamp(36px, 3.6vw, 50px); }
+  .ds-body p { margin-top: 14px; font-size: 16.5px; }
+  .ds-fan { width: min(100%, 480px); }
+  .ds-score .m-score strong { font-size: 76px; }
+  .ds-letter { padding: 24px 28px 18px; font-size: 14.5px; }
+  .ds-letter svg { width: 150px; }
+  .ds-track li { padding: 13px 0; }
+}
+@media (max-width: 860px) {
+  .ds-stack { width: 100%; }
+  .ds-sheet { --tab: 42px; }
+  .ds-tab { left: calc(10px + (100% - 20px) / 4 * var(--i)); width: calc((100% - 20px) / 4 - 6px); border-radius: 10px 10px 0 0; font-size: 15px; }
+  .ds-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 18px; padding: 26px 22px 22px; }
+  .ds-body h3 { font-size: clamp(32px, 9.4vw, 46px); }
+  .ds-body p { margin-top: 10px; font-size: 16px; line-height: 1.5; }
+  .ds-fan { width: min(94%, 390px); }
+  .ds-fan figcaption { font-size: 13.5px; }
+  .ds-score { padding: 20px 20px 16px; }
+  .ds-score .m-score { flex-wrap: nowrap; }
+  .ds-score .m-score strong { font-size: 68px; }
+  .ds-letter { padding: 20px 22px 14px; font-size: 14px; line-height: 1.55; }
+  .ds-letter p { margin: 0 0 8px; font-size: inherit; }
+  .ds-letter svg { width: 130px; }
+  .ds-track li { padding: 13px 0; }
+  .ds-track strong { font-size: 16px; }
+  .ds-track b { padding: 6px 11px; font-size: 13px; }
+}
+@media (min-height: 600px) and (max-width: 860px) and (prefers-reduced-motion: no-preference) {
+  .ds-sheet { top: 80px; height: calc(100vh - 80px); height: calc(100svh - 80px); }
+}
+/* Petits téléphones : l'essentiel tient sur la feuille. */
+@media (max-width: 860px) and (max-height: 700px) {
+  .ds-body { gap: 12px; padding: 20px 20px 14px; }
+  .ds-body h3 { font-size: 31px; }
+  .ds-body p { font-size: 15px; }
+  .ds-fan { width: min(100%, 310px); }
+  .ds-score { padding: 14px 18px 12px; }
+  .ds-score .m-score strong { font-size: 54px; }
+  .ds-body .ds-note { margin-top: 8px; font-size: 13px; }
+  .ds-letter { padding: 14px 18px 10px; font-size: 13px; }
+  .ds-letter p:nth-child(3) { display: none; }
+}
+
+/* ─── Recrutement ─── */
+.rc { position: relative; background: var(--m-yellow); color: var(--m-ink); }
+.rc-stage { position: relative; overflow: hidden; padding: clamp(80px, 10vw, 130px) 0; isolation: isolate; }
+.rc-shell { position: relative; width: min(1280px, calc(100% - 48px)); margin: 0 auto; }
+.rc-steps { display: grid; gap: 48px; max-width: 540px; margin: 0; padding: 0; list-style: none; }
+.rc-steps h2, .rc-steps h3 { margin: 0; font-family: var(--m-display); font-weight: 400; line-height: 1.08; text-transform: uppercase; text-wrap: balance; }
+.rc-steps h2 { font-size: clamp(46px, 5.4vw, 82px); }
+.rc-steps h3 { font-size: clamp(38px, 4.1vw, 60px); }
+.rc-steps p { max-width: 44ch; margin: 18px 0 0; font-size: 18px; line-height: 1.6; }
+.rc-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.rc-actions .m-btn-line { border: 2px solid var(--m-ink); color: var(--m-ink); }
+.rc-wall { display: none; }
+.rc-scene { display: grid; justify-items: start; gap: 20px; margin-top: 48px; }
+.rc-search { display: flex; align-items: center; gap: 12px; width: min(100%, 440px); min-height: 58px; padding: 0 22px; background: #fff; border-radius: 99px; box-shadow: 0 24px 44px -20px rgb(11 19 32 / 60%); font-size: 18px; font-weight: 700; }
+.rc-search svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.rc-typed { overflow: hidden; white-space: nowrap; }
+.rc-cv { width: min(60%, 260px); height: auto; padding: 8px; background: #fff; box-shadow: var(--m-shadow); }
+.rc-chat { display: grid; width: min(100%, 360px); gap: 10px; }
+.rc-chat p { justify-self: start; max-width: 88%; margin: 0; padding: 12px 16px; background: #fff; border-radius: 18px 18px 18px 4px; box-shadow: 0 18px 34px -20px rgb(11 19 32 / 60%); font-size: 16px; line-height: 1.4; }
+.rc-chat p.is-me { justify-self: end; background: var(--m-ink); color: var(--m-cream); border-radius: 18px 18px 4px 18px; }
+.rc-chat small { font-size: 13.5px; }
+
+/* Scène animée : recrute.js ajoute .is-live, règle data-scene (0 à 2) et fait glisser le mur. */
+.rc.is-live { height: 380vh; }
+.rc.is-live .rc-stage { position: sticky; top: 0; height: 100vh; height: 100svh; padding: 0; }
+.rc.is-live .rc-wall { position: absolute; z-index: -1; inset: 0; display: block; overflow: hidden; perspective: 1100px; perspective-origin: 60% 30%; transition: opacity .7s ease; }
+.rc-plane { position: absolute; top: 50%; left: 66%; display: grid; grid-template-columns: repeat(8, 170px); gap: 26px; width: max-content; will-change: transform; }
+.rc-plane i { position: relative; aspect-ratio: 220 / 311; background: #fff url(/page_accueil/mur-cv.webp) 0 0 / 600% 200%; box-shadow: -10px 14px 22px -8px rgb(11 19 32 / 38%); transition: opacity .6s ease, transform .7s cubic-bezier(.2,.9,.25,1.1); }
+/* Le jaune revient sous le texte pour qu'il reste net. */
+.rc.is-live .rc-wall::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--m-yellow) 34%, rgb(255 225 77 / 0) 62%); }
+[data-scene="1"] .rc-plane i { opacity: .2; }
+[data-scene="1"] .rc-plane i.is-found { opacity: 1; transform: translate(26px, -26px) scale(1.14); outline: 7px solid var(--m-ink); }
+.rc.is-live [data-scene="2"] .rc-wall { opacity: .16; }
+
+.rc.is-live .rc-shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: center; height: 100%; padding: 92px 0 32px; }
+.rc.is-live .rc-steps { align-items: center; gap: 0; }
+.rc.is-live .rc-step { grid-area: 1 / 1; opacity: 0; transform: translateY(44px); pointer-events: none; transition: opacity .35s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+.rc.is-live .rc-step.is-past { transform: translateY(-44px); }
+.rc.is-live .rc-step.is-current { opacity: 1; transform: none; pointer-events: auto; transition-delay: .18s; }
+.rc.is-live .rc-scene { position: relative; display: block; height: min(560px, 68vh); margin: 0; }
+.rc.is-live .rc-search { position: absolute; z-index: 2; top: 6%; left: 50%; transform: translateX(-50%); transition: opacity .4s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+.rc.is-live [data-scene="2"] .rc-search { opacity: 0; transform: translate(-50%, -50px); }
+.rc.is-live .rc-cv { position: absolute; bottom: 0; left: 0; width: auto; height: 100%; opacity: 0; transform: perspective(1100px) translateY(40%) rotateX(48deg) rotateZ(-20deg) scale(.6); transition: opacity .4s ease, transform .95s cubic-bezier(.2,.85,.2,1); }
+.rc.is-live [data-scene="2"] .rc-cv { opacity: 1; transform: perspective(1100px) rotateZ(-3deg); }
+.rc.is-live .rc-chat { position: absolute; right: 0; bottom: 5%; }
+.rc.is-live .rc-chat > * { opacity: 0; transform: translateY(24px) scale(.92); transition: opacity .3s ease, transform .45s cubic-bezier(.2,.9,.25,1.15); }
+.rc.is-live [data-scene="2"] .rc-chat > * { opacity: 1; transform: none; }
+.rc.is-live [data-scene="2"] .rc-chat > :nth-child(1) { transition-delay: .7s; }
+.rc.is-live [data-scene="2"] .rc-chat > :nth-child(2) { transition-delay: 1.4s; }
+.rc.is-live [data-scene="2"] .rc-chat > :nth-child(3) { transition-delay: 2.1s; }
+.rc.is-live [data-scene="2"] .rc-chat > :nth-child(4) { transition-delay: 2.4s; }
+
+@media (max-width: 860px) {
+  .rc.is-live { height: 340vh; }
+  .rc-plane { left: 50%; grid-template-columns: repeat(8, 112px); gap: 16px; }
+  .rc.is-live .rc-wall { bottom: 34%; perspective: 800px; perspective-origin: 50% 20%; }
+  .rc.is-live .rc-wall::after { background: linear-gradient(rgb(255 225 77 / 0) 62%, var(--m-yellow) 94%); }
+  .rc.is-live .rc-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 18px; padding: 88px 0 26px; }
+  .rc.is-live .rc-steps { grid-row: 2; align-items: end; max-width: none; }
+  .rc.is-live .rc-scene { height: 100%; }
+  .rc.is-live .rc-search { top: 4%; }
+  .rc-search { gap: 10px; min-height: 50px; padding: 0 16px; font-size: 14.5px; }
+  .rc.is-live .rc-cv { top: 0; height: 74%; }
+  .rc.is-live .rc-chat { bottom: 0; width: 86%; }
+  .rc-chat p { padding: 10px 14px; font-size: 14.5px; }
+  .rc-steps h2 { font-size: clamp(44px, 13vw, 62px); }
+  .rc-steps h3 { font-size: clamp(32px, 9vw, 46px); }
+  .rc-steps p { margin-top: 12px; font-size: 16.5px; line-height: 1.5; }
+  .rc-actions { gap: 10px; margin-top: 16px; }
+  .rc-actions .m-btn { flex: 1 1 auto; min-height: 52px; padding: 0 12px; white-space: nowrap; }
+}
+@media (max-width: 860px) and (max-height: 700px) {
+  .rc-steps p { font-size: 15px; }
+  .rc-steps h3 { font-size: 30px; }
+  .rc.is-live .rc-chat > :nth-child(3) { display: none; }
+}

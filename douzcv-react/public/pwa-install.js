@@ -29,10 +29,10 @@
   function isStandalone() {
     return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
   }
-  // Ne coupe ni l'ouverture animée, ni le guide, ni une fenêtre ouverte, ni une saisie en cours.
+  // Ne coupe ni l'ouverture animée, ni le guide, ni une fenêtre ouverte, ni la demande de notifications, ni une saisie en cours.
   function isBusy() {
     var field = document.activeElement
-    return document.hidden || document.querySelector('.has-intro, [role="dialog"], [role="alertdialog"]') ||
+    return document.hidden || document.querySelector('.has-intro, [role="dialog"], [role="alertdialog"], .push-ask') ||
       (field && (/^(INPUT|TEXTAREA|SELECT)$/.test(field.tagName) || field.isContentEditable))
   }
   function hide() {

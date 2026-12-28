@@ -38,6 +38,7 @@ const WELCOME = {
       title: 'Bienvenue sur DouzCV !',
       text: 'Salut, moi c’est Léon, fondateur de DouzCV. En quelques étapes, je te montre comment créer un CV qui décroche des entretiens et trouver les offres faites pour toi.'
     },
+    // Une étape par partie de l'application.
     {
       pose: 'presente',
       title: 'Crée ton CV',
@@ -45,33 +46,46 @@ const WELCOME = {
       target: nav('/modeles')
     },
     {
+      pose: 'neutre',
+      title: 'Range tes CV',
+      text: 'Tous tes CV sont dans « Mes CV ». Fais-en un par métier et choisis celui qui part avec tes candidatures.',
+      target: nav('/mes-cv')
+    },
+    {
       pose: 'pointe',
-      title: 'douzCv postule pour toi',
-      text: 'C’est le cœur de l’application. Chaque matin à 7 h, 14 sites d’emploi sont lus et tu reçois les offres proches de ton CV. Si tu l’actives, tes candidatures partent toutes seules.',
+      title: 'Trouve des offres et postule',
+      text: 'douzCv lit 14 sites d’emploi et met en premier les offres proches de ton CV. Si tu l’actives, il recommence chaque matin à 7 h et postule pour toi.',
       target: nav('/candidatures')
     },
     {
       pose: 'astuce',
-      title: 'Ta lettre en un clic',
+      title: 'Écris ta lettre',
       text: 'Donne le poste et colle l’annonce : l’IA écrit la lettre à partir de ton CV. Tu relis, tu signes, tu télécharges.',
       target: nav('/lettre-motivation')
     },
     {
       pose: 'presente',
-      title: 'Un CV par métier',
-      text: 'Range ici tes différentes versions et choisis celle qui part avec tes candidatures.',
-      target: nav('/mes-cv')
+      title: 'Recrute, ou fais-toi trouver',
+      text: 'Tu cherches quelqu’un ? Tape un métier et une ville, regarde les CV et écris à la personne. Partage aussi le tien : on pourra te contacter.',
+      target: ['.recruit-btn']
     },
     {
-      pose: 'reflechit',
-      title: 'Besoin de moi ?',
-      text: 'Touche « ? » sur n’importe quelle page : je t’explique celle où tu te trouves.',
-      target: ['.guide-help-button']
+      pose: 'pointe',
+      title: 'Surveille la cloche',
+      text: 'Les messages que tu reçois, ton rapport du matin et les nouvelles de l’équipe arrivent ici.',
+      target: ['.notif-bell']
+    },
+    {
+      pose: 'neutre',
+      title: 'Règle ton compte',
+      text: 'Connecte ton Gmail ici : tes candidatures partiront de ta propre adresse.',
+      target: ['.user-account-badge']
     },
     {
       pose: 'fete',
       title: 'À toi de jouer !',
-      text: 'Tout s’enregistre tout seul dans ton compte. On commence par le modèle ?',
+      text: 'Un doute ? Touche « ? » : je t’explique la page où tu te trouves. On commence par le modèle ?',
+      target: ['.guide-help-button'],
       cta: { label: 'Choisir mon modèle', to: '/modeles' }
     }
   ]
@@ -108,13 +122,13 @@ const APPLICATIONS = {
     {
       pose: 'presente',
       title: 'L’envoi automatique',
-      text: 'Programme-le une fois : chaque jour, douzCv cherche les offres et postule avec ton CV. Commence par le mode essai : les e-mails arrivent chez toi, pas chez les recruteurs.',
+      text: 'Programme-le une fois : chaque jour, douzCv cherche les offres et postule avec ton CV. Commence par le mode essai : les e-mails arrivent chez toi. Ouvre douzCv au moins une fois toutes les 48 h, sinon les envois s’arrêtent.',
       target: ['.autopilot-actions', '.morning-card']
     },
     {
       pose: 'pointe',
       title: 'Tes quatre onglets',
-      text: '« Offres » pour chercher, « Envoi auto » pour régler les envois, « Suivi » pour savoir où tu en es, « E-mails » pour relire ce qui est parti.',
+      text: '« Offres » pour chercher, « Envoi auto » pour régler les envois et valider ceux qui attendent ton accord, « Suivi » pour savoir où tu en es, « E-mails » pour relire ce qui est parti.',
       target: ['.applications-view-switcher']
     },
     {
@@ -267,12 +281,79 @@ const SETTINGS = {
   ]
 }
 
-export const TOURS = [WELCOME, APPLICATIONS_LOCKED, APPLICATIONS, EDITOR, MY_CVS, COVER_LETTER, TEMPLATES, SETTINGS]
+const RECRUIT = {
+  id: 'recrutement',
+  label: 'Guide du recrutement',
+  paths: ['/recrutement'],
+  steps: () => [
+    {
+      pose: 'presente',
+      title: 'Qui cherches-tu ?',
+      text: 'Écris un métier ou un service, ajoute une ville si tu veux, puis touche « Valider la recherche ».',
+      target: ['.rec-filter', '.rec-quick']
+    },
+    {
+      pose: 'pointe',
+      title: 'Regarde les profils',
+      text: 'Les plus proches de ta recherche viennent en premier. « Voir le CV » l’ouvre en entier, « Écrire » lance la discussion.',
+      target: ['.rec-feed']
+    },
+    {
+      pose: 'astuce',
+      title: 'Trois parties',
+      text: '« Profils » pour chercher, « Messages » pour discuter, « Mon profil » pour voir ce que les autres voient de toi.',
+      target: ['.rec-nav', '.rec-bar']
+    }
+  ]
+}
+
+const RECRUIT_CHAT = {
+  id: 'recrutement-messages',
+  label: 'Guide des messages',
+  paths: ['/recrutement/messages'],
+  steps: () => [
+    {
+      pose: 'presente',
+      title: 'Tes discussions',
+      text: 'Touche une personne pour lire et répondre. Un point signale un message non lu, et la cloche te prévient.',
+      target: ['.rec-side', '.rec-chat']
+    },
+    {
+      pose: 'reflechit',
+      title: 'Reste prudent',
+      text: 'On ne paie jamais pour avoir un emploi. Dans la discussion, « Bloquer » arrête les messages et « Signaler » prévient l’équipe douzCv.',
+      target: ['.rec-chat-safety']
+    }
+  ]
+}
+
+const RECRUIT_PROFILE = {
+  id: 'recrutement-profil',
+  label: 'Guide de ton profil',
+  paths: ['/recrutement/mon-profil'],
+  steps: () => [
+    {
+      pose: 'presente',
+      title: 'Ce que les autres voient',
+      text: 'Le CV que tu partages se lit en entier, e-mail et téléphone compris. Tu ne veux pas les montrer ? Enlève-les du CV avant de l’envoyer.',
+      target: ['.rec-mine']
+    },
+    {
+      pose: 'astuce',
+      title: 'Partager ou retirer',
+      text: 'Tout se passe dans « Mes CV » : « Envoyer vers Recrutement » pour te montrer, « Retirer » pour disparaître aussitôt.',
+      cta: { label: 'Ouvrir Mes CV', to: '/mes-cv' }
+    }
+  ]
+}
+
+export const TOURS = [WELCOME, APPLICATIONS_LOCKED, APPLICATIONS, EDITOR, MY_CVS, COVER_LETTER, TEMPLATES, SETTINGS, RECRUIT, RECRUIT_CHAT, RECRUIT_PROFILE]
 export const WELCOME_TOUR_ID = WELCOME.id
 
 export const getTour = (id) => TOURS.find((tour) => tour.id === id) || null
 
 /** Guide propre à la page (null si la page n'en a pas). ctx : { applicationsLocked }. */
 export const tourForPath = (pathname, ctx = {}) => TOURS.find((tour) => (
-  tour.paths?.includes(pathname) && (!tour.when || tour.when(ctx))
+  // Une discussion ouverte (/recrutement/messages/…) a le guide des messages.
+  tour.paths?.includes(pathname.replace(/^(\/recrutement\/messages)\/.*/, '$1')) && (!tour.when || tour.when(ctx))
 )) || null

@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FileText, Mail, PenLine, Send } from 'lucide-react'
+import { BellRing, FileText, Flag, Mail, PenLine, Send } from 'lucide-react'
 import { APPLICATION_STATUSES } from '../models/applicationStatuses'
 import { TEMPLATE_CATALOG } from '../models/templateCatalog'
 import Donut from './Donut'
+import InstallLine from './InstallLine'
 import { Avatar, BarList, ErrorBox, Loading, PageHeader, Panel, RefreshButton, Since, displayName, number, useAdminData } from './shared'
 
 const FEED_ICON = { cv: FileText, letter: PenLine, application: Send }
@@ -113,6 +114,9 @@ export default function Overview() {
       {!data && loading && <Loading />}
       {data && (
         <div className="adm-grid">
+          {data.reports > 0 && (
+            <Link to="/signalements" className="adm-alert"><Flag size={18} aria-hidden="true" /> {plural(data.reports, 'signalement')} à traiter</Link>
+          )}
           <section className="adm-kpis" aria-label="Chiffres clés">
             <Link to="/utilisateurs" className="adm-kpi">
               <strong>{number.format(data.users.total)}</strong>
@@ -135,6 +139,11 @@ export default function Overview() {
               <small>{data.counts.emails} e-mails envoyés</small>
             </Link>
           </section>
+          <InstallLine />
+          <Link to="/utilisateurs?statut=push" className="adm-push-line">
+            <BellRing size={18} aria-hidden="true" />
+            <span><strong>{number.format(data.reachable)}</strong> sur {plural(data.users.total, 'inscrit')} {data.reachable > 1 ? 'ont' : 'a'} accepté les notifications</span>
+          </Link>
 
           <Panel title="Nouvelles inscriptions" className="adm-span-2" aside={<span className="adm-muted">une barre = un jour</span>}>
             <SignupChart series={data.signups} />

@@ -92,14 +92,14 @@ Si Gmail n'est plus connecté : le rapport reste dans la cloche, avec le bouton 
 1. Offre publiée hier ou aujourd'hui, non expirée, dans la ville choisie (ou en télétravail si coché).
 2. Note de l'IA d'au moins 75/100. IA indisponible : rapport seulement, avec le tri par mots-clés, aucune candidature.
 3. Adresse écrite dans le texte de l'annonce, qui n'appartient pas au site d'emploi.
-4. Pas d'adresse Gmail, Yahoo ou autre messagerie gratuite : l'offre va dans « À toi de jouer » (risque d'arnaque).
+4. Pas d'adresse Gmail, Yahoo ou autre messagerie gratuite (risque d'arnaque) : la candidature est préparée mais attend l'accord de la personne (voir « À valider »).
 5. Offre jamais candidatée, et recruteur jamais contacté par cette personne depuis 30 jours.
 6. Trois par jour au plus, les mieux notées d'abord.
 
 Contenu : le texte modèle vu par la personne, complété par le poste, l'entreprise et le site ; le CV en PDF. Pas de lettre jointe.
 Chaque envoi apparaît dans Suivi (statut « envoyée ») et dans E-mails, avec la mention « automatique ».
 
-Pause automatique des candidatures (le rapport continue et l'explique) : 14 jours sans ouvrir douzCv, ou deux refus de Gmail de suite.
+Pause automatique des candidatures (le rapport continue et l'explique) : 48 h sans ouvrir douzCv, ou deux refus de Gmail de suite.
 
 ## Fonctionnement
 
@@ -151,8 +151,31 @@ Avant l'étape 2 : mise à jour de la page de confidentialité et des conditions
 ## Décisions prises par Claude (à corriger si besoin)
 
 Note minimale de 75, annonces qui demandent de l'argent écartées, 30 jours entre deux messages au même recruteur, messageries gratuites exclues,
-pause après 14 jours sans visite, pas de lettre jointe, nom « Chaque matin ».
+pause après 48 h sans visite (14 jours jusqu’au 28 décembre 2026), pas de lettre jointe, nom « Chaque matin ».
 
 ## Laissé au constructeur
 
 Découpage des fichiers, partage du calcul de note entre navigateur et serveur, forme HTML du rapport, taille des lots.
+
+## À valider (28 décembre 2026)
+
+Beaucoup de vraies petites entreprises recrutent avec une adresse Gmail ou Yahoo. Au lieu d'écarter ces offres, douzCv prépare tout et demande.
+
+- À 7 h : 3 au plus par matin, mêmes règles que l'envoi automatique (note de 75, pas d'arnaque, pas de doublon). Le message est écrit tout de suite, statut `review`.
+- L'annonce passe par le rapport, la cloche et l'onglet « Envoi automatique ». Le bouton de l'e-mail ouvre douzCv, il n'envoie rien : certaines messageries ouvrent les liens toutes seules.
+- « Envoyer » : `POST /api/matin { action: 'validate' }`. La ligne est réservée en une requête (compte, statut, mode, moins de 48 h), donc jamais deux envois. Si Gmail refuse, la carte revient avec le texte de la personne ; sans réponse de Gmail, rien n'est relancé.
+- « Ignorer » retire la ligne. Sans réponse après 48 h, la carte disparaît et le serveur la refuse.
+- Le minuteur (`envoi_claim`) ne prend que `queued` : une candidature à valider ne peut pas partir seule.
+- Ordre de mise en ligne : la migration `20261228210000` d'abord, le code ensuite. Sinon le rapport de 7 h échoue pour les personnes qui ont une offre à valider.
+
+## Notifications sur le téléphone (28 décembre 2026)
+
+But : relancer les personnes, douzCv fermé. Web Push standard, chiffré par `server/models/push.model.js` (Node seul, aucune dépendance ni compte à créer).
+
+- **Accord** : une carte dans l'application (4 s après l'ouverture si elle est installée, 20 s dans un navigateur). La question du téléphone ne part qu'après un appui. « Plus tard » : elle revient 3 minutes après, puis à chaque visite, jusqu'à l'accord (demande de l'utilisateur, même rythme que la carte d'installation). Refus : le navigateur interdit de reposer la question, la carte rappelle une fois par visite comment changer d'avis. Sur un appareil partagé, chaque compte donne son accord ; la déconnexion le retire.
+- **iPhone** : seulement si douzCv est ajouté à l'écran d'accueil, iOS 16.4 au moins.
+- **Ce qui part** : une notification au plus par matin (candidature à valider, sinon arrêt proche des envois, sinon pause, sinon nouvelles offres), les messages de l'équipe, les messages de Recrutement. Rien si rien à dire.
+- **Admin** : nombre d'accords, filtre « Notifications acceptées », appareils par personne, et combien de personnes un message a atteintes.
+- **Sécurité** : l'adresse d'un appareil permet de lui écrire. Le navigateur ne lit que `endpoint` et `user_id` de ses propres lignes ; les clés restent au serveur ; seuls les services de Google, Mozilla, Apple et Microsoft sont appelés. Un appareil qui répond 404 ou 410 est effacé.
+- **La clé du serveur est créée une fois**, dans `push_keys`. L'effacer oblige tout le monde à accepter de nouveau.
+- Ordre de mise en ligne : la migration `20261228220000` d'abord, le code ensuite. Sinon la vue d'ensemble, les fiches et les messages de l'admin échouent.

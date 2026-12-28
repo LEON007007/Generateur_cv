@@ -3,6 +3,7 @@ import { useClerk, useUser } from '@clerk/react'
 import { CheckCircle2, ExternalLink, KeyRound, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, ShieldAlert, Trash2, UserRound } from 'lucide-react'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { deleteAllMyData } from '../../controllers/accountDataController'
+import { stopPush } from '../../controllers/pushController'
 import { getGmailStatus, GOOGLE_PERMISSIONS_URL } from '../../controllers/gmailController'
 import AppDialog from '../components/AppDialog'
 import GmailConnectDialog from '../components/GmailConnectDialog'
@@ -198,7 +199,7 @@ export default function Settings() {
           <p className="settings-name">{user.fullName || 'Mon compte'}</p>
           <p className="settings-help">{user.primaryEmailAddress?.emailAddress}</p>
         </div>
-        <button type="button" className="app-btn app-btn--ghost settings-signout" onClick={() => signOut({ redirectUrl: '/connexion' })}>
+        <button type="button" className="app-btn app-btn--ghost settings-signout" onClick={() => stopPush().then(() => signOut({ redirectUrl: '/connexion' }))}>
           <LogOut size={16} aria-hidden="true" /> Se déconnecter
         </button>
       </section>

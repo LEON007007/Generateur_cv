@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { BriefcaseBusiness, ClipboardList, Loader2, Mail, Search, Send } from 'lucide-react'
+import { useAutoSends } from '../../models/autoSendStore'
 import { useCVStore } from '../../models/cvStore'
 import { clearApplicationCvInCloud, getSavedCv, listSavedCvs, setApplicationCvInCloud } from '../../controllers/savedCvController'
 import { getMorningSettings } from '../../controllers/matinController'
@@ -19,9 +20,11 @@ export default function Applications() {
     applications, addApplication, updateApplication, removeApplication,
     applicationCv, setApplicationCv, clearApplicationCv
   } = useCVStore()
-  // Lien des rapports : /candidatures?onglet=matin
-  const [searchParams] = useSearchParams()
-  const [view, setView] = useState(searchParams.get('onglet') === 'matin' ? 'morning' : 'offers') // 'offers' | 'tracking' | 'emails' | 'morning'
+  // Lien des rapports et de la cloche : /candidatures?onglet=matin
+  const location = useLocation()
+  const [view, setView] = useState('offers') // 'offers' | 'tracking' | 'emails' | 'morning'
+  useLayoutEffect(() => { if (new URLSearchParams(location.search).get('onglet') === 'matin') setView('morning') }, [location])
+  const reviews = useAutoSends((state) => state.reviews.length)
   // null : réglages de l'envoi automatique pas encore chargés.
   const [morningSettings, setMorningSettings] = useState(null)
   const [morningError, setMorningError] = useState('')
@@ -147,7 +150,7 @@ export default function Applications() {
 
   const tabs = [
     { id: 'offers', label: 'Offres', icon: Search },
-    { id: 'morning', label: <>Envoi auto<span className="hide-on-mobile">matique</span></>, icon: Send, isOn: morningSettings?.enabled },
+    { id: 'morning', label: <>Envoi auto<span className="hide-on-mobile">matique</span></>, count: reviews, icon: Send, isOn: morningSettings?.enabled && !reviews },
     { id: 'tracking', label: <>Suivi<span className="hide-on-mobile"> de mes candidatures</span></>, count: applications.length, icon: ClipboardList },
     { id: 'emails', label: 'E-mails', icon: Mail }
   ]

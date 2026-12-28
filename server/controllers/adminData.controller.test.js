@@ -89,7 +89,7 @@ test('suppression d’une offre : identifiant encodé dans la requête', async (
 test('messages : à tous, à plusieurs, refus des destinataires ou textes invalides', async () => {
   const { run, calls } = setup();
   assert.equal((await run('POST', { body: { action: 'sendMessage', to: 'all', title: ' Bonjour ', body: 'Nouveauté' } })).body.sent, 1);
-  assert.deepEqual(calls.at(-1), ['upsert', 'notifications', [{ user_id: null, title: 'Bonjour', body: 'Nouveauté' }]]);
+  assert.deepEqual(calls.find(([name]) => name === 'upsert'), ['upsert', 'notifications', [{ user_id: null, title: 'Bonjour', body: 'Nouveauté' }]]);
   assert.equal((await run('POST', { body: { action: 'sendMessage', to: ['user_a', 'user_b', 'user_a'], title: 'T', body: 'B' } })).body.sent, 2);
   assert.equal((await run('POST', { body: { action: 'sendMessage', to: ['user_a&x'], title: 'T', body: 'B' } })).statusCode, 400);
   assert.equal((await run('POST', { body: { action: 'sendMessage', to: [], title: 'T', body: 'B' } })).statusCode, 400);
@@ -120,4 +120,15 @@ test('calculs : tally, inscriptions par jour, fil trié', () => {
   assert.equal(series.reduce((sum, day) => sum + day.count, 0), 2);
   const feed = activityFeed({ cvs: [{ updated_at: '2026-01-01', title: 'a', template: 't' }], letters: [{ updated_at: '2026-02-01' }] });
   assert.equal(feed[0].type, 'letter');
+});
+
+test('notifications : l’admin voit qui a accepté, jamais l’adresse des appareils', async () => {
+  const { run, calls } = setup();
+  assert.equal((await run('GET', { query: { view: 'push' } })).statusCode, 200);
+  assert.equal((await run('GET', { query: { view: 'overview' } })).body.reachable, 0);
+  assert.deepEqual((await run('GET', { query: { view: 'messages' } })).body.reachable, []);
+  assert.equal((await run('POST', { body: { action: 'sendMessage', to: ['user_a'], title: 'T', body: 'B' } })).body.reached, 0);
+  const read = calls.filter(([, table]) => table === 'push_subscriptions').map(([, , query]) => query);
+  assert.ok(read.slice(0, -1).every((query) => !/endpoint|auth|p256dh|\*/.test(query)));
+  assert.match(read.at(-1), /user_id=in\.\(user_a\)$/);
 });

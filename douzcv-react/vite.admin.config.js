@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 
 // Build de l'application Administration seule (projet Vercel « admin/ ») :
 // npx vite build --config vite.admin.config.js --outDir ../admin/dist
-// Seuls les aperçus des modèles sont copiés du dossier public (le reste ne sert pas à l'admin).
+// Du dossier public, seuls les aperçus des modèles sont copiés. Logo, icônes et fiche d'installation de l'admin : admin-public/.
 function templatePreviews() {
   let outDir = ''
   let root = ''
@@ -18,6 +18,6 @@ function templatePreviews() {
 
 export default defineConfig({
   plugins: [react(), templatePreviews()],
-  publicDir: false,
+  publicDir: 'admin-public',
   build: { emptyOutDir: true, rollupOptions: { input: 'admin.html' } }
 })

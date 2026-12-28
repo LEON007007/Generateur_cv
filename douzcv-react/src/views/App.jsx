@@ -10,7 +10,9 @@ import './styles/loading.css'
 import './styles/recrutement.css'
 import BrandLogo from './components/BrandLogo'
 import AppDialog from './components/AppDialog'
+import ConnectionTrouble from './components/ConnectionTrouble'
 import Guide from './components/Guide'
+import NotificationAsk from './components/NotificationAsk'
 import NotificationBell from './components/NotificationBell'
 import { hasSeenTour, syncSeenToursToAccount, useGuide } from '../models/guideStore'
 import { getTour, POSES, tourForPath, WELCOME_TOUR_ID } from '../models/guideTours'
@@ -220,14 +222,30 @@ const openTourWhenReady = (startGuide, tourId, options, maxWait = GUIDE_READY_AU
   })
 }
 
+// Aide : relance le guide de la page (ou la visite complète). Aussi dans l'en-tête de Recrutement.
+const GuideHelpButton = () => {
+  const syncStatus = useSyncStatus((state) => state.status)
+  const { pathname } = useLocation()
+  const applicationsLocked = useCVStore(selectApplicationsLocked)
+  const startGuide = useGuide((state) => state.start)
+  if (syncStatus === 'signed-out') return null
+  return (
+    <button
+      type="button"
+      className="guide-help-button"
+      onClick={() => openTourWhenReady(startGuide, tourForPath(pathname, { applicationsLocked })?.id || WELCOME_TOUR_ID, undefined, GUIDE_READY_CLICK_MS)}
+      title="Aide : lancer le guide"
+      aria-label="Aide : lancer le guide de cette page"
+    >
+      ?
+    </button>
+  )
+}
+
 const Header = () => {
   const syncStatus = useSyncStatus((state) => state.status)
   const guestUser = useCVStore((state) => state.guestUser)
   const userName = guestUser?.name || 'Invité'
-  const location = useLocation()
-  const applicationsLocked = useCVStore(selectApplicationsLocked)
-  const startGuide = useGuide((state) => state.start)
-  const openGuide = () => openTourWhenReady(startGuide, tourForPath(location.pathname, { applicationsLocked })?.id || WELCOME_TOUR_ID, undefined, GUIDE_READY_CLICK_MS)
 
   return (
     <header className="app-header">
@@ -243,18 +261,7 @@ const Header = () => {
 
         <Link to="/recrutement" className="recruit-btn"><Users size={16} aria-hidden="true" /> Recruter</Link>
 
-        {/* Aide : relance le guide de la page (ou la visite complète). */}
-        {syncStatus !== 'signed-out' && (
-          <button
-            type="button"
-            className="guide-help-button"
-            onClick={openGuide}
-            title="Aide : lancer le guide"
-            aria-label="Aide : lancer le guide de cette page"
-          >
-            ?
-          </button>
-        )}
+        <GuideHelpButton />
 
         <NotificationBell />
 
@@ -353,19 +360,32 @@ const CvLoader = ({ label }) => {
 
 export const LoadingGate = ({ label = 'Chargement…' }) => {
   const [isSlow, setIsSlow] = React.useState(false)
+  const [isOffline, setIsOffline] = React.useState(!navigator.onLine)
   React.useEffect(() => {
     const timer = window.setTimeout(() => setIsSlow(true), SLOW_LOADING_MS)
-    return () => window.clearTimeout(timer)
+    const lost = () => setIsOffline(true)
+    // Internet revient : la page repart sans qu'on touche à rien.
+    const back = () => window.location.reload()
+    window.addEventListener('offline', lost)
+    window.addEventListener('online', back)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('offline', lost)
+      window.removeEventListener('online', back)
+    }
   }, [])
+  if (isOffline) {
+    return (
+      <ConnectionTrouble title="Pas de connexion internet" onRetry={() => window.location.reload()}>
+        Vérifiez le Wi-Fi ou les données mobiles. La page repart toute seule dès que la connexion revient.
+      </ConnectionTrouble>
+    )
+  }
   if (!isSlow) return <div style={gateStyle} role="status" aria-label={label}><CvLoader label={label} /></div>
   return (
-    <div style={gateStyle} role="alert">
-      <p style={{ fontWeight: 700 }}>Le chargement prend plus de temps que prévu.</p>
-      <p style={{ color: 'var(--color-text-muted)', maxWidth: '440px' }}>
-        Le service de connexion ne répond pas. Vérifiez votre connexion internet, puis rechargez la page.
-      </p>
-      <button type="button" className="login-secondary-btn" style={{ width: 'auto' }} onClick={() => window.location.reload()}>Recharger</button>
-    </div>
+    <ConnectionTrouble title="La connexion n’aboutit pas" onRetry={() => window.location.reload()}>
+      Le service de connexion n’a pas encore répondu. Vérifiez votre connexion internet, puis rechargez la page.
+    </ConnectionTrouble>
   )
 }
 
@@ -379,11 +399,7 @@ const RequireAccount = ({ children }) => {
   if (!isSignedIn) return <Navigate to="/connexion" replace state={{ from: location.pathname + location.search }} />
   if (!hydrated && status === 'error') {
     return (
-      <div style={gateStyle} role="alert">
-        <p style={{ fontWeight: 700 }}>Impossible de charger vos données.</p>
-        <p style={{ color: 'var(--color-text-muted)', maxWidth: '480px' }}>{error}</p>
-        <button type="button" className="login-secondary-btn" style={{ width: 'auto' }} onClick={retry}>Réessayer</button>
-      </div>
+      <ConnectionTrouble title="Vos données n’ont pas pu être chargées" action="Réessayer" onRetry={retry}>{error}</ConnectionTrouble>
     )
   }
   if (!hydrated) return <LoadingGate label="Chargement de vos données…" />
@@ -478,6 +494,7 @@ const AppContent = () => {
       {!isAuthPage && !isRecruitPage && <MobileTabBar />}
       {!isAuthPage && <GuideAutoStart />}
       {!isAuthPage && <Guide />}
+      {!isAuthPage && <NotificationAsk />}
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
@@ -485,7 +502,7 @@ const AppContent = () => {
           <Route path="/modeles" element={protect(<Templates />)} />
           <Route path="/candidatures" element={protect(<Applications />)} />
           <Route path="/mes-cv" element={protect(<MyCvs />)} />
-          <Route path="/recrutement/*" element={protect(<Recrutement />)} />
+          <Route path="/recrutement/*" element={protect(<Recrutement help={<GuideHelpButton />} />)} />
           <Route path="/parametres" element={protect(<Settings />)} />
           <Route path="/suivi" element={<Navigate to="/candidatures" replace />} />
           <Route path="/templates" element={protect(<Templates />)} />

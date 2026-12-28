@@ -9,7 +9,7 @@ const STEPS = [
 ]
 
 const ENABLED_TEXT = {
-  live: (max) => `Jusqu’à ${max} candidature${max > 1 ? 's' : ''} par jour.`,
+  live: (max) => `Jusqu’à ${max} candidature${max > 1 ? 's' : ''} par jour, si vous ouvrez douzCv au moins une fois toutes les 48 h.`,
   test: () => 'Les e-mails d’essai arrivent chez vous, pas chez les recruteurs.',
   off: () => 'Vous recevez le rapport ; l’envoi aux recruteurs n’est pas encore activé.'
 }

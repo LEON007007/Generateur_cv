@@ -12,20 +12,27 @@ const VAGUE_COMPANY = /^(|entreprise|confidentiel(le)?|anonyme|n\/?a|soci[ée]t[
 
 const normalize = (value = '') => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
-/** Adresse sûre d'une offre : écrite dans l'annonce, ni messagerie gratuite, ni adresse du site d'emploi. '' sinon. */
-export function recruiterEmail(offer) {
+/** Adresse écrite dans l'annonce, hors adresse du site d'emploi : messagerie gratuite (`free`) ou d'entreprise. '' sinon. */
+function writtenEmail(offer, free) {
   const text = String(offer.description || '').toLowerCase()
   let site = ''
   try { site = new URL(offer.url).hostname.split('.').slice(-2).join('.') } catch { return '' }
-  return (offer.contactEmails || []).find((email) => text.includes(email.toLowerCase()) && !FREE_MAIL.test(email) && !email.toLowerCase().endsWith(`@${site}`)) || ''
+  return (offer.contactEmails || []).find((email) => text.includes(email.toLowerCase()) && FREE_MAIL.test(email) === free && !email.toLowerCase().endsWith(`@${site}`)) || ''
 }
 
-/** Offres auxquelles postuler, les mieux notées d'abord. `applied` : adresses web déjà candidatées ; `contacted` : recruteurs déjà joints. */
-export function selectToApply(offers, { applied = new Set(), contacted = new Set(), max }) {
+/** Adresse sûre d'une offre : celle d'une entreprise. */
+export const recruiterEmail = (offer) => writtenEmail(offer, false)
+
+/**
+ * Offres auxquelles postuler, les mieux notées d'abord. `applied` : adresses web déjà candidatées ; `contacted` : recruteurs déjà joints.
+ * `review` : seulement celles qui n'ont qu'une adresse gratuite. Tout le monde peut en créer une : la personne valide avant l'envoi.
+ */
+export function selectToApply(offers, { applied = new Set(), contacted = new Set(), max, review = false }) {
   const used = new Set([...contacted].map((email) => email.toLowerCase()))
   const chosen = []
   for (const offer of [...offers].sort((a, b) => b.score - a.score)) {
-    const to = recruiterEmail(offer)
+    const safe = recruiterEmail(offer)
+    const to = review ? !safe && writtenEmail(offer, true) : safe
     if (chosen.length >= max || offer.score < MIN_SCORE || !to || used.has(to.toLowerCase()) || applied.has(offer.url) || SCAM.test(`${offer.title} ${offer.description}`)) continue
     used.add(to.toLowerCase())
     chosen.push({ ...offer, to })

@@ -87,3 +87,49 @@
 @media (prefers-reduced-motion: reduce) {
   .notif-bell.has-unread svg, .notif-panel { animation: none; }
 }
+
+/* Demande d'accès aux notifications : petite carte posée en bas, au-dessus de la barre d'onglets. */
+.push-ask {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 250;
+  width: 384px;
+  padding: 20px;
+  border: 2px solid var(--m-ink);
+  border-radius: 22px;
+  background: var(--m-yellow);
+  box-shadow: 0 24px 50px -18px rgba(11, 19, 32, .55);
+  color: var(--m-ink);
+  transition: transform .32s cubic-bezier(.32, .72, 0, 1), opacity .2s ease-out;
+}
+@starting-style { .push-ask { opacity: 0; transform: translateY(110%); } }
+.push-ask.is-leaving { opacity: 0; transform: translateY(110%); pointer-events: none; }
+.push-ask h2 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.25; text-wrap: balance; }
+.push-ask p { margin: 6px 0 0; font-size: 15.5px; line-height: 1.45; }
+
+/* Exemple : ce que la personne recevra, dessiné comme sur un écran verrouillé. */
+.push-ask-sample { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 10px 14px 10px 10px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 6px 16px -8px rgba(11, 19, 32, .4); }
+.push-ask-sample img { flex: none; border-radius: 10px; }
+.push-ask .push-ask-sample p { min-width: 0; margin: 0; color: var(--m-ink-soft); font-size: 13.5px; line-height: 1.35; }
+.push-ask-sample strong { display: block; color: var(--m-ink); font-size: 14px; }
+
+.push-ask .push-ask-error { padding: 10px 12px; border-radius: 10px; background: #FDE4E1; color: #8A1C12; font-size: 14.5px; font-weight: 600; }
+.push-ask-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; }
+.push-ask-actions button { min-height: 48px; border: 0; border-radius: 99px; font: inherit; cursor: pointer; }
+.push-ask-actions button:focus-visible { outline: 3px solid var(--m-ink); outline-offset: 3px; }
+.push-ask-actions button:disabled { cursor: progress; }
+.push-ask-actions .push-ask-yes { display: inline-flex; flex: 4 0 auto; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; background: var(--m-ink); color: #FFFFFF; font-size: 15.5px; font-weight: 700; white-space: nowrap; transition: transform .14s ease-out; }
+.push-ask-yes:active { transform: scale(.97); }
+.push-ask-actions .push-ask-later { flex: 1 0 auto; padding: 0 10px; background: none; color: var(--m-ink); font-size: 15px; font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .push-ask-later:hover { text-decoration: underline; text-underline-offset: 3px; } }
+
+@media (max-width: 900px) {
+  .push-ask { right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); left: 12px; width: auto; max-width: 440px; margin: 0 auto; padding: 16px; }
+  .push-ask-actions .push-ask-yes { padding: 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .push-ask { transition: opacity .2s; }
+  .push-ask.is-leaving { transform: none; }
+  .push-ask-yes { transition: none; }
+}

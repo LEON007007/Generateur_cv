@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildReport, rankForReport, reportHtml, selectOffers } from './matin.model.js'
+import { applyPause, buildReport, rankForReport, reportHtml, selectOffers, morningPush } from './matin.model.js'
 
 const today = '2026-12-28'
 const job = (id, fields = {}) => ({ id, title: 'Comptable', company: 'Wouri Finance', city: 'Douala', country: 'Cameroun', url: `https://example.com/${id}`, publishedAt: today, expiresAt: null, description: '', contactEmails: [], ...fields })
@@ -65,4 +65,28 @@ test('e-mail mis en page : textes des annonces échappés, offre prévue signal�
   assert.match(html, /À vous de postuler/)
   assert.match(html, /href="https:\/\/x\/candidatures\?onglet=matin"/)
   assert.doesNotMatch(html, /1\. Chef/)
+})
+
+test('candidatures en pause après 48 h sans visite, pas avant', () => {
+  const now = Date.now()
+  const pauseAfter = (hours) => applyPause({ apply_failures: 0, pdf_for: 'v1', last_seen_at: new Date(now - hours * 3600000).toISOString() }, 'v1', now)
+  assert.equal(pauseAfter(47), '')
+  assert.match(pauseAfter(49), /pas ouvert douzCv depuis 48 h/)
+})
+
+test('notification du matin : une seule, la plus utile, et jamais pour rien', () => {
+  const now = Date.parse('2026-12-28T06:00:00Z')
+  const offer = { title: 'Comptable', company: 'Wouri Finance' }
+  const push = (hours, fields = {}) => morningPush({ offers: [], review: [], applying: true, pause: hours > 48 ? 'absence' : '', settings: { apply_failures: 0, last_seen_at: new Date(now - hours * 3600000).toISOString() }, ...fields }, now)
+  assert.equal(push(2), null)
+  assert.equal(push(2, { review: [offer], offers: [offer] }).title, 'Une candidature attend votre accord')
+  assert.match(push(30, { review: [offer, { title: 'Caissier', company: '' }] }).body, /^Comptable, Wouri Finance ; Caissier\. /)
+  assert.equal(push(42, { offers: [offer] }).title, 'Vos envois s’arrêtent dans 6 h')
+  assert.equal(push(50).title, 'Vos envois automatiques sont en pause')
+  // Pause déjà annoncée la veille, ou envois éteints : pas de rappel chaque jour.
+  assert.equal(push(74), null)
+  assert.equal(push(30, { applying: false }), null)
+  // En pause pour une autre raison : ne pas promettre que les envois continuent.
+  assert.equal(push(30, { pause: 'votre CV a changé' }), null)
+  assert.deepEqual([push(2, { offers: [offer] }).title, push(2, { offers: [offer, offer, offer] }).title], ['Une offre pour vous ce matin', '3 offres pour vous ce matin'])
 })

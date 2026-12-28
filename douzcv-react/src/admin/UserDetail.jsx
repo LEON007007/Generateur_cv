@@ -4,7 +4,7 @@ import { ArrowLeft, MessageSquare } from 'lucide-react'
 import { APPLICATION_STATUSES, statusLabel } from '../models/applicationStatuses'
 import { TEMPLATE_CATALOG } from '../models/templateCatalog'
 import { Avatar, ErrorBox, Loading, Panel, Since, displayName, fullDate, useAdminData } from './shared'
-import { StatusPill, useUserActions } from './Users'
+import { PushPill, StatusPill, useUserActions } from './Users'
 
 const templateTitle = (id) => TEMPLATE_CATALOG.find((template) => template.id === id)?.title || id
 const statusColor = (id) => APPLICATION_STATUSES.find((status) => status.id === id)?.accent || '#5A6473'
@@ -43,6 +43,7 @@ export default function UserDetail() {
               <div><dt>Inscription</dt><dd>{fullDate.format(data.user.createdAt)}</dd></div>
               <div><dt>Dernière connexion</dt><dd>{data.user.lastSignInAt ? fullDate.format(data.user.lastSignInAt) : 'Jamais connecté'}</dd></div>
               <div><dt>Dernière activité</dt><dd>{data.user.lastActiveAt ? <Since at={data.user.lastActiveAt} /> : 'Aucune'}</dd></div>
+              <div><dt>Notifications</dt><dd><PushPill devices={data.devices} />{data.devices.length > 0 && <> <Since at={data.devices.at(-1).created_at} /></>}</dd></div>
               <div><dt>CV</dt><dd>{data.counts.cvs}</dd></div>
               <div><dt>Lettres</dt><dd>{data.counts.letters}</dd></div>
               <div><dt>Candidatures</dt><dd>{data.counts.applications} · {data.counts.emails} e-mail{data.counts.emails > 1 ? 's' : ''}</dd></div>

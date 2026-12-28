@@ -38,13 +38,13 @@ test('offres : confiées à JOBS_ORIGIN avec le seul jeton, sinon traitées ici'
   assert.equal(calls.length, 1)
 })
 
-test('« Chaque matin » : confié à JOBS_ORIGIN avec le seul jeton et la demande', async (t) => {
+for (const path of ['/api/matin', '/api/push']) test(`${path} : confié à JOBS_ORIGIN avec le seul jeton et la demande`, async (t) => {
   const calls = []
   t.mock.method(globalThis, 'fetch', async (url, init) => { calls.push([url, init]); return new Response('{"sent":true}') })
-  const request = new Request('https://douzcv.test/api/matin', { method: 'POST', body: '{"action":"trial"}', headers: { Authorization: 'Bearer t', Cookie: 'secret=1' } })
+  const request = new Request(`https://douzcv.test${path}`, { method: 'POST', body: '{"action":"trial"}', headers: { Authorization: 'Bearer t', Cookie: 'secret=1' } })
   const response = await worker.fetch(request, { ...env, JOBS_ORIGIN: 'https://vercel.test' })
   assert.deepEqual(await response.json(), { sent: true })
-  assert.deepEqual(calls, [['https://vercel.test/api/matin', { method: 'POST', headers: { 'Content-Type': 'application/json', authorization: 'Bearer t' }, body: '{"action":"trial"}' }]])
+  assert.deepEqual(calls, [[`https://vercel.test${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', authorization: 'Bearer t' }, body: '{"action":"trial"}' }]])
 })
 
 test('les contrôleurs reçoivent req/res comme sur Vercel', async () => {

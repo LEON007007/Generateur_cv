@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Ban, Loader2, LockOpen, Search, ShieldCheck, Trash2, X } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Ban, BellRing, Loader2, LockOpen, Search, ShieldCheck, Trash2, X } from 'lucide-react'
 import { adminAction, listAdminUsers } from '../controllers/adminController'
 import { PERIOD_FILTERS, SORTS, STATUS_FILTERS, activityLevel, countByStatus, filterAdminUsers } from '../models/adminFilters'
 import AppDialog from '../views/components/AppDialog'
-import { Avatar, ErrorBox, PageHeader, RefreshButton, Since, displayName, number } from './shared'
+import { Avatar, ErrorBox, PageHeader, RefreshButton, Since, displayName, number, useAdminData } from './shared'
 
 const ACTIVITY_LABEL = { hot: 'Actif ces dernières 24 h', warm: 'Actif cette semaine', cold: 'Inactif depuis plus de 7 jours' }
 
@@ -12,6 +12,13 @@ export function StatusPill({ user }) {
   if (user.isAdmin) return <span className="adm-pill adm-pill--admin"><ShieldCheck size={12} aria-hidden="true" /> Admin</span>
   if (user.banned) return <span className="adm-pill adm-pill--banned"><Ban size={12} aria-hidden="true" /> Bloqué</span>
   return <span className="adm-pill">Actif</span>
+}
+
+/** Accord pour les notifications : depuis quand et sur quels appareils. */
+export function PushPill({ devices = [] }) {
+  if (!devices.length) return <span className="adm-muted">Non</span>
+  const names = [...new Set(devices.map((item) => item.device || 'Autre appareil'))].join(', ')
+  return <span className="adm-pill"><BellRing size={12} aria-hidden="true" /> {names}</span>
 }
 
 /** Bloquer / débloquer / supprimer, avec confirmation pour la suppression. Partagé avec la fiche. */
@@ -81,7 +88,8 @@ export default function Users() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('activity')
-  const [status, setStatus] = useState('all')
+  const [params] = useSearchParams()
+  const [status, setStatus] = useState(params.get('statut') === 'push' ? 'push' : 'all')
   const [period, setPeriod] = useState('any')
   const [list, setList] = useState({ total: 0, users: [], loading: true, error: '' })
 
@@ -107,8 +115,11 @@ export default function Users() {
   }, [query, sort, load])
 
   // shortcut: statut et période filtrent les inscrits chargés (100 par page) ; filtrer côté Clerk au-delà de quelques centaines.
-  const counts = useMemo(() => countByStatus(list.users), [list.users])
-  const shown = useMemo(() => filterAdminUsers(list.users, { status, period }), [list.users, status, period])
+  // Qui a accepté les notifications : lu à part, la liste reste affichée si cette lecture échoue.
+  const push = useAdminData('push')
+  const users = useMemo(() => list.users.map((user) => ({ ...user, devices: push.data?.devices.filter((item) => item.user_id === user.id) })), [list.users, push.data])
+  const counts = useMemo(() => countByStatus(users), [users])
+  const shown = useMemo(() => filterAdminUsers(users, { status, period }), [users, status, period])
   const filtered = status !== 'all' || period !== 'any' || query.trim() !== ''
   const resetFilters = () => { setQuery(''); setStatus('all'); setPeriod('any') }
 
@@ -120,7 +131,7 @@ export default function Users() {
   return (
     <>
       <PageHeader title="Utilisateurs" lede={`${number.format(list.total)} ${list.total > 1 ? 'comptes inscrits' : 'compte inscrit'}. Ouvrez une fiche pour voir ses CV et ses candidatures.`}>
-        <RefreshButton onClick={() => load({ search: query, order: sort })} loading={list.loading} />
+        <RefreshButton onClick={() => { load({ search: query, order: sort }); push.reload() }} loading={list.loading} />
       </PageHeader>
 
       <div className="adm-segments" role="group" aria-label="Filtrer par statut">
@@ -155,6 +166,7 @@ export default function Users() {
 
         {actions.notice && <p className="adm-notice" role="status">{actions.notice}</p>}
         {list.error && <ErrorBox error={list.error} onRetry={() => load({ search: query, order: sort })} />}
+        {push.error && <ErrorBox error={`Notifications : ${push.error}`} onRetry={push.reload} />}
 
         <div className="adm-table-wrap">
           <table className="adm-table" aria-busy={list.loading}>
@@ -164,6 +176,7 @@ export default function Users() {
                 <th scope="col">Inscription</th>
                 <th scope="col">Dernière connexion</th>
                 <th scope="col">Dernière activité</th>
+                <th scope="col">Notifications</th>
                 <th scope="col">Statut</th>
                 <th scope="col"><span className="sr-only">Actions</span></th>
               </tr>
@@ -190,6 +203,7 @@ export default function Users() {
                     <td data-label="Inscription"><Since at={user.createdAt} /></td>
                     <td data-label="Connexion"><Since at={user.lastSignInAt} /></td>
                     <td data-label="Activité"><Since at={user.lastActiveAt} empty="Aucune" /></td>
+                    <td data-label="Notifications">{push.data ? <PushPill devices={user.devices} /> : <span className="adm-muted">…</span>}</td>
                     <td data-label="Statut"><StatusPill user={user} /></td>
                     <td className="adm-row-actions">{actions.buttons(user)}</td>
                   </tr>

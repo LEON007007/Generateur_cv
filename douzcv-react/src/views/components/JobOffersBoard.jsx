@@ -4,7 +4,7 @@ import { fetchJobOffers } from '../../controllers/jobSearchController'
 import { buildMatchProfile, normalizeText, scoreOffer } from '../../controllers/jobMatchController'
 import { relativeDay } from '../../models/applicationStatuses'
 import { appliedOffers } from '../../models/appliedOffers'
-import { listAutoSends } from '../../controllers/matinController'
+import { useAutoSends } from '../../models/autoSendStore'
 import JobDetailsDialog from './JobDetailsDialog'
 import { rankOffersWithAi } from '../../controllers/aiJobMatchController'
 
@@ -85,8 +85,8 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
   const profile = useMemo(() => buildMatchProfile({ personalInfo, skills, experiences, education }), [personalInfo, skills, experiences, education])
   const profileLabel = [personalInfo.title, ...skills.slice(0, 3)].filter(Boolean).join(' · ')
   // Candidatures automatiques : l'offre retrouvée ici est signalée, pour ne pas postuler deux fois.
-  const [sends, setSends] = useState([])
-  useEffect(() => { listAutoSends().then(setSends, (sendsError) => console.warn('[matin]', sendsError.message)) }, [])
+  const { sends, load: loadSends } = useAutoSends()
+  useEffect(() => { loadSends().catch((sendsError) => console.warn('[matin]', sendsError.message)) }, [loadSends])
   const applied = useMemo(() => appliedOffers({ applications, sends }), [applications, sends])
   const tracked = useMemo(() => new Set(applications.map((item) => item.url)), [applications])
 

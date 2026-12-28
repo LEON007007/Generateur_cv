@@ -20,8 +20,9 @@ export default {
     if (url.pathname === '/api/jobs' && request.method === 'GET' && env.JOBS_ORIGIN && authorization) {
       return fetch(env.JOBS_ORIGIN + url.pathname + url.search, { headers: { authorization } })
     }
-    // « Chaque matin » lit aussi les sites d'emploi : toujours traité par Vercel, qui vérifie la connexion.
-    if (url.pathname === '/api/matin' && request.method === 'POST' && env.JOBS_ORIGIN) {
+    // « Chaque matin » lit aussi les sites d'emploi, et les notifications demandent la clé secrète de la base :
+    // toujours traités par Vercel, qui vérifie la connexion.
+    if (['/api/matin', '/api/push'].includes(url.pathname) && request.method === 'POST' && env.JOBS_ORIGIN) {
       return fetch(env.JOBS_ORIGIN + url.pathname, {
         method: 'POST', headers: { 'Content-Type': 'application/json', authorization: authorization || '' }, body: await request.text()
       })

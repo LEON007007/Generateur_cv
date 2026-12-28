@@ -1,7 +1,8 @@
 import { getSupabase } from '../models/supabaseClient'
+import { stopPush } from './pushController'
 
 /**
- * Efface toutes les données du compte connecté : CV (partagés compris), lettre, candidatures, emails, discussions et images.
+ * Efface toutes les données du compte connecté : CV (partagés compris), lettre, candidatures, emails, discussions, appareils à prévenir et images.
  * Le profil (identité Clerk) est conservé ; un CV vide est recréé au rechargement.
  */
 export async function deleteAllMyData(userId) {
@@ -21,7 +22,8 @@ export async function deleteAllMyData(userId) {
   const blocks = await supabase.from('chat_blocks').delete().eq('blocker_id', userId)
   if (blocks.error) throw new Error(`Suppression (chat_blocks) : ${blocks.error.message}`)
 
-  for (const table of ['auto_sends', 'auto_reports', 'auto_settings', 'application_emails', 'applications', 'cover_letters', 'cvs']) {
+  await stopPush()
+  for (const table of ['push_subscriptions', 'auto_sends', 'auto_reports', 'auto_settings', 'application_emails', 'applications', 'cover_letters', 'cvs']) {
     const { error } = await supabase.from(table).delete().eq('user_id', userId)
     if (error) throw new Error(`Suppression (${table}) : ${error.message}`)
   }

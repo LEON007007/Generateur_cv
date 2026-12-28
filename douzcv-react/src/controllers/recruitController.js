@@ -6,6 +6,7 @@
 import { getSupabase } from '../models/supabaseClient'
 import { toPublicRow } from '../models/recruit'
 import { generateWithGemini } from './geminiController'
+import { notifyMessage } from './pushController'
 
 const PHOTO_SIZE = 240
 const PHOTO_MAX_CHARS = 40000 // limite de la base
@@ -85,8 +86,15 @@ export const listConversations = async () => unwrap(await getSupabase().from('co
 export const listMessages = async (conversationId) => unwrap(await getSupabase().from('messages').select('id,sender_id,body,created_at')
   .eq('conversation_id', conversationId).order('id', { ascending: false }).limit(200)).reverse()
 
-export const startChat = (publicCvId, subject, body) => call('recrut_start', { p_public_cv: publicCvId, p_subject: subject, p_body: body })
-export const sendMessage = (id, body) => call('recrut_send', { p_conversation: id, p_body: body })
+export async function startChat(publicCvId, subject, body) {
+  const id = await call('recrut_start', { p_public_cv: publicCvId, p_subject: subject, p_body: body })
+  notifyMessage(id)
+  return id
+}
+export async function sendMessage(id, body) {
+  await call('recrut_send', { p_conversation: id, p_body: body })
+  notifyMessage(id)
+}
 export const markChatRead = (id) => call('recrut_read', { p_conversation: id })
 export const blockChat = (id) => call('recrut_block', { p_conversation: id })
 export const reportChat = (id, reason) => call('recrut_report', { p_conversation: id, p_reason: reason })

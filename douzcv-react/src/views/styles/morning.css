@@ -33,8 +33,42 @@
 .morning-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
 .morning-fields label > span { display: block; margin-bottom: 6px; color: var(--m-ink); font-size: 14px; font-weight: 600; }
 .morning-fields .input-field { width: 100%; min-height: 46px; }
-.morning-check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 10px; color: var(--m-ink); font-size: 15px; cursor: pointer; }
-.morning-check input { flex: none; width: 20px; height: 20px; accent-color: var(--m-ink); }
+/* Case à cocher en grand (TickCard) : la coche se dessine ; pour un accord, un tampon se pose. */
+.tick-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 18px; margin-top: 18px; padding: 18px 20px; border: 2px solid var(--m-line-strong); border-radius: 16px; color: var(--m-ink); background: #fff; cursor: pointer; transition: border-color .2s ease, background-color .2s ease; }
+.tick-card.has-stamp { grid-template-columns: auto minmax(0, 1fr) auto; margin-top: 24px; padding: 22px 24px; }
+.tick-card:has(input:checked) { border-color: var(--m-ink); background: #FFF8D6; }
+.tick-card:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--m-yellow); }
+.tick-card input { position: absolute; top: 50%; left: 36px; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.tick-box { display: grid; width: 36px; height: 36px; place-items: center; border: 2.5px solid var(--m-ink); border-radius: 10px; background: #fff; transition: transform .16s cubic-bezier(.23, 1, .32, 1), background-color .16s ease; }
+.tick-card:active .tick-box { transform: scale(.9); }
+.tick-card input:checked + .tick-box { background: var(--m-ink); }
+.tick-box svg { width: 28px; height: 28px; fill: none; stroke: var(--m-yellow); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.tick-box path { stroke-dasharray: 1 2; stroke-dashoffset: 1.15; transition: stroke-dashoffset .12s ease; }
+.tick-card input:checked + .tick-box path { stroke-dashoffset: 0; transition: stroke-dashoffset .28s cubic-bezier(.23, 1, .32, 1) .06s; }
+.tick-text strong { display: flex; align-items: flex-start; gap: 8px; font-size: 17px; line-height: 1.35; }
+.tick-text strong svg { flex: none; margin-top: 2px; }
+.tick-text > span { display: block; max-width: 62ch; margin-top: 3px; color: var(--m-ink-soft); font-size: 15.5px; line-height: 1.5; }
+.has-stamp .tick-text strong { font-size: 20px; }
+.has-stamp .tick-text > span { color: var(--m-ink); font-size: 17px; line-height: 1.55; }
+.tick-stamp { display: grid; width: 178px; height: 88px; place-items: center; }
+.tick-stamp > * { grid-area: 1 / 1; }
+.tick-stamp span { display: grid; width: 100%; height: 100%; place-items: center; border: 2px dashed var(--m-line-strong); border-radius: 12px; color: var(--m-ink-soft); font-size: 14.5px; font-weight: 600; transition: opacity .15s ease; }
+.tick-stamp b { padding: 9px 13px 8px; border: 6px double #116B35; border-radius: 10px; color: #116B35; font-family: var(--m-display); font-size: 21px; font-weight: 400; line-height: 1.12; letter-spacing: .02em; text-align: center; text-transform: uppercase; white-space: nowrap; opacity: 0; transform: rotate(-3deg) scale(1.5); transition: transform .15s ease, opacity .15s ease; }
+.tick-card input:checked ~ .tick-stamp span { opacity: 0; }
+.tick-card input:checked ~ .tick-stamp b { opacity: 1; transform: rotate(-7deg); transition: transform .22s cubic-bezier(.23, 1, .32, 1), opacity .08s linear; }
+@media (hover: hover) and (pointer: fine) { .tick-card:hover { border-color: var(--m-ink); } }
+@media (prefers-reduced-motion: reduce) {
+  .tick-card input ~ .tick-stamp b { transform: rotate(-7deg); }
+  .tick-box path, .tick-card input:checked + .tick-box path { transition: none; }
+}
+
+/* Règle des 48 h : le chiffre d'abord, la date de retour ensuite. */
+.morning-alive { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 22px; margin-top: 26px; padding: 20px 24px; border-radius: 16px; color: #fff; background: var(--m-ink); }
+.morning-alive-hours { color: var(--m-yellow); font-family: var(--m-display); font-size: clamp(50px, 6vw, 74px); font-weight: 400; line-height: 1.1; white-space: nowrap; }
+.morning-alive h3 { margin: 0; color: #fff; font-size: 19px; line-height: 1.35; }
+.morning-alive p { max-width: 62ch; margin: 5px 0 0; color: #D5DBE3; font-size: 16px; line-height: 1.5; }
+.morning-alive .morning-alive-date { margin-top: 10px; color: #fff; }
+.morning-alive-date strong { color: var(--m-yellow); }
 .morning-mail { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--m-ink-soft); font-size: 14.5px; }
 .morning-mail svg { flex: none; }
 .morning-mail.is-ok svg { color: #15803D; }
@@ -48,6 +82,30 @@
 .morning-report summary { padding: 14px 0; color: var(--m-ink); font-size: 15px; font-weight: 600; cursor: pointer; }
 .morning-report summary time { color: var(--m-ink-soft); font-weight: 500; }
 .morning-report .morning-text { padding-bottom: 16px; }
+
+/* Candidatures à valider : seule carte jaune de l'onglet, on la voit en premier. */
+.review-box { border-color: var(--m-ink); background: var(--m-yellow); }
+.morning-card.review-box > h3 { margin: 0; font-family: var(--m-display); font-size: clamp(28px, 3vw, 38px); font-weight: 400; line-height: 1.1; text-transform: uppercase; }
+.review-intro { margin: 6px 0 0; color: var(--m-ink); font-size: 16px; }
+.review-result { margin: 14px 0 0; padding: 12px 16px; border-radius: 12px; color: #0F4F29; background: #DCFCE7; font-size: 15.5px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; outline: none; }
+.review-result.is-error { color: #8A1C12; background: #FDE4E1; }
+.review-box ul { display: grid; gap: 14px; margin: 18px 0 0; padding: 0; list-style: none; }
+.review { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 18px; padding: 20px 22px; border-radius: 16px; color: var(--m-ink); background: #fff; }
+.review-offer { align-self: center; }
+.review-offer h4 { margin: 0; font-size: 19px; line-height: 1.3; }
+.review-offer a { color: var(--m-ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.review-offer a svg { margin-left: 5px; vertical-align: -2px; }
+.review-offer p { margin: 3px 0 0; color: var(--m-ink-soft); font-size: 15px; }
+.review-warning { display: flex; grid-column: 1 / -1; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 12px; background: #FFF1D6; font-size: 15px; line-height: 1.5; }
+.review-warning svg { flex: none; margin-top: 1px; color: #B45309; }
+.review-warning strong { overflow-wrap: anywhere; }
+.review-message { display: grid; grid-column: 1 / -1; gap: 12px; }
+.review-message summary { padding: 4px 0; font-size: 15.5px; font-weight: 700; cursor: pointer; }
+.review-message details p { margin-top: 8px; padding: 16px 18px; border-radius: 12px; background: #F6F4EE; }
+.review-limit { margin: 0; color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.5; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.review-actions .app-btn { min-height: 48px; }
+.review-actions .app-btn--primary { min-width: 180px; }
 
 /* Candidatures automatiques */
 .morning-apply { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0 0; padding: 0; border: 0; }
@@ -134,12 +192,21 @@
   .autopilot-steps strong { font-size: 19px; }
   .autopilot-steps span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; }
   .morning-card { padding: 20px 16px; }
+  .review { padding: 16px 14px; }
+  .review-actions .app-btn { flex: 1; }
+  .review-actions .app-btn--primary { flex: 1 0 100%; }
   .morning-fields, .morning-apply { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .morning-path { grid-template-columns: minmax(0, 1fr); }
   .morning-path li { padding: 0 0 18px 26px; border-top: 0; border-left: 3px solid var(--m-yellow); }
   .morning-path li:last-child { padding-bottom: 0; }
   .morning-path li::before { top: 2px; left: -9px; }
   .morning-trial .app-btn { width: 100%; min-height: 46px; }
+  .tick-card, .tick-card.has-stamp { grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 16px; }
+  .tick-card { align-items: start; }
+  .tick-card input { left: 30px; }
+  .has-stamp .tick-text > span { font-size: 16.5px; }
+  .tick-stamp { grid-column: 1 / -1; width: 100%; height: 66px; }
+  .morning-alive { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 18px; }
   .report-figures { gap: 8px; }
   .report-figures > div { padding: 12px 10px; }
   .report-figures dt { font-size: 12.5px; }

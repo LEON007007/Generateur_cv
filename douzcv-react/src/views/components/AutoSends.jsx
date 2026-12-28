@@ -1,9 +1,7 @@
 import React from 'react'
 import { X } from 'lucide-react'
+import { SEND_STATUS } from '../../models/morningReport'
 
-const STATUS = {
-  queued: 'Prévue', sending: 'En cours', sent: 'Envoyée', failed: 'Non envoyée', skipped: 'Écartée', unknown: 'À vérifier'
-}
 const when = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 /** Candidatures automatiques : prévues, envoyées et leur texte exact. */
@@ -14,7 +12,7 @@ export default function AutoSends({ sends, onRemove }) {
       {sends.length ? sends.map((send) => (
         <details key={send.id} className="morning-report">
           <summary>
-            <span className={`auto-send-status is-${send.status}`}>{STATUS[send.status]}</span>{' '}
+            <span className={`auto-send-status is-${send.status}`}>{SEND_STATUS[send.status]}</span>{' '}
             <span>{send.offer.title}{send.offer.company ? `, ${send.offer.company}` : ''}</span>{' '}
             <time dateTime={send.sent_at || send.created_at}>{send.mode === 'test' ? 'essai' : ''} {send.sent_at ? when.format(new Date(send.sent_at)) : ''}</time>
           </summary>

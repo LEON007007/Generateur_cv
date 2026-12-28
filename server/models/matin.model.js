@@ -58,13 +58,13 @@ export async function rankForReport({ cv, offers, generate }) {
 /** Pourquoi les candidatures automatiques sont en pause ('' si tout va bien). Mêmes conditions que envoi_claim (base). */
 export function applyPause(settings, cvUpdatedAt, now = Date.now()) {
   if (settings.apply_failures >= 2) return 'Gmail a refusé deux envois de suite. Vérifiez la connexion à Gmail, puis enregistrez de nouveau vos réglages.'
-  if (now - Date.parse(settings.last_seen_at) > 14 * 86400000) return 'vous n’avez pas ouvert douzCv depuis 14 jours. Ouvrez-le pour reprendre.'
+  if (now - Date.parse(settings.last_seen_at) > 48 * 3600000) return 'vous n’avez pas ouvert douzCv depuis 48 h. Ouvrez-le : les envois reprennent tout seuls.'
   if (settings.pdf_for !== cvUpdatedAt) return 'votre CV a changé. Ouvrez douzCv pour préparer son nouveau PDF.'
   return ''
 }
 
 /** Partie du rapport sur les candidatures automatiques. */
-function applySection({ mode, planned, sent, pause }) {
+function applySection({ mode, planned, review = [], sent, pause }) {
   if (mode === 'off') return ''
   const name = ({ title, company }) => `- ${title}${company ? `, ${company}` : ''}`
   const trial = mode === 'test' ? ' (essai : les e-mails arrivent chez vous, pas chez les recruteurs)' : ''
@@ -72,21 +72,51 @@ function applySection({ mode, planned, sent, pause }) {
     sent.length ? `Candidatures parties depuis hier${trial} :\n${sent.map(name).join('\n')}` : '',
     pause ? `Candidatures automatiques en pause : ${pause}`
       : planned.length ? `Candidatures prévues aujourd’hui, une par heure au plus à partir de 8 h 10${trial} :\n${planned.map(name).join('\n')}`
-        : 'Aucune candidature automatique aujourd’hui : aucune offre à la fois très proche de votre CV et avec une adresse de recruteur sûre.'
+        : 'Aucune candidature automatique aujourd’hui : aucune offre à la fois très proche de votre CV et avec une adresse de recruteur sûre.',
+    review.length ? `À valider par vous avant l’envoi${trial}, car l’adresse du recruteur est gratuite (Gmail, Yahoo…) :\n${review.map(name).join('\n')}\nLe message est prêt : ouvrez douzCv, onglet « Envoi automatique ».` : ''
   ].filter(Boolean).join('\n\n')
+}
+
+const HOUR = 3600000
+
+/**
+ * Notification du matin sur le téléphone : la chose la plus utile, une seule par jour. null s'il n'y a rien à dire.
+ * `applying` : candidatures automatiques actives avec un CV ; `pause` : voir applyPause.
+ */
+export function morningPush({ offers, review, applying, pause, settings }, now = Date.now()) {
+  const url = '/candidatures?onglet=matin'
+  const away = now - Date.parse(settings.last_seen_at)
+  const names = (list) => list.map(({ title, company }) => [title, company].filter(Boolean).join(', ')).join(' ; ')
+  if (review.length) {
+    return {
+      title: review.length > 1 ? `${review.length} candidatures attendent votre accord` : 'Une candidature attend votre accord',
+      body: `${names(review)}. Le message est prêt : lisez-le, puis envoyez.`,
+      url
+    }
+  }
+  if (applying && !pause && away > 24 * HOUR) {
+    return { title: `Vos envois s’arrêtent dans ${Math.ceil((48 * HOUR - away) / HOUR)} h`, body: 'Ouvrez douzCv une fois : vos candidatures continuent de partir chaque jour.', url }
+  }
+  // Une seule fois, le premier matin de la pause.
+  if (applying && settings.apply_failures < 2 && away > 48 * HOUR && away <= 72 * HOUR) {
+    return { title: 'Vos envois automatiques sont en pause', body: 'Vous n’avez pas ouvert douzCv depuis 48 h. Ouvrez-le : ils reprennent tout seuls.', url }
+  }
+  if (!offers.length) return null
+  return { title: offers.length > 1 ? `${offers.length} offres pour vous ce matin` : 'Une offre pour vous ce matin', body: `${names(offers.slice(0, 2))}${offers.length > 2 ? '…' : '.'}`, url }
 }
 
 const escape = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** E-mail du rapport : tableaux et styles en ligne, seuls lus par toutes les messageries. Tout texte extérieur est échappé. */
-export function reportHtml({ report, offers, planned = [], sent = [], mode = 'off' }) {
+export function reportHtml({ report, offers, planned = [], review = [], sent = [], mode = 'off' }) {
   const INK = '#0B1320'
   const badge = (text, color, background) => `<span style="display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:bold;color:${color};background:${background}">${text}</span>`
   const plannedUrls = new Set(planned.map((offer) => offer.url))
+  const reviewUrls = new Set(review.map((offer) => offer.url))
   const card = (offer) => `<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E3E0D8;border-radius:12px;background:#FFFFFF"><tr>
 <td style="padding:16px 18px"><a href="${escape(offer.url)}" style="color:${INK};font-size:17px;font-weight:bold;text-decoration:none">${escape(offer.title)}</a>
 <div style="margin:4px 0 10px;color:#566273;font-size:14px">${escape([offer.company, offer.city, offer.source].filter(Boolean).join(' · '))}</div>
-${plannedUrls.has(offer.url) ? badge(mode === 'test' ? 'Essai prévu aujourd’hui' : 'Candidature prévue aujourd’hui', INK, '#FFE14D') : badge('À vous de postuler', '#3B4757', '#ECEBE7')}</td>
+${plannedUrls.has(offer.url) ? badge(mode === 'test' ? 'Essai prévu aujourd’hui' : 'Candidature prévue aujourd’hui', INK, '#FFE14D') : reviewUrls.has(offer.url) ? badge('Prête, à valider par vous', INK, '#FFE14D') : badge('À vous de postuler', '#3B4757', '#ECEBE7')}</td>
 <td width="70" align="center" style="padding:16px 14px 16px 0;color:${INK};font-size:26px;font-weight:bold">${offer.score}<div style="color:#566273;font-size:11px;font-weight:normal">sur 100</div></td></tr></table></td></tr>`
   // Texte du rapport sans la liste des offres, déjà en cartes, ni les adresses, déjà en boutons.
   const notes = report.body.split('\n\n').filter((part) => !/^\d+\. |^Postuler avec/.test(part)).map((part) => part.split('\n').filter((line) => !/^Régler ou/.test(line)).join('\n')).filter(Boolean)
@@ -98,7 +128,7 @@ ${plannedUrls.has(offer.url) ? badge(mode === 'test' ? 'Essai prévu aujourd’h
 <div style="margin-top:12px;color:#C9D2DD;font-size:15px">${offers.length} offre${offers.length > 1 ? 's' : ''} pour vous${mode === 'off' ? '' : `, ${sent.length} candidature${sent.length > 1 ? 's' : ''} partie${sent.length > 1 ? 's' : ''} depuis hier`}</div></td></tr>
 <tr><td style="padding:22px 20px 10px;background:#FFFDF8"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${offers.map(card).join('')}</table>
 ${notes.map((note) => `<p style="margin:0 0 14px;color:#3B4757;font-size:14.5px;line-height:1.55">${escape(note).replace(/\n/g, '<br>')}</p>`).join('')}</td></tr>
-<tr><td style="padding:6px 20px 22px;border-radius:0 0 16px 16px;background:#FFFDF8">${button('Voir les offres', link.replace('?onglet=matin', ''))}${button('Régler ou arrêter', link, true)}</td></tr></table></div>`
+<tr><td style="padding:6px 20px 22px;border-radius:0 0 16px 16px;background:#FFFDF8">${review.length ? button(`Valider ${plural(review.length, 'candidature')}`, link) : ''}${button('Voir les offres', link.replace('?onglet=matin', ''))}${button('Régler ou arrêter', link, true)}</td></tr></table></div>`
 }
 
 /** Titre et texte du rapport. `cv` absent : la personne a supprimé le CV choisi. */

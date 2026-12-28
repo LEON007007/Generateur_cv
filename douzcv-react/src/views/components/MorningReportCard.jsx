@@ -1,13 +1,13 @@
 import React from 'react'
 import { ArrowUpRight, Send } from 'lucide-react'
-import { readReport } from '../../models/morningReport'
+import { readReport, SEND_STATUS } from '../../models/morningReport'
 
 /** Rapport du matin : chiffres, offres en cartes, puis informations. `sends` : candidatures automatiques du compte. */
 export default function MorningReportCard({ report, sends = [] }) {
   const { read, sites, failed, notes } = readReport(report)
   const offers = report.offers || []
   const byUrl = new Map(sends.map((send) => [send.url, send]))
-  const applied = offers.filter((offer) => byUrl.has(offer.url)).length
+  const applied = offers.filter((offer) => byUrl.has(offer.url) && byUrl.get(offer.url).status !== 'review').length
 
   return (
     <div className="report">
@@ -34,7 +34,7 @@ export default function MorningReportCard({ report, sends = [] }) {
                   <p>{[offer.company, offer.city, offer.source].filter(Boolean).join(', ')}</p>
                 </div>
                 {send
-                  ? <span className={`report-tag is-${send.status}`}><Send size={13} aria-hidden="true" /> {send.status === 'sent' ? 'Envoyée' : 'Prévue'}{send.mode === 'test' ? ' (essai)' : ''}</span>
+                  ? <span className={`report-tag is-${send.status}`}><Send size={13} aria-hidden="true" /> {SEND_STATUS[send.status]}{send.mode === 'test' ? ' (essai)' : ''}</span>
                   : <span className="report-tag">À vous de postuler</span>}
               </li>
             )

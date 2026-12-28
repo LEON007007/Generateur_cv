@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
-import { BadgeCheck, Copy, Eye, EyeOff, FilePlus2, Files, FileText, Loader2, Lock, Mail, PencilLine, Phone, RefreshCw, Send, Trash2, Type, UserRound, Users } from 'lucide-react'
+import { BadgeCheck, ChevronRight, Copy, Eye, EyeOff, FilePlus2, Files, FileText, Loader2, Lock, Mail, PencilLine, Phone, RefreshCw, Send, Trash2, Type, UserRound, Users } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import {
@@ -18,6 +18,14 @@ const dateFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 
 // Le CV privé a-t-il été modifié depuis le partage de sa copie ?
 const isOutdated = (savedCv, shared) => Date.parse(savedCv.updatedAt) > Date.parse(shared.updated_at)
 
+// Une ligne du bas de carte : un bouton (avec `onClick`) ou un état déjà acquis. Toujours au même endroit d'une carte à l'autre.
+function CardRow({ icon: Icon, label, tone = '', ...button }) {
+  const content = <><span className="mycv-row-icon"><Icon size={15} aria-hidden="true" /></span><span>{label}</span></>
+  return button.onClick
+    ? <button type="button" className={`mycv-row ${tone}`} {...button}>{content}<ChevronRight size={16} aria-hidden="true" /></button>
+    : <p className={`mycv-row is-done ${tone}`}>{content}</p>
+}
+
 function CvCard({ savedCv, shared, busy, flash, onEdit, onDuplicate, onRename, onDelete, onUseForApplications, onShare, onUpdateShared }) {
   const [isRenaming, setIsRenaming] = useState(false)
   const [title, setTitle] = useState(savedCv.title)
@@ -27,12 +35,9 @@ function CvCard({ savedCv, shared, busy, flash, onEdit, onDuplicate, onRename, o
     <article className={`mycv-card${savedCv.isApplicationCv ? ' is-application-cv' : ''}${flash ? ' is-flash' : ''}`} aria-labelledby={`cv-${savedCv.id}`}>
       <button type="button" className="mycv-thumb" onClick={() => onEdit(savedCv)} aria-label={`Modifier ${savedCv.title}`} disabled={busy}>
         <CvThumbnail cv={savedCv.cv} />
-        {savedCv.isApplicationCv && (
-          <span className="mycv-badge"><BadgeCheck size={14} aria-hidden="true" /> CV des candidatures</span>
-        )}
       </button>
 
-      <div className="mycv-card-body">
+      <div className="mycv-info">
         {isRenaming ? (
           <form
             className="mycv-rename"
@@ -48,37 +53,15 @@ function CvCard({ savedCv, shared, busy, flash, onEdit, onDuplicate, onRename, o
         ) : (
           <h2 id={`cv-${savedCv.id}`} className="mycv-title">{savedCv.title}</h2>
         )}
-        <p className="mycv-meta">
-          {[`${info.firstName || ''} ${info.lastName || ''}`.trim(), info.title].filter(Boolean).join(' · ') || 'CV sans nom'}
-        </p>
-        <p className="mycv-meta mycv-meta--soft">
-          {savedCv.cv.selectedTemplate} · modifié le {dateFormatter.format(new Date(savedCv.updatedAt))}
-        </p>
+        <p className="mycv-meta">{info.title || `${info.firstName || ''} ${info.lastName || ''}`.trim() || 'CV sans nom'}</p>
+        <p className="mycv-meta mycv-meta--soft">{savedCv.cv.selectedTemplate}<br />Modifié le {dateFormatter.format(new Date(savedCv.updatedAt))}</p>
+      </div>
 
-        <span className={`mycv-visibility${shared ? '' : ' is-private'}`}>
-          {shared ? <Eye size={14} aria-hidden="true" /> : <Lock size={14} aria-hidden="true" />}
-          {shared ? 'Copie visible dans Recrutement' : 'Vous seul le voyez'}
-        </span>
-
+      <div className="mycv-foot">
         <div className="mycv-actions">
-          <button type="button" className="app-btn app-btn--primary app-btn--sm" onClick={() => onEdit(savedCv)} disabled={busy}>
-            <PencilLine size={15} aria-hidden="true" /> Modifier
+          <button type="button" className="app-btn app-btn--primary" onClick={() => onEdit(savedCv)} disabled={busy}>
+            <PencilLine size={16} aria-hidden="true" /> Modifier
           </button>
-          {!savedCv.isApplicationCv && (
-            <button type="button" className="app-btn app-btn--ghost app-btn--sm mycv-use" onClick={() => onUseForApplications(savedCv)} disabled={busy}>
-              <BadgeCheck size={15} aria-hidden="true" /> Utiliser pour mes candidatures
-            </button>
-          )}
-          {!shared && (
-            <button type="button" className="app-btn app-btn--yellow app-btn--sm mycv-share" onClick={() => onShare(savedCv)} disabled={busy}>
-              <Send size={15} aria-hidden="true" /> Envoyer vers Recrutement
-            </button>
-          )}
-          {shared && isOutdated(savedCv, shared) && (
-            <button type="button" className="app-btn app-btn--yellow app-btn--sm mycv-share" onClick={() => onUpdateShared(savedCv)} disabled={busy}>
-              <RefreshCw size={15} aria-hidden="true" /> Mettre à jour dans Recrutement
-            </button>
-          )}
           <div className="mycv-actions-secondary">
             <button type="button" className="mycv-icon-btn" onClick={() => onDuplicate(savedCv)} disabled={busy} title="Dupliquer">
               <Copy size={16} aria-hidden="true" /><span className="sr-only">Dupliquer {savedCv.title}</span>
@@ -91,6 +74,16 @@ function CvCard({ savedCv, shared, busy, flash, onEdit, onDuplicate, onRename, o
             </button>
           </div>
         </div>
+        <div className="mycv-rows">
+          {savedCv.isApplicationCv
+            ? <CardRow icon={BadgeCheck} label="Utilisé pour vos candidatures" tone="is-yellow" />
+            : <CardRow icon={BadgeCheck} label="Utiliser pour mes candidatures" tone="mycv-use" onClick={() => onUseForApplications(savedCv)} disabled={busy} />}
+          {!shared
+            ? <CardRow icon={Send} label="Envoyer vers Recrutement" tone="mycv-share is-yellow" onClick={() => onShare(savedCv)} disabled={busy} />
+            : isOutdated(savedCv, shared)
+              ? <CardRow icon={RefreshCw} label="Mettre à jour dans Recrutement" tone="mycv-share is-yellow" onClick={() => onUpdateShared(savedCv)} disabled={busy} />
+              : <CardRow icon={Eye} label="Visible dans Recrutement" tone="is-green" />}
+        </div>
       </div>
     </article>
   )
@@ -101,25 +94,26 @@ function SharedCvCard({ shared, savedCv, busy, onEdit, onUpdateShared, onUnshare
   return (
     <article className="mycv-card" aria-labelledby={`partage-${shared.id}`}>
       <div className="mycv-thumb"><CvThumbnail cv={publicRowToCv(shared)} /></div>
-      <div className="mycv-card-body">
+      <div className="mycv-info">
         <h2 id={`partage-${shared.id}`} className="mycv-title">{savedCv?.title || shared.job_title}</h2>
-        <p className="mycv-meta">{shared.full_name} · {shared.job_title}</p>
-        <p className="mycv-meta mycv-meta--soft">Partagé le {dateFormatter.format(new Date(shared.created_at))}</p>
-        <span className="mycv-visibility"><Eye size={14} aria-hidden="true" /> Visible dans Recrutement</span>
+        <p className="mycv-meta">{shared.job_title}</p>
+        <p className="mycv-meta mycv-meta--soft">{shared.full_name}<br />Partagé le {dateFormatter.format(new Date(shared.created_at))}</p>
+      </div>
+      <div className="mycv-foot">
         <div className="mycv-actions">
           {savedCv && (
-            <button type="button" className="app-btn app-btn--primary app-btn--sm" onClick={() => onEdit(savedCv)} disabled={busy}>
-              <PencilLine size={15} aria-hidden="true" /> Modifier
+            <button type="button" className="app-btn app-btn--primary" onClick={() => onEdit(savedCv)} disabled={busy}>
+              <PencilLine size={16} aria-hidden="true" /> Modifier
             </button>
           )}
-          <button type="button" className="app-btn app-btn--ghost app-btn--sm mycv-use" onClick={() => onUnshare(shared)} disabled={busy}>
-            <EyeOff size={15} aria-hidden="true" /> Retirer
+          <button type="button" className="app-btn app-btn--ghost" onClick={() => onUnshare(shared)} disabled={busy}>
+            <EyeOff size={16} aria-hidden="true" /> Retirer
           </button>
-          {savedCv && isOutdated(savedCv, shared) && (
-            <button type="button" className="app-btn app-btn--yellow app-btn--sm mycv-share" onClick={() => onUpdateShared(savedCv)} disabled={busy}>
-              <RefreshCw size={15} aria-hidden="true" /> Mettre à jour
-            </button>
-          )}
+        </div>
+        <div className="mycv-rows">
+          {savedCv && isOutdated(savedCv, shared)
+            ? <CardRow icon={RefreshCw} label="Mettre à jour la copie" tone="mycv-share is-yellow" onClick={() => onUpdateShared(savedCv)} disabled={busy} />
+            : <CardRow icon={Eye} label="Visible par les membres" tone="is-green" />}
         </div>
       </div>
     </article>

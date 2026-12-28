@@ -1,14 +1,14 @@
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 
-const state = { runs: [], claims: [], updates: [], inserts: [], removed: [], sent: [], jobs: [], tables: {}, ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) }, gmail: null, refusal: null,
-  settings: { user_id: 'u1', cv_id: 'c1', country: 'Cameroun', city: '', remote: false, apply_mode: 'off', apply_max: 5, apply_failures: 0, last_seen_at: new Date().toISOString(), pdf_for: 'v1' } }
+const state = { runs: [], claims: [], updates: [], inserts: [], removed: [], sent: [], jobs: [], reviews: [], tables: {}, ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) }, gmail: null, refusal: null,
+  settings: { user_id: 'u1', enabled: true, cv_id: 'c1', country: 'Cameroun', city: '', remote: false, apply_mode: 'off', apply_max: 5, apply_failures: 0, last_seen_at: new Date().toISOString(), pdf_for: 'v1' } }
 const db = {
-  rows: async (table) => state.tables[table] || (table === 'auto_settings' ? [state.settings].filter(Boolean) : table === 'cvs' ? [{ updated_at: 'v1', content: { personalInfo: { title: 'Comptable', firstName: 'Awa', lastName: 'Ngono' } } }] : []),
+  rows: async (table, query = '') => (query.startsWith('select=status,note') ? [state.updates.filter((item) => item.table === table).at(-1).row] : null) || state.tables[table] || (table === 'auto_settings' ? [state.settings].filter(Boolean) : table === 'cvs' ? [{ updated_at: 'v1', content: { personalInfo: { title: 'Comptable', firstName: 'Awa', lastName: 'Ngono' } } }] : []),
   insert: async (table, rows) => { state.inserts.push({ table, rows }) },
   file: async () => Buffer.from('%PDF-1.4 test'),
   rpc: async () => state.claims.shift() || [],
-  update: async (table, query, row) => { state.updates.push({ table, query, row }); return table === 'auto_runs' ? state.runs.splice(0) : [row] },
+  update: async (table, query, row) => { state.updates.push({ table, query, row }); return table === 'auto_runs' ? state.runs.splice(0) : query.includes('status=eq.review') ? state.reviews.splice(0).map((item) => ({ ...item, ...row })) : [row] },
   remove: async (table) => { state.removed.push(table) }
 }
 mock.module('../models/adminData.model.js', { namedExports: { createSupabaseAdmin: () => db } })
@@ -24,10 +24,12 @@ process.env.SUPABASE_URL = 'https://x'
 process.env.SUPABASE_SECRET_KEY = 'test'
 
 const token = '11111111-2222-3333-4444-555555555555'
+let calls = 0
+// Une adresse IP par appel : la limite par adresse n'est pas le sujet de ces tests.
 async function call(body, headers = {}) {
   Object.assign(state, { updates: [], inserts: [], removed: [], sent: [] })
   const res = { setHeader() {}, status(code) { this.code = code; return this }, json(data) { this.data = data; return this }, end() { return this } }
-  await matin({ method: 'POST', headers, body, url: '/api/matin' }, res)
+  await matin({ method: 'POST', headers: { 'x-forwarded-for': `ip${calls += 1}`, ...headers }, body, url: '/api/matin' }, res)
   return res
 }
 const claimed = (fields) => [{ id: 'r1', user_id: 'u1', day: '2026-12-28', email_status: 'none', ...fields }]
@@ -137,6 +139,62 @@ test('Gmail refuse ou ne confirme pas : jamais relancé, compté pour la pause',
   state.refusal = null
 })
 
+const gmailOffer = { ...offer, id: 'o2', title: 'Comptable', company: 'Quincaillerie Mballa', url: 'https://cm.minajobs.net/emplois/x-2', description: 'CV à quincaillerie@gmail.com', contactEmails: ['quincaillerie@gmail.com'] }
+const review = (fields) => send({ status: 'review', to_email: 'quincaillerie@gmail.com', offer_id: 'o2', url: gmailOffer.url, offer: gmailOffer, subject: 'Avant', body: 'Avant', ...fields })
+const validate = (body = {}, user = 'u1') => call({ action: 'validate', id: token, subject: 'Ma candidature', body: 'Bonjour,\nmon texte.', ...body }, { user })
+
+test('adresse gratuite à 7 h : message prêt, à valider, jamais mis dans la file d’envoi', async () => {
+  const ai = async ({ json }) => { if (json === false) throw new Error('x'); return JSON.stringify({ r: [[0, 90, 'ok'], [1, 88, 'ok']] }) }
+  Object.assign(state, { runs: [{ kind: 'report' }], claims: [claimed()], jobs: [offer, gmailOffer], ai, settings: { ...state.settings, apply_mode: 'live' } })
+  await call({ token })
+  const rows = inserted('auto_sends')
+  assert.deepEqual(rows.map((row) => [row.to_email, row.status]), [['rh@wourifinance.cm', 'queued'], ['quincaillerie@gmail.com', 'review']])
+  assert.equal(rows[0].body, '')
+  assert.match(rows[1].body, /Quincaillerie Mballa/)
+  assert.equal(state.sent.length, 1)
+  assert.match(state.sent[0], /^To: moi@example\.org/m)
+  assert.match(reports()[0].body, /À valider par vous.*- Comptable, Quincaillerie Mballa/s)
+  state.jobs = []
+})
+
+test('« Envoyer » : le texte de la personne part une seule fois et rejoint le Suivi', async () => {
+  state.reviews = review()
+  const done = await validate()
+  assert.deepEqual([done.code, done.data.status], [200, 'sent'])
+  assert.equal(done.data.applicationId, inserted('applications')[0].id)
+  assert.equal(state.sent.length, 1)
+  assert.match(state.sent[0], /^To: quincaillerie@gmail\.com/m)
+  assert.ok(state.sent[0].replace(/\s/g, '').includes(Buffer.from('Bonjour,\r\nmon texte.').toString('base64')))
+  const [{ query }] = state.updates
+  for (const part of ['user_id=eq.u1', 'status=eq.review', 'mode=eq.live', 'created_at=gte.']) assert.ok(query.includes(part), part)
+  // Second clic : la ligne n'est plus « à valider ».
+  assert.deepEqual([(await validate()).code, state.sent.length], [409, 0])
+})
+
+test('« Envoyer » refusé : sans connexion, texte vide, identifiant piégé, CV modifié, envois arrêtés', async () => {
+  const saved = state.settings
+  for (const [body, user, settings, code] of [
+    [{}, null, {}, 401], [{ body: ' ' }, 'u1', {}, 400], [{ subject: '' }, 'u1', {}, 400], [{ body: 'x'.repeat(5001) }, 'u1', {}, 400],
+    [{ id: 'x&user_id=neq.u1' }, 'u1', {}, 400], [{}, 'u1', { pdf_for: 'v0' }, 409], [{}, 'u1', { enabled: false }, 409]
+  ]) {
+    Object.assign(state, { reviews: review(), settings: { ...saved, ...settings } })
+    assert.deepEqual([(await validate(body, user)).code, state.sent.length], [code, 0])
+  }
+  Object.assign(state, { settings: saved, reviews: [] })
+})
+
+test('« Envoyer » : Gmail refuse, la carte revient avec le texte ; pas de réponse de Gmail, elle n’est pas renvoyée', async () => {
+  Object.assign(state, { reviews: review(), refusal: Object.assign(new Error('Quota d’envoi Gmail atteint.'), { code: 'GMAIL_QUOTA' }) })
+  const refused = await validate()
+  assert.deepEqual([refused.code, refused.data.error], [502, 'Quota d’envoi Gmail atteint.'])
+  assert.deepEqual([sends().at(-1).status, sends().at(-1).body], ['review', 'Bonjour,\nmon texte.'])
+  Object.assign(state, { reviews: review(), refusal: Object.assign(new Error('x'), { code: 'GMAIL_UNAVAILABLE' }) })
+  assert.equal((await validate()).data.status, 'unknown')
+  Object.assign(state, { refusal: null, reviews: review(), tables: { application_emails: [{ id: 'e1' }] } })
+  assert.deepEqual([(await validate()).data.status, state.sent.length], ['skipped', 0])
+  Object.assign(state, { tables: {}, settings: { ...state.settings, apply_mode: 'off' }, ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) } })
+})
+
 test('exemple à l’écran : réservé aux comptes invités, rien n’est envoyé ni enregistré', async () => {
   assert.equal((await call({})).code, 401)
   const shown = await call({}, { user: 'u1' })
@@ -145,4 +203,21 @@ test('exemple à l’écran : réservé aux comptes invités, rien n’est envoy
   assert.equal(state.sent.length + state.updates.length, 0)
   state.settings = null
   assert.equal((await call({}, { user: 'u2' })).code, 403)
+})
+
+test('7 h : une notification part à qui a accepté ; sa panne ne fait pas échouer le rapport', async (t) => {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url) => { calls.push(url); throw new Error('réseau') })
+  const settings = { user_id: 'u1', enabled: true, cv_id: 'c1', country: 'Cameroun', city: '', remote: false, apply_mode: 'off', last_seen_at: new Date().toISOString() }
+  Object.assign(state, { settings, runs: [{}], claims: [claimed()], jobs: [offer], ai: async () => JSON.stringify({ r: [[0, 90, 'ok']] }) })
+  state.tables.push_keys = [{ public_key: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8', private_key: 'yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw' }]
+  state.tables.push_subscriptions = [{ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', user_id: 'u1', p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', auth: 'BTBZMqHH6r4Tts7J_aSIgg' }]
+  assert.deepEqual((await call({ token })).data, { served: 1, failed: 0 })
+  assert.deepEqual(calls, ['https://fcm.googleapis.com/fcm/send/abc'])
+  assert.deepEqual(reports().map((row) => row.email_status), ['sending', 'sent'])
+  // Rien à dire ce matin : le téléphone reste silencieux.
+  Object.assign(state, { runs: [{}], claims: [claimed()], jobs: [] })
+  await call({ token })
+  assert.equal(calls.length, 1)
+  delete state.tables.push_subscriptions
 })

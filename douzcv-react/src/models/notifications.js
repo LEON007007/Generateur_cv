@@ -9,7 +9,14 @@ export function welcomeMessage(createdAt) {
   return {
     id: WELCOME_ID,
     title: 'Bienvenue sur DouzCv !',
-    body: 'Merci de nous avoir rejoints. Choisissez un modèle, remplissez votre CV pas à pas, puis téléchargez-le en PDF. Le bouton « ? » vous guide sur chaque page. Les nouveautés et les messages de l’équipe arriveront ici.',
+    body: [
+      'Merci de nous avoir rejoints. Voici ce que vous pouvez faire ici :',
+      '• Créer votre CV : 12 modèles, ou importez celui que vous avez déjà.',
+      '• Trouver des offres : douzCv lit 14 sites d’emploi et met en premier celles qui vont avec votre CV.',
+      '• Postuler plus vite : lettre écrite avec l’IA, CV adapté à l’offre et, si vous l’activez, envoi automatique chaque matin.',
+      '• Recruter ou vous faire trouver : partagez un CV dans « Recrutement » et écrivez-vous dans l’application.',
+      'Le bouton « ? » explique chaque page. Vos messages et les nouveautés arriveront ici.'
+    ].join('\n'),
     created_at: new Date(createdAt || 0).toISOString()
   }
 }

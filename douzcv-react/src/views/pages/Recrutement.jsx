@@ -120,7 +120,7 @@ function MyProfile() {
   )
 }
 
-export default function Recrutement() {
+export default function Recrutement({ help }) {
   const { userId } = useAuth()
   const [search, setSearch] = useState(EMPTY_SEARCH)
   return (
@@ -132,6 +132,7 @@ export default function Recrutement() {
         </Link>
         <Tabs className="rec-nav" size={17} />
         <Link to="/modeles" className="rec-back"><ArrowLeft size={16} aria-hidden="true" /> <span>Retour à </span>douzCv</Link>
+        {help}
         <NotificationBell />
       </header>
       <div className="rec-body">

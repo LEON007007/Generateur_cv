@@ -153,3 +153,20 @@
   .cv-loader-line { transform: none; }
   .cv-loader-pen { transform: translate(104px, 116px) rotate(4deg); }
 }
+
+/* Problème de connexion : la feuille est débranchée, la prise essaie de revenir. */
+.trouble { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; color: var(--m-ink); text-align: center; }
+.trouble-art { width: min(340px, 84vw); height: auto; overflow: visible; }
+.trouble-wire { fill: none; stroke: #0B1320; stroke-width: 3.5; stroke-linecap: round; }
+.trouble-plug { animation: trouble-plug 3.2s cubic-bezier(.77, 0, .175, 1) infinite; }
+.trouble-spark { fill: none; stroke: #0B1320; stroke-width: 3.5; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: trouble-spark 3.2s linear infinite; }
+.trouble h1 { max-width: 18ch; margin: 20px 0 0; font-family: var(--m-display); font-size: clamp(30px, 5vw, 44px); font-weight: 400; line-height: 1.12; text-wrap: balance; }
+.trouble p { max-width: 46ch; margin: 12px 0 0; color: var(--m-ink-soft); font-size: 16.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.trouble .app-btn { min-height: 50px; margin-top: 24px; padding-inline: 24px; font-size: 16px; }
+.trouble .trouble-safe { margin-top: 16px; font-size: 14.5px; }
+@keyframes trouble-plug { 0%, 30%, 100% { transform: none; } 46%, 52% { transform: translateX(15px); } 66% { transform: translateX(-3px); } }
+@keyframes trouble-spark { 0%, 45% { opacity: 0; transform: scale(.7); } 48%, 54% { opacity: 1; transform: none; } 62%, 100% { opacity: 0; transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .trouble-plug, .trouble-spark { animation: none; }
+  .trouble-spark { opacity: 1; }
+}

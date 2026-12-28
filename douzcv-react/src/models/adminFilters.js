@@ -4,6 +4,7 @@ const DAY = 86400000
 export const STATUS_FILTERS = [
   { id: 'all', label: 'Tous' },
   { id: 'active', label: 'Actifs (7 j)' },
+  { id: 'push', label: 'Notifications acceptées' },
   { id: 'banned', label: 'Bloqués' },
   { id: 'admin', label: 'Admins' }
 ]
@@ -30,6 +31,7 @@ const startOfDay = (now) => new Date(new Date(now).setHours(0, 0, 0, 0)).getTime
 
 function matchesStatus(user, status, now) {
   if (status === 'active') return !user.banned && Boolean(user.lastActiveAt) && now - user.lastActiveAt <= 7 * DAY
+  if (status === 'push') return Boolean(user.devices?.length)
   if (status === 'banned') return user.banned
   if (status === 'admin') return user.isAdmin
   return true
@@ -59,4 +61,16 @@ export function activityLevel(lastActiveAt, now = Date.now()) {
   if (!lastActiveAt) return 'cold'
   if (now - lastActiveAt < DAY) return 'hot'
   return now - lastActiveAt < 7 * DAY ? 'warm' : 'cold'
+}
+
+/** Signalements regroupés par compte signalé : comptes encore actifs d'abord, puis les plus signalés. */
+export function groupReports(reports, users) {
+  const groups = new Map()
+  for (const report of reports) {
+    const id = report.reported_id
+    if (!groups.has(id)) groups.set(id, { id, user: users.get(id), reports: [] })
+    groups.get(id).reports.push(report)
+  }
+  const settled = ({ user }) => Number(!user || Boolean(user.banned))
+  return [...groups.values()].sort((a, b) => settled(a) - settled(b) || b.reports.length - a.reports.length)
 }

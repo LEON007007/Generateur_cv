@@ -1,0 +1,115 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, Loader2, PenLine, Send, ShieldAlert, X } from 'lucide-react'
+import { useAutoSends } from '../../models/autoSendStore'
+import { useCVStore } from '../../models/cvStore'
+import { removeQueuedSend, sendReviewedApplication } from '../../controllers/matinController'
+
+const limitFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric' })
+
+/** Une candidature prête : la personne lit, corrige si elle veut, puis envoie ou ignore. */
+function ReviewCard({ send, onSend, onIgnore }) {
+  const { offer, to_email: to } = send
+  const isTest = send.mode === 'test'
+  const [text, setText] = useState({ subject: send.subject, body: send.body })
+  const [isEditing, setIsEditing] = useState(false)
+  const [busy, setBusy] = useState('') // '' | 'send' | 'ignore'
+  const [error, setError] = useState('')
+
+  const set = (field) => (event) => setText({ ...text, [field]: event.target.value })
+  const run = async (name, action) => {
+    setBusy(name)
+    setError('')
+    try {
+      await action()
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  return (
+    <li className="review">
+      <span className="report-score" style={{ '--score': send.score }}><strong>{send.score}</strong><span className="sr-only"> sur 100</span></span>
+      <div className="review-offer">
+        <h4><a href={send.url} target="_blank" rel="noopener noreferrer">{offer.title}<ArrowUpRight size={16} aria-hidden="true" /></a></h4>
+        <p>{[offer.company, offer.city, offer.source].filter(Boolean).join(', ')}</p>
+      </div>
+      <p className="review-warning">
+        <ShieldAlert size={20} aria-hidden="true" />
+        <span><strong>{to.split('@')[0]}<wbr />@{to.split('@')[1]}</strong> est une adresse gratuite : n’importe qui peut en créer une. Ouvrez l’annonce avant d’envoyer, et ne payez jamais pour un emploi.</span>
+      </p>
+      <div className="review-message">
+        {isEditing ? (
+          <>
+            <label className="app-field">Objet<input value={text.subject} onChange={set('subject')} maxLength={180} /></label>
+            <label className="app-field">Message<textarea value={text.body} onChange={set('body')} rows={12} maxLength={5000} /></label>
+          </>
+        ) : (
+          <details>
+            <summary>Lire le message</summary>
+            <p className="morning-text"><strong>{text.subject}</strong>{`\n\n${text.body}`}</p>
+          </details>
+        )}
+        <p className="review-limit">{isTest ? 'Essai : l’e-mail arrivera chez vous, pas chez le recruteur. ' : 'Votre CV est joint. '}À valider avant {limitFormat.format(Date.parse(send.created_at) + 48 * 3600000)}.</p>
+        {error && <p className="app-field-error" role="alert">{error}</p>}
+        <div className="review-actions">
+          <button type="button" className="app-btn app-btn--primary" onClick={() => run('send', () => onSend(send, text))} disabled={Boolean(busy) || !text.subject.trim() || !text.body.trim()}>
+            {busy === 'send' ? <Loader2 size={16} className="spin-animate" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />} {busy === 'send' ? 'Envoi…' : isTest ? 'Envoyer l’essai' : 'Envoyer'}
+          </button>
+          <button type="button" className="app-btn app-btn--ghost" onClick={() => setIsEditing(!isEditing)} disabled={Boolean(busy)}><PenLine size={16} aria-hidden="true" /> {isEditing ? 'Fermer' : 'Modifier'}</button>
+          <button type="button" className="app-btn app-btn--ghost" onClick={() => run('ignore', () => onIgnore(send))} disabled={Boolean(busy)}><X size={16} aria-hidden="true" /> Ignorer</button>
+        </div>
+      </div>
+    </li>
+  )
+}
+
+/** En tête de l'onglet « Envoi automatique » : les candidatures qui attendent l'accord de la personne. */
+export default function ReviewList() {
+  const { reviews, load } = useAutoSends()
+  const { applications, addApplication, updateApplication } = useCVStore()
+  const [message, setMessage] = useState(null) // { error?: boolean, text }
+  const messageRef = useRef(null)
+  // La carte et son bouton disparaissent : le résultat reprend le focus.
+  useEffect(() => { if (message) messageRef.current?.focus() }, [message])
+
+  const send = async (item, text) => {
+    let result
+    try {
+      result = await sendReviewedApplication(item.id, text)
+    } catch (error) {
+      // Réponse perdue en route, ou déjà partie depuis un autre appareil : la liste dit ce qu'il en est.
+      await load().catch(() => {})
+      if (useAutoSends.getState().reviews.some(({ id }) => id === item.id)) throw error
+      return setMessage({ error: true, text: `${error.message} Son état est indiqué plus bas, dans « Candidatures automatiques ».` })
+    }
+    const { status, note, applicationId } = result
+    // Même identifiant que sur le serveur : sans cela, la synchronisation remettrait l'ancien Suivi.
+    if (applicationId) {
+      const { offer } = item
+      const applied = { status: 'applied', appliedAt: new Date().toISOString(), contactEmail: item.to_email }
+      if (applications.some(({ id }) => id === applicationId)) updateApplication(applicationId, applied)
+      else addApplication({ id: applicationId, ...applied, title: offer.title, company: offer.company || '', city: offer.city || '', url: item.url, source: offer.source, description: offer.description || offer.title, publishedAt: offer.publishedAt || '', jobOfferId: offer.id })
+    }
+    setMessage(status === 'sent'
+      ? { text: item.mode === 'test' ? 'Essai envoyé : ouvrez votre boîte mail. Le recruteur n’a rien reçu.' : `Envoyée à ${item.to_email}. Elle est dans votre Suivi.` }
+      : { error: true, text: note || 'L’envoi n’est pas confirmé : vérifiez vos messages envoyés dans Gmail.' })
+    await load().catch(() => {})
+  }
+  const ignore = async (item) => {
+    await removeQueuedSend(item.id)
+    setMessage({ text: `« ${item.offer.title} » est ignorée : rien n’est parti.` })
+    await load()
+  }
+
+  if (!reviews.length && !message) return null
+  return (
+    <section className="morning-card review-box" aria-labelledby="review-title">
+      <h3 id="review-title">{reviews.length ? `${reviews.length} candidature${reviews.length > 1 ? 's' : ''} à valider` : 'Plus rien à valider'}</h3>
+      {reviews.length > 0 && <p className="review-intro">Le message est prêt. Rien ne part sans vous.</p>}
+      {message && <p ref={messageRef} tabIndex={-1} className={`review-result${message.error ? ' is-error' : ''}`} role="status">{message.text}</p>}
+      {reviews.length > 0 && <ul>{reviews.map((item) => <ReviewCard key={item.id} send={item} onSend={send} onIgnore={ignore} />)}</ul>}
+    </section>
+  )
+}

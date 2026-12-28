@@ -40,11 +40,6 @@
 .mycv-tabs b { padding: 1px 8px; border-radius: 99px; background: rgba(11, 19, 32, .08); font-size: 12px; }
 .mycv-tabs button[aria-pressed='true'] b { background: var(--m-yellow); color: var(--m-ink); }
 
-.mycv-visibility { display: inline-flex; align-items: center; align-self: flex-start; gap: 6px; margin-top: 4px; padding: 4px 10px; border-radius: 99px; background: #E3F4E9; color: #1F5135; font-size: 12px; font-weight: 700; }
-.mycv-visibility.is-private { background: rgba(11, 19, 32, .07); color: var(--m-ink-soft); }
-.mycv-actions .mycv-share { width: 100%; min-height: 40px; }
-div.mycv-thumb { cursor: default; }
-
 .mycv-share-list { margin: 0; padding: 4px 14px; border: 1px solid var(--m-line); border-radius: 16px; background: #FFFFFF; list-style: none; }
 .mycv-share-list li { display: flex; align-items: flex-start; gap: 10px; padding: 11px 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .mycv-share-list li + li { border-top: 1px solid var(--m-line); }
@@ -56,13 +51,6 @@ div.mycv-thumb { cursor: default; }
 @media (max-width: 600px) {
   .mycv-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-bottom: 16px; }
   .mycv-tabs button { padding: 0 8px; }
-  /* Carte : miniature à gauche ; à droite le titre et les infos ; en bas les boutons, sur deux lignes. */
-  .app-shell .mycv-thumb { grid-row: 1 / span 5; }
-  .app-shell .mycv-visibility { grid-column: 2; justify-self: start; margin: 4px 12px 2px; }
-  .app-shell .mycv-actions-secondary { grid-row: 5; }
-  .app-shell .mycv-actions .app-btn { grid-row: 6; }
-  .app-shell .mycv-actions .mycv-use { grid-column: 2; margin-left: 8px; }
-  .app-shell .mycv-actions .mycv-share { grid-column: 1 / -1; grid-row: 7; width: auto; margin: 0 12px 12px; }
   /* Fenêtre en bas de l'écran, sous le pouce. */
   .app-dialog-backdrop:has(> .app-dialog--sheet) { place-items: end stretch; padding: 0; }
   .app-dialog--sheet { max-width: none; max-height: 92dvh; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; }
