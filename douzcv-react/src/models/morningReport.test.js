@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildReport } from '../../../server/models/matin.model.js'
-import { offerAction, pendingReviews, readReport, replacesRunning } from './morningReport.js'
+import { offerAction, pendingReviews, readReport, replacesRunning, sendingDay } from './morningReport.js'
 
 const base = { settings: { city: 'Douala', remote: true }, cv: {}, sites: 14, appUrl: 'https://x' }
 
@@ -42,4 +42,18 @@ test('un autre envoi remplace celui qui tourne ; un simple détail non', () => {
   assert.equal(replacesRunning(running, { ...running, city: 'Douala ', apply_max: 3, remote: false }), false)
   assert.equal(replacesRunning({ ...running, city: null }, { ...running, city: '' }), false)
   assert.equal(replacesRunning({ ...running, enabled: false }, { ...running, cv_id: 'b' }), false)
+})
+
+test('sendingDay suit les règles de la base : un message par heure, le maximum du jour, puis le lendemain', () => {
+  const now = Date.parse('2026-12-28T09:30:00Z')
+  const send = (id, status, score, sent_at = null, mode = 'live') => ({ id, status, score, mode, sent_at, created_at: '2026-12-28T06:05:00Z' })
+  const { gone, planned } = sendingDay([
+    send('hier', 'sent', 99, '2026-12-27T16:10:00Z'), send('a', 'sent', 95, '2026-12-28T07:10:05Z'), send('b', 'failed', 90, '2026-12-28T09:10:04Z'),
+    send('c', 'queued', 70), send('d', 'queued', 85), send('essai', 'queued', 99, null, 'test')
+  ], { apply_mode: 'live', apply_max: 3 }, now)
+  assert.deepEqual(gone.map(({ id }) => id), ['a', 'b'])
+  // Le meilleur d'abord, à 10 h 10 ; le maximum du jour est atteint, l'autre part le lendemain au premier passage.
+  assert.deepEqual(planned.map(({ id, at }) => [id, new Date(at).toISOString().slice(0, 16)]), [['d', '2026-12-28T10:10'], ['c', '2026-12-29T07:10']])
+  // Après 2 jours, un message prévu ne part plus : il n'est pas annoncé.
+  assert.deepEqual(sendingDay([send('vieux', 'queued', 80)], { apply_mode: 'live', apply_max: 3 }, Date.parse('2026-12-30T06:30:00Z')).planned, [])
 })

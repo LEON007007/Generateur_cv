@@ -4,31 +4,54 @@ import { Check, Loader2, PencilLine } from 'lucide-react'
 import { getCvCompleteness } from '../../controllers/cvCompletenessController'
 import CvThumbnail from './CvThumbnail'
 
-/** Un CV de « Mes CV » : son aperçu, son nom, puis « Utiliser ce CV » ou ce qu'il reste à remplir. */
+/** Un CV de « Mes CV » : sa feuille, son nom, puis « Utiliser ce CV » ou ce qu'il reste à remplir. */
 function CvChoice({ savedCv, disabled, isBusy, onSelect }) {
   const { complete, percent, checks } = getCvCompleteness(savedCv.cv)
   const { firstName, lastName, title } = savedCv.cv.personalInfo || {}
 
   return (
     <article className="cv-lock-card">
-      <div className="cv-lock-thumb"><CvThumbnail cv={savedCv.cv} /></div>
+      <div className="cv-lock-sheet"><CvThumbnail cv={savedCv.cv} /></div>
       <div className="cv-lock-text">
         <h2 translate="no">{savedCv.title}</h2>
-        <p translate="no">{[`${firstName || ''} ${lastName || ''}`.trim(), title].filter(Boolean).join(' · ')}</p>
-        <span className={`cv-lock-state${complete ? ' is-ready' : ''}`}>
-          {complete ? <><Check size={14} strokeWidth={3} aria-hidden="true" /> CV complet</> : `Rempli à ${percent} %`}
-        </span>
-        {!complete && (
-          <div className="cv-lock-missing">
-            <p>Il manque :</p>
+        <p translate="no">{[`${firstName || ''} ${lastName || ''}`.trim(), title].filter(Boolean).join(', ')}</p>
+        {complete ? (
+          <span className="cv-lock-ready"><Check size={14} strokeWidth={3} aria-hidden="true" /> CV complet</span>
+        ) : (
+          <>
+            <div className="cv-lock-level"><span style={{ width: `${percent}%` }} /></div>
+            <p className="cv-lock-missing"><strong>Rempli à {percent} %.</strong> <span>Il manque :</span></p>
             <ul>{checks.filter((check) => !check.ok).map((check) => <li key={check.id}>{check.label}</li>)}</ul>
-          </div>
+          </>
         )}
       </div>
       {complete
         ? <button type="button" className="app-btn app-btn--yellow" onClick={() => onSelect(savedCv)} disabled={disabled}>{isBusy ? <><Loader2 size={17} className="spin-animate" aria-hidden="true" /> Un instant…</> : 'Utiliser ce CV'}</button>
         : <Link to="/mes-cv" className="app-btn"><PencilLine size={16} aria-hidden="true" /> Compléter ce CV</Link>}
     </article>
+  )
+}
+
+/** Cadenas en relief : l'anse est levée quand un CV est complet, enfoncée sinon. */
+function Padlock({ isOpen }) {
+  return (
+    <svg className="cv-lock-icon" viewBox="0 0 160 176" role="img" aria-label={isOpen ? 'Cadenas ouvert' : 'Cadenas fermé'}>
+      <defs>
+        <linearGradient id="cadenas-corps" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFEE8F" /><stop offset=".45" stopColor="#FFE14D" /><stop offset="1" stopColor="#F5C61C" /></linearGradient>
+        <linearGradient id="cadenas-anse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#4A586B" /><stop offset=".5" stopColor="#1B2738" /><stop offset="1" stopColor="#0B1320" /></linearGradient>
+        <radialGradient id="cadenas-ombre"><stop offset="0" stopColor="#0B1320" stopOpacity=".28" /><stop offset="1" stopColor="#0B1320" stopOpacity="0" /></radialGradient>
+      </defs>
+      <ellipse cx="80" cy="164" rx="66" ry="10" fill="url(#cadenas-ombre)" />
+      <g fill="none" strokeLinecap="round" transform={isOpen ? 'translate(0 -4) rotate(24 112 76)' : undefined}>
+        <path d="M48 84V54a32 32 0 0 1 64 0v30" stroke="url(#cadenas-anse)" strokeWidth="15" />
+        <path d="M44 70V54a36 36 0 0 1 22-33" stroke="#fff" strokeOpacity=".38" strokeWidth="3" />
+      </g>
+      <rect x="18" y="74" width="124" height="88" rx="24" fill="#C99A06" />
+      <rect x="18" y="68" width="124" height="88" rx="24" fill="url(#cadenas-corps)" />
+      <path d="M40 74h80" stroke="#fff" strokeOpacity=".75" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="80" cy="106" r="10" fill="#0B1320" />
+      <path d="M80 108v18" stroke="#0B1320" strokeWidth="9" strokeLinecap="round" />
+    </svg>
   )
 }
 
@@ -39,6 +62,7 @@ function CvChoice({ savedCv, disabled, isBusy, onSelect }) {
 export default function CandidatureLock({ savedCvs, error, onSelect }) {
   const [busyId, setBusyId] = useState(null)
   const isReady = (savedCvs || []).some((savedCv) => getCvCompleteness(savedCv.cv).complete)
+  const isLocked = savedCvs && !isReady
 
   const handleSelect = async (savedCv) => {
     setBusyId(savedCv.id)
@@ -48,14 +72,9 @@ export default function CandidatureLock({ savedCvs, error, onSelect }) {
   return (
     <main className="cv-lock-page" aria-labelledby="cv-lock-title">
       <header className="cv-lock-hero">
-        <svg className="cv-lock-icon" viewBox="0 0 64 72" aria-hidden="true">
-          <path d="M18 34V22a14 14 0 0 1 28 0v12" fill="none" stroke="#0B1320" strokeWidth="6" strokeLinecap="round" />
-          <rect x="6" y="30" width="52" height="38" rx="11" fill="#FFE14D" />
-          <circle cx="32" cy="46" r="4.5" fill="#0B1320" />
-          <path d="M32 47v8" stroke="#0B1320" strokeWidth="4.5" strokeLinecap="round" />
-        </svg>
-        <h1 id="cv-lock-title">{savedCvs && !isReady ? 'Il vous faut d’abord un CV complet' : 'Choisissez le CV qui postule'}</h1>
-        <p>{savedCvs && !isReady ? 'Dès qu’un de vos CV est complet, les offres et vos candidatures s’ouvrent ici.' : 'Il sera joint à vos candidatures. Vous pourrez en changer quand vous voulez.'}</p>
+        <div className="cv-lock-stage">{savedCvs && <Padlock isOpen={isReady} />}</div>
+        <h1 id="cv-lock-title" className="mission-display">{isLocked ? <>Il vous faut d’abord <mark>un CV complet</mark></> : <>Choisissez le CV <mark>qui postule</mark></>}</h1>
+        <p>{isLocked ? 'Dès qu’un de vos CV est complet, le cadenas s’ouvre : les offres et vos candidatures sont ici.' : 'Il sera joint à vos candidatures. Vous pourrez en changer quand vous voulez.'}</p>
       </header>
 
       <section className="cv-lock-picker" aria-label="Mes CV">

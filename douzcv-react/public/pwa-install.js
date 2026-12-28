@@ -50,7 +50,7 @@
     style.id = 'douzcv-install-style'
     style.textContent = [
       '.douzcv-install{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;',
-      'padding:18px;background:#0B1320;color:#FFF5E1;border-radius:22px;box-shadow:0 24px 50px -14px rgba(11,19,32,.6);',
+      'padding:18px;background:#FFFFFF;color:#0B1320;border:1px solid #E3E1DA;border-radius:22px;box-shadow:0 24px 50px -14px rgba(11,19,32,.35);',
       'font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;transform:translateY(130%);opacity:0;visibility:hidden;',
       'transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility .35s;max-width:440px;margin:0 auto}',
       '.douzcv-install.is-visible{transform:none;opacity:1;visibility:visible}',
@@ -60,13 +60,13 @@
       '.douzcv-install-head{display:flex;align-items:center;gap:14px;padding-right:36px}',
       '.douzcv-install img{width:56px;height:56px;border-radius:14px;flex:0 0 56px}',
       '.douzcv-install-title{font-size:18px;font-weight:800;line-height:1.25;margin:0}',
-      '.douzcv-install-sub{font-size:14.5px;line-height:1.45;color:#D5D8DE;margin:4px 0 0}',
+      '.douzcv-install-sub{font-size:14.5px;line-height:1.45;color:#3B4757;margin:4px 0 0}',
       '.douzcv-install-actions{display:flex;gap:10px;margin-top:16px}',
       '.douzcv-install button{font-family:inherit;cursor:pointer}',
       '.douzcv-install-btn{flex:1;min-height:50px;padding:0 18px;border-radius:999px;border:0;background:#FFE14D;color:#0B1320;font-size:16px;font-weight:800}',
-      '.douzcv-install-done{min-height:50px;padding:0 14px;border:0;background:none;color:#FFF5E1;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}',
-      '.douzcv-install-close{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#FFF5E1;font-size:24px;line-height:1}',
-      '.douzcv-install button:focus-visible{outline:3px solid #FFF5E1;outline-offset:2px}',
+      '.douzcv-install-done{min-height:50px;padding:0 14px;border:0;background:none;color:#0B1320;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}',
+      '.douzcv-install-close{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#0B1320;font-size:24px;line-height:1}',
+      '.douzcv-install button:focus-visible{outline:3px solid #0B1320;outline-offset:2px}',
       '@media (prefers-reduced-motion:reduce){.douzcv-install{transition:none}}'
     ].join('')
     document.head.appendChild(style)

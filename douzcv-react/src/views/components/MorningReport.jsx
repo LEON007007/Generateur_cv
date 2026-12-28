@@ -1,18 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useUser } from '@clerk/react'
-import { ArrowRight, BellRing, Check, CheckCircle2, ChevronDown, ChevronsRight, Clock, FileText, FlaskConical, Laptop, Loader2, Lock, Mail, MapPin, Power, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { ArrowRight, BellRing, Check, CheckCircle2, ChevronDown, Clock, FileText, FlaskConical, Laptop, Loader2, Lock, Mail, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { getGmailStatus } from '../../controllers/gmailController'
 import { uploadAutoCv } from '../../controllers/autoCvController'
 import { listMorningReports, previewMorningReport, removeQueuedSend, saveMorningSettings, sendTrialEmail } from '../../controllers/matinController'
 import { listSavedCvs } from '../../controllers/savedCvController'
 import { useAutoSends } from '../../models/autoSendStore'
-import { replacesRunning } from '../../models/morningReport'
+import { nextMorning, replacesRunning, returnBefore } from '../../models/morningReport'
 import AiLogo from './AiLogo'
 import AppDialog from './AppDialog'
 import AutoSends from './AutoSends'
 import GmailConnectDialog from './GmailConnectDialog'
 import MorningReportCard from './MorningReportCard'
 import ReviewList from './ReviewList'
+import RunningAutomation from './RunningAutomation'
 import TickCard from './TickCard'
 import '../styles/morning.css'
 
@@ -33,29 +34,8 @@ const STEPS = [
   { icon: Send, text: 'Il vous les montre, ou il postule à votre place. C’est vous qui décidez.' }
 ]
 const MODE_TEXT = { live: 'douzCv postule pour vous', off: 'vous recevez les offres', test: 'essai, rien ne part aux recruteurs' }
-/** Le rapport part à 7 h, heure de Douala. */
-const nextMorning = () => ((new Date().getUTCHours() + 1) % 24 < 7 ? 'ce matin' : 'demain matin')
 const shortDay = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const dayFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-// Les envois s'arrêtent après 48 h sans visite (applyPause sur le serveur, envoi_claim dans la base).
-// Heure annoncée : 47 h, car la visite n'est notée qu'une fois par heure (NotificationBell).
-const returnFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric' })
-const returnBefore = () => {
-  const limit = new Date(Date.now() + 47 * 3600000)
-  if (!limit.getHours()) limit.setHours(-1) // « 23 h » la veille : « 0 h » prête à confusion
-  return returnFormat.format(limit)
-}
-
-/** Ce que douzCv fait en ce moment, en une phrase. */
-const statusOf = (settings, gmail) => {
-  const { enabled, apply_mode: mode, apply_max: max } = settings
-  if (!enabled) return { label: 'Éteint', title: 'Laissez douzCv chercher pour vous', text: 'Voici comment ça marche :' }
-  if (mode !== 'off' && !gmail.connected) return { label: 'En attente', tone: 'warning', title: 'Il reste une chose : votre Gmail', text: 'Vos messages partent de votre adresse Gmail. Connectez-la, et tout démarre.' }
-  if (mode === 'live') return { label: 'En marche', tone: 'on', title: 'douzCv postule pour vous', text: max > 1 ? `Chaque jour, votre CV part chez ${max} recruteurs au maximum. Vous n’avez rien à faire.` : 'Chaque jour, votre CV part chez un recruteur au maximum. Vous n’avez rien à faire.' }
-  if (mode === 'test') return { label: 'Essai en cours', tone: 'trial', title: 'Pour l’instant, c’est un essai', text: 'Les messages arrivent dans votre boîte mail. Lisez-les, et voyez s’ils vous plaisent.' }
-  return { label: 'En marche', tone: 'on', title: 'Vos offres arrivent chaque matin', text: 'À 7 h, dans votre boîte mail et dans la cloche, en haut de l’écran. C’est vous qui postulez.' }
-}
-
 /** Résultat d'une action, là où la personne regarde : vert ou rouge, jamais une petite ligne. */
 function Flash({ message, flashRef }) {
   if (!message) return null
@@ -66,7 +46,7 @@ function Flash({ message, flashRef }) {
 /**
  * Onglet « Envoi automatique ». Ordre : ce qui se passe, ce qui bloque, ce qui attend un accord, les offres trouvées, puis les réglages.
  */
-export default function MorningReport({ settings, defaultCvId, onChange }) {
+export default function MorningReport({ settings, defaultCvId, startOnForm, onChange }) {
   const { user } = useUser()
   const gmail = getGmailStatus(user)
   const [cvs, setCvs] = useState([])
@@ -98,7 +78,9 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
     const failed = (error) => setMessage({ error: true, text: error.message })
     listSavedCvs().then(setCvs, failed)
     loadSends().catch(failed)
-    listMorningReports().then(setReports, failed)
+    // « Modifier » touché depuis les offres : on arrive sur le formulaire, une fois ce qui est au-dessus affiché.
+    listMorningReports().then(setReports, failed).then(() => { if (startOnForm) openSettings() })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadSends])
 
   const lockOf = (mode) => (mode !== 'off' && !gmail.connected ? 'Connectez d’abord votre Gmail.' : '')
@@ -177,11 +159,6 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
     if (replacesRunning(settings, form) && (form.apply_mode !== 'live' || consent)) setIsReplacing(true)
     else launch()
   }
-  const stop = () => run('stop', async () => {
-    onChange(await saveMorningSettings(user.id, { enabled: false }))
-    await loadSends()
-    finish('C’est arrêté. douzCv n’envoie plus rien.')
-  })
   const removeSend = (id) => run('remove', async () => { await removeQueuedSend(id); await loadSends() })
   const sendTrial = () => run('trial', async () => {
     if (replacesRunning(settings, form)) throw new Error('Un envoi est déjà en cours. Validez d’abord vos changements, puis demandez l’exemple.')
@@ -202,58 +179,55 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
     show(offersRef)
   })
 
-  const status = statusOf(settings, gmail)
-  const isBlocked = status.tone === 'warning'
   const isApplying = settings.enabled && settings.apply_mode !== 'off'
+  const isBlocked = isApplying && !gmail.connected
   const isTrial = isApplying && settings.apply_mode === 'test' && gmail.connected
   const titleOf = (id) => cvs.find((cv) => cv.id === id)?.title || '…'
   const cvTitle = titleOf(settings.cv_id)
   // Deux CV peuvent porter le même titre : la date les départage.
   const cvName = (cv) => (cvs.some((other) => other !== cv && other.title === cv.title) ? `${cv.title} (${shortDay.format(new Date(cv.updatedAt))})` : cv.title)
-  const place = [[settings.city, settings.country].filter(Boolean).join(', '), settings.remote ? 'télétravail' : ''].filter(Boolean).join(' et ')
   const queuedCount = sends.filter((send) => send.status === 'queued').length
   // Les offres demandées à l'instant passent devant celles de 7 h.
   const todayReport = reports[0]?.day === new Date().toISOString().slice(0, 10) ? reports[0] : null
   const shown = preview || todayReport
   const history = reports.filter((report) => report !== shown)
+  const refresh = (
+    <button type="button" className={`app-btn ${isStopped ? 'app-btn--yellow' : 'app-btn--ghost'}`} onClick={showOffers} disabled={Boolean(busy) || !form.cv_id}>
+      {busy === 'preview' ? <Loader2 size={17} className="spin-animate" aria-hidden="true" /> : <RefreshCw size={17} aria-hidden="true" />}
+      {busy === 'preview' ? 'Recherche (environ 40 s)…' : shown ? 'Actualiser' : 'Voir mes offres'}
+    </button>
+  )
+  const edit = <button type="button" className="app-btn app-btn--ghost" onClick={openSettings}><SlidersHorizontal size={17} aria-hidden="true" /> {isStopped ? 'Choisir mes réglages' : 'Modifier'}</button>
   return (
-    <section className="morning" aria-labelledby="morning-title" ref={topRef}>
-      <div className="morning-card morning-status">
-        <p className={`morning-status-label${status.tone ? ` is-${status.tone}` : ''}`}>{status.label}</p>
-        <h2 id="morning-title">{status.title}</h2>
-        <p>{status.text}</p>
-        {isStopped && <ol className="morning-steps">{STEPS.map(({ icon: Icon, text }) => <li key={text}><Icon size={20} aria-hidden="true" /> <span>{text}</span></li>)}</ol>}
-        {!isStopped && (
-          <div className="morning-cv">
-            <span className="morning-arrow" aria-hidden="true"><ChevronsRight size={20} strokeWidth={2.6} /></span>
-            <p><span>Il cherche avec ce CV</span> <strong translate="no">{cvTitle}</strong></p>
-            <button type="button" className="app-btn morning-cv-change" onClick={changeCv}><FileText size={16} aria-hidden="true" /> Changer de CV</button>
-          </div>
-        )}
-        {!isStopped && place && <p className="morning-place"><MapPin size={16} aria-hidden="true" /> {place}</p>}
-        {isTrial && (
-          <div className="morning-notice is-green">
-            <ShieldCheck size={20} aria-hidden="true" />
-            <p><strong>Les recruteurs ne reçoivent rien</strong> pendant l’essai. Les messages vous plaisent ?</p>
-            <button type="button" className="app-btn app-btn--primary" onClick={goLive}><Send size={16} aria-hidden="true" /> Écrire aux recruteurs</button>
-          </div>
-        )}
-        {isApplying && gmail.connected && (
-          <div className="morning-notice">
-            <Clock size={20} aria-hidden="true" />
-            <p>Ouvrez douzCv avant <strong>{deadline}</strong>. Après 2 jours sans vous voir, il arrête d’envoyer.</p>
-          </div>
-        )}
-        <div className="morning-status-actions">
-          {isBlocked && <button type="button" className="app-btn app-btn--yellow" onClick={() => setIsConnectOpen(true)}><Mail size={17} aria-hidden="true" /> Connecter Gmail</button>}
-          <button type="button" className={`app-btn ${isBlocked ? 'app-btn--ghost' : 'app-btn--yellow'}`} onClick={showOffers} disabled={Boolean(busy) || !form.cv_id}>
-            {busy === 'preview' ? <Loader2 size={17} className="spin-animate" aria-hidden="true" /> : <RefreshCw size={17} aria-hidden="true" />}
-            {busy === 'preview' ? 'Recherche (environ 40 s)…' : shown ? 'Actualiser' : 'Voir mes offres'}
-          </button>
-          <button type="button" className="app-btn app-btn--ghost" onClick={openSettings}><SlidersHorizontal size={17} aria-hidden="true" /> {isStopped ? 'Choisir mes réglages' : 'Modifier'}</button>
-          {!isStopped && <button type="button" className="app-btn morning-stop" onClick={stop} disabled={Boolean(busy)}><Power size={17} aria-hidden="true" /> Arrêter</button>}
+    <section className="morning" aria-label="Envoi automatique" ref={topRef}>
+      {isStopped ? (
+        <div className="morning-card morning-status">
+          <p className="morning-status-label">Éteint</p>
+          <h2 id="morning-title">Laissez douzCv chercher pour vous</h2>
+          <p>Voici comment ça marche :</p>
+          <ol className="morning-steps">{STEPS.map(({ icon: Icon, text }) => <li key={text}><Icon size={20} aria-hidden="true" /> <span>{text}</span></li>)}</ol>
+          <div className="morning-status-actions">{refresh}{edit}</div>
         </div>
-      </div>
+      ) : (
+        <RunningAutomation
+          settings={settings} onChange={onChange} onStopped={() => finish('C’est arrêté. douzCv n’envoie plus rien.')} onEdit={openSettings} onChangeCv={changeCv}
+          actions={<>{isBlocked && <button type="button" className="app-btn app-btn--yellow run-first" onClick={() => setIsConnectOpen(true)}><Mail size={17} aria-hidden="true" /> Connecter Gmail</button>}{edit}{refresh}</>}
+        >
+          {isTrial && (
+            <div className="morning-notice is-green">
+              <ShieldCheck size={20} aria-hidden="true" />
+              <p><strong>Les recruteurs ne reçoivent rien</strong> pendant l’essai. Les messages vous plaisent ?</p>
+              <button type="button" className="app-btn app-btn--primary" onClick={goLive}><Send size={16} aria-hidden="true" /> Écrire aux recruteurs</button>
+            </div>
+          )}
+          {isApplying && gmail.connected && (
+            <div className="morning-notice">
+              <Clock size={20} aria-hidden="true" />
+              <p>Ouvrez douzCv avant <strong>{deadline}</strong>. Après 2 jours sans vous voir, il arrête d’envoyer.</p>
+            </div>
+          )}
+        </RunningAutomation>
+      )}
       {message && !['save', 'trial'].includes(message.at) && <Flash message={message} flashRef={flashRef} />}
 
       {!gmail.connected && !isBlocked && (

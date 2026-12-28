@@ -4,7 +4,7 @@
    titres et les surfaces « papier » de chaque page.
    Les modèles de CV (aperçus et exports) ne sont pas touchés.
    ───────────────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500;700&family=Permanent+Marker&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
   --color-primary: #0B1320;
@@ -21,7 +21,7 @@
   --color-text-main: #0B1320;
   --color-text-muted: #566273;
   --color-border: rgba(11, 19, 32, 0.14);
-  --color-border-focus: #0B1320;
+  --color-border-focus: #C9A900;
 
   --m-ink: #0B1320;
   --m-ink-soft: #3B4757;
@@ -31,8 +31,6 @@
   --m-kraft: #E6D8BC;
   --m-paper: #FFFDF8;
   --m-display: 'Anton', 'Impact', sans-serif;
-  --m-marker: 'Permanent Marker', cursive;
-  --m-mono: 'JetBrains Mono', monospace;
   /* Traits fins : --m-line pour les cartes, --m-line-strong pour les boutons et les champs.
      Le contour noir est réservé au bouton principal (jaune). */
   --m-line: rgba(11, 19, 32, 0.11);
@@ -49,6 +47,8 @@ html, body {
 
 /* Cadre de sélection au clavier seulement : pointer.js pose data-pointer au clic, la touche Tab le retire.
    Les champs de saisie n'ont jamais de cadre noir : un navigateur les croit « au clavier » même après un clic. */
+/* Sans cette couleur de départ, le cadre passe du noir au jaune pendant la transition du champ. */
+input, textarea, select { outline-color: var(--m-yellow); }
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
   outline: 3px solid var(--m-yellow);
   outline-offset: 2px;
@@ -91,7 +91,7 @@ html[data-pointer] :focus { outline: none !important; }
   text-transform: none !important;
   color: var(--color-text-muted) !important;
 }
-.cover-letter-section-kicker { font-family: var(--m-mono); color: var(--color-accent-ink); }
+.cover-letter-section-kicker { color: var(--color-accent-ink); }
 
 /* ── En-tête ──────────────────────────────────────────────────── */
 .app-header {
@@ -225,7 +225,7 @@ html[data-pointer] :focus { outline: none !important; }
   border-color: rgba(11, 19, 32, 0.22);
 }
 .input-field:focus,
-.login-input:focus { border-color: var(--m-ink); box-shadow: 0 0 0 3px var(--m-yellow); }
+.login-input:focus { border-color: var(--color-border-focus); box-shadow: 0 0 0 3px var(--m-yellow); }
 
 /* ── Surfaces papier ─────────────────────────────────────────── */
 .card,
@@ -275,7 +275,7 @@ html[data-pointer] :focus { outline: none !important; }
 .job-period-button:hover:not(:disabled) { background: var(--m-yellow); transform: translateY(-1px); }
 .job-period-button:disabled { opacity: .55; cursor: wait; }
 .job-period-label { font-family: var(--m-display); font-size: 20px; letter-spacing: .5px; line-height: 1; text-transform: uppercase; }
-.job-period-count { min-width: 26px; padding: 2px 7px; border-radius: 999px; color: var(--m-paper); background: var(--m-ink); font-family: var(--m-mono); font-size: 12px; font-weight: 700; text-align: center; }
+.job-period-count { min-width: 26px; padding: 2px 7px; border-radius: 999px; color: var(--m-paper); background: var(--m-ink); font-size: 12px; font-weight: 700; text-align: center; }
 .job-period-button.is-active,
 .job-period-button.is-active:hover:not(:disabled) { color: var(--m-yellow); background: var(--m-ink); }
 .job-period-button.is-active .job-period-count { color: var(--m-ink); background: var(--m-yellow); }

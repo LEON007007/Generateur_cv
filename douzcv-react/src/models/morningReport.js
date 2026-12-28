@@ -41,3 +41,44 @@ export function readReport({ body = '' }) {
 /** Les réglages à l'écran lancent-ils un autre envoi que celui qui tourne ? Un seul marche à la fois : l'ancien doit s'arrêter d'abord. */
 export const replacesRunning = (settings, form) => Boolean(settings.enabled)
   && ['cv_id', 'country', 'city', 'apply_mode'].some((field) => (settings[field] || '').trim() !== (form[field] || '').trim())
+
+const HOUR = 3600000
+const TEN_PAST = HOUR / 6
+const dayOf = (time) => new Date(time).toISOString().slice(0, 10)
+
+/**
+ * La journée de l'envoi automatique : `gone`, ce qui est parti aujourd'hui, et `planned`, ce qui va partir ({ …, at }).
+ * Mêmes règles que envoi_claim (base) : un passage par heure de 7 h 10 à 17 h 10 UTC (8 h 10 à 18 h 10 à Douala), 55 minutes
+ * entre deux messages, `apply_max` par jour, la meilleure note d'abord, et rien qui attende depuis plus de 2 jours.
+ */
+export function sendingDay(sends, { apply_mode: mode, apply_max: max }, now = Date.now()) {
+  const mine = sends.filter((send) => send.mode === mode)
+  const started = mine.filter((send) => send.sent_at).map((send) => ({ ...send, at: Date.parse(send.sent_at) })).sort((a, b) => a.at - b.at)
+  const gone = started.filter(({ at }) => dayOf(at) === dayOf(now))
+  const waiting = mine.filter((send) => send.status === 'queued').sort((a, b) => b.score - a.score || Date.parse(a.created_at) - Date.parse(b.created_at))
+  const perDay = { [dayOf(now)]: gone.length }
+  const planned = []
+  let last = started.at(-1)?.at ?? 0
+  for (let at = Math.floor((now - TEN_PAST) / HOUR) * HOUR + HOUR + TEN_PAST; at < now + 48 * HOUR; at += HOUR) {
+    const hour = new Date(at).getUTCHours()
+    if (hour < 7 || hour > 17 || (perDay[dayOf(at)] || 0) >= max || at - last < 55 * 60000) continue
+    const next = waiting.findIndex((send) => at - Date.parse(send.created_at) < 48 * HOUR)
+    if (next < 0) break
+    planned.push({ ...waiting.splice(next, 1)[0], at })
+    perDay[dayOf(at)] = (perDay[dayOf(at)] || 0) + 1
+    last = at
+  }
+  return { gone, planned }
+}
+
+/** Le rapport part à 7 h, heure de Douala. */
+export const nextMorning = () => ((new Date().getUTCHours() + 1) % 24 < 7 ? 'ce matin' : 'demain matin')
+
+// Les envois s'arrêtent après 48 h sans visite (applyPause sur le serveur, envoi_claim dans la base).
+// Heure annoncée : 47 h, car la visite n'est notée qu'une fois par heure (NotificationBell).
+const returnFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric' })
+export const returnBefore = () => {
+  const limit = new Date(Date.now() + 47 * HOUR)
+  if (!limit.getHours()) limit.setHours(-1) // « 23 h » la veille : « 0 h » prête à confusion
+  return returnFormat.format(limit)
+}

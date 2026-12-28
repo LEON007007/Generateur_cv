@@ -127,7 +127,7 @@
 }
 .app-field textarea { min-height: 160px; resize: vertical; line-height: 1.5; }
 .app-field input:focus,
-.app-field textarea:focus { border-color: var(--m-ink); box-shadow: 0 0 0 3px var(--m-yellow); }
+.app-field textarea:focus { border-color: var(--color-border-focus); box-shadow: 0 0 0 3px var(--m-yellow); }
 .app-field-error { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--m-alert); }
 
 /* ── Notification ────────────────────────────────────────────── */

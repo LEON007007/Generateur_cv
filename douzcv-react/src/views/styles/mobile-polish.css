@@ -191,10 +191,6 @@
     background: #fff !important;
   }
 
-  /* Lettre : Modifier, Aperçu et Télécharger tiennent sur la même ligne, dès 320 px. */
-  .app-shell .cover-letter-mobile-tabs .mobile-tab-btn { padding-inline: 6px !important; white-space: nowrap; }
-  .app-shell .cover-letter-mobile-tabs .app-btn { flex: none; min-height: 44px; padding: 0 14px; }
-  .app-shell .cover-letter-top .app-btn { display: none; }
 
   /* Champs : 16 px minimum pour éviter le zoom automatique sur iPhone ; la lettre garde ses vraies tailles d'imprimé. */
   .app-shell .input-field,
@@ -573,9 +569,9 @@
   }
 }
 
-/* Boutons de l'éditeur (Importer, Enregistrer, Exporter) : même hauteur, même bordure,
-   même largeur minimale, en desktop comme en mobile */
-.app-shell .editor-subheader-actions .btn-subheader-action {
+/* Boutons de l'éditeur (Importer, Enregistrer, Exporter) et de la lettre (Modifier, Aperçu, Exporter) :
+   même hauteur, même bordure, même largeur minimale, en desktop comme en mobile */
+.app-shell :is(.editor-subheader-actions, .cover-letter-mobile-tabs, .cover-letter-top) .btn-subheader-action {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -592,8 +588,16 @@
   white-space: nowrap;
 }
 
+/* Lettre : la vue affichée est en jaune, l'autre en blanc, comme Enregistrer et Importer. */
+.app-shell .cover-letter-tab { border: 1px solid var(--m-line-strong); color: var(--m-ink); background: #fff; }
+.app-shell .cover-letter-tab[aria-pressed="true"] { border-color: transparent; background: var(--m-yellow); }
+
+@media (max-width: 900px) {
+  .app-shell .cover-letter-mobile-tabs .btn-subheader-action { flex: 1 1 0; }
+  .app-shell .cover-letter-top .btn-subheader-action { display: none; }
+}
 @media (max-width: 768px) {
-  .app-shell .editor-subheader-actions .btn-subheader-action {
+  .app-shell :is(.editor-subheader-actions, .cover-letter-mobile-tabs) .btn-subheader-action {
     flex: 1 1 0 !important;
     min-width: 0;
     height: 58px;
@@ -602,7 +606,7 @@
     border-radius: 16px !important;
   }
   /* Trois tuiles égales : l'icône au-dessus du mot, « Mettre à jour » ne touche plus les bords. */
-  .app-shell .editor-subheader-actions .btn-subheader-action svg { width: 19px; height: 19px; }
+  .app-shell :is(.editor-subheader-actions, .cover-letter-mobile-tabs) .btn-subheader-action svg { width: 19px; height: 19px; }
 }
 
 /* Exporter : la barre de zoom reste avec l'aperçu au lieu de couvrir les choix de format, et les noms s'affichent en entier. */

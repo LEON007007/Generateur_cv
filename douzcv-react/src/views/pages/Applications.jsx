@@ -28,6 +28,8 @@ export default function Applications() {
   // null : réglages de l'envoi automatique pas encore chargés.
   const [morningSettings, setMorningSettings] = useState(null)
   const [morningError, setMorningError] = useState('')
+  const [isEditingMorning, setIsEditingMorning] = useState(false) // onglet ouvert par « Modifier »
+  const openMorning = (edit) => { setIsEditingMorning(edit); setView('morning') }
   const [savedCvs, setSavedCvs] = useState(null)
   const [lockError, setLockError] = useState('')
   // Fenêtre d'envoi : { application } (✉ d'une offre ou d'une candidature), { application: null } (nouvel e-mail)
@@ -179,7 +181,7 @@ export default function Applications() {
             role="tab"
             aria-selected={view === id}
             className={`applications-view-tab${view === id ? ' is-active' : ''}`}
-            onClick={() => setView(id)}
+            onClick={() => { setIsEditingMorning(false); setView(id) }}
           >
             <Icon size={16} aria-hidden="true" /><span>{label}</span>
             {count > 0 && <span className="applications-tab-count">{count}</span>}
@@ -188,7 +190,7 @@ export default function Applications() {
         ))}
       </div>
 
-      {view === 'offers' && <AutopilotCard settings={morningSettings} onOpen={() => setView('morning')} onDirect={() => setIsDirectOpen(true)} />}
+      {view === 'offers' && <AutopilotCard settings={morningSettings} onChange={setMorningSettings} onOpen={() => openMorning(false)} onEdit={() => openMorning(true)} onDirect={() => setIsDirectOpen(true)} />}
       {view === 'offers' && (
         <JobOffersBoard
           applications={applications}
@@ -198,7 +200,7 @@ export default function Applications() {
         />
       )}
       {view === 'morning' && (morningSettings ? (
-        <MorningReport settings={morningSettings} defaultCvId={applicationCv.cvId} onChange={setMorningSettings} />
+        <MorningReport settings={morningSettings} defaultCvId={applicationCv.cvId} startOnForm={isEditingMorning} onChange={setMorningSettings} />
       ) : morningError ? (
         <p className="mycv-error" role="alert">{morningError} <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={loadMorningSettings}>Réessayer</button></p>
       ) : (

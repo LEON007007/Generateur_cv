@@ -33,7 +33,7 @@ export default function CvSheet({ template, fontFamily, personalInfo, experience
 
   const entry = (item, role, place) => {
     const period = dateRange(item)
-    const title = { fontSize: s.role, fontWeight: 700, color: DARK, margin: 0, lineHeight: 1.35 }
+    const title = { fontFamily: 'inherit', fontSize: s.role, fontWeight: 700, color: DARK, margin: 0, lineHeight: 1.35 }
     const heading = (
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '16px' }}>
         <h3 style={title}>{role}{s.entry === 'line' && place && <span style={{ fontWeight: 400 }}>, {place}</span>}</h3>

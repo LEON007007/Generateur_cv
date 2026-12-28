@@ -536,7 +536,7 @@ export default function Export() {
               Importer un CV existant (JSON)
             </h4>
             <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginBottom: '12px', lineHeight: '1.4' }}>
-              Restaurez toutes vos informations instantanément à partir d'un fichier <code>.json</code> préalablement sauvegardé.
+              Restaurez toutes vos informations instantanément à partir d'un fichier .json préalablement sauvegardé.
             </p>
             <input 
               type="file" 

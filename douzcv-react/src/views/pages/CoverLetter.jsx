@@ -56,7 +56,7 @@ function DownloadDialog({ isEmpty, onDownload, onWrite, onClose }) {
     )
   }
   return (
-    <AppDialog title="Télécharger la lettre" description="Dans quel format la voulez-vous ?" onClose={onClose} busy={Boolean(busy)}>
+    <AppDialog title="Exporter la lettre" description="Dans quel format la voulez-vous ?" onClose={onClose} busy={Boolean(busy)}>
       <div className="letter-formats">
         {FORMATS.map(({ id, name, help, icon: Icon }) => (
           <button key={id} type="button" className={`letter-format letter-format--${id}`} onClick={() => download(id)} disabled={Boolean(busy)}>
@@ -206,21 +206,23 @@ export default function CoverLetter() {
         <button
           type="button"
           onClick={() => setMobileTab('edit')}
-          className={`mobile-tab-btn ${mobileTab === 'edit' ? 'active' : ''}`}
+          className="btn-subheader-action cover-letter-tab"
+          aria-pressed={mobileTab === 'edit'}
         >
-          <Edit3 size={16} />
+          <Edit3 size={15} aria-hidden="true" />
           Modifier
         </button>
         <button
           type="button"
           onClick={() => setMobileTab('preview')}
-          className={`mobile-tab-btn ${mobileTab === 'preview' ? 'active' : ''}`}
+          className="btn-subheader-action cover-letter-tab"
+          aria-pressed={mobileTab === 'preview'}
         >
-          <Eye size={16} />
+          <Eye size={15} aria-hidden="true" />
           Aperçu
         </button>
-        <button type="button" className="app-btn app-btn--yellow" onClick={() => setIsDownloadOpen(true)}>
-          <Download size={17} aria-hidden="true" /> Télécharger
+        <button type="button" className="btn-subheader-action btn-primary" onClick={() => setIsDownloadOpen(true)}>
+          <Download size={15} aria-hidden="true" /> Exporter
         </button>
       </div>
 
@@ -230,8 +232,8 @@ export default function CoverLetter() {
             <ArrowLeft size={16} />
             Éditeur CV
           </Link>
-          <button type="button" className="app-btn app-btn--yellow" onClick={() => setIsDownloadOpen(true)}>
-            <Download size={17} aria-hidden="true" /> Télécharger
+          <button type="button" className="btn-subheader-action btn-primary" onClick={() => setIsDownloadOpen(true)}>
+            <Download size={15} aria-hidden="true" /> Exporter
           </button>
         </div>
 
@@ -438,7 +440,7 @@ export default function CoverLetter() {
         )}
 
         <button type="button" className="app-btn app-btn--yellow cover-letter-download" onClick={() => setIsDownloadOpen(true)}>
-          <Download size={18} aria-hidden="true" /> Télécharger la lettre
+          <Download size={18} aria-hidden="true" /> Exporter la lettre
         </button>
       </aside>
 

@@ -65,7 +65,7 @@
 .am-job strong, .am-job span { display: block; }
 .am-job strong { padding-right: 84px; font-size: 18px; line-height: 1.25; }
 .am-job span { margin-top: 3px; color: var(--m-ink-soft); font-size: 14.5px; }
-.am-job b { position: absolute; top: 50%; right: 14px; padding: 5px 10px; background: var(--m-yellow); font: 400 15px/1.2 var(--m-marker); transform: translateY(-50%) rotate(-4deg); }
+.am-job b { position: absolute; top: 50%; right: 14px; padding: 5px 10px; background: var(--m-yellow); font: 800 15px/1.2 var(--font-body); transform: translateY(-50%) rotate(-4deg); }
 .am-job:nth-of-type(1) { top: 0; --r: -2deg; }
 .am-job:nth-of-type(2) { top: 23%; --r: 1.4deg; --d: .12s; }
 .am-job:nth-of-type(3) { top: 46%; --r: -1deg; --d: .24s; }

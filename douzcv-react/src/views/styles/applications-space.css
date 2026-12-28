@@ -255,8 +255,8 @@
 
 /* Résultat de la recherche, dans la même carte que les filtres : une ligne, pas un panneau. */
 .offers-result { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--m-line); }
-.offers-result-title { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--m-ink); font-size: 18px; font-weight: 700; line-height: 1.3; }
-.offers-result-title strong { font-weight: 800; font-variant-numeric: tabular-nums; }
+.offers-result-title { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--m-ink); font-size: 18px; font-weight: 700; line-height: 1.3; }
+.offers-result-title strong { display: inline-grid; box-sizing: border-box; min-width: 48px; height: 48px; padding: 0 9px; place-items: center; border: 3px solid #86EFAC; border-radius: 999px; color: #14532D; background: #F0FDF4; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .offers-result-title svg { flex: none; align-self: center; }
 .offers-result-note { display: flex; grid-column: 1 / -1; align-items: center; gap: 8px; margin: 2px 0 0; color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.4; }
 .offers-result-note.is-warning { color: #9A3412; }
@@ -267,18 +267,13 @@
 .offers-refresh:active svg { rotate: 90deg; }
 .offers-search-panel .offers-tools { align-items: center; margin-top: 14px; }
 .offers-search-panel .offers-chip { min-height: 44px; font-size: 14px; font-weight: 700; }
-.offers-scope { display: flex; flex: none; gap: 8px; margin-right: auto; }
-.offers-scope button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 7px; padding: 0 14px 0 10px; border: 1px solid var(--m-line-strong); border-radius: 999px; color: var(--m-ink); background: #fff; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.offers-scope { display: flex; flex: none; margin-right: auto; padding: 3px; border-radius: 999px; background: #F1F0EB; }
+.offers-scope button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 7px; padding: 0 14px 0 8px; border: 0; border-radius: 999px; color: var(--m-ink-soft); background: transparent; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 /* Icônes des actions : une pastille jaune. */
 .offers-chip svg, .offers-scope svg, .offers-board .offers-details-btn svg { box-sizing: border-box; flex: none; width: 24px; height: 24px; padding: 5px; border-radius: 50%; color: var(--m-ink); background: var(--m-yellow); }
 .offers-chip.is-active svg { background: #fff; }
-.offers-scope b { display: grid; box-sizing: border-box; min-width: 58px; height: 34px; align-items: end; justify-items: center; padding: 0 16px 3px; color: var(--m-ink-soft); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
-/* Section choisie : son nombre est dans un triangle vert clair étiré, la pointe vers le nom. */
-.offers-scope [aria-pressed="true"] { border-color: var(--m-ink); }
-.offers-scope [aria-pressed="true"] b { color: #14532D; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 36' preserveAspectRatio='none'%3E%3Cpath d='M32 4 60 32H4Z' fill='%23BBF7D0' stroke='%23BBF7D0' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; font-weight: 800; animation: offers-triangle .2s cubic-bezier(.23, 1, .32, 1); }
-@media (min-width: 641px) { .offers-scope [aria-pressed="false"] b { align-items: center; padding-bottom: 0; } }
-@keyframes offers-triangle { from { opacity: 0; transform: translateY(6px); } }
-@media (prefers-reduced-motion: reduce) { .offers-scope b { animation: none !important; } }
+.offers-scope b { font-variant-numeric: tabular-nums; }
+.offers-scope [aria-pressed="true"] { color: var(--m-ink); background: #fff; box-shadow: 0 1px 3px rgba(11, 19, 32, .18); }
 .offers-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; padding: 12px 16px; border-radius: 14px; color: #8A1C12; background: #FDECEA; font-size: 15px; font-weight: 600; line-height: 1.45; }
 .offers-error svg { flex: none; }
 .offers-error span { flex: 1 1 200px; }
@@ -291,36 +286,51 @@
   /* Trois colonnes égales pour tout : chaque icône tombe exactement sous celle du dessus. */
   .offers-search-panel .offers-tools, .offers-scope { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .offers-search-panel .offers-tools { align-items: stretch; margin: 12px 0 0; padding: 0; overflow: visible; }
-  .offers-scope { grid-column: 1 / -1; margin: 0; }
+  /* Les bords sont dans les cases : les colonnes restent celles de la ligne du dessous. */
+  .offers-scope { grid-column: 1 / -1; margin: 0; padding: 3px 0; border-radius: 19px; }
   .offers-scope button, .offers-search-panel .offers-chip { display: flex; min-width: 0; min-height: 78px; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 10px 2px; border-radius: 16px; font-size: clamp(12px, 3.6vw, 13.5px); font-weight: 700; line-height: 1.25; text-align: center; white-space: normal; }
-  .offers-scope button { gap: 5px; padding-bottom: 6px; }
+  .offers-scope button { gap: 2px; min-height: 84px; margin: 0 3px; }
+  .offers-scope button svg { margin-bottom: 4px; }
   .offers-scope button:first-child:nth-last-child(2), .offers-chip:has(+ .offers-chip) { grid-column: span 2; }
   .offers-scope svg, .offers-search-panel .offers-chip svg { width: 30px; height: 30px; padding: 7px; }
 }
 
-/* Entrée de l'espace Candidatures : choisir le CV qui postule. */
+/* Entrée de l'espace Candidatures : le cadenas et le titre d'un côté, les CV de l'autre. */
 body:has(.cv-lock-page) { background: #fff; }
-.cv-lock-page { width: min(720px, 100%); margin: 0 auto; padding: clamp(28px, 6vw, 64px) 16px 80px; }
-.cv-lock-hero { margin-bottom: 32px; text-align: center; }
-.cv-lock-icon { display: block; width: 60px; height: auto; margin: 0 auto 18px; }
-.cv-lock-hero h1 { margin: 0; color: var(--m-ink); font-size: clamp(25px, 4.4vw, 34px); font-weight: 700; letter-spacing: -.4px; line-height: 1.2; text-wrap: balance; }
-.cv-lock-hero p { max-width: 46ch; margin: 10px auto 0; color: var(--m-ink-soft); font-size: 16px; line-height: 1.55; text-wrap: balance; }
-.cv-lock-picker { display: grid; gap: 14px; }
-.cv-lock-card { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 16px; border: 1px solid var(--m-line-strong); border-radius: 18px; background: #fff; }
-.cv-lock-thumb { position: relative; align-self: start; aspect-ratio: 210 / 297; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 1px var(--m-line), 0 8px 18px -10px rgba(11, 19, 32, .35); }
-.cv-lock-text h2 { margin: 0; color: var(--m-ink); font-size: 18px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
-.cv-lock-text p { margin: 2px 0 0; color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
-.cv-lock-state { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 3px 11px; border-radius: 999px; color: #7A5200; background: #FFF3C4; font-size: 13px; font-weight: 700; }
-.cv-lock-state.is-ready { color: #14532D; background: #DCFCE7; }
-.cv-lock-missing { margin-top: 12px; }
-.cv-lock-missing ul { margin: 4px 0 0; padding-left: 18px; color: var(--m-ink); font-size: 14.5px; line-height: 1.6; list-style: disc; }
-.cv-lock-card .app-btn { min-height: 46px; }
+.cv-lock-page { display: grid; width: min(1180px, 100%); margin: 0 auto; padding: 28px 16px 40px; }
+.cv-lock-hero { text-align: center; }
+.cv-lock-stage { display: grid; height: 176px; margin-bottom: 16px; place-items: end center; background: radial-gradient(closest-side, #FFF6C9, #FFFBE9 58%, #fff) center / 300px 200px no-repeat; }
+.cv-lock-icon { display: block; width: auto; height: 156px; overflow: visible; }
+.cv-lock-hero h1 { margin: 0; font-size: clamp(34px, 10vw, 44px); line-height: 1.12 !important; text-wrap: balance; }
+.cv-lock-hero p { max-width: 42ch; margin: 14px auto 0; color: var(--m-ink-soft); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+.cv-lock-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; align-content: start; gap: 18px; margin-top: 30px; }
+.cv-lock-card { display: flex; flex-direction: column; width: 100%; max-width: 420px; margin: 0 auto; overflow: hidden; border: 1px solid var(--m-line); border-radius: 22px; background: #fff; box-shadow: 0 24px 44px -30px rgba(11, 19, 32, .45), 0 2px 6px -3px rgba(11, 19, 32, .12); }
+/* La feuille sort du bas de son cadre : on lit le nom et le métier sans ouvrir le CV. */
+.cv-lock-sheet { position: relative; height: 230px; overflow: hidden; border-bottom: 1px solid var(--m-line); background: linear-gradient(#F7F7F5, #ECECE9); }
+.cv-lock-sheet .mycv-thumb-frame { position: absolute; inset: 22px 13% auto; aspect-ratio: 210 / 297; overflow: hidden; border-radius: 5px 5px 0 0; background: #fff; box-shadow: 0 0 0 1px rgba(11, 19, 32, .06), 0 18px 34px -12px rgba(11, 19, 32, .4); }
+.cv-lock-text { flex: 1; padding: 18px 20px 0; }
+.cv-lock-text h2 { margin: 0; color: var(--m-ink); font-size: 19px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.cv-lock-text p { margin: 3px 0 0; color: var(--m-ink-soft); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.cv-lock-ready { display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; padding: 4px 12px; border-radius: 999px; color: #14532D; background: #DCFCE7; font-size: 13.5px; font-weight: 700; }
+.cv-lock-level { height: 8px; margin-top: 14px; overflow: hidden; border-radius: 999px; background: #ECECE9; }
+.cv-lock-level span { display: block; height: 100%; border-radius: inherit; background: var(--m-yellow); }
+.cv-lock-text .cv-lock-missing { margin-top: 10px; }
+.cv-lock-missing strong { color: var(--m-ink); }
+.cv-lock-text ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.cv-lock-text li { padding: 4px 11px; border-radius: 999px; color: #7A5200; background: #FFF3C4; font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+.cv-lock-card .app-btn { min-height: 50px; margin: 18px 20px 20px; font-size: 15.5px; }
+/* Aucun CV, chargement, erreur : sur toute la largeur. */
+.cv-lock-empty, .cv-lock-error { grid-column: 1 / -1; }
 .cv-lock-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; padding: 26px 20px; border: 1px dashed var(--m-line-strong); border-radius: 18px; color: var(--m-ink-soft); font-size: 16px; line-height: 1.5; text-align: center; }
 .cv-lock-error { padding: 12px 16px; border-radius: 14px; color: #8A1C12; background: #FDECEA; font-size: 15px; font-weight: 600; }
-@media (max-width: 640px) {
-  .cv-lock-page { padding-bottom: 28px; }
-  .cv-lock-hero { margin-bottom: 24px; }
-  .cv-lock-icon { width: 52px; margin-bottom: 14px; }
-  .cv-lock-card { grid-template-columns: 92px minmax(0, 1fr); gap: 14px 16px; }
-  .cv-lock-card .app-btn { grid-column: 1 / -1; min-height: 48px; font-size: 15px; }
+@media (min-width: 900px) {
+  .cv-lock-page { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: clamp(36px, 5vw, 76px); padding: clamp(36px, 5vw, 64px) 28px 64px; }
+  .cv-lock-hero { position: sticky; top: 104px; text-align: left; }
+  .cv-lock-stage { height: 264px; margin: 0 0 22px; justify-items: start; padding-left: 34px; background-position: left center; background-size: 300px 270px; }
+  .cv-lock-icon { height: 232px; }
+  .cv-lock-hero h1 { font-size: clamp(46px, 5vw, 66px); }
+  .cv-lock-hero p { margin-inline: 0; font-size: 17px; }
+  .cv-lock-picker { margin-top: 0; }
+  .cv-lock-card { margin: 0; }
+  .cv-lock-sheet { height: 280px; }
 }

@@ -2,9 +2,8 @@
 .autopilot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; margin-bottom: 16px; padding: 18px 22px; border: 1px solid var(--m-line); border-radius: 18px; color: var(--m-ink); background: #fff; box-shadow: var(--m-shadow); }
 .autopilot > div:first-child { flex: 1 1 320px; min-width: 0; }
 .autopilot h2 { margin: 0; color: var(--m-ink); font-size: 18px; font-weight: 700; line-height: 1.3; }
-.autopilot-on { margin-left: 6px; padding: 3px 10px; border-radius: 999px; color: #14532D; background: #DCFCE7; font-size: 13px; font-weight: 700; white-space: nowrap; }
-.autopilot p { margin: 4px 0 0; color: var(--m-ink-soft); font-size: 15px; line-height: 1.45; }
-.autopilot-on.is-trial { color: #7A5200; background: #FFF3B0; }
+.autopilot p:not(.morning-flash) { margin: 4px 0 0; color: var(--m-ink-soft); font-size: 15px; line-height: 1.45; }
+.autopilot .morning-flash { margin-bottom: 12px; }
 .autopilot-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .autopilot-actions .app-btn { min-height: 48px; padding: 0 22px; border-radius: 999px; font-size: 15.5px; font-weight: 700; box-shadow: 0 8px 18px -10px rgba(11, 19, 32, .55); }
 
@@ -20,6 +19,56 @@
 .morning summary > svg:last-child { flex: none; margin-left: auto; transition: rotate .2s ease; }
 .morning details[open] > summary > svg:last-child { rotate: 180deg; }
 
+/* L'automatisation qui tourne : ce qu'elle fait, où elle en est, « Détails » et « Arrêter ». */
+.run { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.applications-page > .run { margin-bottom: 16px; }
+.run .morning-cv, .run .morning-notice { margin-top: 0; }
+.run h2 { margin: 12px 0 0; color: var(--m-ink); font-size: 22px; font-weight: 800; line-height: 1.25; text-wrap: balance; }
+.run-head > p:not(.morning-status-label) { margin: 5px 0 0; color: var(--m-ink-soft); font-size: 15.5px; line-height: 1.5; }
+.run .is-on::before, .run .is-trial::before { animation: run-pulse 2s ease-out infinite; }
+@keyframes run-pulse { from { box-shadow: 0 0 0 0 currentColor; } 70%, to { box-shadow: 0 0 0 7px transparent; } }
+.run-day { display: grid; gap: 10px; }
+.run-count { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; margin: 0; color: var(--m-ink-soft); font-size: 14.5px; }
+.run-count strong { color: var(--m-ink); font-size: 16px; font-weight: 700; }
+.run-bar { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 6px; }
+.run-bar span { height: 12px; border-radius: 6px; background: #ECECE9; }
+.run-bar .is-sent { background: #16A34A; }
+.run-bar .is-planned { background: var(--m-yellow); }
+.run-next { margin: 0; color: var(--m-ink); font-size: 15px; font-weight: 600; }
+.morning-cv em { color: var(--m-ink-soft); font-size: 14.5px; font-style: normal; line-height: 1.4; }
+.run-actions .run-first { order: -1; }
+/* Fenêtre « Détails » : le fil de la journée, puis les réglages. */
+.run-review { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border: 1px solid #E3C230; border-radius: 14px; color: var(--m-ink); background: #FFFBEA; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.run-review span { flex: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.run-heading { margin: 18px 0 0; color: var(--m-ink); font-size: 16px; font-weight: 800; }
+.app-dialog-body > .run-heading:first-child { margin-top: 0; }
+.run-line { margin: 12px 0 0; padding: 0; list-style: none; }
+.run-line li { position: relative; display: grid; grid-template-columns: 44px 14px minmax(0, 1fr) auto; align-items: start; gap: 0 12px; padding-bottom: 18px; color: var(--m-ink-soft); font-size: 15px; line-height: 1.4; }
+.run-line li::before { grid-area: 1 / 2; width: 14px; height: 14px; margin-top: 4px; box-sizing: border-box; border: 3px solid #D5D2C8; border-radius: 50%; background: #fff; content: ''; }
+.run-line li:not(:last-child)::after { position: absolute; top: 22px; bottom: 0; left: 62px; width: 2px; background: #ECECE9; content: ''; }
+.run-line .is-done::before { border-color: #16A34A; background: #16A34A; }
+.run-line .is-next::before { border-color: var(--m-ink); background: var(--m-yellow); }
+.run-line .is-failed::before { border-color: var(--m-alert); background: var(--m-alert); }
+.run-line li:last-child { padding-bottom: 0; }
+.run-line time { grid-area: 1 / 1; font-variant-numeric: tabular-nums; }
+.run-line p { grid-area: 1 / 3; display: grid; gap: 1px; margin: 0; overflow-wrap: anywhere; }
+.run-line strong { color: var(--m-ink); font-weight: 700; }
+.run-line em { grid-area: 1 / 4; padding: 2px 10px; border-radius: 999px; background: #F1F0EB; font-size: 13px; font-style: normal; font-weight: 700; white-space: nowrap; }
+.run-line .is-done em { color: #15803D; background: #E9F8EE; }
+.run-line .is-next em { color: #5F4700; background: #FFF3B0; }
+.run-line .is-failed em { color: #8A1C12; background: #FDECEA; }
+.run-facts { display: grid; margin: 8px 0 0; }
+.run-facts div { display: grid; grid-template-columns: minmax(104px, 32%) minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--m-line); font-size: 15px; line-height: 1.4; }
+.run-facts div:first-child { border-top: 0; }
+.run-facts dt { color: var(--m-ink-soft); }
+.run-facts dd { margin: 0; color: var(--m-ink); font-weight: 600; overflow-wrap: anywhere; }
+@media (min-width: 900px) {
+  .applications-page > .run { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 18px 36px; }
+  .applications-page > .run .run-day { align-self: center; }
+  .applications-page > .run .run-actions { order: 1; }
+  .applications-page > .run .morning-cv { align-self: center; }
+}
+
 /* Ce que douzCv fait en ce moment */
 .morning-status-label { display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 4px 11px; border-radius: 999px; color: var(--m-ink-soft); background: #F1F0EB; font-size: 13.5px; font-weight: 700; }
 .morning-status-label::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
@@ -29,8 +78,8 @@
 .morning-status h2 { margin: 12px 0 0; color: var(--m-ink); font-size: 22px; font-weight: 800; line-height: 1.25; text-wrap: balance; }
 .morning-status > p:not(.morning-status-label) { margin: 5px 0 0; color: var(--m-ink-soft); font-size: 15.5px; line-height: 1.5; }
 /* Messages : fond blanc, la couleur est sur l'icône. Toutes les icônes ont la taille de la flèche du CV (36 px). */
-.morning-cv, .morning-place, .morning-notice, .morning-alert, .morning-flash { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--m-line); border-radius: 14px; color: var(--m-ink); background: #fff; }
-.morning-arrow, .morning-place > svg, .morning-notice > svg, .morning-alert > svg, .morning-flash > svg, .morning-mode > svg { box-sizing: border-box; flex: none; width: 36px; height: 36px; padding: 8px; border-radius: 50%; color: var(--m-ink); background: var(--m-yellow); }
+.morning-cv, .morning-notice, .morning-alert, .morning-flash { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--m-line); border-radius: 14px; color: var(--m-ink); background: #fff; }
+.morning-arrow, .morning-notice > svg, .morning-alert > svg, .morning-flash > svg, .morning-mode > svg { box-sizing: border-box; flex: none; width: 36px; height: 36px; padding: 8px; border-radius: 50%; color: var(--m-ink); background: var(--m-yellow); }
 .morning-arrow, .morning-notice.is-green > svg, .morning-flash > svg { color: #15803D; background: #BBF7D0; }
 .morning-notice > svg { color: #9A3412; background: #FED7AA; }
 .morning-flash.is-error > svg { color: #B42318; background: #FBD0CB; }
@@ -44,7 +93,6 @@
 .morning-cv p strong { color: var(--m-ink); font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .morning-cv-change { flex: none; border-color: #86EFAC; color: #14532D; background: #fff; }
 .morning-cv-change:hover:not(:disabled) { background: #DCFCE7; }
-.morning-status > .morning-place { margin-top: 8px; color: var(--m-ink); font-size: 15px; }
 /* Ce qu'il ne faut pas rater. */
 .morning-notice { flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; }
 .morning-notice .app-btn svg { flex: none; }
@@ -140,7 +188,7 @@
 .tick-stamp b { padding: 5px 9px 4px; border: 4px double #15803D; border-radius: 8px; color: #15803D; font-family: var(--m-display); font-size: 15px; font-weight: 400; line-height: 1.12; letter-spacing: .02em; text-align: center; text-transform: uppercase; white-space: nowrap; opacity: 0; transform: rotate(-3deg) scale(1.5); transition: transform .15s ease, opacity .15s ease; }
 .tick-card input:checked ~ .tick-stamp b { opacity: 1; transform: rotate(-7deg); transition: transform .22s cubic-bezier(.23, 1, .32, 1), opacity .08s linear; }
 @media (prefers-reduced-motion: reduce) {
-  .morning-form.is-pointed, .morning-arrow svg { animation: none; }
+  .morning-form.is-pointed, .morning-arrow svg, .run .is-on::before, .run .is-trial::before { animation: none; }
   .is-sparkling::before, .is-sparkling::after { display: none; }
   .tick-card input ~ .tick-stamp b { transform: rotate(-7deg); }
   .tick-box path, .tick-card input:checked + .tick-box path { transition: none; }
@@ -219,12 +267,17 @@
 @media (max-width: 760px) {
   .autopilot { margin: 12px 0 0; padding: 16px; border-radius: 16px; }
   .autopilot-actions { width: 100%; }
+  .run-line em { grid-area: 2 / 3; justify-self: start; margin-top: 5px; }
+  /* « Détails » et « Arrêter » côte à côte, le reste dessous. */
+  .run-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .applications-page > .run .run-actions .app-btn:nth-child(n + 3), .run-actions .run-first { grid-column: 1 / -1; }
+  .applications-page > .run { margin: 12px 0 0; }
   .autopilot-actions, .morning-status-actions, .review-actions { gap: 8px; }
   .autopilot-actions .app-btn, .morning-status-actions .app-btn, .review-actions .app-btn { flex: 1 1 auto; gap: 6px; padding: 0 12px; font-size: 14.5px; }
   .morning { gap: 12px; margin-top: 12px; }
   .morning, .morning-offers, .morning-form { scroll-margin-top: 12px; }
   .morning-card { padding: 18px 16px; border-radius: 16px; }
-  .morning-status h2 { font-size: 20px; }
+  .morning-status h2, .run h2 { font-size: 20px; }
   .morning-alert { flex-wrap: wrap; }
   .morning-cv { flex-wrap: wrap; }
   .morning-cv p { flex-basis: 60%; }
