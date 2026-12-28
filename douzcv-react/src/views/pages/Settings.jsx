@@ -1,9 +1,9 @@
-import React, { useState } from 'react'
+import React, { useEffect, useReducer, useState } from 'react'
 import { useClerk, useUser } from '@clerk/react'
-import { CheckCircle2, ExternalLink, KeyRound, Languages, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, ShieldAlert, Trash2, UserRound } from 'lucide-react'
+import { BellRing, CheckCircle2, ExternalLink, KeyRound, Languages, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, ShieldAlert, Trash2, UserRound } from 'lucide-react'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { deleteAllMyData } from '../../controllers/accountDataController'
-import { stopPush } from '../../controllers/pushController'
+import { pushState, pushSupported, stopPush } from '../../controllers/pushController'
 import { getGmailStatus, GOOGLE_PERMISSIONS_URL } from '../../controllers/gmailController'
 import AppDialog from '../components/AppDialog'
 import GmailConnectDialog from '../components/GmailConnectDialog'
@@ -41,6 +41,33 @@ function LanguageSection() {
         <button type="button" value="fr" lang="fr" aria-pressed={langue === 'fr'}>Français</button>
         <button type="button" value="en" lang="en" aria-pressed={langue === 'en'}>English</button>
       </div>
+    </section>
+  )
+}
+
+/** Les notifications ne sont demandées qu'une fois : c'est ici qu'on ajoute un autre téléphone ou ordinateur. */
+function NotificationsSection({ userId }) {
+  const [, refresh] = useReducer((count) => count + 1, 0)
+  useEffect(() => {
+    window.addEventListener('push-change', refresh)
+    return () => window.removeEventListener('push-change', refresh)
+  }, [])
+  if (!pushSupported()) return null
+  return (
+    <section className="settings-card" aria-labelledby="settings-notifications">
+      <h2 id="settings-notifications"><BellRing size={18} aria-hidden="true" /> Notifications</h2>
+      {pushState(userId) === 'on'
+        ? <p className="settings-help">Les notifications sont activées sur cet appareil.</p>
+        : (
+          <>
+            <p className="settings-help">Cet appareil ne vous prévient pas encore des réponses et des nouvelles offres.</p>
+            <div>
+              <button type="button" className="app-btn app-btn--ghost" onClick={() => window.dispatchEvent(new Event('push-ask'))}>
+                <BellRing size={16} aria-hidden="true" /> Activer sur cet appareil
+              </button>
+            </div>
+          </>
+        )}
     </section>
   )
 }
@@ -221,6 +248,7 @@ export default function Settings() {
       </section>
 
       <LanguageSection />
+      <NotificationsSection userId={user.id} />
       <SupportSection />
       <PasswordSection user={user} />
       <GmailSection user={user} />

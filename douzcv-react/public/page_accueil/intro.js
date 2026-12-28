@@ -9,7 +9,7 @@
   if (!root.classList.contains('has-intro') || !box) return;
 
   const canvas = box.querySelector('canvas');
-  const isMuted = () => { try { return localStorage.getItem('douzcv:guide:son') === 'off'; } catch { return false; } };
+  const isMuted = () => { try { return ['douzcv:guide:son', 'son-accueil'].some((key) => localStorage.getItem(key) === 'off'); } catch { return false; } };
   const MAX_WAIT = 5; // secondes ; au-delà, la page s'ouvre et le chargement continue derrière
 
   let loaded = 0;

@@ -31,6 +31,13 @@ button { color: inherit; font: inherit; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .icon-library { position: absolute; width: 0; height: 0; overflow: hidden; }
 
+/* Bruitages (sons.js) : le bouton propose le son, puis se réduit à une icône pour le couper. */
+.son { position: fixed; z-index: 18; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 46px; height: 46px; padding: 0 11px; border: 2px solid rgb(255 245 225 / 60%); border-radius: 999px; background: #0b1320; color: #fff5e1; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.son[hidden], .son:not([data-etat="attente"]) span, .son:not([data-etat="coupe"]) .son-croix, .son[data-etat="coupe"] .son-ondes { display: none; }
+.son[data-etat="attente"] { padding: 0 16px 0 12px; border-color: #0b1320; background: #ffe14d; color: #0b1320; }
+.son svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.son .son-haut { fill: currentColor; }
+.son:focus-visible { outline: 3px solid #ffe14d; outline-offset: 3px; }
 .scroll-progress { position: fixed; z-index: 100; top: 0; right: 0; left: 0; height: 3px; background: transparent; }
 .scroll-progress span { display: block; width: 0; height: 100%; background: var(--coral); transform-origin: left; }
 .site-header { position: sticky; z-index: 20; top: 12px; width: min(1280px, calc(100% - 48px)); height: var(--header-height); margin: 12px auto calc(-1 * (var(--header-height) + 12px)); padding: 0 22px; display: flex; align-items: center; justify-content: space-between; color: var(--paper); border: 1px solid rgb(255 255 255 / 12%); border-radius: 999px; background: rgb(19 34 53 / 78%); box-shadow: 0 12px 40px rgb(0 0 0 / 18%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }

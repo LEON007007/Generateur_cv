@@ -1,19 +1,27 @@
 /** Notifications sur cet appareil : accord de la personne, enregistrement (api/push) et retrait. Réception : public/sw.js. */
+import { addConsent, hasConsent, removeConsent } from '../models/pushConsent'
 import { getSupabase } from '../models/supabaseClient'
 import { getSessionToken } from './geminiController'
 
 // Clés sans le préfixe « douzcv » : l'application efface au démarrage les anciennes clés douzcv*.
-const OWNER_KEY = 'push-ok' // compte qui a accepté ici : sur un téléphone partagé, chaque personne donne son accord
 const LATER_KEY = 'push-later' // (session) heure de la prochaine demande
 const EVERY_MS = 3 * 60 * 1000 // même rythme que la carte d'installation (pwa-install.js)
 const SAVED_KEY = 'push-saved' // (session) déjà vérifié depuis l'ouverture
 
+export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+
 /** 'on' : accord donné ; 'ask' : à demander ; 'blocked' : refusé, seuls les réglages peuvent le changer ; 'none' : navigateur sans notifications, ou carte fermée il y a moins de 3 minutes. */
 export function pushState(userId) {
-  if (!userId || !('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return 'none'
-  if (Notification.permission === 'granted' && localStorage.getItem(OWNER_KEY) === userId) return 'on'
+  if (!userId || !pushSupported()) return 'none'
+  if (Notification.permission === 'granted' && hasConsent(userId)) return 'on'
   if (Number(sessionStorage.getItem(LATER_KEY)) > Date.now()) return 'none'
   return Notification.permission === 'denied' ? 'blocked' : 'ask'
+}
+
+/** Le compte reçoit déjà les notifications quelque part : on ne redemande pas ailleurs (Paramètres permet d'ajouter un appareil). Dans le doute, on ne demande pas. */
+export async function alreadyNotified(userId) {
+  const { data, error } = await getSupabase().from('push_subscriptions').select('endpoint').eq('user_id', userId).limit(1)
+  return Boolean(error || data.length)
 }
 
 /** La carte revient 3 minutes après, ou seulement à la prochaine visite. */
@@ -59,7 +67,7 @@ export async function enablePush(userId) {
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') return permission
   const registration = await saveDevice(userId)
-  localStorage.setItem(OWNER_KEY, userId)
+  addConsent(userId)
   registration.showNotification('Notifications activées', { body: 'Vos prochaines nouvelles arriveront ici.', icon: '/icons/icon-192.png', badge: '/icons/badge-96.png', tag: 'accord' }).catch(() => {})
   return permission
 }
@@ -69,9 +77,9 @@ export async function refreshPush(userId) {
   if (pushState(userId) === 'on' && sessionStorage.getItem(SAVED_KEY) !== userId) await saveDevice(userId)
 }
 
-/** Déconnexion ou effacement des données : cet appareil ne reçoit plus rien de ce compte. Ne bloque jamais plus de 3 s. */
-export async function stopPush() {
-  localStorage.removeItem(OWNER_KEY)
+/** Déconnexion : cet appareil ne reçoit plus rien de ce compte, jusqu'à son retour. `forget` (effacement des données) retire aussi l'accord. Ne bloque jamais plus de 3 s. */
+export async function stopPush({ forget } = {}) {
+  if (forget) removeConsent(forget)
   sessionStorage.removeItem(SAVED_KEY)
   const stop = async () => {
     const subscription = await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription()

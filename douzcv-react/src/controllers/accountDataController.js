@@ -23,7 +23,7 @@ export async function deleteAllMyData(userId) {
   const blocks = await supabase.from('chat_blocks').delete().eq('blocker_id', userId)
   if (blocks.error) throw new Error(`Suppression (chat_blocks) : ${blocks.error.message}`)
 
-  await stopPush()
+  await stopPush({ forget: userId })
   for (const table of USER_TABLES) {
     const { error } = await supabase.from(table).delete().eq('user_id', userId)
     if (error) throw new Error(`Suppression (${table}) : ${error.message}`)

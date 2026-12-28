@@ -1,6 +1,6 @@
 // douzCv installable : enregistre le service worker et propose d'installer l'application, sur
 // téléphone comme sur ordinateur. La carte revient à chaque visite, puis toutes les 3 minutes
-// d'utilisation, jusqu'à l'installation. Chargé par la page d'accueil et par l'application React.
+// d'utilisation, jusqu'à l'installation ; une fois installée, plus jamais. Chargé par la page d'accueil et par l'application React.
 (function () {
   if (window.__douzcvPwa) return
   window.__douzcvPwa = true
@@ -14,7 +14,7 @@
   var EVERY_MS = 3 * 60 * 1000
   // Clés sans le préfixe « douzcv » : l'application efface au démarrage les anciennes clés douzcv*.
   var NEXT_KEY = 'pwa-install-next' // (session) heure de la prochaine invitation
-  var DONE_KEY = 'pwa-install-done' // « Déjà installée », là où le navigateur ne le dit pas lui-même
+  var DONE_KEY = 'pwa-install-done' // déjà installée ; écrite aussi par NotificationAsk.jsx quand le compte le sait
   var ua = navigator.userAgent || ''
   var isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   // Navigateurs sans bouton d'installation : on montre le geste. Impossible dans Facebook ou Instagram.
@@ -72,9 +72,15 @@
     document.head.appendChild(style)
   }
 
+  function installed() {
+    deferredPrompt = null
+    write('localStorage', DONE_KEY, '1')
+    hide()
+  }
+
   function show() {
-    if (card || isStandalone() || isBusy()) return
-    if (!deferredPrompt && (!gesture || read('localStorage', DONE_KEY))) return
+    if (read('localStorage', DONE_KEY)) return hide()
+    if (card || isBusy() || (!deferredPrompt && !gesture)) return
     if (Number(read('sessionStorage', NEXT_KEY)) > Date.now()) return
     injectStyles()
     card = document.createElement('section')
@@ -94,7 +100,7 @@
         if (!promptEvent) return hide()
         deferredPrompt = null
         promptEvent.prompt()
-        promptEvent.userChoice.then(hide, hide)
+        promptEvent.userChoice.then(function (choice) { if (choice.outcome === 'accepted') installed(); else hide() }, hide)
       })
     } else {
       card.querySelector('.douzcv-install-sub').textContent = gesture
@@ -104,7 +110,7 @@
       done.type = 'button'
       done.className = 'douzcv-install-done'
       done.textContent = 'Déjà installée'
-      done.addEventListener('click', function () { write('localStorage', DONE_KEY, '1'); hide() })
+      done.addEventListener('click', installed)
       card.querySelector('.douzcv-install-actions').appendChild(done)
     }
     document.body.appendChild(card)
@@ -115,9 +121,7 @@
     event.preventDefault()
     deferredPrompt = event
   })
-  window.addEventListener('appinstalled', function () {
-    deferredPrompt = null
-    hide()
-  })
-  if (!isStandalone()) setInterval(show, 4000)
+  window.addEventListener('appinstalled', installed)
+  if (isStandalone()) installed()
+  else setInterval(show, 4000)
 })()

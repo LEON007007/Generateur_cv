@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useUser } from '@clerk/react'
 import { BellRing, Loader2 } from 'lucide-react'
 import { useSyncStatus } from '../../models/syncStatusStore'
-import { askPushLater, enablePush, pushState, refreshPush } from '../../controllers/pushController'
+import { alreadyNotified, askPushLater, enablePush, pushState, refreshPush } from '../../controllers/pushController'
 import '../styles/notifications.css'
 
 // Application installée : ouverte peu de temps, on demande vite. Dans un navigateur, la carte d'installation passe d'abord.
@@ -17,7 +17,7 @@ function isBusy() {
     /^(INPUT|TEXTAREA|SELECT)$/.test(field?.tagName) || field?.isContentEditable
 }
 
-/** Carte qui demande l'accès aux notifications, comme la carte d'installation : à chaque visite, puis toutes les 3 minutes, jusqu'à l'accord. */
+/** Carte qui demande l'accès aux notifications : à chaque visite, puis toutes les 3 minutes, jusqu'à l'accord. Jamais si le compte les reçoit déjà, ici ou sur un autre appareil. */
 export default function NotificationAsk() {
   const { user } = useUser()
   const userId = user?.id
@@ -27,17 +27,35 @@ export default function NotificationAsk() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [leaving, setLeaving] = useState(false)
+  const [mayAsk, setMayAsk] = useState(false)
+
+  // Application installée : noté dans le compte, pour que la carte d'installation (pwa-install.js) ne revienne sur aucun appareil ni navigateur.
+  useEffect(() => {
+    if (user?.unsafeMetadata.appInstallee) localStorage.setItem('pwa-install-done', '1')
+    else if (user && isInstalled()) user.update({ unsafeMetadata: { ...user.unsafeMetadata, appInstallee: true } }).catch((failure) => console.warn('[installation]', failure.message))
+  }, [user])
+
+  useEffect(() => {
+    if (userId && hydrated) alreadyNotified(userId).then((already) => setMayAsk(!already), () => {})
+  }, [userId, hydrated])
+
+  // Bouton « Activer sur cet appareil » des Paramètres.
+  useEffect(() => {
+    const open = () => setStep(Notification.permission === 'denied' ? 'denied' : 'ask')
+    window.addEventListener('push-ask', open)
+    return () => window.removeEventListener('push-ask', open)
+  }, [])
 
   useEffect(() => { refreshPush(userId).catch((failure) => console.warn('[notifications]', failure.message)) }, [userId])
 
   useEffect(() => {
-    if (!userId || !hydrated || step) return undefined
+    if (!userId || !mayAsk || step) return undefined
     const timer = window.setInterval(() => {
       const state = pushState(userId)
       if ((state === 'ask' || state === 'blocked') && !isBusy()) setStep(state === 'ask' ? 'ask' : 'denied')
     }, isInstalled() ? 4000 : 20000)
     return () => window.clearInterval(timer)
-  }, [userId, hydrated, step])
+  }, [userId, mayAsk, step])
 
   // Notification touchée pendant que douzCv est ouvert : la bonne page s'affiche sans recharger (voir sw.js).
   useEffect(() => {
@@ -63,6 +81,7 @@ export default function NotificationAsk() {
     setError('')
     try {
       const permission = await enablePush(userId)
+      window.dispatchEvent(new Event('push-change')) // Paramètres se met à jour
       if (permission === 'default') later() // question du téléphone fermée sans réponse
       else setStep(permission === 'granted' ? 'done' : 'denied')
     } catch (failure) {
