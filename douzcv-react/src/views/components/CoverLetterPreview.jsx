@@ -153,6 +153,7 @@ export default function CoverLetterPreview({
   return (
     <article
       className={`cover-letter-preview-container cv-preview-container letter-doc letter-layout-${layout}`}
+      translate="no"
       style={{
         fontFamily,
         '--letter-accent': accentColor

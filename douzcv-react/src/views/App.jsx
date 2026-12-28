@@ -259,11 +259,11 @@ const Header = () => {
       <div className="flex items-center gap-2 sm:gap-3">
         <SyncIndicator />
 
-        <Link to="/recrutement" className="recruit-btn"><Users size={16} aria-hidden="true" /> Recruter</Link>
-
         <GuideHelpButton />
 
         <NotificationBell />
+
+        <Link to="/recrutement" className="recruit-btn"><Users size={16} aria-hidden="true" /> Recruter</Link>
 
         {/* User Guest Account Badge with Name */}
         <Link

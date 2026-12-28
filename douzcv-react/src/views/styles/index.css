@@ -3103,9 +3103,9 @@ input, textarea, select {
   .app-header > .flex > button {
     display: flex !important;
     flex: 0 0 auto !important;
-    width: 38px !important;
-    min-width: 38px !important;
-    height: 38px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
     justify-content: center !important;
   }
 

@@ -48,7 +48,7 @@ function ReviewCard({ send, onSend, onIgnore }) {
         ) : (
           <details>
             <summary>Lire le message</summary>
-            <p className="morning-text"><strong>{text.subject}</strong>{`\n\n${text.body}`}</p>
+            <p className="morning-text" translate="no"><strong>{text.subject}</strong>{`\n\n${text.body}`}</p>
           </details>
         )}
         <p className="review-limit">{isTest ? 'Essai : l’e-mail arrivera chez vous, pas chez le recruteur. ' : 'Votre CV est joint. '}À valider avant {limitFormat.format(Date.parse(send.created_at) + 48 * 3600000)}.</p>
@@ -82,7 +82,7 @@ export default function ReviewList() {
       // Réponse perdue en route, ou déjà partie depuis un autre appareil : la liste dit ce qu'il en est.
       await load().catch(() => {})
       if (useAutoSends.getState().reviews.some(({ id }) => id === item.id)) throw error
-      return setMessage({ error: true, text: `${error.message} Son état est indiqué plus bas, dans « Candidatures automatiques ».` })
+      return setMessage({ error: true, text: `${error.message} Son état est indiqué plus bas, dans « Vos candidatures automatiques ».` })
     }
     const { status, note, applicationId } = result
     // Même identifiant que sur le serveur : sans cela, la synchronisation remettrait l'ancien Suivi.
@@ -107,7 +107,7 @@ export default function ReviewList() {
   return (
     <section className="morning-card review-box" aria-labelledby="review-title">
       <h3 id="review-title">{reviews.length ? `${reviews.length} candidature${reviews.length > 1 ? 's' : ''} à valider` : 'Plus rien à valider'}</h3>
-      {reviews.length > 0 && <p className="review-intro">Le message est prêt. Rien ne part sans vous.</p>}
+      {reviews.length > 0 && <p className="review-intro">Le message est écrit. Lisez-le : il part seulement si vous dites oui.</p>}
       {message && <p ref={messageRef} tabIndex={-1} className={`review-result${message.error ? ' is-error' : ''}`} role="status">{message.text}</p>}
       {reviews.length > 0 && <ul>{reviews.map((item) => <ReviewCard key={item.id} send={item} onSend={send} onIgnore={ignore} />)}</ul>}
     </section>

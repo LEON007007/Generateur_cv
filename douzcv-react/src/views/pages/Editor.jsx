@@ -201,7 +201,7 @@ export default function Editor() {
       const role = personalInfo.title || 'Professionnel'
       const existing = skills.length > 0 ? ` (compétences déjà présentes : ${skills.join(', ')})` : ''
       const result = await generateWithGemini({
-        prompt: `Génère une sélection des 6 à 8 compétences techniques et stratégiques indispensables pour un profil de ${role}${existing}. Réponds UNIQUEMENT avec la liste des compétences séparées par des virgules, sans aucune phrase d'introduction, de politesse ni de conclusion.`
+        prompt: `Donne 6 à 8 compétences que les recruteurs cherchent pour ce métier : ${role}${existing}. Des mots simples et concrets, 1 à 4 mots chacune. Réponds UNIQUEMENT avec la liste des compétences séparées par des virgules, sans aucune phrase d'introduction, de politesse ni de conclusion.`
       })
 
       if (result) {
@@ -593,7 +593,7 @@ export default function Editor() {
                   onApply={(newHtml) => updatePersonalInfo('summary', newHtml)}
                   userRole={personalInfo.title || 'Professionnel'}
                   contextType="summary"
-                  placeholder="Consigne libre (ex: axer sur l'impact managérial et les résultats)..."
+                  placeholder="Consigne libre (ex. : insiste sur mon expérience en banque)…"
                 />
               </div>
             </div>
@@ -680,7 +680,7 @@ export default function Editor() {
                       userRole={exp.title || personalInfo.title || 'Collaborateur'}
                       extraContext={exp.company}
                       contextType="experience"
-                      placeholder="Consigne libre (ex: souligner le management et les KPI chiffrés)..."
+                      placeholder="Consigne libre (ex. : insiste sur le travail en équipe)…"
                     />
                   </div>
                 </div>

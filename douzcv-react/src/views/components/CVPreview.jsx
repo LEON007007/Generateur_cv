@@ -313,6 +313,7 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
         <div 
           ref={containerRef}
           className={`cv-preview-container cv-spacing-${spacing || 'normal'}`}
+          translate="no"
           data-page-count={pageCount}
           style={{
             width: '794px',

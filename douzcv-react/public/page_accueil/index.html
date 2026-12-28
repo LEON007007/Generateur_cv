@@ -26,6 +26,8 @@
         setTimeout(function () { if (window.douzcvIntro) window.douzcvIntro.giveUp(); else root.classList.remove('has-intro'); }, 7000);
       })(document.documentElement);
     </script>
+    <!-- Français ou anglais : avant tout affichage. -->
+    <script src="/langue.js"></script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -73,6 +75,7 @@
     <header class="site-header">
       <a class="wordmark" href="/connexion" aria-label="Se connecter à douzCv"><span class="logo-panel"><img src="/favicon.svg" alt="" aria-hidden="true"><span class="wordmark-text">douz<span>Cv</span></span></span></a>
       <div class="header-actions">
+        <div class="lang-switch" data-langue role="group" aria-label="Langue du site"><button type="button" value="fr" lang="fr" aria-label="Français">FR</button><button type="button" value="en" lang="en" aria-label="English">EN</button></div>
         <a class="header-login" href="/connexion">Se connecter</a>
         <a class="header-cta" href="/connexion">
           <span class="icon-badge" aria-hidden="true">
@@ -81,7 +84,7 @@
             <svg class="morph-icon"><use href="#icon-check"/></svg>
             <svg class="morph-icon"><use href="#icon-arrow"/></svg>
           </span>
-          <span>Ouvrir mon dossier</span>
+          <span>Créer mon CV</span>
         </a>
       </div>
       <button class="menu-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu">
@@ -91,7 +94,7 @@
     </header>
     <nav class="mobile-menu" id="mobile-menu" aria-label="Navigation mobile" inert>
       <a href="/connexion">Se connecter</a>
-      <a class="mobile-menu-cta" href="/connexion">Ouvrir mon dossier <svg><use href="#icon-arrow"/></svg></a>
+      <a class="mobile-menu-cta" href="/connexion">Créer mon CV <svg><use href="#icon-arrow"/></svg></a>
     </nav>
 
     <main id="accueil">
@@ -105,18 +108,18 @@
               <span class="hero-title-line"><span>Décroche</span> <span class="hero-title-accent">plus d’entretiens</span></span>
               <span class="hero-title-line"><span>avec</span> <span class="hero-title-accent hero-title-underlined">moins</span> <span>de candidatures.</span></span>
             </h1>
-            <p class="hero-intro">Crée ton CV. douzCv trouve tes offres et te montre à ceux qui recrutent.</p>
+            <p class="hero-intro">Fais ton CV. douzCv trouve tes offres, et peut même postuler à ta place.</p>
             <div class="hero-actions">
               <a class="button button-lime" href="/connexion">Créer mon CV <svg><use href="#icon-arrow"/></svg></a>
               <a class="button button-quiet" href="#video"><svg><use href="#icon-play"/></svg> Voir la vidéo · 55 s</a>
             </div>
           </div>
-          <a class="scroll-cue" href="#offres"><span>Défiler pour découvrir</span><svg><use href="#icon-down"/></svg></a>
+          <a class="scroll-cue" href="#offres"><span>Regarde comment</span><svg><use href="#icon-down"/></svg></a>
           <div class="hero-index" aria-hidden="true"><span>01</span><i></i><span>02</span></div>
           <div class="hero-metrics-bar" aria-label="Fonctions douzCv">
-            <a class="metric-item" href="#dossier"><span class="m-index">01</span><span class="m-text"><strong>TON CV</strong><span>12 modèles à remplir</span></span></a>
-            <a class="metric-item" href="#offres"><span class="m-index">02</span><span class="m-text"><strong>TES OFFRES</strong><span>14 sites lus pour toi</span></span></a>
-            <a class="metric-item" href="#chaque-matin"><span class="m-index">03</span><span class="m-text"><strong>CHAQUE MATIN</strong><span>Ton rapport à 7 h</span></span></a>
+            <a class="metric-item" href="#dossier"><span class="m-index">01</span><span class="m-text"><strong>TON CV</strong><span>Tu choisis, tu remplis</span></span></a>
+            <a class="metric-item" href="#offres"><span class="m-index">02</span><span class="m-text"><strong>TES OFFRES</strong><span>Triées selon ton métier</span></span></a>
+            <a class="metric-item" href="#chaque-matin"><span class="m-index">03</span><span class="m-text"><strong>CHAQUE MATIN</strong><span>Des offres au réveil</span></span></a>
             <a class="metric-item" href="#recrutement"><span class="m-index">04</span><span class="m-text"><strong>RECRUTEMENT</strong><span>On te trouve, on t’écrit</span></span></a>
           </div>
         </div>
@@ -126,8 +129,8 @@
       <div class="m-tape-wrap" aria-hidden="true">
         <div class="m-tape">
           <div class="m-tape-track">
-            <span>DOSSIER N°001 ● CANDIDAT : TOI ● OBJECTIF : L’ENTRETIEN ● STATUT : EN COURS ● DOSSIER N°001 ● CANDIDAT : TOI ● OBJECTIF : L’ENTRETIEN ● STATUT : EN COURS ●</span>
-            <span>DOSSIER N°001 ● CANDIDAT : TOI ● OBJECTIF : L’ENTRETIEN ● STATUT : EN COURS ● DOSSIER N°001 ● CANDIDAT : TOI ● OBJECTIF : L’ENTRETIEN ● STATUT : EN COURS ●</span>
+            <span>TU FAIS TON CV ● ON TROUVE TES OFFRES ● TU POSTULES ● TU PASSES L’ENTRETIEN ● TU FAIS TON CV ● ON TROUVE TES OFFRES ● TU POSTULES ● TU PASSES L’ENTRETIEN ●</span>
+            <span>TU FAIS TON CV ● ON TROUVE TES OFFRES ● TU POSTULES ● TU PASSES L’ENTRETIEN ● TU FAIS TON CV ● ON TROUVE TES OFFRES ● TU POSTULES ● TU PASSES L’ENTRETIEN ●</span>
           </div>
         </div>
       </div>
@@ -135,8 +138,8 @@
       <!-- Le cœur de douzCv : le CV trouve les offres. Offres et entreprises inventées. -->
       <section class="m-section m-match" id="offres" aria-labelledby="match-title">
         <div class="m-shell">
-          <h2 id="match-title" class="m-display">Ton CV <mark>cherche</mark> pour toi.</h2>
-          <p class="m-lead">Fais ton CV une fois. douzCv lit 14 sites d’emploi, puis met en premier les offres qui correspondent à ton métier.</p>
+          <h2 id="match-title" class="m-display">Ne cherche plus. <mark>On trouve.</mark></h2>
+          <p class="m-lead">douzCv lit 14 sites d’emploi à ta place et te montre d’abord les offres de ton métier.</p>
           <div class="m-match-grid reveal">
             <figure class="m-match-cv">
               <span class="m-pin"></span>
@@ -153,8 +156,8 @@
             </ul>
           </div>
           <div class="m-match-foot">
-            <p>Offres d’exemple. Une fois ton CV enregistré, tu vois les vraies offres du Cameroun, du Gabon, du Congo, du Tchad et de Côte d’Ivoire.</p>
-            <a class="m-btn m-btn-dark" href="/candidatures">Voir les offres pour moi</a>
+            <p>Ces offres sont des exemples. Fais ton CV et tu verras les vraies : Cameroun, Gabon, Congo, Tchad, Côte d’Ivoire.</p>
+            <a class="m-btn m-btn-dark" href="/candidatures">Voir mes offres</a>
           </div>
         </div>
       </section>
@@ -168,10 +171,10 @@
           </div>
           <div class="am-shell">
             <ol class="am-steps">
-              <li class="am-step"><h2 id="am-title">Ton CV se lève avant toi.</h2><p>Il est 4 h 12, tu dors encore. Continue de défiler : ta matinée commence.</p></li>
-              <li class="am-step"><h3>À 7 h, douzCv lit 14 sites d’emploi.</h3><p>Il garde les offres toutes fraîches, dans ta ville ou en télétravail, qui vont vraiment avec ton CV.</p></li>
-              <li class="am-step"><h3>Il postule pour toi, si tu veux.</h3><p>Un message écrit pour chaque entreprise, ton CV joint, un envoi par heure au plus. C’est toi qui actives, c’est toi qui arrêtes.</p></li>
-              <li class="am-step"><h3>Au réveil, ton rapport t’attend.</h3><p>Chaque jour, dans ta boîte mail, même quand il n’y a rien de nouveau.</p><a class="m-btn m-btn-dark" href="/candidatures?onglet=matin">Recevoir mes offres à 7 h</a></li>
+              <li class="am-step"><h2 id="am-title">Tu dors. douzCv travaille.</h2><p>Il est 4 h 12. Fais défiler et regarde ta matinée se préparer.</p></li>
+              <li class="am-step"><h3>À 7 h, il a trié les offres pour toi.</h3><p>Celles de ton métier, près de chez toi ou à distance. Les autres, tu ne les vois même pas.</p></li>
+              <li class="am-step"><h3>Il postule à ta place, si tu dis oui.</h3><p>Il écrit au recruteur, joint ton CV et envoie. Tu arrêtes quand tu veux.</p></li>
+              <li class="am-step"><h3>Tu te réveilles, tu sais tout.</h3><p>Un seul e-mail : tes offres du jour et les candidatures à venir.</p><a class="m-btn m-btn-dark" href="/candidatures?onglet=matin">Recevoir mes offres à 7 h</a></li>
             </ol>
             <div class="am-scene" aria-hidden="true">
               <article class="am-job"><strong>Responsable communication</strong><span>Wouri Finance, Douala</span><b>Pour toi</b></article>
@@ -194,7 +197,7 @@
             <span class="m-film-tape m-film-tape-b" aria-hidden="true"></span>
             <div class="m-film-screen">
               <!-- Avant le clic : extrait muet de 6 s en boucle (119 Ko). Au clic : la vidéo complète avec le son. -->
-              <video id="film-video" muted loop playsinline preload="none" poster="/videos/douzcv-presentation-affiche.jpg" data-teaser="/videos/douzcv-apercu.mp4" data-full="/videos/douzcv-presentation.mp4" aria-label="Vidéo de présentation de douzCv, 55 secondes, avec voix off">
+              <video id="film-video" muted loop playsinline preload="none" poster="/videos/douzcv-presentation-affiche.jpg" data-teaser="/videos/douzcv-apercu.mp4" data-full="/videos/douzcv-presentation.mp4" aria-label="Vidéo de présentation de douzCv, 55 secondes, avec voix off en français">
                 <track kind="captions" src="/videos/douzcv-presentation.fr.vtt" srclang="fr" label="Français">
               </video>
               <button class="m-film-play" id="film-play" type="button" aria-label="Regarder la vidéo de présentation avec le son (55 secondes)">
@@ -214,10 +217,10 @@
       <section class="m-section" id="mission" aria-labelledby="mission-title">
         <div class="m-shell">
           <div class="m-mission-head reveal">
-            <p class="m-typed">Briefing · à lire avant de postuler</p>
-            <h2 id="mission-title" class="m-display">Mission : décrocher <mark>l’entretien.</mark></h2>
+            <p class="m-typed">Comment ça marche ?</p>
+            <h2 id="mission-title" class="m-display">4 étapes jusqu’à <mark>l’entretien.</mark></h2>
             <span class="m-stamp" aria-hidden="true">EN COURS</span>
-            <p class="m-lead">Quatre pièces, un fil rouge. Suis le tableau : chaque étape t’amène un peu plus près de la convocation.</p>
+            <p class="m-lead">Suis le fil rouge : tu pars de ton CV, tu arrives devant le recruteur.</p>
           </div>
 
           <div class="m-board-track">
@@ -234,7 +237,7 @@
                 <figure class="m-polaroid" style="--rot:-4deg">
                   <span class="m-pin"></span>
                   <img src="/images/ezgif-frame-001.jpg" alt="Un candidat, son CV à la main" loading="lazy">
-                  <figcaption>01 · ton CV</figcaption>
+                  <figcaption>1 · ton CV</figcaption>
                 </figure>
               </div>
             </div>
@@ -243,7 +246,7 @@
               <div class="m-sway" style="animation-delay:-3s">
                 <div class="m-paper m-paper-offers" style="--rot:3deg">
                   <span class="m-pin m-pin-yellow"></span>
-                  <p class="m-marker">02 · les offres</p>
+                  <p class="m-marker">2 · tes offres</p>
                   <ul class="m-typewriter">
                     <li>Responsable communication</li>
                     <li>Community manager</li>
@@ -258,10 +261,10 @@
               <div class="m-sway" style="animation-delay:-5s">
                 <div class="m-card-lined" style="--rot:-2deg">
                   <span class="m-pin"></span>
-                  <p class="m-marker">03 · ta candidature</p>
+                  <p class="m-marker">3 · ta candidature</p>
                   <p class="m-typewriter">Madame, Monsieur,</p>
                   <p class="m-typewriter"><span class="m-type">votre offre a retenu mon attention</span><span class="m-caret" aria-hidden="true">|</span></p>
-                  <p class="m-typewriter m-muted">[ CV et lettre adaptés&nbsp;]</p>
+                  <p class="m-typewriter m-muted">+ ton CV et ta lettre</p>
                 </div>
               </div>
             </div>
@@ -270,10 +273,10 @@
               <div class="m-sway" style="animation-delay:-2s">
                 <div class="m-convocation" style="--rot:4deg">
                   <span class="m-pin m-pin-yellow"></span>
-                  <p class="m-mono">04 · L’OBJECTIF</p>
-                  <p class="m-convocation-title">Convocation à un entretien</p>
-                  <p class="m-typewriter">Entreprise : [ENTREPRISE]<br>Poste : [INTITULÉ]<br>Date : [DATE]</p>
-                  <span class="m-mini-stamp">OBTENUE</span>
+                  <p class="m-mono">4 · L’ENTRETIEN</p>
+                  <p class="m-convocation-title">Pouvons-nous nous rencontrer&nbsp;?</p>
+                  <p class="m-typewriter">Wouri Finance<br>Responsable communication<br>Jeudi, à 10 h</p>
+                  <span class="m-mini-stamp">GAGNÉ</span>
                 </div>
               </div>
             </div>
@@ -282,18 +285,18 @@
 
           <div class="m-steps">
             <div>
-              <p class="m-mono m-steps-label">CLIQUE SUR UNE ÉTAPE</p>
+              <p class="m-mono m-steps-label">TOUCHE UNE ÉTAPE</p>
               <div class="m-chips" role="group" aria-label="Étapes de la mission">
-                <button type="button" class="m-chip is-active" data-step="0" aria-pressed="true">01 · Le CV</button>
-                <button type="button" class="m-chip" data-step="1" aria-pressed="false">02 · Les offres</button>
-                <button type="button" class="m-chip" data-step="2" aria-pressed="false">03 · La candidature</button>
-                <button type="button" class="m-chip" data-step="3" aria-pressed="false">04 · L’entretien</button>
+                <button type="button" class="m-chip is-active" data-step="0" aria-pressed="true">1 · Ton CV</button>
+                <button type="button" class="m-chip" data-step="1" aria-pressed="false">2 · Tes offres</button>
+                <button type="button" class="m-chip" data-step="2" aria-pressed="false">3 · Ta candidature</button>
+                <button type="button" class="m-chip" data-step="3" aria-pressed="false">4 · L’entretien</button>
               </div>
             </div>
             <div class="m-step-panel" aria-live="polite">
-              <p class="m-mono m-step-num" id="step-num">PIÈCE 01 / 04</p>
-              <h3 id="step-title">Ton CV</h3>
-              <p id="step-body">Choisis un modèle et raconte ton parcours. L’IA t’aide à bien le dire, sans rien inventer.</p>
+              <p class="m-mono m-step-num" id="step-num">ÉTAPE 1 SUR 4</p>
+              <h3 id="step-title">Tu fais ton CV</h3>
+              <p id="step-body">Choisis un modèle, remplis les cases. Une phrase te bloque ? L’IA t’aide à la trouver.</p>
               <a class="m-btn m-btn-dark" id="step-cta" href="/connexion">Créer mon CV →</a>
             </div>
           </div>
@@ -303,8 +306,8 @@
       <!-- Le dossier : une feuille à onglet par partie de l'application (fonctions.css). Exemples inventés. -->
       <section class="m-section ds" id="dossier" aria-labelledby="ds-title">
         <div class="m-shell ds-head reveal">
-          <h2 id="ds-title" class="m-display">Tout est dans <mark>ton dossier.</mark></h2>
-          <p class="m-lead">Tes CV, tes offres, tes lettres et tes candidatures restent rangés dans ton compte, sur ton téléphone comme sur ton ordinateur.</p>
+          <h2 id="ds-title" class="m-display">Tout <mark>au même endroit.</mark></h2>
+          <p class="m-lead">Tes CV, tes offres, tes lettres. Sur ton téléphone comme sur ton ordinateur.</p>
         </div>
         <div class="ds-stack">
           <article class="ds-sheet" style="--i:0">
@@ -312,7 +315,7 @@
             <div class="ds-body">
               <div>
                 <h3>Un CV pour chaque métier.</h3>
-                <p>Pars d’un des 12 modèles, ou importe le CV que tu as déjà. L’IA t’aide à mieux le dire, sans rien inventer. Garde une version par métier.</p>
+                <p>Tu sais faire deux métiers ? Fais deux CV. Pars d’un modèle, ou du CV que tu as déjà.</p>
               </div>
               <div class="ds-show">
                 <div class="ds-fan reveal">
@@ -327,8 +330,8 @@
             <p class="ds-tab">L’offre</p>
             <div class="ds-body">
               <div>
-                <h3>Tu sais si l’offre est pour toi.</h3>
-                <p>Avant de postuler, tu vois tes atouts et ce qui manque. Puis l’IA adapte ton CV à l’annonce, avec ce que tu as vraiment fait.</p>
+                <h3>Cette offre est-elle pour toi ?</h3>
+                <p>Une note sur 100 te le dit, avec tes points forts et ce qui te manque. Si ça te va, l’IA adapte ton CV à l’offre, sans rien inventer.</p>
               </div>
               <div class="ds-show">
                 <div class="ds-score">
@@ -339,7 +342,7 @@
                     <p><span>Gestion de budget</span><b class="is-missing">À montrer</b></p>
                   </div>
                 </div>
-                <p class="ds-note">Exemple de résultat. Le tien vient de ton CV et de l’annonce.</p>
+                <p class="ds-note">Ceci est un exemple. Ta note dépend de ton CV et de l’offre.</p>
               </div>
             </div>
           </article>
@@ -348,14 +351,14 @@
             <div class="ds-body">
               <div>
                 <h3>Ta lettre, écrite et signée.</h3>
-                <p>Colle l’annonce : l’IA écrit la lettre à partir de ton CV. Tu relis, tu changes ce que tu veux, tu signes avec le doigt.</p>
+                <p>Colle l’annonce, l’IA écrit ta lettre avec ton vrai parcours. Tu relis, tu signes avec le doigt, c’est prêt.</p>
               </div>
               <div class="ds-show">
                 <div class="ds-letter reveal" aria-hidden="true">
                   <p>Madame, Monsieur,</p>
-                  <p>Votre annonce de responsable communication décrit ce que je fais chaque jour chez Mboa Digital.</p>
-                  <p>En 18 mois, notre communauté a plus que doublé.</p>
-                  <p>Je serais heureux d’en parler avec vous.</p>
+                  <p>Vous cherchez une voix pour votre marque. Donner de la voix à une marque, c’est mon métier chaque jour chez Mboa Digital.</p>
+                  <p>En dix-huit mois, notre communauté a plus que doublé.</p>
+                  <p>J’aimerais vous raconter comment.</p>
                   <svg viewBox="0 0 190 70"><path pathLength="1" d="M8 52C20 20 30 8 34 14c5 8-12 40-8 40 5 0 16-34 24-34 6 0-6 30 0 32 8 2 14-20 22-20 7 0-8 18-1 19 10 1 14-17 21-17 5 0-4 16 3 16 9 0 12-14 20-14 6 0 0 12 8 12 12 0 30-14 56-20"/></svg>
                 </div>
               </div>
@@ -365,8 +368,8 @@
             <p class="ds-tab">Le suivi</p>
             <div class="ds-body">
               <div>
-                <h3>Aucune candidature ne se perd.</h3>
-                <p>Tu postules depuis ton Gmail quand l’annonce donne une adresse. Chaque envoi se range ici, jusqu’à l’entretien.</p>
+                <h3>Tu n’oublies aucune candidature.</h3>
+                <p>À qui tu as écrit, quel jour, et où ça en est : tout est noté pour toi.</p>
               </div>
               <div class="ds-show">
                 <ul class="ds-track">
@@ -387,14 +390,14 @@
           <div class="rc-wall" aria-hidden="true"><div class="rc-plane"></div></div>
           <div class="rc-shell">
             <ol class="rc-steps">
-              <li class="rc-step"><h2 id="rc-title">Et si on te cherchait&nbsp;?</h2><p>Partage un CV dans l’espace Recrutement : ceux qui cherchent quelqu’un peuvent tomber sur toi.</p></li>
-              <li class="rc-step"><h3>Un métier, une ville, les bons profils.</h3><p>Tu recrutes ? Les profils les plus proches passent devant, avec leur expérience, leurs compétences et leur CV entier.</p></li>
-              <li class="rc-step"><h3>Vous vous écrivez ici.</h3><p>La discussion se passe dans douzCv et la cloche te prévient. Ton CV n’est visible que si tu le partages, et tu le retires quand tu veux.</p>
+              <li class="rc-step"><h2 id="rc-title">Et si on te cherchait&nbsp;?</h2><p>Partage ton CV. Ceux qui recrutent peuvent te trouver et t’écrire.</p></li>
+              <li class="rc-step"><h3>Tu recrutes ? Écris un métier et une ville.</h3><p>Les personnes les plus proches de ta recherche passent en premier, avec leur CV complet.</p></li>
+              <li class="rc-step"><h3>Vous vous écrivez ici.</h3><p>Un message, une réponse, un rendez-vous. Et ton CV, c’est toi qui décides de le montrer ou de le retirer.</p>
                 <div class="rc-actions"><a class="m-btn m-btn-dark" href="/recrutement">Je recrute</a><a class="m-btn m-btn-line" href="/mes-cv">Partager mon CV</a></div>
               </li>
             </ol>
             <div class="rc-scene" aria-hidden="true">
-              <div class="rc-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg><span class="rc-typed">Chargé de communication, Douala</span></div>
+              <div class="rc-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg><span class="rc-typed" translate="no">Chargé de communication, Douala</span></div>
               <img class="rc-cv" src="/page_accueil/cv-exemple.webp" alt="" width="640" height="906" loading="lazy">
               <div class="rc-chat">
                 <p>Bonjour Marc, nous cherchons un chargé de communication à Douala. Vous êtes disponible ?</p>
@@ -412,23 +415,23 @@
         <div class="m-shell">
           <div class="m-section-head reveal">
             <div>
-              <p class="m-typed">Annexe A · 12 modèles au dossier</p>
-              <h2 id="evidence-title" class="m-display">Les pièces à conviction.</h2>
+              <p class="m-typed">12 modèles, tous lisibles</p>
+              <h2 id="evidence-title" class="m-display">Choisis <mark>ton style.</mark></h2>
             </div>
             <a class="m-btn m-btn-dark" href="/connexion">Voir les 12 modèles →</a>
           </div>
           <div class="m-evidence-grid">
-            <a class="m-ev reveal" href="/connexion" style="--rot:-2deg"><img src="/templates/cv_creative.jpg" alt="Aperçu du modèle Le Créatif" loading="lazy"><span class="m-ev-tag">PIÈCE N°01</span><strong>Le Créatif</strong><span>com &amp; design</span></a>
-            <a class="m-ev reveal" href="/connexion" style="--rot:1.5deg"><img src="/templates/cv_engineer.jpg" alt="Aperçu du modèle L’Ingénieur &amp; Industriel" loading="lazy"><span class="m-ev-tag">PIÈCE N°02</span><strong>L’Ingénieur</strong><span>technique &amp; industrie</span></a>
-            <a class="m-ev reveal" href="/connexion" style="--rot:-1deg"><img src="/templates/cv_international.jpg" alt="Aperçu du modèle L’International" loading="lazy"><span class="m-ev-tag">PIÈCE N°03</span><strong>L’International</strong><span>langues &amp; ONG</span></a>
-            <a class="m-ev reveal" href="/connexion" style="--rot:2deg"><img src="/templates/cv_proafrique.jpg" alt="Aperçu du modèle Pro Afrique" loading="lazy"><span class="m-ev-tag">PIÈCE N°04</span><strong>Pro Afrique</strong><span>tous les métiers</span></a>
+            <a class="m-ev reveal" href="/connexion" style="--rot:-2deg"><img src="/templates/cv_creative.jpg" alt="Aperçu du modèle Le Créatif" loading="lazy"><span class="m-ev-tag">MODÈLE N°01</span><strong>Le Créatif</strong><span>com &amp; design</span></a>
+            <a class="m-ev reveal" href="/connexion" style="--rot:1.5deg"><img src="/templates/cv_engineer.jpg" alt="Aperçu du modèle L’Ingénieur &amp; Industriel" loading="lazy"><span class="m-ev-tag">MODÈLE N°02</span><strong>L’Ingénieur</strong><span>technique &amp; industrie</span></a>
+            <a class="m-ev reveal" href="/connexion" style="--rot:-1deg"><img src="/templates/cv_international.jpg" alt="Aperçu du modèle L’International" loading="lazy"><span class="m-ev-tag">MODÈLE N°03</span><strong>L’International</strong><span>langues &amp; ONG</span></a>
+            <a class="m-ev reveal" href="/connexion" style="--rot:2deg"><img src="/templates/cv_proafrique.jpg" alt="Aperçu du modèle Pro Afrique" loading="lazy"><span class="m-ev-tag">MODÈLE N°04</span><strong>Pro Afrique</strong><span>tous les métiers</span></a>
           </div>
           <div class="m-robots reveal">
-            <h3>Les 12 suivent les règles des robots recruteurs (ATS)</h3>
+            <h3>Souvent, un logiciel (ATS) lit ton CV avant un humain. Nos modèles sont faits pour ça.</h3>
             <div class="m-report">
               <p><span>Une seule colonne</span><b>OK</b></p>
-              <p><span>Titres de rubriques classiques</span><b>OK</b></p>
-              <p><span>PDF en vrai texte</span><b>OK</b></p>
+              <p><span>Des titres clairs</span><b>OK</b></p>
+              <p><span>Un PDF avec du vrai texte</span><b>OK</b></p>
             </div>
           </div>
         </div>
@@ -437,9 +440,9 @@
       <!-- Appel final -->
       <section class="m-final" aria-labelledby="final-title">
         <div class="m-shell reveal">
-          <p class="m-typed m-typed-light">Affaire à suivre…</p>
+          <p class="m-typed m-typed-light">À toi de jouer.</p>
           <h2 id="final-title" class="m-display m-display-xl">Trouve ton <span>poste.</span></h2>
-          <p class="m-lead m-lead-light">Ou trouve la bonne personne. Crée ton compte, le guide t’explique chaque page en quelques mots.</p>
+          <p class="m-lead m-lead-light">Crée ton compte, c’est gratuit. On t’explique chaque page en deux mots.</p>
           <div class="m-final-actions">
             <a class="m-btn m-btn-yellow m-pulse" href="/connexion">Créer mon CV <svg><use href="#icon-arrow"/></svg></a>
             <a class="m-btn m-btn-ghost" href="/recrutement">Je recrute</a>
@@ -452,7 +455,7 @@
       <div class="m-shell m-footer-inner">
         <div class="m-folder-label">
           <p class="m-mono">DOSSIER · DOUZCV</p>
-          <p>Des outils pour raconter ton parcours avec clarté.</p>
+          <p>On t’aide à trouver du travail.</p>
         </div>
         <div class="m-footer-contact">
           <a href="https://wa.me/237688460338" target="_blank" rel="noopener noreferrer" aria-label="Contacter douzCv sur WhatsApp au +237 688 460 338">WhatsApp&nbsp;: +237 688 460 338</a>

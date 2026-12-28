@@ -56,6 +56,14 @@ html[data-pointer] :focus { outline: none !important; }
 .icon-badge { position: relative; display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: rgb(255 255 255 / 17%); }
 .icon-badge .morph-icon { position: absolute; width: 16px; height: 16px; opacity: 0; transform: scale(.72) rotate(-15deg); transition: opacity .24s ease, transform .3s cubic-bezier(.2,.7,.2,1); }
 .icon-badge .morph-icon.active { opacity: 1; transform: scale(1) rotate(0); }
+/* Français ou anglais (langue.js). La zone tactile dépasse le dessin. */
+.lang-switch { position: relative; display: flex; padding: 3px; border: 1px solid rgb(255 255 255 / 24%); border-radius: 999px; }
+.lang-switch button { position: relative; min-width: 32px; height: 28px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: rgb(248 250 252 / 78%); font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+.lang-switch button::after { position: absolute; inset: -9px 0; content: ""; }
+.lang-switch button[aria-pressed="true"] { background: #fff5e1; color: var(--ink); }
+.lang-switch button:focus-visible { outline: 3px solid #ffe14d; outline-offset: 2px; }
+.lang-switch[aria-busy] { opacity: .6; }
+.lang-switch[data-echec]::after { position: absolute; top: calc(100% + 14px); right: 0; width: max-content; padding: 8px 12px; border-radius: 10px; background: #fff5e1; color: var(--ink); font-size: 12px; font-weight: 600; content: attr(data-echec); }
 .menu-toggle { display: none; }
 .mobile-menu { display: none; }
 
@@ -322,9 +330,10 @@ h1, h2, h3, p { margin-top: 0; }
 @media (max-width: 760px) {
   .site-header { top: 8px; width: calc(100% - 20px); height: 64px; margin: 8px auto -72px; padding-inline: 10px; }
   .logo-panel img { width: 38px; height: 38px; flex-basis: 38px; }
-  .wordmark-text { font-size: 21px; }
-  .header-actions { margin-right: 7px; }
-  .header-cta { gap: 8px; min-height: 38px; padding: 4px 12px 4px 5px; }
+  .wordmark { width: auto; }
+  .site-header .wordmark .wordmark-text { display: none; }
+  .header-actions { gap: 10px; margin-right: 7px; }
+  .header-cta { white-space: nowrap; gap: 8px; min-height: 38px; padding: 4px 12px 4px 5px; }
   .icon-badge { width: 28px; height: 28px; }
   .menu-toggle { width: 36px; height: 36px; color: var(--paper); border-color: rgb(255 255 255 / 24%); border-radius: 50%; }
   .hero-track { height: 195vh; min-height: 1280px; }
@@ -361,7 +370,6 @@ h1, h2, h3, p { margin-top: 0; }
 @media (max-width: 390px) {
   .logo-panel { gap: 7px; }
   .logo-panel img { width: 34px; height: 34px; flex-basis: 34px; }
-  .wordmark-text { font-size: 19px; }
   .site-header { padding-inline: 8px; }
   .header-actions { margin-right: 5px; }
   .header-cta { gap: 5px; padding-right: 9px; font-size: 10px; }

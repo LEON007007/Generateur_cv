@@ -21,7 +21,7 @@ function defaultDraft(application, personalInfo, coverLetter) {
   const signature = [fullName, personalInfo.title, personalInfo.phone, personalInfo.email].filter(Boolean).join('\n')
   return {
     subject: personalInfo.title ? `Candidature – ${personalInfo.title}` : 'Candidature',
-    body: ['Madame, Monsieur,', 'Je vous adresse ma candidature. Vous trouverez mon CV en pièce jointe.', 'Je reste à votre disposition pour un entretien.', 'Cordialement,', signature].join('\n\n')
+    body: ['Madame, Monsieur,', 'Je vous adresse ma candidature. Mon CV, joint à ce message, vous dira ce que j’ai déjà fait.', 'Je vous raconterai le reste de vive voix, au jour qui vous conviendra.', 'Cordialement,', signature].join('\n\n')
   }
 }
 

@@ -10,10 +10,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!chips.length || !items.length) return;
 
   const steps = [
-    { title: 'Ton CV', body: 'Choisis un modèle et raconte ton parcours. L’IA t’aide à bien le dire, sans rien inventer.', cta: 'Créer mon CV', href: '/connexion' },
-    { title: 'Les offres', body: 'douzCv lit 14 sites d’emploi et met en premier les offres qui vont avec ton CV.', cta: 'Voir les offres pour moi', href: '/candidatures' },
-    { title: 'Ta candidature', body: 'Ton CV et ta lettre s’adaptent à l’offre choisie. Tu relis, tu corriges, tu envoies.', cta: 'Préparer ma candidature', href: '/candidatures' },
-    { title: 'L’entretien', body: 'Chaque candidature reste dans ton suivi, de l’envoi jusqu’à l’entretien.', cta: 'Créer mon CV', href: '/connexion' }
+    { title: 'Tu fais ton CV', body: 'Choisis un modèle, remplis les cases. Une phrase te bloque ? L’IA t’aide à la trouver.', cta: 'Créer mon CV', href: '/connexion' },
+    { title: 'Tu vois tes offres', body: 'douzCv lit 14 sites d’emploi et met celles de ton métier en premier.', cta: 'Voir mes offres', href: '/candidatures' },
+    { title: 'Tu postules', body: 'Ton CV et ta lettre s’adaptent à l’offre. Tu relis, tu envoies.', cta: 'Préparer ma candidature', href: '/candidatures' },
+    { title: 'Tu passes l’entretien', body: 'Tu sais à qui tu as écrit, et où on t’attend.', cta: 'Créer mon CV', href: '/connexion' }
   ];
 
   let active = 0;
@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
       chip.setAttribute('aria-pressed', String(i === index));
     });
     items.forEach((item, i) => item.classList.toggle('is-active', i === index));
-    num.textContent = `PIÈCE 0${index + 1} / 04`;
+    num.textContent = `ÉTAPE ${index + 1} SUR 4`;
     title.textContent = steps[index].title;
     body.textContent = steps[index].body;
     cta.textContent = `${steps[index].cta} →`;

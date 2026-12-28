@@ -1,13 +1,16 @@
 import { generateWithGemini } from './geminiController.js'
 import { parseJsonObject } from './applicationController.js'
+import { LETTER_STYLE } from '../models/redaction.js'
 
 export const COVER_LETTER_SYSTEM_INSTRUCTION = `Tu rédiges le CORPS d'une lettre de motivation professionnelle en français pour douzCv.
 Règles :
 - Sortie = uniquement 3 à 4 paragraphes du corps (pas d'en-tête, pas de date, pas d'objet, pas de formule de politesse, pas de signature).
 - Pas de markdown, pas de titres, pas de meta-commentaires.
-- Appuie-toi uniquement sur le profil CV fourni ; n'invente pas de faits.
-- Adapte le registre selon la consigne de ton.
-- 250 à 350 mots maximum.`
+- 130 à 220 mots. Chaque paragraphe porte une seule idée : le besoin du recruteur, un fait du parcours qui y répond, un second fait, l'envie de se rencontrer.
+- N'indique ni si la personne est un homme ou une femme, sauf si le CV le dit.
+- Suis la consigne de ton du modèle sans quitter ce style.
+
+${LETTER_STYLE}`
 
 const TONE_BY_TEMPLATE = {
   "L'Exécutif": 'Leadership, résultats chiffrés, vision stratégique, registre formel.',
@@ -191,7 +194,7 @@ export async function generateCoverLetterFromCv(state, coverLetterMeta) {
 
 export const CLOSING_SYSTEM_INSTRUCTION = `Tu rédiges UNIQUEMENT la formule de politesse finale d'une lettre de motivation en français.
 Règles :
-- Une seule phrase complète, de 15 à 40 mots, registre soutenu, vouvoiement.
+- Une seule phrase complète, de 15 à 40 mots, registre soutenu et chaleureux, vouvoiement.
 - Reprends la formule d'appel fournie à l'identique, encadrée de virgules (ex. « Je vous prie d'agréer, Madame, Monsieur, l'expression… »).
 - Pas de guillemets, pas de signature, pas de « Cordialement » seul, pas de commentaire.`
 

@@ -7,6 +7,8 @@
  * - Délai maximal par modèle, et mémorisation du dernier modèle qui a répondu.
  */
 
+import { CV_STYLE } from '../../douzcv-react/src/models/redaction.js'
+
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models'
 const REQUEST_TIMEOUT_MS = 20000
 const MODELS_CACHE_TTL_MS = 60 * 60 * 1000
@@ -20,9 +22,9 @@ const PREFERRED_MODELS = [
   'gemini-3.5-flash'
 ]
 
-const DEFAULT_SYSTEM_INSTRUCTION = `Tu es un expert mondial en recrutement et optimisation de CV.
-Réponds directement avec le texte final prêt à être inséré dans le CV, sans introduction ni conclusion.
-Utilise un français professionnel, précis et orienté résultats.`
+const DEFAULT_SYSTEM_INSTRUCTION = `Tu écris des CV. Réponds seulement avec le texte à insérer dans le CV, sans introduction ni conclusion.
+
+${CV_STYLE}`
 
 let modelsCache = { at: 0, models: [] }
 let lastWorkingModel = ''

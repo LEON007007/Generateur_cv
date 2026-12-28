@@ -21,9 +21,9 @@ export function buildDefaultEmail({ application, personalInfo = {}, coverLetter 
         'Madame, Monsieur,',
         `Je vous adresse ma candidature au poste de ${application.title}${application.source ? `, publié sur ${application.source}` : ''}.`,
         personalInfo.title
-          ? `${personalInfo.title} de profession, je serais ravi(e) de mettre mes compétences au service de ${application.company || 'votre entreprise'}.`
-          : `Je serais ravi(e) de mettre mes compétences au service de ${application.company || 'votre entreprise'}.`,
-        'Vous trouverez mon CV en pièce jointe. Je reste à votre disposition pour un entretien.',
+          ? `Mon métier : ${personalInfo.title}. J’aimerais l’exercer chez ${application.company || 'vous'}, et vous montrer ce que j’y apporterais.`
+          : `J’aimerais rejoindre ${application.company || 'votre entreprise'}, et vous montrer ce que j’y apporterais.`,
+        'Mon CV, joint à ce message, vous dira ce que j’ai déjà fait. Je vous raconterai le reste de vive voix, au jour qui vous conviendra.',
         'Cordialement,',
         signature
       ].join('\n\n')

@@ -92,7 +92,7 @@ export default function RecruitChat({ chat, me }) {
         {messages?.map((message) => (
           <div key={message.id} className={`rec-bubble${message.sender_id === me ? ' is-mine' : ''}`}>
             <span className="sr-only">{message.sender_id === me ? 'Vous' : name} : </span>
-            {message.body}
+            <span translate="no">{message.body}</span>
             <time dateTime={message.created_at}>{time.format(new Date(message.created_at))}</time>
           </div>
         ))}

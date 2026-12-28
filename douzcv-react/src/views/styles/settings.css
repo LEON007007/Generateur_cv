@@ -69,6 +69,26 @@
   .settings-signout { margin-left: 0; width: 100%; }
 }
 
+/* Langue : deux grands boutons, celui choisi est plein */
+.settings-langue { display: flex; gap: 8px; max-width: 360px; }
+.settings-langue button {
+  flex: 1;
+  min-height: 48px;
+  color: var(--m-ink);
+  background: #FFFFFF;
+  border: 1px solid var(--m-line-strong);
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color .15s ease;
+}
+.settings-langue button[aria-pressed="true"] { background: var(--m-yellow); border-color: var(--m-ink); }
+.settings-langue button:focus-visible { outline: 3px solid var(--m-ink); outline-offset: 2px; }
+.settings-langue[aria-busy] { opacity: .6; }
+.settings-langue[data-echec] { flex-wrap: wrap; }
+.settings-langue[data-echec]::after { flex-basis: 100%; color: var(--m-alert); font-size: 14px; content: attr(data-echec); }
+
 /* Assistance : e-mail et WhatsApp de l'équipe douzCv */
 .settings-support-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
 .settings-support-link {

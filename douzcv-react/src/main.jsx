@@ -9,6 +9,7 @@ import App from './views/App.jsx'
 // Finitions mobiles : chargées après les styles des composants (App.jsx importe mobile-navigation.css)
 import './views/styles/mobile-polish.css'
 import CloudSync from './views/components/CloudSync.jsx'
+import { useLangue } from './models/langue.js'
 
 // Le cadre de sélection reste pour le clavier (touche Tab), jamais après un clic (voir theme-mission.css).
 addEventListener('pointerdown', () => { document.documentElement.dataset.pointer = '' }, true)
@@ -51,10 +52,11 @@ const CLERK_LOCALIZATION = {
 // et vérification anti-robot restent dans douzCv (jamais sur la page hébergée de Clerk).
 function ClerkWithRouter({ children }) {
   const navigate = useNavigate()
+  const langue = useLangue()
   return (
     <ClerkProvider
       publishableKey={CLERK_PUBLISHABLE_KEY}
-      localization={CLERK_LOCALIZATION}
+      localization={langue === 'en' ? undefined : CLERK_LOCALIZATION}
       routerPush={(to) => navigate(to)}
       routerReplace={(to) => navigate(to, { replace: true })}
       signInUrl="/connexion"

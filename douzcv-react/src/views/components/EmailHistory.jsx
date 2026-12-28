@@ -69,7 +69,7 @@ export default function EmailHistory({ version, onCompose, onDirect }) {
             return (
               <li key={email.id} className="email-history-item">
                 <div className="email-history-main">
-                  <p className="email-history-subject">{email.subject || '(sans objet)'}</p>
+                  <p className="email-history-subject">{email.subject ? <span translate="no">{email.subject}</span> : '(sans objet)'}</p>
                   <p className="email-history-meta">
                     À {email.to_email}
                     {email.applications?.title ? ` · ${email.applications.title}${email.applications.company ? ` – ${email.applications.company}` : ''}` : ''}

@@ -1,12 +1,13 @@
 import React, { useState } from 'react'
 import { useClerk, useUser } from '@clerk/react'
-import { CheckCircle2, ExternalLink, KeyRound, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, ShieldAlert, Trash2, UserRound } from 'lucide-react'
+import { CheckCircle2, ExternalLink, KeyRound, Languages, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, ShieldAlert, Trash2, UserRound } from 'lucide-react'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { deleteAllMyData } from '../../controllers/accountDataController'
 import { stopPush } from '../../controllers/pushController'
 import { getGmailStatus, GOOGLE_PERMISSIONS_URL } from '../../controllers/gmailController'
 import AppDialog from '../components/AppDialog'
 import GmailConnectDialog from '../components/GmailConnectDialog'
+import { useLangue } from '../../models/langue'
 import '../styles/settings.css'
 
 const MIN_PASSWORD = 8
@@ -26,6 +27,21 @@ function CameroonFlag() {
       <rect width="10" height="20" x="20" fill="#FCD116" />
       <polygon fill="#FCD116" points="15,6 15.94,8.71 18.8,8.76 16.52,10.49 17.35,13.24 15,11.6 12.65,13.24 13.48,10.49 11.2,8.76 14.06,8.71" />
     </svg>
+  )
+}
+
+/** Même choix que sur la page d'accueil : le clic est géré par public/langue.js. */
+function LanguageSection() {
+  const langue = useLangue()
+  return (
+    <section className="settings-card" aria-labelledby="settings-langue">
+      <h2 id="settings-langue"><Languages size={18} aria-hidden="true" /> Langue</h2>
+      <p className="settings-help">Change les menus, les boutons et les explications. Vos CV et vos lettres restent dans la langue où vous les avez écrits.</p>
+      <div className="settings-langue" data-langue role="group" aria-labelledby="settings-langue" translate="no">
+        <button type="button" value="fr" lang="fr" aria-pressed={langue === 'fr'}>Français</button>
+        <button type="button" value="en" lang="en" aria-pressed={langue === 'en'}>English</button>
+      </div>
+    </section>
   )
 }
 
@@ -204,6 +220,7 @@ export default function Settings() {
         </button>
       </section>
 
+      <LanguageSection />
       <SupportSection />
       <PasswordSection user={user} />
       <GmailSection user={user} />

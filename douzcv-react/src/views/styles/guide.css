@@ -128,8 +128,8 @@
 .guide-help-button {
   display: grid;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   place-items: center;
   padding: 0;
   font-family: var(--m-display, 'Anton', Impact, sans-serif);

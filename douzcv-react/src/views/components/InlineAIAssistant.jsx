@@ -58,22 +58,22 @@ export default function InlineAIAssistant({
           icon: 'fa-solid fa-wand-magic-sparkles',
           label: hasContent ? 'Sublimer le résumé' : 'Rédiger un résumé percutant',
           prompt: hasContent
-            ? `Perfectionne et sublime ce résumé professionnel pour un profil de ${userRole} :\n"${cleanCurrent}"`
-            : `Rédige un résumé professionnel percutant, valorisant et structuré de 3 à 4 phrases percutantes pour un ${userRole}.`
+            ? `Réécris ce résumé de CV (${userRole}) en 2 à 4 phrases qui donnent envie de rencontrer la personne, avec les mêmes faits :\n"${cleanCurrent}"`
+            : `Écris un résumé de CV de 2 ou 3 phrases pour ce métier : ${userRole}. Tu ne connais que le métier : dis ce que l'on y fait et ce que l'on y apporte, sans durée, chiffre ni diplôme.`
         },
         {
           id: 'leadership',
           icon: 'fa-solid fa-bullseye',
-          label: 'Accroche Leadership & Impact',
-          prompt: `Rédige une accroche professionnelle axée sur le leadership stratégique, la prise de décision et l'impact opérationnel mesurable pour un profil de ${userRole}.` + (hasContent ? ` En t'inspirant de : "${cleanCurrent}"` : '')
+          label: 'Montrer mon rôle de responsable',
+          prompt: `Écris 2 ou 3 phrases de résumé de CV (${userRole}) qui montrent quelqu'un qui décide, organise et entraîne une équipe.` + (hasContent ? ` Garde seulement les responsabilités présentes ici : "${cleanCurrent}"` : ' Sans durée, chiffre ni diplôme.')
         },
         {
           id: 'polish',
           icon: 'fa-solid fa-spell-check',
-          label: 'Corriger la syntaxe & le style',
+          label: 'Corriger les fautes et le style',
           prompt: hasContent
-            ? `Corrige et élève le niveau de style de ce texte pour un rendu exécutif haut de gamme, sans changer le fond :\n"${cleanCurrent}"`
-            : `Rédige 3 points forts clés pour un ${userRole}.`
+            ? `Corrige les fautes de ce texte et rends-le plus élégant, sans changer le fond ni l'allonger :\n"${cleanCurrent}"`
+            : `Écris trois lignes sur ce que ce métier demande au quotidien : ${userRole}.`
         }
       ]
     }
@@ -86,20 +86,20 @@ export default function InlineAIAssistant({
           icon: 'fa-solid fa-bullseye',
           label: 'Aligner sur l\'offre',
           prompt: hasContent
-            ? `Réécris cette lettre de motivation${offerCtx} en réutilisant le vocabulaire métier de l'offre sans copier mot pour mot, en t'appuyant sur le CV :\n"${cleanCurrent}"`
-            : `Rédige une lettre de motivation professionnelle${offerCtx} basée sur le profil ${userRole}.`
+            ? `Réécris cette lettre${offerCtx} : pars du besoin du recruteur et réponds-y avec les faits de la lettre, dans les mots du métier, sans copier l'annonce :\n"${cleanCurrent}"`
+            : `Écris une courte lettre de motivation${offerCtx}. Métier : ${userRole}. Tu ne connais que cela : n'ajoute aucun fait sur le parcours.`
         },
         {
           id: 'concise',
           icon: 'fa-solid fa-compress',
           label: 'Plus concis',
-          prompt: `Réduis cette lettre à 200 mots maximum en gardant l'essentiel et la structure formelle :\n"${cleanCurrent || userRole}"`
+          prompt: `Réduis cette lettre à 180 mots au plus. Garde les faits les plus forts et l'élan du début :\n"${cleanCurrent || userRole}"`
         },
         {
           id: 'formal',
           icon: 'fa-solid fa-user-tie',
           label: 'Plus formel',
-          prompt: `Réécris cette lettre avec un registre soutenu et un vouvoiement strict, sans changer les faits :\n"${cleanCurrent || userRole}"`
+          prompt: `Réécris cette lettre dans une langue plus soutenue, sans la rendre froide ni changer les faits :\n"${cleanCurrent || userRole}"`
         }
       ]
     }
@@ -109,22 +109,22 @@ export default function InlineAIAssistant({
         {
           id: 'star',
           icon: 'fa-solid fa-chart-line',
-          label: hasContent ? 'Transformer en réalisations STAR' : 'Générer 3-4 réalisations chiffrées',
+          label: hasContent ? 'Montrer ce que j’ai réussi' : 'Proposer des missions à corriger',
           prompt: hasContent
-            ? `Transforme et sublime ces missions en 3 à 4 puces de réalisations majeures et chiffrées avec verbes d'action pour le poste de ${userRole} ${extraContext ? 'chez ' + extraContext : ''} :\n"${cleanCurrent}"`
-            : `Rédige 4 réalisations professionnelles majeures et chiffrées avec des verbes d'action forts pour le poste de ${userRole} ${extraContext ? 'chez ' + extraContext : ''}. Formate sous forme de puces •.`
+            ? `Réécris ces missions (${userRole}${extraContext ? ', ' + extraContext : ''}) en 3 ou 4 lignes commençant par • : ce qui a été fait, et le résultat seulement si le texte le donne. N'ajoute aucun chiffre, aucune conséquence, aucune qualité :\n"${cleanCurrent}"`
+            : `Écris 4 lignes commençant par • avec les missions habituelles de ce poste : ${userRole}. La personne les corrigera : aucun chiffre, aucun résultat, aucun nom.`
         },
         {
           id: 'action_verbs',
           icon: 'fa-solid fa-bolt',
           label: 'Enrichir avec verbes d\'action',
-          prompt: `Reformule ce descriptif d'expérience avec des verbes d'action puissants au passé ou au présent, axé sur les résultats et l'efficacité pour un ${userRole} :\n"${cleanCurrent || userRole}"`
+          prompt: `Reformule cette expérience (${userRole}) avec des verbes précis, fidèles au rôle réel, sans grossir les responsabilités :\n"${cleanCurrent || userRole}"`
         },
         {
           id: 'bullet_format',
           icon: 'fa-solid fa-list-check',
-          label: 'Structurer en puces d\'impact',
-          prompt: `Synthétise et structure ce texte en puces concises et dynamiques prêtes à l'emploi :\n"${cleanCurrent || userRole}"`
+          label: 'Mettre en points courts',
+          prompt: `Mets ce texte en lignes courtes commençant par •, une idée par ligne, sans perdre de fait :\n"${cleanCurrent || userRole}"`
         }
       ]
     }
@@ -136,14 +136,14 @@ export default function InlineAIAssistant({
         icon: 'fa-solid fa-graduation-cap',
         label: 'Valoriser les acquis & projets',
         prompt: hasContent
-          ? `Améliore cette description de formation en mettant en avant les compétences clés et les projets majeurs acquis pour ${extraContext || 'la formation'} :\n"${cleanCurrent}"`
-          : `Rédige une description concise et valorisante des compétences et projets majeurs acquis lors de la formation ${extraContext || 'ce diplôme'}.`
+          ? `Réécris cette description de formation (${extraContext || 'formation'}) en une ou deux phrases : ce qui a été appris et ce que cela permet de faire, avec les mêmes faits :\n"${cleanCurrent}"`
+          : `Écris une ou deux phrases sur ce que l'on apprend d'habitude dans cette formation : ${extraContext || 'ce diplôme'}. Aucun projet, note ni mention inventés.`
       },
       {
         id: 'edu_bullets',
         icon: 'fa-solid fa-list-ul',
         label: 'Synthétiser en compétences clés',
-        prompt: `Mets en valeur les acquis majeurs de cette formation sous forme de 2 à 3 points clés percutants :\n"${cleanCurrent || extraContext || 'Formation'}"`
+        prompt: `Résume cette formation en 2 ou 3 lignes commençant par •, une chose apprise par ligne, avec les mêmes faits :\n"${cleanCurrent || extraContext || 'Formation'}"`
       }
     ]
   }

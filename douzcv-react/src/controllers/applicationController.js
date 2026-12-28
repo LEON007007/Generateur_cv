@@ -1,4 +1,5 @@
 import { generateWithGemini } from './geminiController.js'
+import { LETTER_STYLE } from '../models/redaction.js'
 
 const stripHtml = (value = '') => value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 
@@ -95,10 +96,10 @@ export function buildDefaultEmailDraft({ application, personalInfo = {}, withCov
     body: [
       'Madame, Monsieur,',
       '',
-      `Suite à votre annonce, je vous adresse ma candidature pour le poste de ${role}${company}.`,
-      personalInfo.title ? `${personalInfo.title}, je souhaite mettre mes compétences au service de votre équipe.` : 'Je souhaite mettre mes compétences au service de votre équipe.',
+      `Je vous adresse ma candidature pour le poste de ${role}${company}.`,
+      personalInfo.title ? `Mon métier : ${personalInfo.title}. J’aimerais l’exercer dans votre équipe, et vous montrer ce que j’y apporterais.` : 'J’aimerais rejoindre votre équipe, et vous montrer ce que j’y apporterais.',
       '',
-      `Vous trouverez ci-joint mon CV${withCoverLetter ? ' ainsi que ma lettre de motivation' : ''}. Je reste à votre disposition pour un entretien.`,
+      `Mon CV${withCoverLetter ? ' et ma lettre sont joints' : ' est joint'} à ce message. Je vous raconterai le reste de vive voix, au jour qui vous conviendra.`,
       '',
       'Veuillez agréer, Madame, Monsieur, mes salutations distinguées.',
       '',
@@ -111,7 +112,7 @@ export function buildDefaultEmailDraft({ application, personalInfo = {}, withCov
 /** Rédige l'objet et le message d'envoi avec Gemini (l'utilisateur relit avant l'envoi). */
 export async function draftApplicationEmail({ application, profile, personalInfo = {}, withCoverLetter = false }) {
   const prompt = `Rédige l'e-mail d'accompagnement d'une candidature (le CV est joint${withCoverLetter ? ', la lettre de motivation aussi' : ''}).
-Contraintes : français professionnel, 90 à 150 mots, vouvoiement, aucune invention (n'utilise que les faits du profil), 2 ou 3 atouts du profil réellement liés à l'offre, mention des pièces jointes, formule de politesse, signature avec le nom ${fullName(personalInfo) || 'du candidat'}${personalInfo.phone ? `, le téléphone ${personalInfo.phone}` : ''}${personalInfo.email ? ` et l'e-mail ${personalInfo.email}` : ''}.
+Contraintes : 90 à 150 mots, un ou deux faits du profil réellement liés à l'offre, mention des pièces jointes, courte formule de politesse, signature avec le nom ${fullName(personalInfo) || 'du candidat'}${personalInfo.phone ? `, le téléphone ${personalInfo.phone}` : ''}${personalInfo.email ? ` et l'e-mail ${personalInfo.email}` : ''}.
 Réponds uniquement en JSON : {"subject": "objet court", "body": "message en texte brut avec des retours à la ligne"}.
 
 PROFIL:
@@ -126,7 +127,7 @@ ${(application.description || '').slice(0, 4000)}`
 
   const response = await generateWithGemini({
     prompt,
-    systemInstruction: 'Tu es un conseiller en recrutement au Cameroun. Tu écris des e-mails de candidature sobres, précis et honnêtes. Réponds seulement avec un objet JSON valide.',
+    systemInstruction: `Tu écris les e-mails de candidature de personnes qui cherchent un emploi en Afrique francophone. Le recruteur doit avoir envie d'ouvrir le CV.\n\n${LETTER_STYLE}\n\nRéponds seulement avec un objet JSON valide.`,
     maxOutputTokens: 2048,
     json: true
   })

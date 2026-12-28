@@ -1,15 +1,16 @@
+import { CV_STYLE } from '../models/redaction.js'
+
 /**
  * Assistant IA de douzCv.
  * Passe uniquement par le serveur (/api/gemini) : la clé Gemini (GEMINI_API_KEY) reste côté serveur
  * et n'est jamais envoyée au navigateur. Réservé aux utilisateurs connectés (jeton Clerk).
  */
 
-const DEFAULT_SYSTEM_INSTRUCTION = `Tu es un expert mondial en recrutement de cadres et optimisation de CV de haut niveau.
-RÈGLES STRICTES ET NON-NÉGOCIABLES :
-1. Réponds DIRECTEMENT ET UNIQUEMENT avec le texte final prêt à être inséré dans le CV (soit un paragraphe fluide, soit des puces commençant par des puces •).
-2. Ne mets JAMAIS d'introduction, de politesse, de conclusion ni de bavardage (PAS de "Voici...", PAS de "Bien sûr...", PAS de "Voici une proposition...").
-3. Ne pose JAMAIS de questions et ne demande JAMAIS d'informations supplémentaires. Si la consigne est brève ou générale, produis immédiatement le meilleur texte professionnel complet et percutant possible.
-4. Utilise un français irréprochable, soutenu, axé sur les résultats, l'impact, le leadership et l'efficacité opérationnelle.`
+const DEFAULT_SYSTEM_INSTRUCTION = `Tu écris des CV pour des candidats d'Afrique francophone, comme le ferait une excellente plume qui les connaît.
+- Réponds UNIQUEMENT avec le texte à insérer dans le CV : un paragraphe, ou des lignes commençant par •. Aucune introduction, aucun commentaire, aucune mise en forme.
+- Ne pose jamais de question. Si la consigne est brève, écris court avec ce que tu as.
+
+${CV_STYLE}`
 
 // Attend que Clerk ait fini de charger (sinon la session paraît absente juste après l'ouverture de la page).
 async function waitForClerk(timeoutMs = 8000) {

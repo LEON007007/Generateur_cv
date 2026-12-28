@@ -8,6 +8,7 @@
 
 import { generateWithGemini } from './geminiController'
 import { rankOffers } from './offerRanking'
+import { CV_STYLE } from '../models/redaction.js'
 import { analyzeJobMatch, buildCandidateProfile, parseJsonObject } from './applicationController'
 
 const rankingCache = new Map()
@@ -135,7 +136,7 @@ Description : ${short(target.description, 3000)}`
 
   const response = await generateWithGemini({
     prompt,
-    systemInstruction: 'Tu es un rédacteur de CV haut de gamme, reconnu par les recruteurs d’Afrique francophone pour des CV élégants, clairs et convaincants. Tu adaptes un CV à une offre sans jamais inventer de fait. Réponds seulement avec un objet JSON valide en français.',
+    systemInstruction: `Tu écris des CV élégants, clairs et convaincants pour des candidats d’Afrique francophone. Tu adaptes un CV à une offre sans jamais inventer de fait.\n\n${CV_STYLE}\n\nRéponds seulement avec un objet JSON valide en français.`,
     maxOutputTokens: 4096,
     json: true
   })

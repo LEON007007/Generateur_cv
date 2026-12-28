@@ -122,7 +122,7 @@ const APPLICATIONS = {
     {
       pose: 'presente',
       title: 'L’envoi automatique',
-      text: 'Programme-le une fois : chaque jour, douzCv cherche les offres et postule avec ton CV. Commence par le mode essai : les e-mails arrivent chez toi. Ouvre douzCv au moins une fois toutes les 48 h, sinon les envois s’arrêtent.',
+      text: 'Dis-lui une fois ce que tu cherches : chaque jour, douzCv trouve des offres et postule avec ton CV. Commence par « Faire un essai » : le message arrive chez toi. Ouvre douzCv au moins tous les deux jours, sinon tout s’arrête.',
       target: ['.autopilot-actions', '.morning-card']
     },
     {

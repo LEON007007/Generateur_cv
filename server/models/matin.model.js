@@ -72,7 +72,7 @@ function applySection({ mode, planned, review = [], sent, pause }) {
     sent.length ? `Candidatures parties depuis hier${trial} :\n${sent.map(name).join('\n')}` : '',
     pause ? `Candidatures automatiques en pause : ${pause}`
       : planned.length ? `Candidatures prévues aujourd’hui, une par heure au plus à partir de 8 h 10${trial} :\n${planned.map(name).join('\n')}`
-        : 'Aucune candidature automatique aujourd’hui : aucune offre à la fois très proche de votre CV et avec une adresse de recruteur sûre.',
+        : 'Aucune candidature ne part aujourd’hui : aucune offre ne vous allait assez bien tout en donnant l’e-mail du recruteur.',
     review.length ? `À valider par vous avant l’envoi${trial}, car l’adresse du recruteur est gratuite (Gmail, Yahoo…) :\n${review.map(name).join('\n')}\nLe message est prêt : ouvrez douzCv, onglet « Envoi automatique ».` : ''
   ].filter(Boolean).join('\n\n')
 }
@@ -144,10 +144,10 @@ export function buildReport({ settings, cv, offers = [], ai = true, sites, faile
   if (!cv) return report('Choisissez un CV pour recevoir vos offres', 'Le CV choisi pour votre rapport du matin n’existe plus. Choisissez-en un autre dans l’onglet « Envoi automatique ».')
   if (!read) return report('Les sites d’emploi n’ont pas répondu ce matin', 'Aucun site n’a pu être lu : il y a peut-être des offres pour vous. Nous recommençons demain à 7 h.')
   if (!offers.length && read < sites / 2) {
-    return report('Lecture incomplète des sites ce matin', `Seulement ${plural(read, 'site')} sur ${sites} ${read > 1 ? 'ont' : 'a'} répondu. Rien de proche de votre CV pour l’instant, même parmi les offres déjà connues. Nous recommençons demain à 7 h.`)
+    return report('Lecture incomplète des sites ce matin', `Seulement ${plural(read, 'site')} sur ${sites} ${read > 1 ? 'ont' : 'a'} répondu. Rien pour votre métier dans ce que nous avons pu lire. Nous recommençons demain à 7 h.`)
   }
   if (!offers.length) {
-    return report('Rien de nouveau pour vous aujourd’hui', `${plural(read, 'site')} lu${read > 1 ? 's' : ''}, aucune nouvelle offre proche de votre CV depuis hier (${place}). Nous recommençons demain à 7 h.`)
+    return report('Rien de nouveau pour vous aujourd’hui', `${plural(read, 'site')} lu${read > 1 ? 's' : ''}, mais rien de nouveau pour votre métier depuis hier (${place}). Nous recommençons demain à 7 h.`)
   }
   const list = offers.map((offer, index) => [
     `${index + 1}. ${offer.title}${ai ? ` (${offer.score}/100)` : ''}`,

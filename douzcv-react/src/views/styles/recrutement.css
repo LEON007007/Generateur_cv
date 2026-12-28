@@ -27,7 +27,8 @@
 @media (max-width: 640px) {
   .recruit-btn { min-height: 36px; padding: 0 12px; font-size: 13px; }
   .recruit-btn svg { display: none; }
-  .app-header .brand-logo { --brand-size: 26px !important; gap: 5px; }
+  /* Peu de place : le tampon seul suffit, le lien garde le nom douzCv pour les lecteurs d'écran. */
+  .app-header .brand-wordmark { display: none; }
   .app-header .sync-indicator:not(.is-error) { display: none !important; }
   .app-header .user-account-badge > span { display: none !important; }
   .app-header .user-account-badge { min-width: 0 !important; padding: 4px !important; }
