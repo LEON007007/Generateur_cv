@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
-import { Loader2, Mail, Paperclip, PenSquare, RefreshCw, Send } from 'lucide-react'
-import { listSentEmails } from '../../controllers/applicationEmailController'
+import { ChevronRight, Loader2, Mail, Paperclip, PenSquare, RefreshCw } from 'lucide-react'
+import { getEmailBody, listSentEmails } from '../../controllers/applicationEmailController'
+import AiLogo from './AiLogo'
+import AppDialog from './AppDialog'
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -10,10 +12,42 @@ const STATUS_LABELS = {
   opened: { label: 'Ouvert dans Gmail', tone: 'neutral' }
 }
 
+const fullDate = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+const sentAt = (email) => new Date(email.sent_at || email.created_at)
+const filesOf = (email) => (email.attachments?.length ? email.attachments.map((file) => file.name) : [email.cvs?.title].filter(Boolean))
+
+/** Un e-mail envoyé, comme dans une boîte mail. */
+function EmailReader({ email, onClose }) {
+  const [message, setMessage] = useState({ text: null, error: '' })
+  useEffect(() => { getEmailBody(email.id).then((text) => setMessage({ text, error: '' }), (error) => setMessage({ text: null, error: error.message })) }, [email.id])
+  const status = STATUS_LABELS[email.status] || STATUS_LABELS.opened
+  return (
+    <AppDialog title={<span translate="no">{email.subject || '(sans objet)'}</span>} onClose={onClose} size="md" footer={<button type="button" className="app-btn app-btn--ghost" onClick={onClose}>Fermer</button>}>
+      <article className="email-reader">
+        <header>
+          <span className="email-reader-avatar" aria-hidden="true">{email.to_email[0].toUpperCase()}</span>
+          <div>
+            <p>À <strong translate="no">{email.to_email}</strong></p>
+            <time dateTime={email.sent_at || email.created_at}>{fullDate.format(sentAt(email))}</time>
+          </div>
+          <span className={`email-history-status is-${status.tone}`}>{status.label}</span>
+        </header>
+        {message.error ? <p className="app-field-error" role="alert">{message.error}</p>
+          : message.text === null ? <p className="mycv-loading" role="status"><Loader2 size={18} className="spin-animate" aria-hidden="true" /> Chargement…</p>
+            : <p className="email-reader-text" translate="no">{message.text || '(message vide)'}</p>}
+        {filesOf(email).length > 0 && (
+          <ul aria-label="Pièces jointes">{filesOf(email).map((name) => <li key={name} translate="no"><Paperclip size={14} aria-hidden="true" /> {name}</li>)}</ul>
+        )}
+      </article>
+    </AppDialog>
+  )
+}
+
 /** Onglet E-mails : envoi direct, historique des envois et bouton « Nouvel e-mail ». */
 export default function EmailHistory({ version, onCompose, onDirect }) {
   const [emails, setEmails] = useState(null)
   const [error, setError] = useState('')
+  const [opened, setOpened] = useState(null)
 
   const load = async () => {
     setError('')
@@ -30,17 +64,18 @@ export default function EmailHistory({ version, onCompose, onDirect }) {
   return (
     <section className="email-history" aria-labelledby="email-history-title">
       <button type="button" className="direct-email-banner" onClick={onDirect}>
-        <span className="direct-email-banner-icon" aria-hidden="true"><Send size={20} /></span>
+        <AiLogo size={40} />
         <span className="direct-email-banner-text">
           <strong>Envoi direct à une entreprise</strong>
-          <span>Saisissez son adresse, répondez à 3 questions : l’IA rédige le mail, CV et lettre joints.</span>
+          <span>Répondez à 3 questions : l’IA rédige le mail, CV et lettre joints.</span>
         </span>
+        <ChevronRight size={20} aria-hidden="true" />
       </button>
 
       <div className="email-history-head">
         <div>
           <h2 id="email-history-title">E-mails envoyés</h2>
-          <p>Vos candidatures partent de votre Gmail, CV et lettre joints.</p>
+          <p>Touchez un e-mail pour relire son message.</p>
         </div>
         <button type="button" className="app-btn app-btn--ghost" onClick={onCompose}>
           <PenSquare size={16} aria-hidden="true" /> E-mail libre
@@ -67,29 +102,25 @@ export default function EmailHistory({ version, onCompose, onDirect }) {
           {emails.map((email) => {
             const status = STATUS_LABELS[email.status] || STATUS_LABELS.opened
             return (
-              <li key={email.id} className="email-history-item">
-                <div className="email-history-main">
-                  <p className="email-history-subject">{email.subject ? <span translate="no">{email.subject}</span> : '(sans objet)'}</p>
-                  <p className="email-history-meta">
-                    À {email.to_email}
-                    {email.applications?.title ? ` · ${email.applications.title}${email.applications.company ? ` – ${email.applications.company}` : ''}` : ''}
-                  </p>
-                  {(email.cvs?.title || email.attachments?.length > 0) && (
-                    <p className="email-history-meta">
-                      <Paperclip size={13} aria-hidden="true" />
-                      {email.attachments?.length ? email.attachments.map((file) => file.name).join(', ') : email.cvs?.title}
-                    </p>
-                  )}
-                </div>
-                <div className="email-history-side">
-                  <span className={`email-history-status is-${status.tone}`}>{status.label}</span>
-                  <time dateTime={email.sent_at || email.created_at}>{dateFormatter.format(new Date(email.sent_at || email.created_at))}</time>
-                </div>
+              <li key={email.id}>
+                <button type="button" className="email-history-item" onClick={() => setOpened(email)}>
+                  <span className="email-history-main">
+                    <strong>{email.subject ? <span translate="no">{email.subject}</span> : '(sans objet)'}</strong>
+                    <span>À <span translate="no">{email.to_email}</span></span>
+                    {filesOf(email).length > 0 && <span translate="no"><Paperclip size={13} aria-hidden="true" /> {filesOf(email).join(', ')}</span>}
+                  </span>
+                  <span className="email-history-side">
+                    <span className={`email-history-status is-${status.tone}`}>{status.label}</span>
+                    <time dateTime={email.sent_at || email.created_at}>{dateFormatter.format(sentAt(email))}</time>
+                  </span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
               </li>
             )
           })}
         </ul>
       )}
+      {opened && <EmailReader email={opened} onClose={() => setOpened(null)} />}
     </section>
   )
 }

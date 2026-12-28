@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Sparkles, Download, Loader2, CheckCircle2, AlertCircle, ChevronDown, Edit3, Eye } from 'lucide-react'
+import { ArrowLeft, Download, Loader2, CheckCircle2, AlertCircle, Edit3, Eye } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
 import CoverLetterPreview from '../components/CoverLetterPreview'
 import SignaturePad from '../components/SignaturePad'
+import AiLogo from '../components/AiLogo'
 import InlineAIAssistant from '../components/InlineAIAssistant'
 import {
   generateCoverLetterFromCv,
@@ -299,7 +300,7 @@ export default function CoverLetter() {
             rows={3}
           />
           <button type="button" className="cover-letter-closing-ai" onClick={handleGenerateClosing} disabled={isClosingBusy}>
-            {isClosingBusy ? <Loader2 size={15} className="spin-animate" aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}
+            {isClosingBusy ? <Loader2 size={15} className="spin-animate" aria-hidden="true" /> : <AiLogo size={20} />}
             {isClosingBusy ? 'Rédaction…' : meta.closing?.trim() ? 'Une autre formule (IA)' : 'Générer la formule de politesse (IA)'}
           </button>
         </section>
@@ -328,7 +329,6 @@ export default function CoverLetter() {
               value={letterTemplateId}
               onChange={(e) => updateCoverLetter('letterTemplateId', e.target.value)}
               className="input-field"
-              style={{ appearance: 'none', paddingRight: '32px', cursor: 'pointer', fontWeight: 600 }}
             >
               {COVER_LETTER_TEMPLATES.map((tpl) => (
                 <option key={tpl.id} value={tpl.id}>
@@ -336,11 +336,6 @@ export default function CoverLetter() {
                 </option>
               ))}
             </select>
-            <ChevronDown
-              size={16}
-              color="var(--color-text-muted)"
-              style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
-            />
           </div>
           <p className="cover-letter-style-note">
             Typo : {activeTemplate.fontFamily.split(',')[0]} · accent {activeTemplate.accentColor}
@@ -354,7 +349,7 @@ export default function CoverLetter() {
           </div>
 
           <button type="button" className="cover-letter-btn-ai" onClick={handleGenerate} disabled={isGenerating}>
-            {isGenerating ? <Loader2 size={17} className="spin-animate" aria-hidden="true" /> : <Sparkles size={17} aria-hidden="true" />}
+            {isGenerating ? <Loader2 size={17} className="spin-animate" aria-hidden="true" /> : <AiLogo size={24} />}
             {isGenerating ? 'Rédaction en cours…' : structuredLetter.body?.trim() ? 'Réécrire la lettre avec l’IA' : 'Rédiger la lettre avec l’IA'}
           </button>
 

@@ -1,0 +1,76 @@
+/* ─────────────────────────────────────────────────────────────
+   Listes déroulantes, propositions et cases à cocher (application et Administration).
+   `appearance: base-select` : une vraie <select>, habillée à notre goût. Navigateurs plus anciens et
+   iPhone : la liste du système, qui marche pareil.
+   ───────────────────────────────────────────────────────────── */
+:root { --list-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%230B1320' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); --list-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%230B1320' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 9.5 3.4 3.4L14 5.8'/%3E%3C/svg%3E"); }
+
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { position: relative; align-items: center; overflow: hidden; padding-right: 38px !important; text-align: left; white-space: nowrap; cursor: pointer; }
+  /* La flèche a le fond du champ : un titre trop long passe dessous au lieu de la chasser. */
+  select::picker-icon { position: absolute; inset: 0 -4px 0 auto; width: 44px; content: ''; background: inherit; background-image: var(--list-chevron); background-position: center; background-repeat: no-repeat; }
+
+  ::picker(select) {
+    box-sizing: border-box;
+    max-width: min(92vw, 440px);
+    max-height: min(360px, 60dvh);
+    margin: 6px 0;
+    padding: 6px;
+    border: 1px solid rgba(11, 19, 32, .14);
+    border-radius: 14px;
+    color: #0B1320;
+    background: #fff;
+    box-shadow: 0 18px 40px -16px rgba(11, 19, 32, .4);
+    opacity: 0;
+    translate: 0 -6px;
+    transition: opacity .16s ease-out, translate .16s ease-out, overlay .16s allow-discrete, display .16s allow-discrete;
+  }
+  select:open::picker(select) { opacity: 1; translate: 0; }
+  @starting-style { select:open::picker(select) { opacity: 0; translate: 0 -6px; } }
+
+  option { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 8px 12px; border-radius: 10px; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 500; line-height: 1.35; white-space: normal; cursor: pointer; }
+  option:hover, option:focus-visible { outline: none; background: #F4F2EC; }
+  option:checked { font-weight: 700; background: #FFF3B0; }
+  option::checkmark { order: 2; width: 18px; height: 18px; margin-left: auto; content: var(--list-tick); }
+  optgroup { padding: 0; color: #566273; font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 700; }
+  optgroup::before { padding: 10px 12px 4px; }
+  optgroup option { color: #0B1320; }
+
+  /* Téléphone : la liste monte du bas de l'écran, sous le pouce. */
+  @media (max-width: 640px) {
+    ::picker(select) {
+      position: fixed;
+      inset: auto 0 0;
+      position-area: none;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      max-height: 72dvh;
+      margin: 0;
+      padding: 26px 12px calc(16px + env(safe-area-inset-bottom));
+      border: 0;
+      border-radius: 22px 22px 0 0;
+      background: linear-gradient(#CFCDC5 0 0) center 10px / 40px 4px no-repeat, #fff;
+      box-shadow: 0 0 0 100vmax rgba(11, 19, 32, .45);
+      translate: 0 40px;
+    }
+    @starting-style { select:open::picker(select) { translate: 0 40px; } }
+    option { min-height: 50px; padding: 10px 14px; border-radius: 12px; font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { ::picker(select) { translate: 0 !important; } }
+}
+
+/* Champ avec propositions (métier, ville, diplôme, langue) */
+.suggest { position: relative; min-width: 0; }
+.suggest-list { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: max(100%, 200px); max-height: 268px; margin: 0; padding: 6px; overflow-y: auto; border: 1px solid rgba(11, 19, 32, .14); border-radius: 14px; background: #fff; box-shadow: 0 18px 40px -16px rgba(11, 19, 32, .4); list-style: none; }
+.suggest-list li { padding: 10px 12px; border-radius: 10px; color: #0B1320; font-size: 15px; font-weight: 500; line-height: 1.35; cursor: pointer; }
+.suggest-list li:hover { background: #F4F2EC; }
+.suggest-list li[aria-selected="true"] { background: #FFF3B0; }
+
+/* Cases à cocher simples (les grandes cartes ont leur propre dessin : TickCard) */
+:where(input[type="checkbox"]) { flex: none; width: 22px; height: 22px; margin: 0; border: 1.5px solid rgba(11, 19, 32, .35); border-radius: 7px; appearance: none; background: #fff center / 18px no-repeat; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+:where(input[type="checkbox"]:checked) { border-color: #0B1320; background-color: #FFE14D; background-image: var(--list-tick); }
+
+/* Logo de l'IA */
+.ai-logo { flex: none; vertical-align: middle; }

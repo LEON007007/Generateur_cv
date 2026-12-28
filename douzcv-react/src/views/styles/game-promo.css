@@ -52,6 +52,9 @@
 /* Petite vibration continue de Léon (il est remonté !). */
 @keyframes promo-tremble { 0% { transform: translate(0, 0) rotate(0deg); } 25% { transform: translate(-1.5px, .5px) rotate(-.6deg); } 50% { transform: translate(1px, -1px) rotate(.4deg); } 75% { transform: translate(1.5px, .5px) rotate(.6deg); } 100% { transform: translate(0, 0) rotate(0deg); } }
 
+/* Petit téléphone : le titre des modèles et le bouton tiennent côte à côte sans la flèche. */
+@media (max-width: 379px) { .game-promo-arrow { display: none; } }
+
 /* Téléphone : Léon au-dessus de la bulle. */
 @media (max-width: 640px) {
   .game-promo-label { display: none; }

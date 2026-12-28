@@ -131,7 +131,7 @@ export default function Recrutement({ help }) {
           <span className="rec-tag">Recrutement</span>
         </Link>
         <Tabs className="rec-nav" size={17} />
-        <Link to="/modeles" className="rec-back"><ArrowLeft size={16} aria-hidden="true" /> <span>Retour à </span>douzCv</Link>
+        <Link to="/modeles" className="rec-back" aria-label="Retour à douzCv"><ArrowLeft size={16} aria-hidden="true" /> <span>Retour à </span>douzCv</Link>
         {help}
         <NotificationBell />
       </header>

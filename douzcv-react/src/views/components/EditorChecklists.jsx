@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react'
-import { Check, ChevronDown, ChevronUp, ListChecks, Plus } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Plus } from 'lucide-react'
 import { getCvCompleteness } from '../../controllers/cvCompletenessController'
-import { CITIES, DEGREES, JOB_TITLES, LANGUAGES, suggestSkills } from '../../models/cvSuggestions'
+import { suggestSkills } from '../../models/cvSuggestions'
 import '../styles/editor-checklists.css'
 
 const stripHtml = (value = '') => String(value).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim()
@@ -33,39 +33,54 @@ export function CvChecklist({ cv }) {
     ]
     return [...base, ...extra]
   }, [cv])
-  const done = items.filter((item) => item.ok).length
-  const percent = Math.round((done / items.length) * 100)
-  const next = items.find((item) => !item.ok)
+  const done = items.filter((item) => item.ok)
+  const todo = items.filter((item) => !item.ok)
+  const percent = Math.round((done.length / items.length) * 100)
 
   return (
-    <section className={`cv-checklist${open ? ' is-open' : ''}`} aria-label="Checklist du CV">
+    <section className={`cv-checklist${open ? ' is-open' : ''}${todo.length ? '' : ' is-complete'}`} aria-label="Checklist du CV">
       <button type="button" className="cv-checklist-head" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
-        <ListChecks size={18} aria-hidden="true" />
-        <span className="cv-checklist-title">Mon CV est-il prêt ?</span>
-        <span className="cv-checklist-count">{done}/{items.length}</span>
-        {open ? <ChevronUp size={17} aria-hidden="true" /> : <ChevronDown size={17} aria-hidden="true" />}
+        <span className="cv-checklist-ring" style={{ '--done': percent }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="Avancement du CV">
+          {todo.length ? <b>{done.length}/{items.length}</b> : <Check size={20} strokeWidth={3} aria-hidden="true" />}
+        </span>
+        <span className="cv-checklist-text">
+          <strong>Mon CV est-il prêt ?</strong>
+          <span>{todo.length ? `Il reste ${todo.length} point${todo.length > 1 ? 's' : ''} à compléter` : 'Tout est rempli : votre CV est prêt à être envoyé.'}</span>
+        </span>
+        <ChevronDown size={18} aria-hidden="true" />
       </button>
-      <div className="cv-checklist-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="Avancement du CV">
-        <span style={{ width: `${percent}%` }} />
-      </div>
-      {!open && next && (
-        <button type="button" className="cv-checklist-next" onClick={() => openEditorSection(SECTION_OF[next.id])}>
-          Prochaine étape : <strong>{next.label}</strong>
+      {!open && todo[0] && (
+        <button type="button" className="cv-checklist-next" onClick={() => openEditorSection(SECTION_OF[todo[0].id])}>
+          <span>Prochaine étape : <strong>{todo[0].label}</strong></span> <ArrowRight size={16} aria-hidden="true" />
         </button>
       )}
-      {!open && !next && <p className="cv-checklist-next is-done">Tout est rempli : votre CV est prêt à être envoyé.</p>}
       {open && (
-        <ul className="cv-checklist-list">
-          {items.map((item) => (
-            <li key={item.id}>
-              <button type="button" className={`cv-checklist-item${item.ok ? ' is-ok' : ''}`} onClick={() => openEditorSection(SECTION_OF[item.id])}>
-                <span className="cv-checklist-box" aria-hidden="true">{item.ok && <Check size={13} strokeWidth={3} />}</span>
-                <span className="cv-checklist-label">{item.label}</span>
-                {!item.ok && <span className={`cv-checklist-tag${item.required ? ' is-required' : ''}`}>{item.required ? 'Requis' : 'Conseillé'}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="cv-checklist-body">
+          {todo.length > 0 && (
+            <ul className="cv-checklist-todo">
+              {todo.map((item) => (
+                <li key={item.id}>
+                  <button type="button" onClick={() => openEditorSection(SECTION_OF[item.id])}>
+                    <i aria-hidden="true" />
+                    <span>{item.label}</span>
+                    <small className={item.required ? 'is-required' : ''}>{item.required ? 'Requis' : 'Conseillé'}</small>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {done.length > 0 && (
+            <>
+              <p>Déjà fait</p>
+              <ul className="cv-checklist-done">
+                {done.map((item) => (
+                  <li key={item.id}><button type="button" onClick={() => openEditorSection(SECTION_OF[item.id])}><Check size={14} strokeWidth={3} aria-hidden="true" /> {item.label}</button></li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
       )}
     </section>
   )
@@ -84,22 +99,10 @@ export function SkillSuggestions({ personalInfo, experiences, skills, onAdd }) {
       <div className="skill-suggest-list">
         {suggestions.map((skill) => (
           <button key={skill} type="button" className="skill-suggest-chip" onClick={() => onAdd(skill)}>
-            <Plus size={13} aria-hidden="true" /> {skill}
+            <Plus size={14} strokeWidth={2.6} aria-hidden="true" /> {skill}
           </button>
         ))}
       </div>
     </div>
-  )
-}
-
-/** Listes de suggestions partagées par les champs de l'éditeur (balises <datalist>). */
-export function EditorDatalists() {
-  return (
-    <>
-      <datalist id="cv-job-titles">{JOB_TITLES.map((value) => <option key={value} value={value} />)}</datalist>
-      <datalist id="cv-degrees">{DEGREES.map((value) => <option key={value} value={value} />)}</datalist>
-      <datalist id="cv-cities">{CITIES.map((value) => <option key={value} value={value} />)}</datalist>
-      <datalist id="cv-languages">{LANGUAGES.map((value) => <option key={value} value={value} />)}</datalist>
-    </>
   )
 }

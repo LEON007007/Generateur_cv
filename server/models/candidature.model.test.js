@@ -39,6 +39,11 @@ test('message : signature du CV ajoutée ; second essai, puis message simple si 
   assert.equal(written.ai, true)
   assert.match(written.body, /Cordialement,\n\nMarc Essomba\nChargé de communication\n\+237 600000000/)
   assert.equal(written.subject, 'Candidature au poste de Responsable communication – Wouri Finance')
+  // Le titre de l'annonce est une phrase, ou contient déjà l'entreprise (souvent tout en majuscules).
+  const subject = async (fields) => (await writeApplication({ cv, offer: offer(fields), generate: async () => { throw Object.assign(new Error('quota'), { status: 429 }) } })).subject
+  assert.equal(await subject({ title: 'The Best Group (TBG) is hiring Integrators', company: 'The Best Group' }), 'Candidature au poste d’Integrators – The Best Group')
+  assert.equal(await subject({ title: 'Caissier', company: 'GROUPE ALAE' }), 'Candidature au poste de Caissier – Groupe ALAE')
+  assert.equal(await subject({ title: 'Comptable – Express Exchange Financial (EEF S.A.)', company: 'EXPRESS EXCHANGE FINANCIAL S.A' }), 'Candidature au poste de Comptable – Express Exchange Financial (EEF S.A.)')
   let calls = 0
   const plain = await writeApplication({ cv, offer: offer({ company: 'Confidentiel' }), generate: async () => { calls += 1; throw Object.assign(new Error('quota'), { status: 429 }) } })
   assert.equal(calls, 1)

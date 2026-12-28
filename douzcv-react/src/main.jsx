@@ -5,6 +5,7 @@ import { ClerkProvider } from '@clerk/react'
 import { frFR } from '@clerk/localizations'
 import './views/styles/index.css'
 import './views/styles/theme-mission.css'
+import './views/styles/lists.css'
 import App from './views/App.jsx'
 // Finitions mobiles : chargées après les styles des composants (App.jsx importe mobile-navigation.css)
 import './views/styles/mobile-polish.css'

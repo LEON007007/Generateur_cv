@@ -244,7 +244,8 @@ export default function Templates() {
       <header className="templates-heading">
         <div>
           <p className="templates-eyebrow">MODÈLES DE CV</p>
-          <h1 id="templates-heading">Choisissez un <span>modèle</span></h1>
+          {/* Espace insécable : sur téléphone, le titre tient toujours en deux lignes. */}
+          <h1 id="templates-heading">Choisissez un{'\u00a0'}<span>modèle</span></h1>
           <p className="templates-intro">Sélectionnez une mise en page, puis personnalisez votre CV.</p>
         </div>
         <div className="templates-heading-side">

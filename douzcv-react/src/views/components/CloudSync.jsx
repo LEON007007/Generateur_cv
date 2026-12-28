@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useAuth, useUser } from '@clerk/react'
+import { useAutoSends } from '../../models/autoSendStore'
 import { useCVStore } from '../../models/cvStore'
+import { useOffers } from '../../models/offersStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { createSupabaseClient } from '../../models/supabaseClient'
 import { DRAFT_CONFLICT, SYNCED_KEYS, ensureProfile, isUuid, loadCloudData, saveCloudData } from '../../controllers/cloudSyncController'
@@ -10,7 +12,7 @@ const SAVE_DELAY_MS = 1200
 
 /**
  * Composant invisible : relie le store (en mémoire) au compte Supabase de l'utilisateur connecté.
- * Aucune donnée n'est gardée dans le navigateur.
+ * Aucune donnée du CV n'est gardée dans le navigateur (seule la dernière liste d'offres l'est, jusqu'à la déconnexion : offersStore.js).
  * - Connexion : charge les données du compte (ou crée un CV vide à son nom).
  * - Modification : enregistre automatiquement, images comprises (Supabase Storage).
  * - Déconnexion : vide la mémoire.
@@ -76,6 +78,8 @@ export default function CloudSync() {
     idsRef.current = null
     loadedUserIdRef.current = null
     useCVStore.getState().resetStore()
+    useOffers.getState().clear()
+    useAutoSends.getState().clear()
     setHydrated(false)
     setStatus('signed-out')
   }, [isLoaded, isSignedIn, setStatus, setHydrated])

@@ -2,7 +2,6 @@ import { searchJobOffers } from '../models/jobOffer.model.js';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
 import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
 
-const SOURCES = new Set(['all', 'jobinfocamer', 'emploicm', 'offreemploicm', 'jobincamer', 'cameroonjobs', 'minajobs', 'cameroondesks', 'remotive', 'educarriere', 'jobberman', 'fne', 'africarrieres', 'onape', 'acpe']);
 // La recherche lit des sites externes : 20 recherches par minute et par adresse IP.
 const RATE = { limit: 20, windowMs: 60 * 1000 };
 
@@ -30,9 +29,8 @@ export default async function jobsController(req, res) {
     const city = cleanText(params.city, 60);
     // Périodes proposées : 24 h (1), 7, 21 et 30 jours.
     const days = [1, 7, 21, 30].includes(Number(params.days)) ? Number(params.days) : 30;
-    const source = SOURCES.has(String(params.source || 'all')) ? String(params.source || 'all') : 'all';
 
-    const jobs = await searchJobOffers({ query, city, days, source });
+    const jobs = await searchJobOffers({ query, city, days });
 
     return res.status(200).json({ success: true, count: jobs.length, query, city, days, jobs });
   } catch (error) {

@@ -6,6 +6,7 @@ import { frFR } from '@clerk/localizations'
 import './views/styles/theme-mission.css'
 import './views/styles/mes-cv.css'
 import './admin/admin.css'
+import './views/styles/lists.css'
 import AdminApp from './admin/AdminApp.jsx'
 
 // Application Administration, publiée sur son propre projet Vercel (dossier admin/ à la racine).

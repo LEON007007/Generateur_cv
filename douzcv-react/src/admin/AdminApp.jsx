@@ -23,7 +23,7 @@ const NAV = [
   { to: '/messages', label: 'Messages', icon: MessageSquare },
   { to: '/signalements', label: 'Signalements', icon: Flag }
 ]
-const SITE_URL = 'https://generateur-cv-delta-coral.vercel.app'
+const SITE_URL = 'https://douzcv.olivieratangana3.workers.dev'
 
 function Shell() {
   const { user } = useUser()

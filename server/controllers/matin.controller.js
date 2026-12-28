@@ -9,14 +9,15 @@ import { collectOffers } from '../models/jobOffer.model.js';
 import { buildMimeMessage } from '../models/mimeMessage.model.js';
 import { selectToApply, writeApplication } from '../models/candidature.model.js';
 import { pushTo } from '../models/push.model.js';
-import { applyPause, buildReport, dayBefore, morningPush, rankForReport, reportHtml, selectOffers } from '../models/matin.model.js';
+import { applyPause, buildReport, dayBefore, morningPush, pickOffers, rankForReport, reportHtml, SEEN_DAYS, selectOffers } from '../models/matin.model.js';
+import { SITE_URL } from '../config/site.js';
 
 const TOKEN_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const BATCH = 4;
 // Marge avant la limite de Vercel (300 s) : les personnes restantes sont servies au passage suivant, 5 minutes après.
 const WORK_BUDGET_MS = 200 * 1000;
 // Exemple à l'écran : chaque demande lit les sites et appelle l'IA.
-const PREVIEW_RATE = { limit: 5, windowMs: 60 * 60 * 1000 };
+const PREVIEW_RATE = { limit: 15, windowMs: 60 * 60 * 1000 };
 const REVIEW_RATE = { limit: 20, windowMs: 60 * 60 * 1000 };
 // Candidatures à valider préparées par matin : chacune demande un message à l'IA.
 const MAX_REVIEW = 3;
@@ -32,24 +33,25 @@ function database() {
 }
 
 const generate = async (options) => (await generateText(options)).text;
-const appUrl = () => `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'generateur-cv-delta-coral.vercel.app'}`;
-
-/** Ce que la personne a déjà fait : offres candidatées et recruteurs joints depuis 30 jours, à la main ou automatiquement. */
-async function pastApplications(db, userId) {
+/**
+ * Ce que la personne a déjà fait : offres candidatées et recruteurs joints depuis 30 jours, à la main ou automatiquement.
+ * Une offre déjà mise en file dans ce mode ne peut pas y revenir (clé unique) : elle compte comme faite, même en échec.
+ */
+async function pastApplications(db, userId, mode) {
   const mine = `user_id=${eq(userId)}`;
   const since = encodeURIComponent(new Date(Date.now() - 30 * 86400000).toISOString());
   const [applications, emails, sends] = await Promise.all([
     db.rows('applications', `select=url&${mine}&status=neq.interested&url=not.is.null`),
     db.rows('application_emails', `select=to_email&${mine}&status=eq.sent&created_at=gte.${since}`),
-    db.rows('auto_sends', `select=url,to_email&${mine}&mode=eq.live&status=in.(sending,sent,unknown)&created_at=gte.${since}`)
+    db.rows('auto_sends', `select=url,to_email,status&${mine}&mode=in.(live,${mode})&created_at=gte.${since}`)
   ]);
   return {
     applied: new Set([...applications, ...sends].map((row) => row.url)),
-    contacted: new Set([...emails, ...sends].map((row) => row.to_email.toLowerCase()))
+    contacted: new Set([...emails, ...sends.filter((row) => !['failed', 'skipped'].includes(row.status))].map((row) => row.to_email.toLowerCase()))
   };
 }
 
-const forReport = ({ id, title, company, city, country, url, source, score }) => ({ id, title, company, city, country, url, source, score });
+const forReport = ({ id, title, company, city, country, url, source, score, near, plan, reason, publishedAt }) => ({ id, title, company, city, country, url, source, score, near, plan, reason, publishedAt });
 
 /** Prépare le rapport d'une personne et ses candidatures du jour, sans rien envoyer ni enregistrer. */
 async function prepareReport(db, settings, collected, today) {
@@ -57,25 +59,26 @@ async function prepareReport(db, settings, collected, today) {
   const mode = settings.apply_mode;
   const [cvRows, past, sent, done] = await Promise.all([
     settings.cv_id ? db.rows('cvs', `select=content,updated_at&id=${eq(settings.cv_id)}&${mine}`) : [],
-    db.rows('auto_reports', `select=offers&${mine}&day=gte.${dayBefore(today, 3)}&day=lt.${today}`),
+    db.rows('auto_reports', `select=offers&${mine}&day=gte.${dayBefore(today, SEEN_DAYS)}&day=lt.${today}`),
     mode === 'off' ? [] : db.rows('auto_sends', `select=offer&${mine}&mode=${eq(mode)}&status=eq.sent&sent_at=gte.${dayBefore(today)}T06:00:00Z&order=sent_at`),
-    mode === 'off' ? {} : pastApplications(db, settings.user_id)
+    mode === 'off' ? {} : pastApplications(db, settings.user_id, mode)
   ]);
   const cv = cvRows[0]?.content;
   const seen = new Set(past.flatMap((report) => report.offers.map((offer) => offer.id)));
-  const { offers, ai } = cv
-    ? await rankForReport({ cv, offers: selectOffers({ offers: collected.jobs, settings, seen, today }), generate })
-    : { offers: [], ai: true };
+  const open = selectOffers({ offers: collected.jobs, settings, today });
+  const { offers: ranked, ai } = cv ? await rankForReport({ cv, offers: open, generate }) : { offers: [], ai: true };
   const pause = mode === 'off' || !cv ? '' : applyPause(settings, cvRows[0].updated_at);
   // Sans note de l'IA, pas de candidature : le tri par mots-clés n'est pas assez sûr.
   const canApply = mode !== 'off' && !pause && ai;
-  const planned = canApply ? selectToApply(offers, { ...done, max: settings.apply_max }) : [];
-  const review = canApply ? selectToApply(offers, { ...done, max: MAX_REVIEW, review: true }) : [];
+  const planned = canApply ? selectToApply(ranked, { ...done, max: settings.apply_max }) : [];
+  const review = canApply ? selectToApply(ranked, { ...done, max: MAX_REVIEW, review: true }) : [];
+  const offers = pickOffers({ ranked, seen, planned, review, ...done, canApply });
   const apply = { mode, pause, planned, review, sent: sent.map((row) => row.offer) };
-  const report = { ...buildReport({ settings, cv, offers, ai, sites: collected.sites, failed: collected.failed, appUrl: appUrl(), apply }), offers: offers.map(forReport) };
+  const { sites, failed } = collected;
+  const report = { ...buildReport({ settings, cv, offers, open: open.length, matching: ranked.length, ai, sites, failed, appUrl: SITE_URL, apply }), offers: offers.map(forReport) };
   return {
     report,
-    html: reportHtml({ report, offers, planned, review, sent: apply.sent, mode }),
+    html: reportHtml({ report, offers, sent: apply.sent, mode, pause, stats: { read: sites - failed.length, sites, open: open.length }, today, appUrl: SITE_URL }),
     planned,
     review,
     push: morningPush({ offers, review, applying: mode !== 'off' && Boolean(cv), pause, settings }),

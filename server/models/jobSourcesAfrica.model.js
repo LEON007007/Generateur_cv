@@ -7,7 +7,14 @@
  *  - FNE (Cameroun)                  : Fonds National de l'Emploi, service public
  *  - ONAPE (Tchad), ACPE (Congo)     : services publics de l'emploi
  *  - Africarrières                   : Cameroun, Gabon, Congo, Tchad, Centrafrique, Guinée équatoriale
- * FNE, ONAPE, ACPE, Africarrières et Educarriere sont complétés par la page de chaque offre (voir withDetails).
+ * Ajoutées le 28/12/2026 :
+ *  - Infos Concours Éducation (Cameroun), JobRapide (Afrique francophone) : flux RSS
+ *  - GoAfrica (Cameroun, Gabon, Congo, Centrafrique, RD Congo), UNjobnet (ONU et ONG), MediaCongo (RD Congo)
+ *  - AfriqueEmplois                  : plan du site public (titre, pays, date)
+ *  - MyJobMag (Nigeria, Ghana), HotNigerianJobs (Nigeria) : flux publics
+ *  - Himalayas (télétravail)         : API publique, postes ouverts au Cameroun
+ * FNE, ONAPE, ACPE, Africarrières, Educarriere, Infos Concours, GoAfrica et UNjobnet sont complétés par la page
+ * de chaque offre (voir withDetails).
  * Chaque fonction renvoie des offres au format commun de jobOffer.model.js.
  */
 import * as cheerio from 'cheerio'
@@ -19,12 +26,15 @@ const HEADERS = {
 
 const clean = (text = '') => String(text).replace(/\s+/g, ' ').trim()
 
+// Poste ouvert dans tout le pays (« National » chez MinaJobs et JobInCamer) : le pays dit la même chose, en clair.
+export const placeOf = (city, country) => (/^national$/i.test(city) ? country : city)
+
 export const offer = (fields) => ({
-  company: '', city: 'Cameroun', country: 'Cameroun', contractType: '', description: '',
-  contactEmails: [], publishedAt: null, expiresAt: null, detailsFetched: false, ...fields
+  company: '', country: 'Cameroun', contractType: '', description: '',
+  contactEmails: [], publishedAt: null, expiresAt: null, detailsFetched: false, ...fields, city: placeOf(fields.city || 'Cameroun', fields.country || 'Cameroun')
 })
 const isoDay = (date) => (date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : null)
-const IGNORED_EMAILS = [/cameroondesks?/i, /educarriere/i, /jobberman/i, /remotive/i, /africarrieres/i, /@(example|domain|email)\.(com|fr)$/i, /\.(png|jpe?g|gif|webp|svg)$/i]
+const IGNORED_EMAILS = [/cameroondesks?/i, /educarriere/i, /jobberman/i, /remotive/i, /africarrieres/i, /infosconcours/i, /goafrica/i, /myjobmag/i, /jobrapide/i, /unjobnet/i, /@(example|domain|email)\.(com|fr)$/i, /\.(png|jpe?g|gif|webp|svg)$/i]
 
 export function extractEmails(text = '') {
   const found = String(text).match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || []
@@ -417,3 +427,232 @@ export async function listJobberman() {
   }))
   return results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []))
 }
+
+// ─── Sources ajoutées le 28/12/2026 ───────────────────────────────────────────
+
+const PLACES = [
+  [/\bcameroun|cameroon\b/i, 'Cameroun'], [/\brdc\b|r[ée]publique d[ée]mocratique du congo|kinshasa|goma|bukavu|lubumbashi/i, 'RD Congo'],
+  [/\bcongo\b|brazzaville|pointe-noire/i, 'Congo'], [/\bgabon|libreville/i, 'Gabon'], [/\btchad\b|\bchad\b|n[’'d]?djam[ée]na/i, 'Tchad'],
+  [/centrafri|\brca\b|bangui/i, 'Centrafrique'], [/guin[ée]e [ée]quatoriale|malabo/i, 'Guinée équatoriale'], [/\bnigeria\b/i, 'Nigeria']
+]
+const detectCountry = (text) => (detectCity(text) ? 'Cameroun' : PLACES.find(([pattern]) => pattern.test(text))?.[1]) || ''
+
+const VAGUE_TITLE = /^(plusieurs|postes?|profils?|\d+)\b/i
+
+// « OIM recrute un(e) Agent de soutien » / « Le NRC recrute pour le poste de Comptable » / « TBG is hiring Accountants » → entreprise et poste
+export function splitRecruitTitle(value) {
+  const match = value.match(/^(?:l[ea]s?\s+|l['’])?(.{2,80}?)\s+(?:recrute|is\s+hiring|is\s+recruiting)\s+(?:pour\s+le\s+poste\s+d[e'’]\s*)?(?:une?\(e\)\s+|un[·.]e\s+|une?\s+|des\s+|an?\s+|\d+\s+)?(.{3,})$/i)
+  // « MONUSCO recrute 05 postes » : le titre entier en dit plus que « Postes ».
+  return match ? { company: match[1].trim(), title: VAGUE_TITLE.test(match[2]) ? value : match[2].charAt(0).toUpperCase() + match[2].slice(1) } : { company: '', title: value }
+}
+
+const rssItems = (xml) => {
+  const $ = cheerio.load(xml, { xmlMode: true })
+  return $('item').map((_, element) => {
+    const read = (tag) => clean($(element).find(tag).first().text())
+    const url = read('link')
+    return {
+      url, title: read('title'), date: isoDay(new Date(read('pubDate'))), text: htmlToText($(element).find('description').first().text()),
+      categories: $(element).find('category').map((__, node) => clean($(node).text())).get(), slug: url.replace(/\/$/, '').split('/').pop().slice(0, 90)
+    }
+  }).get().filter((item) => item.url && item.title && item.date)
+}
+
+// Infos Concours Éducation (Cameroun) : « Offre d'emploi 2026 : Responsable de crédit – INFINIA FINANCE »
+const INFOS_CONCOURS = 'https://infosconcourseducation.com'
+
+export function parseInfosConcours(xml) {
+  return rssItems(xml).filter((item) => item.categories.some((name) => /offres? d[’']emploi/i.test(name))).map((item) => {
+    const [, prefix, rest] = item.title.match(/^((?:offre d[’']emploi|recrutement|avis de recrutement)[^:]*):\s*(.+)$/i) || [null, '', item.title]
+    const [title, company = ''] = rest.split(/\s+[–-]\s+(?=[^–-]+$)/)
+    return offer({
+      id: `infosconcours_${item.slug}`,
+      source: 'Infos Concours',
+      url: item.url,
+      title: VAGUE_TITLE.test(title) ? item.title : clean(title),
+      company: clean(company) || clean(prefix.replace(/^recrutement/i, '').replace(/(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)?\s*20\d\d.*$/i, '')),
+      city: item.categories.map(detectCity).find(Boolean) || detectCity(item.text) || 'Cameroun',
+      contractType: contractFromText(item.categories.join(' ')),
+      description: item.text,
+      publishedAt: item.date
+    })
+  })
+}
+
+export const listInfosConcours = () => listPages([[`${INFOS_CONCOURS}/feed/`], [`${INFOS_CONCOURS}/feed/?paged=2`]], parseInfosConcours)
+
+// Le bas de chaque page (« Cliquez ici pour plus d'offres… ») n'est pas l'offre.
+export function parseInfosConcoursDetail(html) {
+  const $ = cheerio.load(html)
+  const description = htmlToText($('.tdb_single_content').first().html() || '').split(/\n?Cliquez ici pour/)[0].slice(0, 5000)
+  return { description, contactEmails: extractEmails(description), detailsFetched: true }
+}
+
+// GoAfrica : un annuaire par pays, les offres récentes d'abord.
+const GOAFRICA = 'https://www.goafricaonline.com'
+const GOAFRICA_COUNTRIES = [['cm', 'Cameroun'], ['ga', 'Gabon'], ['cg', 'Congo'], ['cf', 'Centrafrique'], ['cd', 'RD Congo']]
+const SHORT_MONTHS = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc']
+
+export function parseGoAfricaList(html, country) {
+  const $ = cheerio.load(html)
+  return $('a[href*="/emploi/job-"]').map((_, link) => {
+    const url = $(link).attr('href')
+    const card = $(link).parent().parent()
+    const [, day, month, year] = card.text().match(/Posté le (\d{1,2})\S* ([a-zéû]+)\.? (\d{4})/) || []
+    const index = SHORT_MONTHS.findIndex((name) => month?.startsWith(name))
+    if (index < 0) return null
+    return offer({
+      id: `goafrica_${url.match(/job-(\d+)/)[1]}`,
+      source: 'GoAfrica',
+      url: new URL(url, GOAFRICA).href,
+      title: clean($(link).text()),
+      company: clean(card.find('div[class*="text-16/"]').first().text()),
+      city: clean(card.find('img[src*="circle-flags"]').first().next('div').text()) || country,
+      country,
+      publishedAt: `${year}-${String(index + 1).padStart(2, '0')}-${day.padStart(2, '0')}`
+    })
+  }).get()
+}
+
+// Les pages remontent à 2024 : seules les offres des 30 derniers jours valent la lecture de leur fiche.
+const isRecent = ({ publishedAt }) => publishedAt >= isoDay(new Date(Date.now() - 30 * 86400000))
+export const listGoAfrica = async () => (await listPages(GOAFRICA_COUNTRIES.map(([code, country]) => [`${GOAFRICA}/${code}/emploi`, country]), parseGoAfricaList)).filter(isRecent)
+
+// UNjobnet : Nations unies et ONG. Les dates sont dans la fiche de l'offre.
+const UNJOBNET = 'https://www.unjobnet.org'
+const UNJOBNET_COUNTRIES = [['cameroun', 'Cameroun', 'Cameroon'], ['tchad', 'Tchad', 'Chad'], ['republique-democratique-du-congo', 'RD Congo', 'Democratic Republic of the Congo']]
+
+export function parseUnjobnetList(html, country, english) {
+  const $ = cheerio.load(html)
+  return $('.row.job').map((_, card) => {
+    const link = $(card).find('a[href*="/jobs/detail/"]').first()
+    const place = $(card).find(`a[href*="/countries/${encodeURI(english)}"]`)
+    // La page d'un pays contient aussi des offres d'autres pays.
+    if (!link.length || !place.length) return null
+    const url = link.attr('href')
+    return offer({
+      id: `unjobnet_${url.match(/(\d+)$/)?.[1] || url}`,
+      source: 'UNjobnet',
+      url: new URL(url, UNJOBNET).href,
+      title: clean(link.text()),
+      company: clean($(card).find('a[href*="/organizations/"]').last().text()),
+      city: clean(place.filter(`[href*="${encodeURI(english)}/"]`).first().text()).replace('Yaounde', 'Yaoundé') || country,
+      country
+    })
+  }).get()
+}
+
+export const listUnjobnet = () => listPages(UNJOBNET_COUNTRIES.map(([path, ...names]) => [`${UNJOBNET}/fr/emplois/${path}`, ...names]), parseUnjobnetList)
+
+// MediaCongo (RD Congo) : la liste suffit. Son robots.txt demande 10 s entre deux pages : une seule est lue.
+const MEDIACONGO = 'https://www.mediacongo.net'
+
+export function parseMediaCongo(html) {
+  const $ = cheerio.load(html)
+  return $('tr').has('td[rel]').map((_, row) => {
+    const cells = $(row).children('td')
+    const link = cells.eq(1).find('a[href^="emploi-"]').first()
+    const publishedAt = parseFrenchDate(cells.eq(4).text().replace(/\./g, '/'))
+    if (!link.length || !publishedAt) return null
+    return offer({
+      id: `mediacongo_${cells.last().attr('rel')}`,
+      source: 'MediaCongo',
+      url: new URL(link.attr('href'), `${MEDIACONGO}/`).href,
+      title: clean(link.find('strong').first().text()),
+      company: clean(cells.eq(2).text()),
+      city: clean(cells.eq(3).text()) || 'RD Congo',
+      country: 'RD Congo',
+      publishedAt
+    })
+  }).get()
+}
+
+export const listMediaCongo = () => listPages([[`${MEDIACONGO}/emplois.html`]], parseMediaCongo)
+
+// JobRapide : ONG et organisations dans toute l'Afrique ; seuls le Cameroun et ses voisins sont gardés.
+export function parseJobRapide(xml) {
+  return rssItems(xml).filter((item) => item.categories.some((name) => /recrutement|stage/i.test(name))).map((item) => {
+    const country = detectCountry(`${item.title} ${item.text}`)
+    return country && offer({
+      id: `jobrapide_${item.slug}`,
+      source: 'JobRapide',
+      url: item.url,
+      ...splitRecruitTitle(item.title),
+      city: detectCity(`${item.title} ${item.text}`) || country,
+      country,
+      contractType: contractFromText(item.title),
+      description: item.text.split(/\n?L[’']article /)[0],
+      publishedAt: item.date
+    })
+  }).filter(Boolean)
+}
+
+export const listJobRapide = () => listPages([['https://www.jobrapide.org/feed/'], ['https://www.jobrapide.org/feed/?paged=2']], parseJobRapide)
+
+// AfriqueEmplois : les pages n'ont pas de date, le plan du site oui.
+const AFRIQUE_EMPLOIS_COUNTRIES = { cm: 'Cameroun', ga: 'Gabon', cg: 'Congo', td: 'Tchad', cf: 'Centrafrique', gq: 'Guinée équatoriale', cd: 'RD Congo' }
+
+export function parseAfriqueEmplois(xml) {
+  const $ = cheerio.load(xml, { xmlMode: true })
+  return $('url').map((_, node) => {
+    const url = clean($(node).find('loc').first().text())
+    const [, code, id] = url.match(/\/([a-z]{2})\/post\/(\d+)$/) || []
+    const title = clean($(node).find('image\\:title').first().text())
+    const country = AFRIQUE_EMPLOIS_COUNTRIES[code]
+    if (!country || !title) return null
+    return offer({ id: `afriqueemplois_${id}`, source: 'AfriqueEmplois', url, ...splitRecruitTitle(title), city: country, country, publishedAt: isoDay(new Date($(node).find('lastmod').text())) })
+  }).get()
+}
+
+export const listAfriqueEmplois = async () => (await listPages([['https://afriqueemplois.com/sitemap-jobs.xml']], parseAfriqueEmplois)).filter(isRecent)
+
+// MyJobMag et HotNigerianJobs : « Accountant at Zenith Ltd ». Listes récapitulatives et appels d'offres écartés ;
+// les plus récentes seulement (jusqu'à 220 par semaine), pour ne pas noyer celles du Cameroun ni alourdir la page.
+export function parseEnglishFeed(xml, { source, country, prefix }) {
+  return rssItems(xml).map((item) => {
+    const [, title, company] = item.title.match(/^(.{4,120}) at (.{2,100})$/) || []
+    if (!title || /\b(jobs?|job roles|vacanc\w+|recruitment|tenders?|expression of interest|eoi|suppliers?|recap)\b/i.test(title)) return null
+    return offer({
+      id: `${prefix}_${item.slug}`,
+      source,
+      url: item.url,
+      title,
+      company,
+      city: item.text.match(/located in ([A-Z][^.]{2,50}?)(?:\s+State)?\s*[.(]/)?.[1] || company.match(/\b(Lagos|Abuja|Accra|Kumasi|Port Harcourt|Ibadan)\b/)?.[1] || country,
+      country,
+      contractType: contractFromText(title),
+      description: item.text,
+      publishedAt: item.date
+    })
+  }).filter(Boolean).slice(0, 50)
+}
+
+export const listMyJobMag = () => listPages([
+  ['https://www.myjobmag.com/jobsxml.xml', { source: 'MyJobMag', country: 'Nigeria', prefix: 'myjobmag' }],
+  ['https://www.myjobmagghana.com/jobsxml.xml', { source: 'MyJobMag', country: 'Ghana', prefix: 'myjobmaggh' }]
+], parseEnglishFeed)
+export const listHotNigerianJobs = () => listPages([['https://www.hotnigerianjobs.com/feed/rss.xml', { source: 'HotNigerianJobs', country: 'Nigeria', prefix: 'hotng' }]], parseEnglishFeed)
+
+// Himalayas (télétravail) : la recherche est déjà limitée aux postes ouverts au Cameroun.
+export function parseHimalayas(json) {
+  const seconds = (value) => (value ? isoDay(new Date(value * 1000)) : null)
+  return (JSON.parse(json).jobs || []).map((job) => {
+    const description = htmlToText(job.description || '').slice(0, 2500)
+    return offer({
+      id: `himalayas_${job.guid.split('/').pop()}`.slice(0, 120),
+      source: 'Himalayas',
+      url: job.applicationLink,
+      title: clean(job.title),
+      company: clean(job.companyName),
+      city: 'Télétravail',
+      country: 'International',
+      contractType: contractFromText(job.employmentType || ''),
+      description,
+      publishedAt: seconds(job.pubDate),
+      expiresAt: seconds(job.expiryDate),
+      detailsFetched: true
+    })
+  })
+}
+
+export const listHimalayas = () => listPages([1, 2, 3].map((page) => [`https://himalayas.app/jobs/api/search?country=CM&sort=recent&page=${page}`]), parseHimalayas)

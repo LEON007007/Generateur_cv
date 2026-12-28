@@ -1,10 +1,11 @@
 import React, { useState } from 'react'
-import { ArrowLeft, ArrowRight, AtSign, Loader2, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, AtSign, Loader2 } from 'lucide-react'
 import { buildCandidateProfile, companyFromEmail, draftApplicationEmail, parseEmails } from '../../controllers/applicationController'
 import { buildDefaultEmail } from '../../controllers/applicationEmailController'
 import { hasLetterContent } from '../../controllers/savedCvPdfController'
 import { EMAIL_RE } from '../../controllers/cloudSyncController'
 import AppDialog from './AppDialog'
+import AiLogo from './AiLogo'
 
 /**
  * Envoi direct : l'utilisateur donne seulement les adresses, répond à trois questions,
@@ -120,7 +121,7 @@ export default function DirectEmailDialog({ savedCv, onClose, onReady }) {
             <ArrowLeft size={16} aria-hidden="true" /> Retour
           </button>
           <button type="submit" form="direct-email-questions" className="app-btn app-btn--primary" disabled={state.busy || !savedCv}>
-            {state.busy ? <Loader2 size={16} className="spin-animate" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
+            {state.busy ? <Loader2 size={16} className="spin-animate" aria-hidden="true" /> : <AiLogo size={20} />}
             {state.busy ? 'Rédaction…' : savedCv ? 'Rédiger le mail' : 'Chargement du CV…'}
           </button>
         </>

@@ -1,12 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, Download, Info, Loader2, Mail, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react'
-import { fetchJobOffers } from '../../controllers/jobSearchController'
+import React, { useEffect, useMemo, useState } from 'react'
+import { Check, Download, Info, Loader2, Mail, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react'
 import { buildMatchProfile, normalizeText, scoreOffer } from '../../controllers/jobMatchController'
 import { relativeDay } from '../../models/applicationStatuses'
 import { appliedOffers } from '../../models/appliedOffers'
 import { useAutoSends } from '../../models/autoSendStore'
+import { useOffers } from '../../models/offersStore'
+import AiLogo from './AiLogo'
 import JobDetailsDialog from './JobDetailsDialog'
-import { rankOffersWithAi } from '../../controllers/aiJobMatchController'
 
 const PERIODS = [
   { value: 1, label: '24 h' },
@@ -21,9 +21,9 @@ const PERIODS = [
  */
 function downloadOffersForExcel(rows) {
   const cell = (value) => `"${String(value ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`
-  const header = ['Poste', 'Entreprise', 'Ville', 'Source', 'Publiée le', 'Date limite', 'Email du recruteur', 'Lien']
+  const header = ['Poste', 'Entreprise', 'Ville', 'Publiée le', 'Date limite', 'Email du recruteur', 'Lien']
   const lines = rows.map((job) => [
-    job.title, job.company, job.city, job.source,
+    job.title, job.company, job.city,
     job.publishedAt ? new Date(`${job.publishedAt}T00:00:00`).toLocaleDateString('fr-FR') : '',
     job.expiresAt ? new Date(`${job.expiresAt}T00:00:00`).toLocaleDateString('fr-FR') : '',
     (job.contactEmails || []).join(', '), job.url
@@ -44,76 +44,49 @@ function AppliedBadge({ applied }) {
   return <span className="offer-applied"><Check size={13} aria-hidden="true" /> Déjà postulé{applied.auto ? ' par douzCv' : ''}{applied.date ? `, ${relativeDay(applied.date).toLowerCase()}` : ''}</span>
 }
 
+/** « aujourd’hui à 08:38 », « hier à 18:05 ». */
+const readAt = (at) => {
+  const date = new Date(at)
+  return `${relativeDay(date.toISOString()).toLowerCase()} à ${date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+}
+
 const EMPTY_CV = { personalInfo: {}, skills: [], experiences: [], education: [], languages: [] }
 
 /**
  * Offres réelles (Cameroun, Afrique, télétravail), comparées au CV choisi pour les candidatures.
  * 1. Correspondance locale immédiate (racines de mots, synonymes).
  * 2. Classement par Gemini (sens du métier) dès qu'il est disponible ; la correspondance locale sert de secours.
- * savedCv : CV de Mes CV choisi pour les candidatures ({ id, title, cv, coverLetter }).
+ * savedCv : CV de Mes CV choisi pour les candidatures ({ id, title, cv, coverLetter }), undefined pendant son chargement.
  */
 export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail, onCvAdapted }) {
   const matchCv = savedCv?.cv || EMPTY_CV
   const { personalInfo, skills, experiences, education } = matchCv
-  const [days, setDays] = useState(7)
-  // Classement IA : Map id → { score, reason } ; état 'idle' | 'loading' | 'done' | 'error'
-  const [aiRanking, setAiRanking] = useState(null)
-  const [aiStatus, setAiStatus] = useState('idle')
-  const [keyword, setKeyword] = useState('')
-  const [showAll, setShowAll] = useState(false)
+  const { days, jobs, at, loading, error, ranking: aiRanking, aiStatus, keyword, showAll, onlyWithEmail, open, load, rank } = useOffers()
+  const set = useOffers.setState
   // Offre ouverte dans la fenêtre « Voir les détails »
   const [detailsJob, setDetailsJob] = useState(null)
-  const [onlyWithEmail, setOnlyWithEmail] = useState(false)
-  const [jobs, setJobs] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
 
-  const load = useCallback(async (period) => {
-    setLoading(true)
-    setError('')
-    try {
-      setJobs(await fetchJobOffers({ days: period }))
-    } catch (loadError) {
-      setError(loadError.message || 'Recherche indisponible pour le moment.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => { load(days) }, [days, load])
+  useEffect(() => { open() }, [open])
+  useEffect(() => { if (savedCv && !loading) rank(savedCv) }, [savedCv, jobs, loading, rank])
 
   const profile = useMemo(() => buildMatchProfile({ personalInfo, skills, experiences, education }), [personalInfo, skills, experiences, education])
-  const profileLabel = [personalInfo.title, ...skills.slice(0, 3)].filter(Boolean).join(' · ')
+  const hasProfile = Boolean(personalInfo.title || skills.length)
   // Candidatures automatiques : l'offre retrouvée ici est signalée, pour ne pas postuler deux fois.
   const { sends, load: loadSends } = useAutoSends()
   useEffect(() => { loadSends().catch((sendsError) => console.warn('[matin]', sendsError.message)) }, [loadSends])
   const applied = useMemo(() => appliedOffers({ applications, sends }), [applications, sends])
   const tracked = useMemo(() => new Set(applications.map((item) => item.url)), [applications])
 
-  // Classement IA à chaque nouvelle liste d'offres (un seul appel Gemini, mis en cache).
-  useEffect(() => {
-    if (!savedCv || !jobs.length || loading) {
-      setAiStatus('idle')
-      return undefined
-    }
-    let cancelled = false
-    setAiStatus('loading')
-    rankOffersWithAi({ cv: savedCv.cv, cvKey: `${savedCv.id}:${savedCv.updatedAt}`, offers: jobs })
-      .then((ranking) => { if (!cancelled) { setAiRanking(ranking); setAiStatus('done') } })
-      .catch((rankError) => {
-        console.warn('[offres] Classement IA indisponible :', rankError.message)
-        if (!cancelled) { setAiRanking(null); setAiStatus('error') }
-      })
-    return () => { cancelled = true }
-  }, [savedCv, jobs, loading])
-
+  const today = new Date().toISOString().slice(0, 10)
   const scored = useMemo(() => jobs
+    // Liste gardée d'un autre jour : une offre a pu fermer entre-temps.
+    .filter((job) => !job.expiresAt || job.expiresAt.slice(0, 10) >= today)
     .map((job) => {
       const local = scoreOffer(job, profile).score
       const ai = aiRanking?.get(job.id)
       return { ...job, localScore: local, score: ai ? ai.score : local, aiReason: ai?.reason || '' }
     })
-    .sort((a, b) => b.score - a.score || (b.publishedAt || '').localeCompare(a.publishedAt || '')), [jobs, profile, aiRanking])
+    .sort((a, b) => b.score - a.score || (b.publishedAt || '').localeCompare(a.publishedAt || '')), [jobs, profile, aiRanking, today])
   // IA : 40/100 et plus = offre pertinente. Correspondance locale : 10 et plus.
   const threshold = aiStatus === 'done' ? 40 : 10
   const matching = scored.filter((job) => job.score >= threshold)
@@ -129,6 +102,10 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
   const withEmailCount = visible.filter((job) => job.contactEmails?.length).length
   const rows = onlyWithEmail ? visible.filter((job) => job.contactEmails?.length) : visible
 
+  const isFirstRead = !at && loading
+  // CV encore en chargement et rien de classé : ni « 0 offre », ni « complétez votre CV ».
+  const isPreparing = isFirstRead || (savedCv === undefined && !aiRanking)
+
   return (
     <section className="offers-board" aria-label="Offres d’emploi">
       <div className="offers-search-panel">
@@ -136,88 +113,74 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
           <label className="offers-search-field">
             <Search size={19} aria-hidden="true" />
             <span className="sr-only">Filtrer par mot-clé</span>
-            <input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="Filtrer : poste, ville, pays…" />
+            <input value={keyword} onChange={(event) => set({ keyword: event.target.value })} placeholder="Filtrer : poste, ville, pays…" />
             {keyword && (
-              <button type="button" className="offers-clear" onClick={() => setKeyword('')} aria-label="Effacer le mot-clé"><X size={16} /></button>
+              <button type="button" className="offers-clear" onClick={() => set({ keyword: '' })} aria-label="Effacer le mot-clé"><X size={16} /></button>
             )}
           </label>
           <div className="offers-periods" role="radiogroup" aria-label="Publiées depuis">
-            {PERIODS.map((period) => (
+            {PERIODS.map((item) => (
               <button
-                key={period.value}
+                key={item.value}
                 type="button"
                 role="radio"
-                aria-checked={days === period.value}
-                className={`offers-period${days === period.value ? ' is-active' : ''}`}
-                onClick={() => setDays(period.value)}
+                aria-checked={days === item.value}
+                className={`offers-period${days === item.value ? ' is-active' : ''}`}
+                onClick={() => load(item.value)}
               >
-                {period.label}
+                {item.label}
               </button>
             ))}
           </div>
-          <button type="button" className="offers-refresh" onClick={() => load(days)} disabled={loading} title="Actualiser les offres">
-            {loading ? <Loader2 size={17} className="spin-animate" aria-hidden="true" /> : <RefreshCw size={17} aria-hidden="true" />}
-            <span className="sr-only">Actualiser</span>
-          </button>
         </div>
-        <p className="offers-profile">
-          <Sparkles size={15} aria-hidden="true" />
-          <span>
-            {profileLabel
-              ? <>Mots-clés de votre CV : <strong>{profileLabel}</strong></>
-              : 'Complétez votre CV pour voir les offres qui vous correspondent.'}
-          </span>
-        </p>
-        {/* État du classement par l'IA */}
-        {aiStatus === 'loading' && (
-          <p className="offers-ai-status is-loading" role="status"><Loader2 size={14} className="spin-animate" aria-hidden="true" /> L’IA classe les offres selon votre CV…</p>
-        )}
-        {aiStatus === 'done' && (
-          <p className="offers-ai-status is-done" role="status"><Sparkles size={14} aria-hidden="true" /> Offres classées par l’IA selon le sens de votre métier</p>
-        )}
-        {aiStatus === 'error' && (
-          <p className="offers-ai-status is-error" role="status">Classement IA indisponible pour le moment : correspondance par mots-clés.</p>
-        )}
-      </div>
 
-      <div className="offers-bar">
-      <div className="offers-results">
-        <div className="offers-results-count" role="status">
-          {loading ? (
-            <span>Lecture des sites d’emploi du Cameroun et des pays voisins…</span>
-          ) : (
-            <>
-              <strong>{rows.length}</strong>
-              <span>
-                offre{rows.length > 1 ? 's' : ''}{onlyWithEmail && ' avec e-mail'}
-                {words.length ? ` pour « ${keyword} »` : showAll ? ` publiée${rows.length > 1 ? 's' : ''}` : ' pour votre CV'}
-                <small>sur {scored.length} publiées en {PERIODS.find((p) => p.value === days)?.label}</small>
-              </span>
-            </>
+        <div className="offers-result">
+          <p className="offers-result-title" role="status">
+            {isPreparing
+              ? <><Loader2 size={20} className="spin-animate" aria-hidden="true" /> <span>Nous cherchons vos offres, environ 30 secondes…</span></>
+              : <><strong>{rows.length}</strong> <span>{`${rows.length > 1 ? 'offres' : 'offre'}${words.length ? ` pour « ${keyword} »` : showAll ? ' en tout' : ' pour votre CV'}`}</span></>}
+          </p>
+          {at > 0 && (
+            <button type="button" className="offers-refresh" onClick={() => load()} disabled={loading} title={`Dernière recherche : ${readAt(at)}`}>
+              {loading ? <Loader2 size={16} className="spin-animate" aria-hidden="true" /> : <RefreshCw size={16} aria-hidden="true" />} {loading ? 'Recherche…' : 'Actualiser'}
+            </button>
+          )}
+          {!isPreparing && (aiStatus !== 'idle' || !hasProfile) && (
+            <p className={`offers-result-note${aiStatus === 'error' ? ' is-warning' : ''}`} role="status">
+              {!hasProfile && savedCv !== undefined ? 'Complétez votre CV pour voir les offres qui vous correspondent.'
+                : <><AiLogo size={20} /> <span>{aiStatus === 'loading' ? 'L’IA compare chaque annonce à votre CV…' : aiStatus === 'error' ? 'L’IA ne répond pas : tri par mots-clés, moins précis.' : 'Triées par l’IA : les plus proches de votre métier sont en haut.'}</span></>}
+            </p>
           )}
         </div>
-        {!loading && !words.length && (
-          <div className="offers-scope" role="group" aria-label="Offres affichées">
-            <button type="button" aria-pressed={!showAll} onClick={() => setShowAll(false)}>Pour mon CV <b>{matching.length}</b></button>
-            <button type="button" aria-pressed={showAll} onClick={() => setShowAll(true)}>Toutes <b>{scored.length}</b></button>
+
+        {!isPreparing && (
+          <div className="offers-tools">
+            {!words.length && (
+              <div className="offers-scope" role="group" aria-label="Offres affichées">
+                <button type="button" aria-pressed={!showAll} onClick={() => set({ showAll: false })}>Pour mon CV <b>{matching.length}</b></button>
+                <button type="button" aria-pressed={showAll} onClick={() => set({ showAll: true })}>Toutes <b>{scored.length}</b></button>
+              </div>
+            )}
+            <button
+              type="button"
+              className={`offers-chip${onlyWithEmail ? ' is-active' : ''}`}
+              aria-pressed={onlyWithEmail}
+              onClick={() => set({ onlyWithEmail: !onlyWithEmail })}
+            >
+              <Mail size={14} aria-hidden="true" /> Avec email ({withEmailCount})
+            </button>
+            <button type="button" className="offers-chip" onClick={() => downloadOffersForExcel(rows)} disabled={!rows.length}>
+              <Download size={14} aria-hidden="true" /> Télécharger (Excel)
+            </button>
           </div>
         )}
       </div>
-      <div className="offers-tools">
-        <button
-          type="button"
-          className={`offers-chip${onlyWithEmail ? ' is-active' : ''}`}
-          aria-pressed={onlyWithEmail}
-          onClick={() => setOnlyWithEmail((value) => !value)}
-        >
-          <Mail size={14} aria-hidden="true" /> Avec email ({withEmailCount})
-        </button>
-        <button type="button" className="offers-chip" onClick={() => downloadOffersForExcel(rows)} disabled={!rows.length}>
-          <Download size={14} aria-hidden="true" /> Télécharger (Excel)
-        </button>
-      </div>
-      </div>
-      {error && <p role="alert" className="application-error">{error}</p>}
+      {error && (
+        <p role="alert" className="offers-error">
+          <TriangleAlert size={18} aria-hidden="true" /> <span>{error}</span>
+          <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={() => load()} disabled={loading}>Réessayer</button>
+        </p>
+      )}
 
       <div className="offers-table-wrap">
         <table className="offers-table">
@@ -226,7 +189,6 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
               <th scope="col">Poste</th>
               <th scope="col">Entreprise</th>
               <th scope="col">Ville</th>
-              <th scope="col">Source</th>
               <th scope="col">Publiée</th>
               <th scope="col"><Mail size={15} aria-hidden="true" /><span className="sr-only">Email du recruteur</span></th>
               <th scope="col"><span className="sr-only">Actions</span></th>
@@ -242,7 +204,6 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
                 </td>
                 <td data-label="Entreprise">{job.company || '—'}</td>
                 <td data-label="Ville">{[...new Set([job.city, job.country])].filter((place) => place && place !== 'Cameroun').join(', ') || 'Cameroun'}</td>
-                <td data-label="Source"><span className="offers-source">{job.source}</span></td>
                 <td data-label="Publiée" className="offers-date">{job.publishedAt ? relativeDay(job.publishedAt) : '—'}</td>
                 <td data-label="Email">
                   {job.contactEmails?.length ? (
@@ -263,15 +224,15 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
             ))}
           </tbody>
         </table>
-        {loading && !rows.length && <div className="offers-skeleton" aria-hidden="true"><i /><i /><i /></div>}
-        {!loading && !rows.length && (
+        {isPreparing && !rows.length && <div className="offers-skeleton" aria-hidden="true"><i /><i /><i /></div>}
+        {!isPreparing && !error && !rows.length && (
           <div className="offers-empty">
             {words.length
               ? <p>Aucune offre ne contient « {keyword} » sur cette période.</p>
               : <>
                   <p>Aucune offre ne correspond encore à votre CV sur cette période.</p>
                   <p>Vérifiez votre titre professionnel et vos compétences dans l’éditeur, choisissez une période plus longue, ou parcourez toutes les offres.</p>
-                  {!showAll && scored.length > 0 && <button type="button" className="offers-track-btn" onClick={() => setShowAll(true)}>Voir toutes les offres ({scored.length})</button>}
+                  {!showAll && scored.length > 0 && <button type="button" className="offers-track-btn" onClick={() => set({ showAll: true })}>Voir toutes les offres ({scored.length})</button>}
                 </>}
           </div>
         )}

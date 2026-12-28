@@ -57,11 +57,12 @@ export default function Applications() {
   }, [applicationCv, loadSavedCvs])
 
   // CV complet des candidatures : il sert au classement IA des offres et au test de compatibilité.
-  const [applicationSavedCv, setApplicationSavedCv] = useState(null)
+  // undefined : en cours de chargement ; null : introuvable.
+  const [applicationSavedCv, setApplicationSavedCv] = useState(undefined)
   const applicationCvId = applicationCv?.cvId
   useEffect(() => {
     let cancelled = false
-    setApplicationSavedCv(null)
+    setApplicationSavedCv(undefined)
     if (!applicationCvId) return undefined
     getSavedCv(applicationCvId)
       .then((cv) => { if (!cancelled) setApplicationSavedCv(cv) })

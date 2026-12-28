@@ -293,11 +293,11 @@ button.mycv-row:disabled { opacity: .55; cursor: default; }
 .email-composer-sender { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 14px; font-weight: 600; background: #FFFFFF; border: 1.5px solid rgba(11, 19, 32, 0.2); border-radius: 999px; }
 .email-composer-connect { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; background: #FFF8D6; border: 1.5px solid var(--m-ink); border-radius: 12px; }
 .email-composer-connect p { font-size: 13.5px; line-height: 1.45; color: var(--m-ink-soft); }
-.email-composer-files { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1.5px dashed rgba(11, 19, 32, 0.25); border-radius: 12px; }
-.email-composer-files legend { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; font-size: 13px; font-weight: 700; }
+.email-composer-files { display: flex; flex-direction: column; gap: 8px; border: 0; }
+.email-composer-files legend { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 0; font-size: 13px; font-weight: 700; }
 .email-composer-files legend span { font-weight: 500; color: var(--m-ink-soft); }
-.email-composer-file { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
-.email-composer-file input { width: 18px; height: 18px; accent-color: var(--m-ink); }
+.email-composer-file { display: flex; min-height: 48px; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--m-line-strong); border-radius: 12px; background: #fff; font-size: 14.5px; cursor: pointer; }
+.email-composer-file:has(input:checked) { border-color: #E3C230; background: #FFFBEA; }
 .email-composer-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .email-composer-file-size { flex: none; font-size: 12.5px; color: var(--m-ink-soft); }
 .email-composer .app-field-error { display: flex; align-items: center; gap: 6px; margin: 0; }
@@ -305,22 +305,38 @@ button.mycv-row:disabled { opacity: .55; cursor: default; }
 /* ── Historique des e-mails ──────────────────────────────────── */
 .email-history { display: flex; flex-direction: column; gap: 16px; }
 .email-history-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.email-history-head h2 { font-size: 20px; font-weight: 800; }
-.email-history-head p { font-size: 14px; color: var(--m-ink-soft); }
-.email-history-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.email-history-item { display: flex; gap: 12px; justify-content: space-between; padding: 14px 16px; background: var(--m-paper); border: 1.5px solid rgba(11, 19, 32, 0.18); border-radius: 14px; }
-.email-history-main { min-width: 0; }
-.email-history-subject { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
-.email-history-meta { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 13px; color: var(--m-ink-soft); overflow-wrap: anywhere; }
-.email-history-side { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 12.5px; color: var(--m-ink-soft); }
-.email-history-status { padding: 3px 10px; font-size: 12px; font-weight: 800; border-radius: 999px; }
-.email-history-status.is-ok { color: #1F5135; background: #E3F4E9; }
+.email-history-head h2 { font-size: 18px; font-weight: 700; }
+.email-history-head p { font-size: 14.5px; color: var(--m-ink-soft); }
+.email-history-list { list-style: none; overflow: hidden; border: 1px solid var(--m-line); border-radius: 16px; background: #fff; box-shadow: var(--m-shadow); }
+.email-history-list li + li { border-top: 1px solid var(--m-line); }
+.email-history-item { display: flex; width: 100%; align-items: center; gap: 14px; padding: 14px 18px; border: 0; color: var(--m-ink); background: none; font: inherit; text-align: left; cursor: pointer; transition: background-color .15s ease; }
+.email-history-item > svg { flex: none; color: var(--m-ink-soft); }
+.email-history-item:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .email-history-item:hover { background: #FBFAF6; } }
+.email-history-main { display: grid; flex: 1; gap: 2px; min-width: 0; font-size: 14px; color: var(--m-ink-soft); }
+.email-history-main strong { color: var(--m-ink); font-size: 15.5px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.email-history-main > span { overflow-wrap: anywhere; }
+.email-history-main svg { vertical-align: -2px; }
+.email-history-side { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 5px; font-size: 13.5px; color: var(--m-ink-soft); }
+.email-history-status { padding: 3px 10px; font-size: 13px; font-weight: 700; border-radius: 999px; }
+.email-history-status.is-ok { color: #15803D; background: #E9F8EE; }
 .email-history-status.is-error { color: var(--m-alert); background: #FDECEA; }
-.email-history-status.is-neutral { color: var(--m-ink-soft); background: rgba(11, 19, 32, 0.07); }
+.email-history-status.is-neutral { color: var(--m-ink-soft); background: #F1F0EB; }
+
+/* Lecture d'un e-mail envoyé */
+.email-reader header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--m-line); }
+.email-reader header > div { flex: 1 1 180px; min-width: 0; }
+.email-reader-avatar { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: var(--m-yellow); font-size: 17px; font-weight: 800; }
+.email-reader header p { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.email-reader time { color: var(--m-ink-soft); font-size: 14px; }
+.email-reader-text { padding: 18px 0; color: var(--m-ink); font-size: 15.5px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+.email-reader ul { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; border-top: 1px solid var(--m-line); list-style: none; }
+.email-reader li { display: inline-flex; max-width: 100%; align-items: center; gap: 7px; padding: 8px 12px; border: 1px solid var(--m-line-strong); border-radius: 10px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 
 @media (max-width: 600px) {
-  .email-history-item { flex-direction: column; }
-  .email-history-side { flex-direction: row; align-items: center; justify-content: space-between; }
+  .email-history-item { flex-wrap: wrap; gap: 8px 10px; padding: 14px 16px; }
+  .email-history-main { flex: 1 1 calc(100% - 40px); }
+  .email-history-side { order: 3; flex: 1 1 100%; flex-direction: row; align-items: center; }
   .email-history-head .app-btn { width: 100%; }
 }
 
@@ -545,22 +561,22 @@ button.mycv-row:disabled { opacity: .55; cursor: default; }
   align-items: center;
   gap: 14px;
   width: 100%;
-  padding: 16px 18px;
+  padding: 14px 18px;
   text-align: left;
   color: var(--m-ink);
-  background: var(--m-yellow);
+  background: #fff;
   border: 1px solid var(--m-line);
   border-radius: 16px;
   box-shadow: var(--m-shadow);
   cursor: pointer;
-  transition: transform .15s ease, box-shadow .15s ease;
+  transition: transform .15s ease, background-color .15s ease;
 }
-.direct-email-banner:hover { transform: translate(-1px, -1px); }
+@media (hover: hover) { .direct-email-banner:hover { background: #FFFBEA; } }
+.direct-email-banner > svg:last-child { flex: none; margin-left: auto; color: var(--m-ink-soft); }
 .direct-email-banner:active { transform: scale(.99); }
-.direct-email-banner-icon { display: grid; flex: none; width: 46px; height: 46px; place-items: center; color: var(--m-yellow); background: var(--m-ink); border-radius: 50%; }
 .direct-email-banner-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.direct-email-banner-text strong { font-size: 16px; font-weight: 800; }
-.direct-email-banner-text span { font-size: 13.5px; line-height: 1.4; }
+.direct-email-banner-text strong { font-size: 16px; font-weight: 700; }
+.direct-email-banner-text span { color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.4; }
 
 .direct-email { display: flex; flex-direction: column; gap: 12px; }
 .direct-email .app-field textarea { min-height: 84px; }
@@ -582,15 +598,13 @@ button.mycv-row:disabled { opacity: .55; cursor: default; }
   border-radius: 999px;
 }
 .direct-email-chips li.is-invalid { color: var(--m-alert); background: #FDECEA; border-color: #F3B8B1; }
-.email-composer-draft-note { display: flex; align-items: center; gap: 7px; padding: 9px 12px; font-size: 13px; font-weight: 600; line-height: 1.4; background: #FFF6C2; border: 1.5px solid var(--m-ink); border-radius: 10px; }
+.email-composer-draft-note { display: flex; align-items: center; gap: 7px; padding: 9px 12px; font-size: 13px; font-weight: 600; line-height: 1.4; background: #FFFBEA; border: 1px solid #F0D98A; border-radius: 12px; }
 .email-composer-draft-note svg { flex: none; }
 .email-composer-draft-note.is-fallback { background: #FDECEA; }
 
 @media (max-width: 600px) {
   .direct-email-banner { padding: 14px; gap: 12px; box-shadow: var(--m-shadow); }
-  .direct-email-banner-icon { width: 40px; height: 40px; }
   .direct-email-banner-text strong { font-size: 15px; }
-  .direct-email-banner-text span { font-size: 13px; }
 }
 
 /* ── Mes CV sur téléphone : en-tête compact ──────────────────────────────── */

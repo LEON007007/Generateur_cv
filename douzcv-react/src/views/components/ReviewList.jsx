@@ -32,13 +32,10 @@ function ReviewCard({ send, onSend, onIgnore }) {
     <li className="review">
       <span className="report-score" style={{ '--score': send.score }}><strong>{send.score}</strong><span className="sr-only"> sur 100</span></span>
       <div className="review-offer">
-        <h4><a href={send.url} target="_blank" rel="noopener noreferrer">{offer.title}<ArrowUpRight size={16} aria-hidden="true" /></a></h4>
-        <p>{[offer.company, offer.city, offer.source].filter(Boolean).join(', ')}</p>
+        <h4><a href={send.url} target="_blank" rel="noopener noreferrer">{offer.title}<ArrowUpRight size={15} aria-hidden="true" /></a></h4>
+        <p>{[offer.company, offer.city].filter(Boolean).join(', ')}</p>
+        <p>Pour <strong translate="no">{to.split('@')[0]}<wbr />@{to.split('@')[1]}</strong></p>
       </div>
-      <p className="review-warning">
-        <ShieldAlert size={20} aria-hidden="true" />
-        <span><strong>{to.split('@')[0]}<wbr />@{to.split('@')[1]}</strong> est une adresse gratuite : n’importe qui peut en créer une. Ouvrez l’annonce avant d’envoyer, et ne payez jamais pour un emploi.</span>
-      </p>
       <div className="review-message">
         {isEditing ? (
           <>
@@ -106,8 +103,13 @@ export default function ReviewList() {
   if (!reviews.length && !message) return null
   return (
     <section className="morning-card review-box" aria-labelledby="review-title">
-      <h3 id="review-title">{reviews.length ? `${reviews.length} candidature${reviews.length > 1 ? 's' : ''} à valider` : 'Plus rien à valider'}</h3>
-      {reviews.length > 0 && <p className="review-intro">Le message est écrit. Lisez-le : il part seulement si vous dites oui.</p>}
+      <h3 id="review-title">{reviews.length ? <><span className="review-count">{reviews.length}</span> {`candidature${reviews.length > 1 ? 's' : ''} à valider`}</> : 'Plus rien à valider'}</h3>
+      {reviews.length > 0 && (
+        <>
+          <p className="review-intro">Le message est écrit. Lisez-le : il part seulement si vous dites oui.</p>
+          <p className="review-warning"><ShieldAlert size={18} aria-hidden="true" /> <span>Adresses gratuites : ouvrez l’annonce avant d’envoyer, et ne payez jamais pour un emploi.</span></p>
+        </>
+      )}
       {message && <p ref={messageRef} tabIndex={-1} className={`review-result${message.error ? ' is-error' : ''}`} role="status">{message.text}</p>}
       {reviews.length > 0 && <ul>{reviews.map((item) => <ReviewCard key={item.id} send={item} onSend={send} onIgnore={ignore} />)}</ul>}
     </section>

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useUser } from '@clerk/react'
-import { AlertTriangle, CheckCircle2, FileText, Loader2, Mail, Paperclip, Send, Sparkles } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FileText, Loader2, Mail, Paperclip, Send } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { buildDefaultEmail } from '../../controllers/applicationEmailController'
@@ -11,6 +11,7 @@ import { EMAIL_RE } from '../../controllers/cloudSyncController'
 import AppDialog from './AppDialog'
 import { parseEmails } from '../../controllers/applicationController'
 import GmailConnectDialog from './GmailConnectDialog'
+import AiLogo from './AiLogo'
 
 const formatSize = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`)
 
@@ -184,7 +185,7 @@ export default function EmailComposer({ application, applicationCv, draft, onClo
       <form id="email-composer-form" className="email-composer" onSubmit={submit}>
         {draft && (
           <p className={`email-composer-draft-note${draft.aiFailed ? ' is-fallback' : ''}`}>
-            <Sparkles size={15} aria-hidden="true" />
+            <AiLogo size={22} />
             {draft.aiFailed ? 'IA indisponible : voici un modèle simple. Relisez-le avant l’envoi.' : 'Texte rédigé par l’IA. Relisez-le et modifiez-le si besoin.'}
           </p>
         )}

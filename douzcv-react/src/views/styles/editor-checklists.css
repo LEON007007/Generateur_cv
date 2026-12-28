@@ -1,57 +1,41 @@
 /* ─── Checklist « Mon CV est-il prêt ? » ─────────────────────────────────── */
-.cv-checklist {
-  margin-bottom: 16px;
-  padding: 16px 18px;
-  color: var(--m-ink, #0B1320);
-  background: var(--m-paper, #FFFDF8);
-  border: 1px solid var(--m-line);
-  border-radius: 14px;
-  box-shadow: var(--m-shadow);
-}
-.cv-checklist-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
-.cv-checklist-title { flex: 1; font-size: 15px; font-weight: 800; }
-.cv-checklist-count { padding: 2px 9px; font-family: var(--m-mono, monospace); font-size: 12px; font-weight: 700; color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D); border-radius: 999px; }
-.cv-checklist-bar { height: 8px; margin-top: 10px; overflow: hidden; background: rgba(11, 19, 32, 0.1); border-radius: 999px; }
-.cv-checklist-bar span { display: block; height: 100%; background: linear-gradient(90deg, #F5C800, #16A34A); border-radius: inherit; transition: width .4s ease; }
-.cv-checklist-next { display: block; width: 100%; margin-top: 8px; padding: 0; font-size: 13px; color: var(--m-ink-soft, #3B4757); background: none; border: 0; text-align: left; cursor: pointer; }
-.cv-checklist-next strong { color: var(--m-ink, #0B1320); text-decoration: underline; text-underline-offset: 3px; }
-.cv-checklist-next.is-done { color: #15803D; font-weight: 700; cursor: default; }
-.cv-checklist-list { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; }
-.cv-checklist-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; font-size: 13.5px; color: var(--m-ink, #0B1320); background: none; border: 0; border-radius: 9px; cursor: pointer; text-align: left; }
-.cv-checklist-item:hover { background: rgba(255, 225, 77, 0.3); }
-.cv-checklist-box { display: grid; flex: none; width: 20px; height: 20px; place-items: center; color: #FFFFFF; background: #FFFFFF; border: 1.5px solid var(--m-line-strong); border-radius: 6px; }
-.cv-checklist-item.is-ok .cv-checklist-box { background: #16A34A; border-color: #16A34A; }
-.cv-checklist-item.is-ok .cv-checklist-label { color: var(--m-ink-soft, #3B4757); text-decoration: line-through; text-decoration-color: rgba(11, 19, 32, 0.3); }
-.cv-checklist-label { flex: 1; }
-.cv-checklist-tag { flex: none; padding: 1px 8px; font-size: 11px; font-weight: 800; color: var(--m-ink-soft, #3B4757); background: rgba(11, 19, 32, 0.07); border-radius: 999px; }
-.cv-checklist-tag.is-required { color: #9F1D1D; background: #FDECEA; }
-.cv-checklist-head:focus-visible, .cv-checklist-item:focus-visible, .cv-checklist-next:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 2px; }
+.cv-checklist { margin-bottom: 16px; overflow: hidden; border: 1px solid var(--m-line); border-radius: 16px; color: var(--m-ink, #0B1320); background: #fff; box-shadow: var(--m-shadow); }
+.cv-checklist button { width: 100%; border: 0; color: inherit; background: none; font: inherit; text-align: left; cursor: pointer; }
+.cv-checklist svg { flex: none; }
+.cv-checklist-head { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.cv-checklist-head > svg { transition: rotate .2s ease; }
+.is-open > .cv-checklist-head > svg { rotate: 180deg; }
+.cv-checklist-ring { display: grid; flex: none; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: radial-gradient(circle closest-side, #fff 80%, transparent 82%), conic-gradient(#F5C400 calc(var(--done) * 1%), #ECEAE3 0); font-size: 13px; font-variant-numeric: tabular-nums; }
+.is-complete .cv-checklist-ring { color: #fff; background: #16A34A; }
+.cv-checklist-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.cv-checklist-text strong { font-size: 16px; font-weight: 700; }
+.cv-checklist-text > span { color: var(--m-ink-soft, #3B4757); font-size: 14px; line-height: 1.4; }
+.cv-checklist-next { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 16px !important; border-top: 1px solid var(--m-line) !important; font-size: 14px !important; }
+.cv-checklist-next strong { font-weight: 700; }
+.cv-checklist-body { padding: 4px 16px 16px; border-top: 1px solid var(--m-line); }
+.cv-checklist-body ul { margin: 0; padding: 0; list-style: none; }
+.cv-checklist-body p { margin: 14px 0 8px; color: var(--m-ink-soft, #3B4757); font-size: 13.5px; font-weight: 600; }
+.cv-checklist-todo li + li { border-top: 1px solid var(--m-line); }
+.cv-checklist-todo button { display: flex; min-height: 48px; align-items: center; gap: 12px; padding: 8px 0; font-size: 15px; font-weight: 600; }
+.cv-checklist-todo i { flex: none; width: 20px; height: 20px; border: 2px solid #C9C5B9; border-radius: 50%; }
+.cv-checklist-todo span { flex: 1; min-width: 0; line-height: 1.35; }
+.cv-checklist-todo small { flex: none; padding: 3px 10px; border-radius: 999px; color: var(--m-ink-soft, #3B4757); background: #F1F0EB; font-size: 12.5px; font-weight: 600; }
+.cv-checklist-todo small.is-required { color: #7A5200; background: #FFF3B0; }
+.cv-checklist-done { display: flex; flex-wrap: wrap; gap: 8px; }
+.cv-checklist-done button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; color: #14532D; background: #E9F8EE; font-size: 13.5px; font-weight: 600; }
+@media (hover: hover) { .cv-checklist-next:hover, .cv-checklist-todo button:hover { color: #6B4E00; } .cv-checklist-done button:hover { background: #D5F1DE; } }
+.cv-checklist button:focus-visible { outline: 3px solid var(--m-yellow, #FFE14D); outline-offset: -3px; }
 
-/* ─── Compétences suggérées à cocher ──────────────────────────────────────── */
-.skill-suggest { margin: -4px 0 14px; }
-.skill-suggest-label { margin-bottom: 6px; font-size: 12.5px; font-weight: 700; color: var(--m-ink-soft, #3B4757); }
-.skill-suggest-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.skill-suggest-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--m-ink, #0B1320);
-  background: #FFFFFF;
-  border: 1.5px dashed rgba(11, 19, 32, 0.35);
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background .15s ease, transform .1s ease;
-}
-.skill-suggest-chip:hover { background: var(--m-yellow, #FFE14D); border-style: solid; border-color: var(--m-ink, #0B1320); }
-.skill-suggest-chip:active { transform: scale(.95); }
-
-/* Niveau de langue : liste déroulante alignée sur les champs. */
-.lang-level-select { cursor: pointer; }
+/* ─── Compétences suggérées à ajouter ─────────────────────────────────────── */
+.skill-suggest { margin: -4px 0 16px; }
+.skill-suggest-label { margin-bottom: 8px; color: var(--m-ink-soft, #3B4757); font-size: 13.5px; font-weight: 600; }
+.skill-suggest-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.skill-suggest-chip { display: inline-flex; min-height: 36px; align-items: center; gap: 6px; padding: 0 14px 0 10px; border: 1px solid rgba(11, 19, 32, .16); border-radius: 999px; color: var(--m-ink, #0B1320); background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color .15s ease, transform .1s ease; }
+.skill-suggest-chip svg { color: #8A6500; }
+.skill-suggest-chip:hover { background: #FFF3B0; }
+.skill-suggest-chip:active { transform: scale(.96); }
 
 /* Section ouverte depuis la checklist : bref surlignage. */
 .card.is-section-flash { animation: section-flash 1.2s ease-out; }
 @keyframes section-flash { 0% { box-shadow: 0 0 0 4px var(--m-yellow, #FFE14D); } 100% { box-shadow: 0 0 0 0 rgba(255, 225, 77, 0); } }
-@media (prefers-reduced-motion: reduce) { .card.is-section-flash { animation: none; } .cv-checklist-bar span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .card.is-section-flash { animation: none; } }

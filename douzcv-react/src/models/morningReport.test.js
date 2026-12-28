@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildReport } from '../../../server/models/matin.model.js'
-import { pendingReviews, readReport } from './morningReport.js'
+import { offerAction, pendingReviews, readReport } from './morningReport.js'
 
 const base = { settings: { city: 'Douala', remote: true }, cv: {}, sites: 14, appUrl: 'https://x' }
 
@@ -13,14 +13,23 @@ test('à valider : bon mode, moins de 48 h, envois activés', () => {
   assert.deepEqual(pendingReviews(sends, { enabled: false, apply_mode: 'live' }, now), [])
 })
 
+test('étiquette d’une offre : la candidature réelle l’emporte sur ce qui était prévu', () => {
+  assert.deepEqual(offerAction({ plan: 'auto' }), { label: 'Nous postulons', tone: 'queued' })
+  assert.deepEqual(offerAction({ plan: 'auto' }, { status: 'sent', mode: 'test' }), { label: 'Envoyée (essai)', tone: 'sent' })
+  // Ancien rapport (sans plan) ou offre hors du lieu choisi.
+  for (const plan of [undefined, '', 'place', 'score']) assert.equal(offerAction({ plan }).label, 'À vous de postuler')
+})
+
 test('lecture d’un vrai rapport : sites, pannes et informations, sans liste d’offres ni adresses', () => {
   const offers = [{ id: 'a', title: 'Comptable', company: 'X', city: 'Douala', country: 'Cameroun', url: 'https://y', score: 80 }]
-  const full = readReport(buildReport({ ...base, offers, failed: ['fne', 'acpe'] }))
-  assert.deepEqual([full.read, full.sites, full.failed], [12, 14, ['FNE', 'ACPE']])
+  const full = readReport(buildReport({ ...base, offers, failed: ['FNE', 'ACPE'] }))
+  assert.deepEqual([full.read, full.sites], [12, 14])
+  const old = readReport({ body: '12 sites lus, mais rien de nouveau.\n\nSites qui n\'ont pas répondu : FNE, ACPE.' })
+  assert.deepEqual([old.read, old.sites, old.notes.length], [12, 14, 1])
   assert.equal(full.notes.length, 1)
   const reviewed = readReport(buildReport({ ...base, offers, apply: { mode: 'live', pause: '', planned: [], review: offers, sent: [] } }))
   assert.doesNotMatch(reviewed.notes.join(), /À valider/)
-  const partial = readReport(buildReport({ ...base, failed: Array(12).fill('onape') }))
+  const partial = readReport(buildReport({ ...base, failed: Array(12).fill('ONAPE') }))
   assert.deepEqual([partial.read, partial.sites], [2, 14])
   assert.doesNotMatch(partial.notes.join(), /https?:/)
   assert.deepEqual(readReport({}).notes, [])

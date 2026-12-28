@@ -25,8 +25,10 @@ import { useCVStore } from '../../models/cvStore'
 import CVPreview from '../components/CVPreview'
 import InlineAIAssistant from '../components/InlineAIAssistant'
 import MonthYearPicker from '../components/MonthYearPicker'
-import { CvChecklist, EditorDatalists, SkillSuggestions } from '../components/EditorChecklists'
-import { LANGUAGE_LEVELS } from '../../models/cvSuggestions'
+import AiLogo from '../components/AiLogo'
+import { CvChecklist, SkillSuggestions } from '../components/EditorChecklists'
+import SuggestInput from '../components/SuggestInput'
+import { CITIES, DEGREES, JOB_TITLES, LANGUAGE_LEVELS, LANGUAGES } from '../../models/cvSuggestions'
 import SaveToMyCvsButton from '../components/SaveToMyCvsButton'
 import RichTextEditor from '../components/RichTextEditor'
 import { generateWithGemini } from '../../controllers/geminiController'
@@ -55,11 +57,11 @@ const Accordion = ({ title, icon: Icon, badgeCount, children, defaultOpen = fals
   }, [sectionId])
 
   return (
-    <div ref={cardRef} className={`card${flash ? ' is-section-flash' : ''}`} style={{ marginBottom: '14px', overflow: 'hidden' }}>
+    <div ref={cardRef} className={`card${flash ? ' is-section-flash' : ''}`} style={{ marginBottom: '14px' }}>
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center justify-between"
-        style={{ width: '100%', padding: '14px 18px', backgroundColor: 'var(--color-surface)', textAlign: 'left' }}
+        style={{ width: '100%', padding: '14px 18px', borderRadius: 'inherit', backgroundColor: 'var(--color-surface)', textAlign: 'left' }}
       >
         <div className="flex items-center gap-3">
           <Icon size={18} color="var(--color-primary)" />
@@ -330,7 +332,6 @@ export default function Editor() {
             Édition du contenu
           </h1>
           <CvChecklist cv={{ personalInfo, experiences, education, skills, languages }} />
-          <EditorDatalists />
           
           {/* SECTION 0: Personnalisation */}
           <Accordion title="Personnalisation visuelle" icon={Palette} defaultOpen={false}>
@@ -347,7 +348,6 @@ export default function Editor() {
                     value={selectedTemplate || "L'Exécutif"} 
                     onChange={(e) => setSelectedTemplate(e.target.value)}
                     className="input-field"
-                    style={{ appearance: 'none', paddingRight: '32px', cursor: 'pointer', fontWeight: '600' }}
                   >
                     {TEMPLATE_CATEGORIES.map((category) => {
                       const inCategory = templateOptions.filter((template) => template.category === category)
@@ -360,7 +360,6 @@ export default function Editor() {
                       )
                     })}
                   </select>
-                  <ChevronDown size={16} color="var(--color-text-muted)" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
                 </div>
               </div>
 
@@ -371,7 +370,6 @@ export default function Editor() {
                     value={fontFamily === 'Inter' ? 'Poppins' : fontFamily} 
                     onChange={(e) => setFontFamily(e.target.value)}
                     className="input-field"
-                    style={{ appearance: 'none', paddingRight: '32px', cursor: 'pointer' }}
                   >
                     <optgroup label="Sans empattement (moderne)">
                       <option value="Poppins">Police du modèle (Recommandé)</option>
@@ -386,7 +384,6 @@ export default function Editor() {
                       <option value="Playfair Display">Playfair + Lora (Prestige)</option>
                     </optgroup>
                   </select>
-                  <ChevronDown size={16} color="var(--color-text-muted)" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
                 </div>
               </div>
 
@@ -529,13 +526,11 @@ export default function Editor() {
             
             <div style={{ marginBottom: '12px' }}>
               <label className="label">Titre professionnel</label>
-              <input 
-                type="text" 
+              <SuggestInput 
                 name="title" 
                 value={personalInfo.title} 
                 onChange={handlePersonalChange} 
-                className="input-field" 
-                list="cv-job-titles"
+                options={JOB_TITLES}
                 placeholder={CV_PLACEHOLDERS.title} 
               />
             </div>
@@ -567,13 +562,11 @@ export default function Editor() {
 
             <div style={{ marginBottom: '12px' }}>
               <label className="label">Localisation / Ville</label>
-              <input 
-                type="text" 
+              <SuggestInput 
                 name="location" 
                 value={personalInfo.location} 
                 onChange={handlePersonalChange} 
-                className="input-field" 
-                list="cv-cities"
+                options={CITIES}
                 placeholder={CV_PLACEHOLDERS.location} 
               />
             </div>
@@ -718,12 +711,10 @@ export default function Editor() {
 
                 <div style={{ marginBottom: '10px' }}>
                   <label className="label">Diplôme / Intitulé</label>
-                  <input 
-                    type="text" 
+                  <SuggestInput 
                     value={edu.degree} 
                     onChange={(e) => updateEducation(edu.id, 'degree', e.target.value)} 
-                    className="input-field" 
-                    list="cv-degrees"
+                    options={DEGREES}
                     placeholder={CV_PLACEHOLDERS.education.degree} 
                   />
                 </div>
@@ -824,7 +815,7 @@ export default function Editor() {
                   </>
                 ) : (
                   <>
-                    <i className="fa-solid fa-robot" style={{ fontSize: '13px' }} />
+                    <AiLogo size={20} />
                     <span>Rédiger avec IA</span>
                   </>
                 )}
@@ -885,12 +876,10 @@ export default function Editor() {
           <Accordion title="Langues" icon={Globe} badgeCount={languages.length} defaultOpen={false} sectionId="languages">
             {languages.map((lang) => (
               <div key={lang.id} className="form-item-box" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '8px', alignItems: 'center' }}>
-                <input 
-                  type="text" 
+                <SuggestInput 
                   value={lang.name} 
                   onChange={(e) => updateLanguage(lang.id, 'name', e.target.value)} 
-                  className="input-field" 
-                  list="cv-languages"
+                  options={LANGUAGES}
                   placeholder={CV_PLACEHOLDERS.language.name} 
                 />
                 <select

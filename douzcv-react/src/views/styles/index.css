@@ -85,6 +85,9 @@ html, body {
   text-size-adjust: 100%;
   overflow-x: hidden;
 }
+/* « clip » et non « hidden » : sinon le corps devient une zone de défilement et plus rien ne peut rester collé à l'écran
+   (« Valider les réglages », onglets Formulaire / Aperçu, en-tête de Recrutement). */
+body { overflow-x: clip; }
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
@@ -269,7 +272,7 @@ input, textarea, select {
   background: rgba(255, 255, 255, 0.94);
   border-bottom: 1px solid rgba(27, 48, 65, 0.09);
   box-shadow: 0 5px 24px rgba(27, 48, 65, 0.035);
-  position: sticky;
+  position: relative;
   top: 0;
   z-index: 100;
   display: flex;

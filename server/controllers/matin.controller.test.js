@@ -35,6 +35,15 @@ async function call(body, headers = {}) {
 const claimed = (fields) => [{ id: 'r1', user_id: 'u1', day: '2026-12-28', email_status: 'none', ...fields }]
 const reports = () => state.updates.filter(({ table }) => table === 'auto_reports').map(({ row }) => row)
 
+const today = new Date().toISOString().slice(0, 10)
+const offer = { id: 'o1', title: 'Comptable', company: 'Wouri Finance', city: 'Douala', country: 'Cameroun', source: 'MinaJobs', url: 'https://cm.minajobs.net/emplois/x-1', publishedAt: today, expiresAt: null, description: 'CV à rh@wourifinance.cm', contactEmails: ['rh@wourifinance.cm'] }
+const send = (fields) => [{ id: 's1', user_id: 'u1', mode: 'live', offer_id: 'o1', url: offer.url, to_email: 'rh@wourifinance.cm', score: 90, status: 'sending', offer, ...fields }]
+const sends = () => state.updates.filter(({ table }) => table === 'auto_sends').map(({ row }) => row)
+const inserted = (table) => state.inserts.filter((item) => item.table === table).flatMap((item) => item.rows)
+
+// Le corps d'un e-mail est en base64, coupé en lignes de 76 caractères.
+const readMail = (mime) => [...mime.matchAll(/base64\r?\n\r?\n([A-Za-z0-9+/=\r\n]+)/g)].map(([, text]) => Buffer.from(text, 'base64').toString('utf8')).join('\n')
+
 test('jeton inconnu, déjà utilisé ou mal formé : refusé, rien n’est envoyé', async () => {
   for (const value of [token, 'x&used_at=not.is.null', null]) {
     state.claims = [claimed()]
@@ -49,6 +58,24 @@ test('passage de 7 h : rapport envoyé à la personne elle-même, même sans off
   assert.equal(state.sent.length, 1)
   assert.match(state.sent[0], /^To: moi@example\.org/m)
   assert.deepEqual(reports().map((row) => row.email_status), ['sending', 'sent'])
+  // Les liens mènent au site public, pas à Vercel qui ne sert que de relais.
+  assert.match(readMail(state.sent[0]), /https:\/\/douzcv\.[a-z0-9]+\.workers\.dev\/candidatures/)
+  assert.doesNotMatch(readMail(state.sent[0]), /vercel\.app/)
+})
+
+test('offre d’un jour creux déjà montrée : elle reçoit quand même sa candidature, une seule fois', async () => {
+  const old = { ...offer, publishedAt: new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10) }
+  Object.assign(state, { jobs: [old], ai: async () => JSON.stringify({ r: [[0, 90, 'même métier']] }), settings: { ...state.settings, apply_mode: 'live' }, tables: { auto_reports: [{ offers: [{ id: 'o1' }] }] } })
+  Object.assign(state, { runs: [{ kind: 'report' }], claims: [claimed()] })
+  await call({ token })
+  assert.deepEqual(inserted('auto_sends').map((row) => row.offer_id), ['o1'])
+  assert.deepEqual(reports()[0].offers.map(({ id, plan, reason }) => [id, plan, reason]), [['o1', 'auto', 'même métier']])
+  // Déjà mise en file un autre matin (même en échec) : ni candidature ni nouvelle annonce.
+  state.tables.auto_sends = [{ url: old.url, to_email: 'rh@wourifinance.cm', status: 'failed', offer: old }]
+  Object.assign(state, { runs: [{ kind: 'report' }], claims: [claimed()] })
+  await call({ token })
+  assert.deepEqual([inserted('auto_sends').length, reports()[0].offers.length], [0, 0])
+  Object.assign(state, { jobs: [], tables: {}, settings: { ...state.settings, apply_mode: 'off' }, ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) } })
 })
 
 test('Gmail déconnecté : le rapport reste, avec l’explication', async () => {
@@ -65,12 +92,6 @@ test('reprise après une coupure en plein envoi : pas de second e-mail', async (
   assert.equal(state.sent.length, 0)
   assert.deepEqual(reports(), [{ status: 'done' }])
 })
-
-const today = new Date().toISOString().slice(0, 10)
-const offer = { id: 'o1', title: 'Comptable', company: 'Wouri Finance', city: 'Douala', country: 'Cameroun', source: 'MinaJobs', url: 'https://cm.minajobs.net/emplois/x-1', publishedAt: today, expiresAt: null, description: 'CV à rh@wourifinance.cm', contactEmails: ['rh@wourifinance.cm'] }
-const send = (fields) => [{ id: 's1', user_id: 'u1', mode: 'live', offer_id: 'o1', url: offer.url, to_email: 'rh@wourifinance.cm', score: 90, status: 'sending', offer, ...fields }]
-const sends = () => state.updates.filter(({ table }) => table === 'auto_sends').map(({ row }) => row)
-const inserted = (table) => state.inserts.filter((item) => item.table === table).flatMap((item) => item.rows)
 
 test('7 h : les offres très proches entrent dans la file, rien ne part encore aux recruteurs', async () => {
   const ai = async () => JSON.stringify({ r: [[0, 90, 'ok']] })

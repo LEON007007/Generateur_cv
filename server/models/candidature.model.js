@@ -4,6 +4,7 @@
  */
 import { buildCandidateProfile, parseJsonObject } from '../../douzcv-react/src/controllers/applicationController.js'
 import { LETTER_STYLE } from '../../douzcv-react/src/models/redaction.js'
+import { splitRecruitTitle } from './jobSourcesAfrica.model.js'
 
 const MIN_SCORE = 75
 const FREE_MAIL = /@(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|icloud|aol|proton(mail)?|gmx|mail)\.[a-z.]+$/i
@@ -25,6 +26,19 @@ function writtenEmail(offer, free) {
 export const recruiterEmail = (offer) => writtenEmail(offer, false)
 
 /**
+ * Pourquoi douzCv ne postule pas à cette offre : 'done' (déjà candidatée, ou recruteur déjà joint), 'scam', 'place' (hors du lieu
+ * choisi), 'mail' (pas d'adresse), 'score' (trop loin du CV). '' : il peut.
+ */
+export function applyBlock(offer, { applied = new Set(), contacted = new Set() } = {}) {
+  const to = recruiterEmail(offer) || writtenEmail(offer, true)
+  if (applied.has(offer.url) || contacted.has(to.toLowerCase())) return 'done'
+  if (SCAM.test(`${offer.title} ${offer.description}`)) return 'scam'
+  if (offer.near === false) return 'place'
+  if (!to) return 'mail'
+  return offer.score < MIN_SCORE ? 'score' : ''
+}
+
+/**
  * Offres auxquelles postuler, les mieux notées d'abord. `applied` : adresses web déjà candidatées ; `contacted` : recruteurs déjà joints.
  * `review` : seulement celles qui n'ont qu'une adresse gratuite. Tout le monde peut en créer une : la personne valide avant l'envoi.
  */
@@ -34,14 +48,16 @@ export function selectToApply(offers, { applied = new Set(), contacted = new Set
   for (const offer of [...offers].sort((a, b) => b.score - a.score)) {
     const safe = recruiterEmail(offer)
     const to = review ? !safe && writtenEmail(offer, true) : safe
-    if (chosen.length >= max || offer.score < MIN_SCORE || !to || used.has(to.toLowerCase()) || applied.has(offer.url) || SCAM.test(`${offer.title} ${offer.description}`)) continue
+    if (chosen.length >= max || !to || used.has(to.toLowerCase()) || applyBlock(offer, { applied })) continue
     used.add(to.toLowerCase())
     chosen.push({ ...offer, to })
   }
   return chosen
 }
 
-const knownCompany = (offer) => (VAGUE_COMPANY.test(String(offer.company || '').trim()) ? '' : offer.company.trim())
+// « EXPRESS EXCHANGE S.A » → « Express Exchange S.A » ; les sigles courts (ALAE, BTP) restent en majuscules.
+const calm = (name) => (/\p{Ll}/u.test(name) ? name : name.replace(/\p{Lu}{5,}/gu, (word) => word[0] + word.slice(1).toLowerCase()))
+const knownCompany = (offer) => (VAGUE_COMPANY.test(String(offer.company || '').trim()) ? '' : calm(offer.company.trim()))
 
 /** Refuse un message qui contient ce que ni le CV ni l'annonce ne disent, ou qui n'est pas prêt à partir. */
 export function checkMessage(message, { cv, offer }) {
@@ -57,13 +73,16 @@ export function checkMessage(message, { cv, offer }) {
   return text
 }
 
+// « au poste d’Assistante », « au poste de Comptable »
+const postOf = (title) => `${/^[aeiouyéèêàâîô]/i.test(title) ? 'd’' : 'de '}${title}`
+
 /** Message sans IA, si elle est indisponible ou si son texte est refusé. */
 export function plainMessage({ cv, offer }) {
   const company = knownCompany(offer)
   const { title } = cv.personalInfo || {}
   return [
     'Madame, Monsieur,',
-    `Je vous adresse ma candidature au poste de ${offer.title}${company ? ` au sein de ${company}` : ''}, publié sur ${offer.source}.`,
+    `Je vous adresse ma candidature au poste ${postOf(offer.title)}${company ? ` au sein de ${company}` : ''}, publié sur ${offer.source}.`,
     `${title ? `Mon métier : ${title}. ` : ''}Mon CV, joint à ce message, vous dira ce que j’ai déjà fait. J’aimerais vous dire de vive voix ce que je peux faire pour ${company || 'votre entreprise'}.`,
     'Je me rends disponible pour un entretien, au jour qui vous conviendra.',
     'Cordialement,'
@@ -99,11 +118,15 @@ ${JSON.stringify({ poste: offer.title, entreprise: company, ville: offer.city, t
  * Objet et texte de la candidature. L'IA a deux essais ; un texte refusé est remplacé par le message simple.
  * @returns {Promise<{ subject: string, body: string, ai: boolean }>}
  */
-export async function writeApplication({ cv, offer, generate }) {
+export async function writeApplication({ cv, offer: listed, generate }) {
+  // « TBG recrute un Comptable » : on postule comme « Comptable ».
+  const offer = { ...listed, title: splitRecruitTitle(listed.title).title }
   const info = cv.personalInfo || {}
   const company = knownCompany(offer)
   const signature = [[info.firstName, info.lastName].filter(Boolean).join(' '), info.title, info.phone, info.email].filter(Boolean).join('\n')
-  const subject = `Candidature au poste de ${offer.title}${company ? ` – ${company}` : ''}`.replace(/\s+/g, ' ').slice(0, 180)
+  // Beaucoup de titres contiennent déjà l'entreprise (« Comptable – Groupe ALAE, Douala »).
+  const isNamed = normalize(offer.title).includes(normalize(company).split(' ').slice(0, 2).join(' '))
+  const subject = `Candidature au poste ${postOf(offer.title)}${company && !isNamed ? ` – ${company}` : ''}`.replace(/\s+/g, ' ').slice(0, 180)
   let refusal = ''
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {

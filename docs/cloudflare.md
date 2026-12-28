@@ -33,7 +33,8 @@ Fichiers :
 ## Avant de couper Vercel
 
 - Se connecter, créer un CV, exporter, chercher des offres, envoyer un e-mail depuis l'adresse Cloudflare.
-- Domaine personnalisé : Settings → Domains & Routes du Worker.
+- Domaine personnalisé : Settings → Domains & Routes du Worker. Ajouter ensuite la variable `SITE_URL` sur Vercel
+  (ex. `https://douzcv.app`) : c'est l'adresse des boutons dans les e-mails du matin (`server/config/site.js`).
 - Paiements : leurs adresses de retour (webhooks) devront viser l'adresse Cloudflare définitive.
 
 ## Tester en local

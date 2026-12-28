@@ -37,7 +37,8 @@ export function enforceRateLimit(req, res, key, options) {
   if (result.ok) return false
   securityLog('rate_limited', { key: key.split(':')[0], path: req.url })
   res.setHeader('Retry-After', String(result.retryAfter))
-  res.status(429).json({ error: 'Trop de requêtes. Réessayez dans quelques instants.', code: 'RATE_LIMITED' })
+  const wait = result.retryAfter < 90 ? `${result.retryAfter} secondes` : `${Math.ceil(result.retryAfter / 60)} minutes`
+  res.status(429).json({ error: `Beaucoup de demandes d’un coup. Réessayez dans ${wait}.`, code: 'RATE_LIMITED' })
   return true
 }
 

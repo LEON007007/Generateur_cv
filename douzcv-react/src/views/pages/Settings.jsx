@@ -157,7 +157,7 @@ function GmailSection({ user }) {
       <h2 id="settings-gmail"><Mail size={18} aria-hidden="true" /> Envoi d’e-mails (Gmail)</h2>
       {status.connected ? (
         <>
-          <p className="settings-success"><CheckCircle2 size={16} aria-hidden="true" /> Connecté : vos candidatures partent de <strong>{status.email}</strong>.</p>
+          <p className="settings-success"><CheckCircle2 size={16} aria-hidden="true" /> <span>Connecté : vos candidatures partent de <strong translate="no">{status.email}</strong>.</span></p>
           <p className="settings-help">
             Pour retirer l’autorisation, rendez-vous dans les connexions de votre compte Google et supprimez douzCv.
           </p>

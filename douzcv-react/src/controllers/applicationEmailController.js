@@ -55,6 +55,13 @@ export async function recordApplicationEmail({
   return data
 }
 
+/** Texte d'un e-mail envoyé : lu à l'ouverture seulement, la liste reste légère. */
+export async function getEmailBody(id) {
+  const { data, error } = await getSupabase().from('application_emails').select('body').eq('id', id).single()
+  if (error) throw new Error(`Chargement du message : ${error.message}`)
+  return data.body || ''
+}
+
 /** Historique des e-mails du compte (le plus récent en premier). */
 export async function listSentEmails() {
   const { data, error } = await getSupabase()

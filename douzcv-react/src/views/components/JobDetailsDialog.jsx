@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import {
   AlertTriangle, Briefcase, Building2, CalendarClock, CalendarDays, Check, CheckCircle2, ExternalLink, FileSignature,
-  Gauge, GraduationCap, ListChecks, Loader2, Mail, MapPin, Plus, Sparkles, Target, UserCheck, Users, Wand2
+  Gauge, GraduationCap, ListChecks, Loader2, Mail, MapPin, Plus, Target, UserCheck, Users
 } from 'lucide-react'
 import { extractJobDetails } from '../../controllers/jobDetailsController'
 import { adaptCvToOffer, buildAdaptedCv, testCompatibility } from '../../controllers/aiJobMatchController'
@@ -12,6 +12,7 @@ import { draftHasContent, duplicateSavedCv, getSavedCv, openSavedCvInDraft } fro
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import AppDialog from './AppDialog'
+import AiLogo from './AiLogo'
 
 const scoreTone = (score) => (score >= 70 ? 'high' : score >= 45 ? 'medium' : 'low')
 
@@ -137,7 +138,7 @@ function CompatibilityPanel({ job, savedCv, onCvAdapted }) {
 
       {state.status !== 'done' && (
         <button type="button" className="app-btn app-btn--yellow job-compat-run" onClick={runTest} disabled={state.status === 'loading'}>
-          {state.status === 'loading' ? <Loader2 size={16} className="spin-animate" /> : <Gauge size={16} aria-hidden="true" />}
+          {state.status === 'loading' ? <Loader2 size={16} className="spin-animate" /> : <AiLogo size={20} />}
           {state.status === 'loading' ? 'Analyse en cours…' : 'Tester ma compatibilité'}
         </button>
       )}
@@ -184,14 +185,14 @@ function CompatibilityPanel({ job, savedCv, onCvAdapted }) {
             </div>
           ) : (
             <button type="button" className="app-btn app-btn--primary job-compat-adapt" onClick={runAdapt} disabled={busy}>
-              {adapt.status === 'loading' ? <Loader2 size={16} className="spin-animate" /> : <Wand2 size={16} aria-hidden="true" />}
+              {adapt.status === 'loading' ? <Loader2 size={16} className="spin-animate" /> : <AiLogo size={20} />}
               {adapt.status === 'loading' ? 'Création du CV adapté…' : 'Adapter mon CV à cette offre'}
             </button>
           )}
           {adapt.error && <p className="app-field-error" role="alert">{adapt.error}</p>}
 
           <button type="button" className="app-btn app-btn--ghost job-compat-letter" onClick={runLetter} disabled={busy || Boolean(blocked)}>
-            {letter.status === 'loading' ? <Loader2 size={16} className="spin-animate" /> : <FileSignature size={16} aria-hidden="true" />}
+            {letter.status === 'loading' ? <Loader2 size={16} className="spin-animate" /> : <AiLogo size={20} />}
             {letter.status === 'loading' ? 'Rédaction de la lettre…' : 'Créer la lettre de motivation'}
           </button>
           {letter.error && <p className="app-field-error" role="alert">{letter.error}</p>}
@@ -285,8 +286,7 @@ export default function JobDetailsDialog({ job, isTracked, applied, savedCv, onT
         <header className="job-details-head">
           <div className="job-details-tags">
             {job.contractType && <span className="job-tag is-contract">{job.contractType}</span>}
-            {job.source && <span className="job-tag">{job.source}</span>}
-            {job.score >= 40 && <span className="job-tag is-match"><Sparkles size={12} aria-hidden="true" /> Pour vous</span>}
+            {job.score >= 40 && <span className="job-tag is-match">Pour vous</span>}
           </div>
           <h3 className="job-details-title">{job.title}</h3>
           {job.company && <p className="job-details-company"><Building2 size={15} aria-hidden="true" /> {job.company}</p>}

@@ -2,19 +2,19 @@
  * Offres d'emploi réelles, lues sur des sites camerounais (fetch natif + cheerio).
  * Sources :
  *  - JobInfoCamer   : liste + page de chaque offre (vraie date, description, email du recruteur)
- *  - Emploi.cm      : liste (date, entreprise, contrat, région, résumé)
  *  - Offre-emploi.cm: liste (date, ville, résumé)
  *  - JobInCamer, CameroonJobs.net, MinaJobs (Cameroun, Gabon, Tchad, Congo, RDC)
- *  - Voir jobSourcesAfrica.model.js : CameroonDesks, FNE, Africarrières, ONAPE (Tchad), ACPE (Congo),
- *    Remotive (télétravail), Educarriere (Côte d'Ivoire), Jobberman (Nigeria, Ghana)
+ *  - Voir jobSourcesAfrica.model.js pour les autres sites (pays voisins, ONG, télétravail)
+ * Emploi.cm a été retiré le 28/12/2026 : il refuse les programmes (page « Just a moment »), rien n'en venait.
  * Les détails lus sur la page de chaque offre sont mis en cache (mémoire + table Supabase `job_offers`).
  */
 
 import * as cheerio from 'cheerio'
 import { getKnownOffers, getRecentOffers, saveOffers } from './jobCatalog.model.js'
 import {
-  listAcpe, listAfricarrieres, listCameroonDesks, listEducarriere, listFne, listJobberman, listOnape, listRemotive,
-  offer, parseAcpeDetail, parseEducarriereDetail, parseJobPosting
+  listAcpe, listAfricarrieres, listAfriqueEmplois, listCameroonDesks, listEducarriere, listFne, listGoAfrica, listHimalayas, listHotNigerianJobs,
+  listInfosConcours, listJobberman, listJobRapide, listMediaCongo, listMyJobMag, listOnape, listRemotive, listUnjobnet,
+  offer, parseAcpeDetail, parseEducarriereDetail, parseInfosConcoursDetail, parseJobPosting
 } from './jobSourcesAfrica.model.js'
 
 const RESULTS_TTL_MS = 10 * 60 * 1000 // résultats d'une recherche : 10 min
@@ -192,40 +192,6 @@ async function withDetails(list, parseDetail) {
   return offers.map((item) => detailsCache.get(item.id)?.offer || item)
 }
 
-// ─── Emploi.cm ────────────────────────────────────────────────────────────────
-
-const EMPLOI_CM = 'https://www.emploi.cm'
-
-async function listEmploiCm(query) {
-  const url = query ? `${EMPLOI_CM}/recherche-jobs-cameroun/${encodeURIComponent(query)}` : `${EMPLOI_CM}/recherche-jobs-cameroun`
-  const $ = cheerio.load(await fetchHtml(url))
-  const offers = []
-  $('.card.card-job').each((_, card) => {
-    const link = $(card).find('h3 a').first()
-    const href = link.attr('href')
-    if (!href) return
-    const info = {}
-    $(card).find('ul li').each((__, li) => {
-      const [label, ...rest] = clean($(li).text()).split(/\s*:\s*/)
-      if (rest.length) info[label.toLowerCase()] = rest.join(':')
-    })
-    const description = clean($(card).find('.card-job-description p').text())
-    offers.push(offer({
-      id: `emploicm_${href.match(/(\d+)\/?$/)?.[1] || href}`,
-      source: 'Emploi.cm',
-      url: new URL(href, EMPLOI_CM).href,
-      title: clean(link.attr('title') || link.text()),
-      company: clean($(card).find('.card-job-company').first().text()),
-      city: info['région de'] || 'Cameroun',
-      contractType: (info['contrat proposé'] || '').toUpperCase(),
-      description,
-      contactEmails: extractEmails(description),
-      publishedAt: parseDate($(card).find('time').attr('datetime') || $(card).find('time').text())
-    }))
-  })
-  return offers
-}
-
 // ─── Offre-emploi.cm ──────────────────────────────────────────────────────────
 
 const OFFRE_EMPLOI_CM = 'https://www.offre-emploi.cm'
@@ -365,30 +331,46 @@ async function listCameroonJobsNet() {
 
 // ─── Recherche ────────────────────────────────────────────────────────────────
 
+// Offres sans page à lire : gardées aussi dans le catalogue, qui prend le relais les jours où le site ne répond pas.
+const kept = (list) => async (query) => {
+  const offers = await list(query)
+  await saveOffers([...new Map(offers.map((item) => [item.id, item])).values()])
+  return offers
+}
+// Sans date réelle, l'offre n'est pas affichée (on ne sait pas si elle est récente).
+const dated = (offers) => offers.filter((item) => item.publishedAt)
+
 const SOURCES = {
-  jobinfocamer: (query) => listJobInfoCamer(query).then((offers) => withDetails(offers, parseJobInfoCamerDetail)),
-  emploicm: listEmploiCm,
-  offreemploicm: listOffreEmploiCm,
-  jobincamer: (query) => listJobInCamer(query).then((offers) => withDetails(offers, genericDetailParser('.field--name-body'))),
-  cameroonjobs: listCameroonJobsNet,
-  minajobs: (query) => listMinaJobs(query).then((offers) => withDetails(offers, genericDetailParser('article'))),
-  // Sources ajoutées (voir jobSourcesAfrica.model.js) : elles listent les offres récentes sans mot-clé.
-  cameroondesks: listCameroonDesks,
-  remotive: listRemotive,
-  // Sans date réelle, l'offre n'est pas affichée (on ne sait pas si elle est récente).
-  educarriere: () => listEducarriere().then((offers) => withDetails(offers, parseEducarriereDetail)).then((offers) => offers.filter((item) => item.publishedAt)),
-  fne: () => listFne().then((offers) => withDetails(offers, parseJobPosting)),
-  africarrieres: () => listAfricarrieres().then((offers) => withDetails(offers, parseJobPosting)),
-  onape: () => listOnape().then((offers) => withDetails(offers, genericDetailParser('.job-description'))),
-  acpe: () => listAcpe().then((offers) => withDetails(offers, parseAcpeDetail)),
-  jobberman: listJobberman
+  JobInfoCamer: (query) => listJobInfoCamer(query).then((offers) => withDetails(offers, parseJobInfoCamerDetail)),
+  'Offre-emploi.cm': kept(listOffreEmploiCm),
+  JobInCamer: (query) => listJobInCamer(query).then((offers) => withDetails(offers, genericDetailParser('.field--name-body'))),
+  'CameroonJobs.net': kept(listCameroonJobsNet),
+  MinaJobs: (query) => listMinaJobs(query).then((offers) => withDetails(offers, parseJobPosting)),
+  // Sources de jobSourcesAfrica.model.js : elles listent les offres récentes sans mot-clé.
+  CameroonDesks: kept(() => listCameroonDesks()),
+  Remotive: kept(() => listRemotive()),
+  Educarriere: () => listEducarriere().then((offers) => withDetails(offers, parseEducarriereDetail)).then(dated),
+  FNE: () => listFne().then((offers) => withDetails(offers, parseJobPosting)),
+  Africarrières: () => listAfricarrieres().then((offers) => withDetails(offers, parseJobPosting)),
+  ONAPE: () => listOnape().then((offers) => withDetails(offers, genericDetailParser('.job-description'))),
+  ACPE: () => listAcpe().then((offers) => withDetails(offers, parseAcpeDetail)),
+  Jobberman: kept(() => listJobberman()),
+  'Infos Concours': () => listInfosConcours().then((offers) => withDetails(offers, parseInfosConcoursDetail)),
+  GoAfrica: () => listGoAfrica().then((offers) => withDetails(offers, parseJobPosting)),
+  UNjobnet: () => listUnjobnet().then((offers) => withDetails(offers, parseJobPosting)).then(dated),
+  MediaCongo: kept(() => listMediaCongo()),
+  JobRapide: kept(() => listJobRapide()),
+  AfriqueEmplois: kept(() => listAfriqueEmplois()),
+  MyJobMag: kept(() => listMyJobMag()),
+  HotNigerianJobs: kept(() => listHotNigerianJobs()),
+  Himalayas: kept(() => listHimalayas())
 }
 
 const normalize = (value = '') => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
 /**
  * Lit tous les sites. Liste brute mise en cache par mot-clé : changer de période ne relit pas les sites.
- * @returns {Promise<{ at: number, jobs: object[], sites: number, failed: string[] }>} failed : sites qui n'ont pas répondu
+ * @returns {Promise<{ at: number, jobs: object[], sites: number, failed: string[] }>} failed : noms des sites qui n'ont pas répondu
  */
 export async function collectOffers(keyword = '') {
   const cacheKey = normalize(keyword)
@@ -408,9 +390,9 @@ export async function collectOffers(keyword = '') {
       return []
     }
   }))
-  // Sites en panne : leurs offres récentes déjà gardées prennent le relais (l'offre lue à l'instant l'emporte).
-  const kept = failed.length && !keyword ? await getRecentOffers() : []
-  const jobs = [...new Map([...kept, ...results.flat()].map((item) => [item.url, item])).values()]
+  // Les offres déjà gardées complètent la lecture : site en panne, ou offre récente passée en deuxième page (celle lue à l'instant l'emporte).
+  const known = keyword ? [] : await getRecentOffers()
+  const jobs = [...new Map([...known, ...results.flat()].map((item) => [item.url, item])).values()]
   const all = { at: Date.now(), jobs, sites: results.length, failed }
   // Lecture ratée pour la plupart des sites : pas gardée, la prochaine demande réessaie.
   if (failed.length < results.length / 2) remember(resultsCache, cacheKey, all, MAX_SEARCHES)

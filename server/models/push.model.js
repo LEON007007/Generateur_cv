@@ -3,8 +3,8 @@
  * et signé avec nos clés (RFC 8292), puis remis au service du navigateur (Google, Apple, Mozilla, Microsoft).
  */
 import { createCipheriv, createECDH, createPrivateKey, hkdfSync, randomBytes, sign } from 'node:crypto';
+import { SITE_URL } from '../config/site.js';
 
-const SITE = 'https://generateur-cv-delta-coral.vercel.app';
 const TTL_S = 24 * 3600; // téléphone éteint : le message attend un jour
 const TIMEOUT_MS = 8000;
 const BATCH = 50;
@@ -43,7 +43,7 @@ export function encryptPush(text, { p256dh, auth }, { salt = randomBytes(16), pr
 export function vapidHeader(endpoint, { public_key: publicKey, private_key: privateKey }, now = Date.now()) {
   const point = raw(publicKey);
   const key = createPrivateKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: b64(point.subarray(1, 33)), y: b64(point.subarray(33)), d: privateKey } });
-  const claims = { aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: SITE };
+  const claims = { aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: SITE_URL };
   const content = `${b64(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))}.${b64(JSON.stringify(claims))}`;
   return `vapid t=${content}.${b64(sign('sha256', Buffer.from(content), { key, dsaEncoding: 'ieee-p1363' }))}, k=${publicKey}`;
 }

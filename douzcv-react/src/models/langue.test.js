@@ -25,7 +25,7 @@ test('texte connu, avec ses espaces et l’une ou l’autre apostrophe', () => {
 
 test('texte à trous, date, rapport sur plusieurs lignes', () => {
   assert.equal(t('ÉTAPE 3 SUR 4'), 'STEP 3 OF 4')
-  assert.equal(t('13 sites lus, mais rien de nouveau pour votre métier depuis hier (Douala et télétravail). Nous recommençons demain à 7 h.'), '13 sites read, but nothing new for your profession since yesterday (Douala and remote work). We try again tomorrow at 7 am.')
+  assert.equal(t('20 sites lus et 283 annonces ouvertes pour vous (Douala et télétravail). 34 vous ressemblent : voici les 10 premières.'), '20 sites read and 283 open listings for you (Douala and remote work). 34 match you: here are the first 10.')
   assert.equal(t('mardi 30 décembre à 9 h'), 'Tuesday 30 December, 09:00')
   assert.equal(t('Candidatures parties depuis hier :\n- Comptable, Wouri Finance'), 'Applications sent since yesterday:\n- Comptable, Wouri Finance')
 })

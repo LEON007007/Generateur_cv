@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Loader2, RotateCcw, Check, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react'
 import { generateWithGemini } from '../../controllers/geminiController'
+import AiLogo from './AiLogo'
 
 function formatPlainTextToHtml(text) {
   if (!text) return ''
@@ -226,23 +227,7 @@ export default function InlineAIAssistant({
       >
         {/* Left: title + status */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {(!bare || isLoading) && <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '24px',
-              height: '24px',
-              borderRadius: '6px',
-              backgroundColor: 'rgba(255, 225, 77,0.12)',
-              color: 'var(--color-accent-ink)',
-              flexShrink: 0
-            }}
-          >
-            {isLoading
-              ? <Loader2 size={13} className="spin-animate" />
-              : <i className="fa-solid fa-robot" style={{ fontSize: '12px' }} />}
-          </div>}
+          {isLoading ? <Loader2 size={18} className="spin-animate" aria-hidden="true" /> : <AiLogo size={22} />}
 
           <span style={bare ? { fontSize: '12.5px', fontWeight: '600', color: 'var(--color-text-muted)' } : { fontSize: '13px', fontWeight: '700', color: 'var(--color-primary)' }}>
             {bare ? 'Retoucher le texte' : 'Rédiger avec IA'}
@@ -302,6 +287,7 @@ export default function InlineAIAssistant({
 
           <button
             type="button"
+            className="inline-ai-more"
             onClick={() => setIsExpanded(!isExpanded)}
             style={{
               display: 'inline-flex',

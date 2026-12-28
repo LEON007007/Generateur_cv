@@ -251,9 +251,12 @@
     display: none !important;
   }
 
+  /* Toujours deux lignes : « Choisissez » puis « un modèle », de 320 à 640 px. */
   .app-shell .templates-heading h1 {
-    font-size: 34px !important;
-    line-height: .95 !important;
+    width: min-content;
+    overflow-wrap: normal;
+    font-size: clamp(28px, 9.4vw, 42px) !important;
+    line-height: 1.16 !important; /* l'accent du È ne touche pas la première ligne */
   }
 
   .app-shell .templates-result-count {
@@ -304,8 +307,7 @@
 
   .app-shell .template-card.is-selected {
     rotate: 0deg;
-    outline-offset: 3px;
-    box-shadow: 0 0 0 6px var(--m-yellow), var(--m-shadow);
+    box-shadow: 0 0 0 3px var(--m-yellow), var(--m-shadow);
   }
 
   .app-shell .template-card-preview {
@@ -846,4 +848,18 @@
     min-height: 40px;
     padding: 0 10px !important;
   }
+}
+
+/* Exporter : la barre de zoom reste avec l'aperçu au lieu de couvrir les choix de format, et les noms s'affichent en entier. */
+@media (max-width: 900px) {
+  .app-shell .export-right-panel .floating-zoom-controls { position: static !important; margin: 0 auto 14px; transform: none !important; }
+  .app-shell .export-left-panel button strong { font-size: 16px !important; line-height: 1.25; white-space: normal !important; }
+  .app-shell .export-left-panel button strong + span { flex: none; font-size: 12px !important; }
+  .app-shell .export-left-panel button p { font-size: 14px !important; }
+}
+
+/* Suivi, petit téléphone : le statut a sa propre ligne (« Candidature envoyée » était coupé). */
+@media (max-width: 400px) {
+  .app-shell .tracker .offers-table td:nth-child(3) { flex: 1 1 100%; }
+  .app-shell .tracker .offers-table td.offers-actions { flex: 1 1 100%; justify-content: flex-start; }
 }

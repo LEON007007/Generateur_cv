@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react'
 import { useLocation, Link, Navigate } from 'react-router-dom'
 import { SignIn, SignUp, useAuth } from '@clerk/react'
-import { ArrowLeft, BriefcaseBusiness, LayoutTemplate, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowLeft, BriefcaseBusiness, LayoutTemplate, ShieldCheck } from 'lucide-react'
 import BrandLogo from '../components/BrandLogo'
 import '../styles/auth.css'
+import AiLogo from '../components/AiLogo'
 
 // Formulaire Clerk intégré au thème « dossier de mission » : sans carte ni titre en double
 // (le titre est celui de la page), boutons encre/jaune, champs à bord net.
@@ -37,7 +38,7 @@ const clerkAppearance = {
 
 const AUTH_PERKS = [
   { icon: LayoutTemplate, text: '12 modèles professionnels, prêts pour l’impression A4' },
-  { icon: Sparkles, text: 'Assistant IA pour rédiger et corriger vos textes' },
+  { icon: AiLogo, text: 'Assistant IA pour rédiger et corriger vos textes' },
   { icon: BriefcaseBusiness, text: 'Offres d’emploi au Cameroun et suivi de vos candidatures' }
 ]
 

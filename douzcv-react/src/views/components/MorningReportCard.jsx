@@ -1,54 +1,49 @@
-import React from 'react'
-import { ArrowUpRight, Send } from 'lucide-react'
-import { readReport, SEND_STATUS } from '../../models/morningReport'
+import React, { useState } from 'react'
+import { ArrowUpRight } from 'lucide-react'
+import { relativeDay } from '../../models/applicationStatuses'
+import { offerAction, readReport } from '../../models/morningReport'
 
-/** Rapport du matin : chiffres, offres en cartes, puis informations. `sends` : candidatures automatiques du compte. */
+function Offer({ offer, send }) {
+  const { label, tone } = offerAction(offer, send)
+  const place = [...new Set([offer.city, offer.near === false && offer.country])].filter(Boolean).join(', ')
+  return (
+    <li>
+      <span className="report-score" style={{ '--score': offer.score }}><strong>{offer.score}</strong><span className="sr-only"> sur 100</span></span>
+      <div className="report-offer">
+        <a href={offer.url} target="_blank" rel="noopener noreferrer">{offer.title} <ArrowUpRight size={15} aria-hidden="true" /></a>
+        <p>{[offer.company, place].filter(Boolean).join(', ')}{offer.publishedAt && <>, <span className="report-day">{relativeDay(offer.publishedAt).toLowerCase()}</span></>}</p>
+        <span className={`report-tag is-${tone}`}>{label}</span>
+      </div>
+    </li>
+  )
+}
+
+const FIRST_SHOWN = 5
+
+/** Rapport du matin : les offres, près de la personne d'abord. `sends` : candidatures automatiques du compte. */
 export default function MorningReportCard({ report, sends = [] }) {
-  const { read, sites, failed, notes } = readReport(report)
+  const { read, sites, notes } = readReport(report)
+  const [isFull, setIsFull] = useState(false)
   const offers = report.offers || []
+  const visible = isFull ? offers : offers.slice(0, FIRST_SHOWN)
   const byUrl = new Map(sends.map((send) => [send.url, send]))
-  const applied = offers.filter((offer) => byUrl.has(offer.url) && byUrl.get(offer.url).status !== 'review').length
+  const groups = [
+    ['Près de vous', visible.filter((offer) => offer.near !== false)],
+    ['Ailleurs et dans les pays voisins', visible.filter((offer) => offer.near === false)]
+  ].filter(([, list]) => list.length)
 
   return (
     <div className="report">
-      <dl className="report-figures">
-        <div className={offers.length ? 'is-strong' : ''}><dt>{offers.length > 1 ? 'offres pour vous' : 'offre pour vous'}</dt><dd>{offers.length}</dd></div>
-        <div><dt>{applied > 1 ? 'candidatures automatiques' : 'candidature automatique'}</dt><dd>{applied}</dd></div>
-        {sites > 0 && (
-          <div className={read < sites / 2 ? 'is-low' : ''}>
-            <dt>sites lus</dt><dd>{read}<small>/{sites}</small></dd>
-            <span className="report-sites" aria-hidden="true">{Array.from({ length: sites }, (_, index) => <i key={index} className={index < read ? 'is-read' : ''} />)}</span>
-          </div>
-        )}
-      </dl>
-
-      {offers.length > 0 && (
-        <ul className="report-offers">
-          {offers.map((offer) => {
-            const send = byUrl.get(offer.url)
-            return (
-              <li key={offer.id}>
-                <span className="report-score" style={{ '--score': offer.score }}><strong>{offer.score}</strong><span className="sr-only"> sur 100</span></span>
-                <div>
-                  <a href={offer.url} target="_blank" rel="noopener noreferrer">{offer.title} <ArrowUpRight size={15} aria-hidden="true" /></a>
-                  <p>{[offer.company, offer.city, offer.source].filter(Boolean).join(', ')}</p>
-                </div>
-                {send
-                  ? <span className={`report-tag is-${send.status}`}><Send size={13} aria-hidden="true" /> {SEND_STATUS[send.status]}{send.mode === 'test' ? ' (essai)' : ''}</span>
-                  : <span className="report-tag">À vous de postuler</span>}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-
-      {notes.map((note) => <p key={note} className="report-note">{note}</p>)}
-      {failed.length > 0 && (
-        <details className="report-failed">
-          <summary>{failed.length} site{failed.length > 1 ? 's' : ''} sans réponse</summary>
-          <p>{failed.join(', ')}. C’est souvent passager : ils sont relus au prochain passage.</p>
-        </details>
-      )}
+      {groups.map(([title, list]) => (
+        <section key={title} className="report-group">
+          {groups.length > 1 && <h4>{title}</h4>}
+          <ul className="report-offers">{list.map((offer) => <Offer key={offer.id} offer={offer} send={byUrl.get(offer.url)} />)}</ul>
+        </section>
+      ))}
+      {visible.length < offers.length && <button type="button" className="report-more" onClick={() => setIsFull(true)}>{`Voir ${offers.length - visible.length} autre${offers.length - visible.length > 1 ? 's' : ''}`}</button>}
+      {/* Avec des offres, seule une raison particulière mérite une ligne (pause, aucune candidature…). */}
+      {(offers.length ? notes.slice(1) : notes).map((note) => <p key={note} className="report-note">{note}</p>)}
+      {sites > 0 && read < sites / 2 && <p className="report-note">Beaucoup de sites n’ont pas répondu : la prochaine recherche en montrera sans doute plus.</p>}
     </div>
   )
 }

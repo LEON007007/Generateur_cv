@@ -4,6 +4,8 @@
  * Sans SUPABASE_SECRET_KEY, le catalogue est désactivé et le scraper fonctionne sans base.
  */
 
+import { placeOf } from './jobSourcesAfrica.model.js'
+
 const REQUEST_TIMEOUT_MS = 5000
 
 function config() {
@@ -55,16 +57,24 @@ const toRow = (offer) => ({
   last_seen_at: new Date().toISOString()
 })
 
+/**
+ * Annonces MinaJobs enregistrées avant le 28/12/2026 avec toute la page : le menu du site (« Comptabilité, Informatique, Transport… »)
+ * les faisait ressembler à tous les métiers. À retirer après le 28/01/2027 : elles seront toutes trop anciennes.
+ */
+export const withoutPageMenu = (text = '') => (text.startsWith('Toutes les offres')
+  ? text.replace(/^[\s\S]*?\nPublicité\n/, '').split(/\nComment postuler\n/)[0].replace(/^(Publicité|\| © .*)\n/gm, '')
+  : text)
+
 const fromRow = (row) => ({
   id: row.id,
   source: row.source,
   url: row.url,
   title: row.title,
   company: row.company,
-  city: row.city,
+  city: placeOf(row.city, row.country),
   country: row.country,
   contractType: row.contract_type,
-  description: row.description,
+  description: withoutPageMenu(row.description),
   contactEmails: row.contact_emails || [],
   publishedAt: row.published_at,
   expiresAt: row.expires_at,
@@ -88,12 +98,12 @@ export async function getKnownOffers(ids) {
   }
 }
 
-/** Offres publiées ces 7 derniers jours, déjà gardées : elles remplacent les sites qui ne répondent pas. */
+/** Offres publiées ces 14 derniers jours, déjà gardées : elles complètent les sites lus à l'instant. */
 export async function getRecentOffers() {
   if (!isCatalogEnabled()) return []
   try {
-    const since = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10)
-    return (await rest(`job_offers?select=*&published_at=gte.${since}&order=published_at.desc&limit=400`)).map(fromRow)
+    const since = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10)
+    return (await rest(`job_offers?select=*&published_at=gte.${since}&order=published_at.desc&limit=1000`)).map(fromRow)
   } catch (error) {
     console.warn('[jobCatalog] Lecture impossible :', error.message)
     return []

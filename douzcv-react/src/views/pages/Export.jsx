@@ -9,7 +9,6 @@ import {
   CheckCircle2, 
   Info, 
   Save, 
-  Sparkles,
   FileCheck,
   Check
 } from 'lucide-react'
@@ -21,6 +20,7 @@ import { generateNativeDocx, htmlToBlocks } from '../../controllers/docxExportCo
 import { exportPreviewToPdf } from '../../controllers/pdfExportController'
 import { saveAs } from 'file-saver'
 import { safeHtml } from '../../models/safeHtml'
+import AiLogo from '../components/AiLogo'
 
 // Texte riche de l'éditeur → texte simple, une ligne par paragraphe ou par puce (sans balises HTML).
 const plainText = (html) => htmlToBlocks(html)
@@ -316,7 +316,7 @@ export default function Export() {
               textDecoration: 'none'
             }}
           >
-            <Sparkles size={14} />
+            <AiLogo size={20} />
             Lettre de motivation (IA + PDF)
           </Link>
         </div>
@@ -427,7 +427,7 @@ export default function Export() {
           <div style={{ backgroundColor: 'var(--color-background)', padding: '14px 16px', borderRadius: '12px', marginBottom: '22px', border: '1px solid #E2E8F0', fontSize: '12.5px', lineHeight: '1.5' }}>
             {selectedFormat === 'PDF' && (
               <div className="flex items-start gap-2.5">
-                <Info size={16} color="var(--color-accent-ink)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <Info size={16} color="var(--color-accent-ink)" style={{ flexShrink: 0, margin: '2px 8px 0 0' }} />
                 <div>
                   <strong style={{ color: 'var(--color-primary)' }}>Téléchargement PDF Direct :</strong><br />
                   Le fichier PDF généré sera téléchargé directement sur votre appareil, prêt à être envoyé aux recruteurs.
