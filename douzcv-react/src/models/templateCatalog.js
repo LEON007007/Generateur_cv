@@ -121,20 +121,23 @@ export const TEMPLATE_CATALOG = [
   }
 ]
 
-/** Aperçu de chaque modèle (dossier public/templates). */
+/**
+ * Aperçu de chaque modèle (dossier public/templates). Augmenter « ?v= » quand les images changent :
+ * sinon les navigateurs gardent les anciennes pendant un jour.
+ */
 export const TEMPLATE_PREVIEWS = {
-  "L'Européen": '/templates/cv_europeen.jpg',
-  "L'Exécutif": '/templates/cv_executive.jpg',
-  'Le Minimaliste (ATS)': '/templates/cv_minimalist.jpg',
-  "L'ATS Bleu": '/templates/cv_atsbleu.jpg',
-  "L'Académique & Recherche": '/templates/cv_academic.jpg',
-  'Le Silicon Valley': '/templates/cv_silicon.jpg',
-  "L'Ingénieur & Industriel": '/templates/cv_engineer.jpg',
-  'Le Créatif': '/templates/cv_creative.jpg',
-  "L'Élégant Prestige": '/templates/cv_prestige.jpg',
-  'Le Condensé 1-Page': '/templates/cv_compact.jpg',
-  "L'International / Expat": '/templates/cv_international.jpg',
-  'Le Polyvalent Pro-Afrique': '/templates/cv_proafrique.jpg'
+  "L'Européen": '/templates/cv_europeen.jpg?v=2',
+  "L'Exécutif": '/templates/cv_executive.jpg?v=2',
+  'Le Minimaliste (ATS)': '/templates/cv_minimalist.jpg?v=2',
+  "L'ATS Bleu": '/templates/cv_atsbleu.jpg?v=2',
+  "L'Académique & Recherche": '/templates/cv_academic.jpg?v=2',
+  'Le Silicon Valley': '/templates/cv_silicon.jpg?v=2',
+  "L'Ingénieur & Industriel": '/templates/cv_engineer.jpg?v=2',
+  'Le Créatif': '/templates/cv_creative.jpg?v=2',
+  "L'Élégant Prestige": '/templates/cv_prestige.jpg?v=2',
+  'Le Condensé 1-Page': '/templates/cv_compact.jpg?v=2',
+  "L'International / Expat": '/templates/cv_international.jpg?v=2',
+  'Le Polyvalent Pro-Afrique': '/templates/cv_proafrique.jpg?v=2'
 }
 
 export const TEMPLATE_CATEGORIES = ['ATS & Classique', 'Tech & Moderne', 'Créatif & Design', 'Compact & Spécialisé']
