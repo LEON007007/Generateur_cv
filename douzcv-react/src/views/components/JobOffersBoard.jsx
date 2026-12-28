@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Check, Download, FileText, GraduationCap, Info, Layers, Loader2, Mail, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react'
+import { Check, Download, GraduationCap, Info, Loader2, Mail, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react'
 import { extractInternship } from '../../controllers/jobDetailsController'
 import { buildMatchProfile, normalizeText, scoreOffer } from '../../controllers/jobMatchController'
 import { relativeDay } from '../../models/applicationStatuses'
@@ -165,8 +165,8 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
           <div className="offers-tools">
             {(!words.length || internships.length > 0) && (
               <div className="offers-scope" role="group" aria-label="Offres affichées">
-                {!words.length && <button type="button" aria-pressed={!isStages && !showAll} onClick={() => set({ onlyStages: false, showAll: false })}><FileText size={14} aria-hidden="true" /> Pour mon CV <b>{matching.length}</b></button>}
-                <button type="button" aria-pressed={!isStages && (showAll || words.length > 0)} onClick={() => set(words.length ? { onlyStages: false } : { onlyStages: false, showAll: true })}><Layers size={14} aria-hidden="true" /> Toutes <b>{found.length}</b></button>
+                {!words.length && <button type="button" aria-pressed={!isStages && !showAll} onClick={() => set({ onlyStages: false, showAll: false })}>Pour mon CV <b>{matching.length}</b></button>}
+                <button type="button" aria-pressed={!isStages && (showAll || words.length > 0)} onClick={() => set(words.length ? { onlyStages: false } : { onlyStages: false, showAll: true })}>Toutes <b>{found.length}</b></button>
                 {internships.length > 0 && <button type="button" aria-pressed={isStages} onClick={() => set({ onlyStages: true })}><GraduationCap size={14} aria-hidden="true" /> Stages <b>{internships.length}</b></button>}
               </div>
             )}
