@@ -244,6 +244,7 @@ export function parseJobPosting(html) {
   return {
     publishedAt: day(job.datePosted),
     expiresAt: day(job.validThrough),
+    contractType: [job.employmentType].flat().includes('INTERN') ? 'STAGE' : undefined, // le titre ne dit pas toujours que c'est un stage
     description,
     contactEmails: extractEmails(description),
     detailsFetched: true

@@ -28,9 +28,15 @@
 .morning-status-label.is-warning { color: #9A3412; background: #FFEDD5; }
 .morning-status h2 { margin: 12px 0 0; color: var(--m-ink); font-size: 22px; font-weight: 800; line-height: 1.25; text-wrap: balance; }
 .morning-status > p:not(.morning-status-label) { margin: 5px 0 0; color: var(--m-ink-soft); font-size: 15.5px; line-height: 1.5; }
+/* Messages : fond blanc, la couleur est sur l'icône. Toutes les icônes ont la taille de la flèche du CV (36 px). */
+.morning-cv, .morning-place, .morning-notice, .morning-alert, .morning-flash { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--m-line); border-radius: 14px; color: var(--m-ink); background: #fff; }
+.morning-arrow, .morning-place > svg, .morning-notice > svg, .morning-alert > svg, .morning-flash > svg, .morning-mode > svg { box-sizing: border-box; flex: none; width: 36px; height: 36px; padding: 8px; border-radius: 50%; color: var(--m-ink); background: var(--m-yellow); }
+.morning-arrow, .morning-notice.is-green > svg, .morning-flash > svg { color: #15803D; background: #BBF7D0; }
+.morning-notice > svg { color: #9A3412; background: #FED7AA; }
+.morning-flash.is-error > svg { color: #B42318; background: #FBD0CB; }
 /* Le CV qui sert, désigné par une flèche verte. */
-.morning-cv { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 12px; border: 1px solid #BBF7D0; border-radius: 14px; background: #F0FDF4; }
-.morning-arrow { display: grid; flex: none; width: 36px; height: 36px; place-items: center; border-radius: 50%; color: #15803D; background: #BBF7D0; }
+.morning-cv { margin-top: 14px; }
+.morning-arrow { display: grid; }
 .morning-arrow svg { animation: arrow-nudge 1.1s ease-in-out 3; }
 @keyframes arrow-nudge { 50% { transform: translateX(4px); } }
 .morning-cv p { display: grid; flex: 1; gap: 1px; min-width: 0; margin: 0; }
@@ -38,21 +44,15 @@
 .morning-cv p strong { color: var(--m-ink); font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .morning-cv-change { flex: none; border-color: #86EFAC; color: #14532D; background: #fff; }
 .morning-cv-change:hover:not(:disabled) { background: #DCFCE7; }
-.morning-status > .morning-place { display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 14.5px; }
-.morning-place svg { flex: none; }
+.morning-status > .morning-place { margin-top: 8px; color: var(--m-ink); font-size: 15px; }
 /* Ce qu'il ne faut pas rater. */
-.morning-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 11px 14px; border-radius: 14px; color: #7C2D12; background: #FFEDD5; }
-.morning-notice.is-green { color: #14532D; background: #DCFCE7; }
-.morning-notice svg { flex: none; }
+.morning-notice { flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; }
+.morning-notice .app-btn svg { flex: none; }
 .morning-notice p { flex: 1 1 0; min-width: 0; margin: 0; font-size: 15px; font-weight: 500; line-height: 1.45; }
 .morning-notice p strong { font-weight: 800; }
 .morning-status-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.morning-alert { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid #F0D98A; border-radius: 14px; color: var(--m-ink); background: #FFFBEA; }
-.morning-alert svg { flex: none; }
 .morning-alert p { flex: 1; margin: 0; font-size: 15px; line-height: 1.45; }
-.morning-flash { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 16px; border-radius: 14px; color: #14532D; background: #E9F8EE; font-size: 15px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
-.morning-flash.is-error { color: #8A1C12; background: #FDECEA; }
-.morning-flash svg { flex: none; margin-top: 2px; }
+.morning-flash { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
 .morning-kicker, .morning-note { margin: 4px 0 0; color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.5; }
 .morning-text { margin: 0; color: var(--m-ink); font-size: 15.5px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 
@@ -70,8 +70,7 @@
 .morning-form.is-pointed { animation: section-flash 1.4s ease-out; }
 .morning-apply { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; border: 0; }
 .morning-apply legend { margin-bottom: 10px; color: var(--m-ink); font-size: 16px; font-weight: 700; }
-.morning-mode { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border: 1px solid var(--m-line-strong); border-radius: 14px; color: var(--m-ink); background: #fff; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
-.morning-mode > svg { flex: none; margin-top: 1px; }
+.morning-mode { position: relative; display: flex; align-items: center; gap: 12px; padding: 13px 14px; border: 1px solid var(--m-line-strong); border-radius: 14px; color: var(--m-ink); background: #fff; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
 .morning-mode input { position: absolute; top: 24px; right: 26px; width: 1px; height: 1px; margin: 0; opacity: 0; }
 .morning-mode-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
 .morning-mode strong { font-size: 16px; font-weight: 700; line-height: 1.35; }
@@ -81,7 +80,8 @@
 .is-active .morning-mode-check { border-color: var(--m-yellow); color: var(--m-ink); background: var(--m-yellow); }
 .morning-mode:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--m-yellow); }
 .morning-mode.is-locked { background: #F8F7F3; cursor: not-allowed; }
-.is-locked strong, .is-locked > svg { color: var(--m-ink-soft); }
+.is-locked strong { color: var(--m-ink-soft); }
+.morning-mode.is-locked > svg { color: var(--m-ink-soft); background: #E6E4DD; }
 .morning-mode-text > .morning-lock { display: flex; gap: 6px; margin-top: 4px; color: #9A3412; font-weight: 600; }
 .morning-lock svg { flex: none; margin-top: 3px; }
 @media (hover: hover) and (pointer: fine) { .morning-mode:not(.is-locked):hover { background: #FFFBEA; } }

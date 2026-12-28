@@ -30,7 +30,8 @@ test('Africarrières : ville et contrat sous le titre, liens sans titre ignorés
 test('fiche JobPosting : jour du site conservé malgré le fuseau, erreur si la fiche manque', () => {
   const job = { '@type': 'JobPosting', datePosted: '2026-12-22', validThrough: '2027-01-08T00:00:00+01:00', description: '• Vendre<br />\r\n• Écrire à rh@agl.cm' }
   const details = parseJobPosting(`<script type="application/ld+json">{cassé</script><script type="application/ld+json">${JSON.stringify(job)}</script>`)
-  assert.deepEqual(details, { publishedAt: '2026-12-22', expiresAt: '2027-01-08', description: '• Vendre\n• Écrire à rh@agl.cm', contactEmails: ['rh@agl.cm'], detailsFetched: true })
+  assert.deepEqual(details, { publishedAt: '2026-12-22', expiresAt: '2027-01-08', contractType: undefined, description: '• Vendre\n• Écrire à rh@agl.cm', contactEmails: ['rh@agl.cm'], detailsFetched: true })
+  assert.equal(parseJobPosting(`<script type="application/ld+json">${JSON.stringify({ ...job, employmentType: 'INTERN' })}</script>`).contractType, 'STAGE')
   assert.throws(() => parseJobPosting('<p>Page de connexion</p>'))
 })
 

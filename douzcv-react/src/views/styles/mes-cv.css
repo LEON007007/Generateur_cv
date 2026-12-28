@@ -476,6 +476,16 @@ button.mycv-row:disabled { opacity: .55; cursor: default; }
 .job-fact-label { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--m-ink-soft); }
 .job-fact-value { font-size: 14px; font-weight: 700; color: var(--m-ink); overflow-wrap: anywhere; }
 
+/* Stage : payé ou non, combien, combien de temps. Toujours affiché, même quand l'annonce ne le dit pas. */
+.job-internship { display: grid; gap: 10px; padding: 14px; border: 1.5px solid #E3C230; border-radius: 14px; background: #fff; }
+.job-internship h4 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 16px; font-weight: 800; color: var(--m-ink); }
+.job-internship h4 svg { box-sizing: border-box; flex: none; width: 30px; height: 30px; padding: 6px; border-radius: 9px; background: var(--m-yellow); }
+.job-internship > p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--m-ink-soft); }
+.job-fact.is-paid .job-fact-icon { color: #15803D; background: #BBF7D0; }
+.job-fact.is-unpaid .job-fact-icon { color: #9A3412; background: #FED7AA; }
+.job-fact.is-unknown .job-fact-icon { color: var(--m-ink-soft); background: #E6E4DD; }
+.job-fact.is-unknown .job-fact-value { font-weight: 600; color: var(--m-ink-soft); }
+
 .job-details-section { padding: 14px 16px; background: #FFFFFF; border: 1.5px solid rgba(11, 19, 32, 0.12); border-radius: 12px; }
 .job-details-section h4 { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; font-size: 14.5px; font-weight: 800; color: var(--m-ink); }
 .job-details-section p { font-size: 14px; line-height: 1.55; color: var(--m-ink-soft); }

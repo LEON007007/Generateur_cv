@@ -5,9 +5,11 @@
  */
 
 import { buildMatchProfile, scoreOffer } from './jobMatchController.js'
+import { isInternship } from './jobDetailsController.js'
 import { buildCandidateProfile, parseJsonObject } from './applicationController.js'
 
 const MAX_RANKED_OFFERS = 90
+const MAX_MORE_INTERNSHIPS = 20 // stages du métier du CV restés sous les 90 premières : ils sont notés aussi
 
 const short = (value = '', length = 160) => {
   const text = String(value).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -50,11 +52,11 @@ function readRankingEntries(response) {
  */
 export async function rankOffers({ cv, offers, generate }) {
   const profile = buildMatchProfile(cv)
-  const candidates = offers
+  const sorted = offers
     .map((offer) => ({ offer, score: scoreOffer(offer, profile).score }))
     .sort((a, b) => b.score - a.score || (b.offer.publishedAt || '').localeCompare(a.offer.publishedAt || ''))
-    .slice(0, MAX_RANKED_OFFERS)
-    .map(({ offer }) => offer)
+  const internships = sorted.slice(MAX_RANKED_OFFERS).filter(({ offer, score }) => score > 0 && isInternship(offer)).slice(0, MAX_MORE_INTERNSHIPS)
+  const candidates = [...sorted.slice(0, MAX_RANKED_OFFERS), ...internships].map(({ offer }) => offer)
   if (!candidates.length) return new Map()
 
   const list = candidates.map((offer, index) => ({
@@ -62,6 +64,7 @@ export async function rankOffers({ cv, offers, generate }) {
     poste: offer.title,
     entreprise: offer.company || '',
     lieu: [offer.city, offer.country].filter(Boolean).join(', '),
+    ...(isInternship(offer) && { stage: true }),
     extrait: short(offer.description, 180)
   }))
 

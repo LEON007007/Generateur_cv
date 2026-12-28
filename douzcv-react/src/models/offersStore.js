@@ -19,7 +19,7 @@ const readKept = async () => {
   } catch { return null }
 }
 
-const EMPTY = { days: 7, jobs: [], at: 0, loading: false, error: '', ranking: null, rankedFor: '', aiStatus: 'idle', keyword: '', showAll: false, onlyWithEmail: false }
+const EMPTY = { days: 7, jobs: [], at: 0, loading: false, error: '', ranking: null, rankedFor: '', aiStatus: 'idle', keyword: '', showAll: false, onlyStages: false, onlyWithEmail: false }
 let request = 0
 
 /**

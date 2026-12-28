@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Check, Download, Info, Loader2, Mail, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react'
+import { Check, Download, GraduationCap, Info, Loader2, Mail, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react'
+import { extractInternship } from '../../controllers/jobDetailsController'
 import { buildMatchProfile, normalizeText, scoreOffer } from '../../controllers/jobMatchController'
 import { relativeDay } from '../../models/applicationStatuses'
 import { appliedOffers } from '../../models/appliedOffers'
@@ -37,6 +38,9 @@ function downloadOffersForExcel(rows) {
   URL.revokeObjectURL(url)
 }
 
+// « stage » dans le filtre : les offres de stage, pas toutes celles dont le texte contient ce mot.
+const INTERNSHIP_WORDS = /^(?:stages?|stagiaires?|interns?|internships?|alternances?)$/
+
 /** « Déjà postulé » (à la main ou par douzCv) ou « Candidature prévue » par l'envoi automatique. */
 function AppliedBadge({ applied }) {
   if (!applied) return null
@@ -61,7 +65,7 @@ const EMPTY_CV = { personalInfo: {}, skills: [], experiences: [], education: [],
 export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail, onCvAdapted }) {
   const matchCv = savedCv?.cv || EMPTY_CV
   const { personalInfo, skills, experiences, education } = matchCv
-  const { days, jobs, at, loading, error, ranking: aiRanking, aiStatus, keyword, showAll, onlyWithEmail, open, load, rank } = useOffers()
+  const { days, jobs, at, loading, error, ranking: aiRanking, aiStatus, keyword, showAll, onlyStages, onlyWithEmail, open, load, rank } = useOffers()
   const set = useOffers.setState
   // Offre ouverte dans la fenêtre « Voir les détails »
   const [detailsJob, setDetailsJob] = useState(null)
@@ -84,7 +88,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
     .map((job) => {
       const local = scoreOffer(job, profile).score
       const ai = aiRanking?.get(job.id)
-      return { ...job, localScore: local, score: ai ? ai.score : local, aiReason: ai?.reason || '' }
+      return { ...job, localScore: local, score: ai ? ai.score : local, aiReason: ai?.reason || '', internship: extractInternship(job) }
     })
     .sort((a, b) => b.score - a.score || (b.publishedAt || '').localeCompare(a.publishedAt || '')), [jobs, profile, aiRanking, today])
   // IA : 40/100 et plus = offre pertinente. Correspondance locale : 10 et plus.
@@ -93,12 +97,16 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
 
   // Mot-clé : filtre libre sur toutes les offres. Sinon : offres du CV (ou toutes si demandé).
   const words = normalizeText(keyword).split(' ').filter(Boolean)
-  const visible = words.length
+  const found = words.length
     ? scored.filter((job) => {
         const text = normalizeText(`${job.title} ${job.company} ${job.city} ${job.country || ''} ${job.description || ''}`)
-        return words.every((word) => text.includes(word))
+        return words.every((word) => (INTERNSHIP_WORDS.test(word) ? job.internship : text.includes(word)))
       })
-    : showAll ? scored : matching
+    : scored
+  // Stages : tous ceux de la recherche, les plus proches du CV en haut.
+  const internships = found.filter((job) => job.internship)
+  const isStages = onlyStages && internships.length > 0
+  const visible = isStages ? internships : words.length || showAll ? found : matching
   const withEmailCount = visible.filter((job) => job.contactEmails?.length).length
   const rows = onlyWithEmail ? visible.filter((job) => job.contactEmails?.length) : visible
 
@@ -138,7 +146,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
           <p className="offers-result-title" role="status">
             {isPreparing
               ? <><Loader2 size={20} className="spin-animate" aria-hidden="true" /> <span>Nous lisons plus de 50 sites d’emploi en Afrique, environ 30 secondes…</span></>
-              : <><strong>{rows.length}</strong> <span>{`${rows.length > 1 ? 'offres' : 'offre'}${words.length ? ` pour « ${keyword} »` : showAll ? ' en tout' : ' pour votre CV'}`}</span></>}
+              : <><strong>{rows.length}</strong> <span>{`${rows.length > 1 ? 'offres' : 'offre'}${isStages ? ' de stage' : ''}${words.length ? ` pour « ${keyword} »` : isStages ? '' : showAll ? ' en tout' : ' pour votre CV'}`}</span></>}
           </p>
           {at > 0 && (
             <button type="button" className="offers-refresh" onClick={() => load()} disabled={loading} title={`Dernière recherche : ${readAt(at)}`}>
@@ -155,10 +163,11 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
 
         {!isPreparing && (
           <div className="offers-tools">
-            {!words.length && (
+            {(!words.length || internships.length > 0) && (
               <div className="offers-scope" role="group" aria-label="Offres affichées">
-                <button type="button" aria-pressed={!showAll} onClick={() => set({ showAll: false })}>Pour mon CV <b>{matching.length}</b></button>
-                <button type="button" aria-pressed={showAll} onClick={() => set({ showAll: true })}>Toutes <b>{scored.length}</b></button>
+                {!words.length && <button type="button" aria-pressed={!isStages && !showAll} onClick={() => set({ onlyStages: false, showAll: false })}>Pour mon CV <b>{matching.length}</b></button>}
+                <button type="button" aria-pressed={!isStages && (showAll || words.length > 0)} onClick={() => set(words.length ? { onlyStages: false } : { onlyStages: false, showAll: true })}>Toutes <b>{found.length}</b></button>
+                {internships.length > 0 && <button type="button" aria-pressed={isStages} onClick={() => set({ onlyStages: true })}><GraduationCap size={14} aria-hidden="true" /> Stages <b>{internships.length}</b></button>}
               </div>
             )}
             <button
@@ -200,6 +209,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
                 <td data-label="Poste" className="offers-title-cell">
                   <a href={job.url} target="_blank" rel="noreferrer" title="Ouvrir l’annonce">{job.title}</a>
                   {job.score >= (aiStatus === 'done' ? 60 : 40) && <span className="offers-for-you" title={job.aiReason || undefined}>Pour vous</span>}
+                  {job.internship && <span className="offers-for-you offers-stage">{job.internship.paid ? 'Stage rémunéré' : job.internship.paid === false ? 'Stage non rémunéré' : 'Stage'}</span>}
                   <AppliedBadge applied={applied.get(job.url)} />
                 </td>
                 <td data-label="Entreprise">{job.company || '—'}</td>
@@ -227,7 +237,9 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
         {isPreparing && !rows.length && <div className="offers-skeleton" aria-hidden="true"><i /><i /><i /></div>}
         {!isPreparing && !error && !rows.length && (
           <div className="offers-empty">
-            {words.length
+            {onlyWithEmail && visible.length > 0
+              ? <p>Aucune de ces offres ne donne l’e-mail du recruteur.</p>
+              : words.length
               ? <p>Aucune offre ne contient « {keyword} » sur cette période.</p>
               : <>
                   <p>Aucune offre ne correspond encore à votre CV sur cette période.</p>

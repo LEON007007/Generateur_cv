@@ -2,8 +2,8 @@ import React, { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import {
-  AlertTriangle, Briefcase, Building2, CalendarClock, CalendarDays, Check, CheckCircle2, ExternalLink, FileSignature,
-  Gauge, GraduationCap, ListChecks, Loader2, Mail, MapPin, Plus, Target, UserCheck, Users
+  AlertTriangle, Award, Banknote, Briefcase, Building2, CalendarClock, CalendarDays, Check, CheckCircle2, Clock, ExternalLink, FileSignature,
+  Gauge, GraduationCap, Handshake, Hourglass, ListChecks, Loader2, Mail, MapPin, Plus, Target, UserCheck, Users
 } from 'lucide-react'
 import { extractJobDetails } from '../../controllers/jobDetailsController'
 import { adaptCvToOffer, buildAdaptedCv, testCompatibility } from '../../controllers/aiJobMatchController'
@@ -243,6 +243,30 @@ function Fact({ icon: Icon, label, value, tone }) {
   )
 }
 
+/** Stage : rémunération et durée d'abord. Ce que l'annonce ne dit pas est écrit tel quel, pour que la personne le demande. */
+function InternshipFacts({ internship }) {
+  const { isList, kind, paid, amount, duration, start, rhythm, hiring, certificate } = internship
+  const pay = paid === null ? 'Non précisé : demandez au recruteur' : !paid ? 'Non' : amount ? `Oui : ${amount}` : 'Oui, montant non précisé'
+  return (
+    <section className="job-internship" aria-labelledby="job-internship-title">
+      <h4 id="job-internship-title"><GraduationCap size={18} aria-hidden="true" /> Le stage</h4>
+      {isList
+        ? <p>Cette annonce regroupe plusieurs stages. Ouvrez-la pour voir la rémunération et la durée de chacun.</p>
+        : (
+          <div className="job-facts">
+            <Fact icon={Banknote} label="Rémunéré ?" value={pay} tone={paid === null ? 'unknown' : paid ? 'paid' : 'unpaid'} />
+            <Fact icon={Hourglass} label="Période" value={duration || 'Non précisée'} tone={duration ? undefined : 'unknown'} />
+            <Fact icon={CalendarDays} label="Début" value={start} />
+            <Fact icon={FileSignature} label="Type de stage" value={kind} />
+            <Fact icon={Clock} label="Rythme" value={rhythm} />
+            <Fact icon={Handshake} label="Après le stage" value={hiring && 'Embauche possible'} />
+            <Fact icon={Award} label="Attestation" value={certificate && 'Remise à la fin'} />
+          </div>
+        )}
+    </section>
+  )
+}
+
 /**
  * Fenêtre « Voir les détails » d'une offre : poste, entreprise, dates, expérience demandée,
  * niveau d'études, missions, profil recherché, et actions (suivre, postuler, annonce).
@@ -285,12 +309,14 @@ export default function JobDetailsDialog({ job, isTracked, applied, savedCv, onT
         )}
         <header className="job-details-head">
           <div className="job-details-tags">
-            {job.contractType && <span className="job-tag is-contract">{job.contractType}</span>}
+            {(details.internship || job.contractType) && <span className="job-tag is-contract">{details.internship ? 'Stage' : job.contractType}</span>}
             {job.score >= 40 && <span className="job-tag is-match">Pour vous</span>}
           </div>
           <h3 className="job-details-title">{job.title}</h3>
           {job.company && <p className="job-details-company"><Building2 size={15} aria-hidden="true" /> {job.company}</p>}
         </header>
+
+        {details.internship && <InternshipFacts internship={details.internship} />}
 
         <div className="job-facts">
           <Fact icon={MapPin} label="Lieu" value={[job.city, job.country && job.country !== job.city ? job.country : ''].filter(Boolean).join(', ')} />
@@ -299,7 +325,7 @@ export default function JobDetailsDialog({ job, isTracked, applied, savedCv, onT
           <Fact icon={Briefcase} label="Expérience demandée" value={details.experience?.label} tone="highlight" />
           <Fact icon={GraduationCap} label="Niveau d’études" value={details.education} />
           <Fact icon={Users} label="Postes à pourvoir" value={details.positions ? `${details.positions} postes` : ''} />
-          <Fact icon={FileSignature} label="Contrat" value={job.contractType} />
+          <Fact icon={FileSignature} label="Contrat" value={details.internship ? '' : job.contractType} />
           <Fact icon={Mail} label="Contact recruteur" value={job.contactEmails?.join(', ')} />
         </div>
 
