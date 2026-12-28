@@ -176,3 +176,30 @@
   .rc-steps h3 { font-size: 30px; }
   .rc.is-live .rc-chat > :nth-child(3) { display: none; }
 }
+
+/* Questions fréquentes : fiches à déplier, sans JavaScript */
+.faq-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: clamp(32px, 6vw, 96px); }
+.faq-head { position: sticky; top: 110px; }
+.faq-head .m-display { font-size: clamp(46px, 5.4vw, 84px); line-height: 1.16; }
+.faq-head .m-lead { margin-top: 32px; }
+.faq-head .m-btn { margin-top: 28px; }
+.faq-list { display: grid; gap: 12px; }
+.faq-item { interpolate-size: allow-keywords; border: 2px solid var(--m-ink); border-radius: 14px; background: var(--m-paper); }
+.faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 18px 18px 22px; cursor: pointer; border-radius: 12px; font-size: 18px; font-weight: 700; line-height: 1.35; list-style: none; }
+.faq-item summary::-webkit-details-marker { display: none; }
+/* Le « + » devient « − » : deux traits, celui du haut pivote. */
+.faq-item summary::after { content: ""; flex: none; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(var(--m-ink) 0 0) center / 14px 2.5px no-repeat, linear-gradient(var(--m-ink) 0 0) center / 2.5px 14px no-repeat, var(--m-yellow); transition: rotate .2s ease; }
+.faq-item[open] summary::after { rotate: 180deg; background: linear-gradient(var(--m-ink) 0 0) center / 14px 2.5px no-repeat, var(--m-yellow); }
+.faq-item summary:focus-visible { outline: 3px solid var(--m-ink); outline-offset: 3px; }
+.faq-item p { max-width: 62ch; margin: 0; padding: 0 22px 20px; color: var(--m-ink-soft); font-size: 17px; line-height: 1.6; }
+.faq-item::details-content { block-size: 0; overflow: clip; transition: block-size .22s cubic-bezier(.23, 1, .32, 1), content-visibility .22s allow-discrete; }
+.faq-item[open]::details-content { block-size: auto; }
+@media (hover: hover) { .faq-item summary:hover::after { background-color: var(--m-coral); } }
+@media (max-width: 860px) {
+  .faq-grid { grid-template-columns: minmax(0, 1fr); }
+  .faq-head { position: static; }
+  .faq-head .m-btn { width: 100%; }
+  .faq-item summary { padding: 16px 14px 16px 18px; font-size: 17px; }
+  .faq-item p { padding: 0 18px 18px; font-size: 16.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .faq-item::details-content, .faq-item summary::after { transition: none; } }
