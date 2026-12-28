@@ -157,7 +157,7 @@
   .rc-plane { left: 50%; grid-template-columns: repeat(8, 112px); gap: 16px; }
   .rc.is-live .rc-wall { bottom: 34%; perspective: 800px; perspective-origin: 50% 20%; }
   .rc.is-live .rc-wall::after { background: linear-gradient(rgb(255 225 77 / 0) 62%, var(--m-yellow) 94%); }
-  .rc.is-live .rc-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 18px; padding: 88px 0 72px; } /* en bas : le bouton du son */
+  .rc.is-live .rc-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 18px; padding: 88px 0 26px; }
   .rc.is-live .rc-steps { grid-row: 2; align-items: end; max-width: none; }
   .rc.is-live .rc-scene { height: 100%; }
   .rc.is-live .rc-search { top: 4%; }

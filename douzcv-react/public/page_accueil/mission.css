@@ -218,6 +218,7 @@ body.mission-theme {
 .m-footer-contact { display: flex; flex-direction: column; gap: 6px; font: 500 14px/1.5 var(--m-mono); }
 .m-footer-contact a, .m-footer-login { color: var(--m-ink); }
 .m-footer-contact a:hover, .m-footer-login:hover { color: var(--m-red); }
+.m-footer-contact button { justify-self: start; align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--m-ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .m-footer-login { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; font-weight: 800; }
 .m-footer-login svg { width: 16px; height: 16px; }
 

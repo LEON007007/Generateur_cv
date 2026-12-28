@@ -3,6 +3,7 @@
 .has-intro, .has-intro body { overflow: hidden; }
 .has-intro .intro {
   position: fixed; inset: 0; z-index: 2147483000; display: block; overflow: hidden; color: #0B1320;
+  touch-action: none; /* rien à faire défiler : un doigt qui glisse compte comme un appui, donc autorise la mélodie */
   font-family: Inter, system-ui, sans-serif;
 }
 /* Ciel d'attente, aux couleurs de la scène, le temps que la 3D démarre. */

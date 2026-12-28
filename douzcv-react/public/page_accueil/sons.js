@@ -1,5 +1,6 @@
 // Bruitages de la page d'accueil : un son doux à chaque transition, fabriqué par le navigateur (aucun fichier à télécharger).
 // Il suit ce que les autres scripts changent dans la page (data-scene, is-visible, is-pinned) et s'accorde à la mélodie d'ouverture (do majeur).
+// Il part tout seul, dès que le navigateur l'autorise : souvent au premier appui, où qu'il soit (règle de Chrome et Safari).
 // Silence sur le défilement d'images du haut, pendant la vidéo, et si la personne a coupé le son ou réduit les animations.
 document.addEventListener('DOMContentLoaded', () => {
   const button = document.getElementById('son');
@@ -14,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let muted = false;
   try { muted = localStorage.getItem(KEY) === 'off'; } catch { /* stockage indisponible */ }
   let quiet = true; // le défilement d'images du haut occupe l'écran
-  let ready = false; // le navigateur autorise le son après un premier appui
+  let ready = false; // le navigateur autorise le son
   let context; let out; let hiss; let bus; let start; let scene; let idle;
   let last = 0;
 
@@ -141,38 +142,35 @@ document.addEventListener('DOMContentLoaded', () => {
     }, () => {});
   };
 
-  // ─── Le bouton, et le premier appui qui autorise le son ───
-  const show = () => {
-    button.dataset.etat = muted ? 'coupe' : ready ? 'actif' : 'attente';
-    button.setAttribute('aria-label', ready && !muted ? 'Couper le son' : 'Activer le son');
-  };
+  // ─── Départ automatique, puis au premier appui si le navigateur l'avait bloqué ───
   const gestures = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
   const wake = async () => {
     if (!context) createSound();
     await context.resume();
     ready = true;
     gestures.forEach((name) => window.removeEventListener(name, unlock));
-    show();
   };
-  function unlock(event) {
-    // Le bouton gère son propre appui ; un défilement au doigt n'autorise pas le son.
-    if (muted || button.contains(event.target) || navigator.userActivation?.isActive === false) return;
+  function unlock() {
+    if (muted || navigator.userActivation?.isActive === false) return; // un défilement au doigt n'autorise pas le son
     wake().catch(() => {});
   }
   gestures.forEach((name) => window.addEventListener(name, unlock, { passive: true }));
+  Promise.resolve(window.douzcvIntro?.done).then(() => muted || wake()).catch(() => {});
+  // En bas de page : couper le son, ou le remettre.
+  const show = () => { button.textContent = muted ? 'Remettre le son' : 'Couper le son'; };
   button.addEventListener('click', () => {
-    muted = ready && !muted;
+    muted = !muted;
     try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch { /* stockage indisponible */ }
-    if (muted) out.gain.setTargetAtTime(0, context.currentTime, 0.04);
+    if (muted) out?.gain.setTargetAtTime(0, context.currentTime, 0.04);
     else wake().then(() => { out.gain.setTargetAtTime(VOLUME, context.currentTime, 0.01); play('ouvre'); }, () => {});
     show();
   });
+  button.hidden = false;
   show();
 
   // ─── Ce qui déclenche les sons ───
   new IntersectionObserver((entries) => {
     quiet = entries[entries.length - 1].isIntersecting;
-    button.hidden = quiet;
   }, { rootMargin: '-69% 0px -30% 0px' }).observe(hero); // une ligne aux deux tiers de l'écran : l'image du haut l'a quittée
 
   const STAGES = { 'am-stage': ['nuit', 'aube', 'envol', 'rapport'], 'rc-stage': ['mur', 'trouve', 'discussion'] };
