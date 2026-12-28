@@ -289,25 +289,14 @@
   /* Grille : 1 fiche par ligne, pour que le CV se lise */
   .app-shell .templates-grid {
     grid-template-columns: minmax(0, 1fr) !important;
-    gap: 20px !important;
+    gap: 24px !important;
   }
 
   .app-shell .template-card {
     display: flex !important;
     flex-direction: column;
     min-height: 0 !important;
-    border-radius: 3px !important;
-    rotate: 0deg;
-  }
-
-  .app-shell .template-card:nth-child(4n+1) { rotate: -.4deg; }
-  .app-shell .template-card:nth-child(4n+2) { rotate: .4deg; }
-  .app-shell .template-card:nth-child(4n+3) { rotate: .3deg; }
-  .app-shell .template-card:nth-child(4n) { rotate: -.3deg; }
-
-  .app-shell .template-card.is-selected {
-    rotate: 0deg;
-    box-shadow: 0 0 0 3px var(--m-yellow), var(--m-shadow);
+    border-radius: 16px !important;
   }
 
   .app-shell .template-card-preview {
@@ -323,12 +312,12 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 12px 12px 13px !important;
+    padding: 14px !important;
   }
 
   .app-shell .template-card-category,
   .app-shell .template-card-description,
-  .app-shell .template-card-action {
+  .app-shell .template-card-badge {
     display: none !important;
   }
 
@@ -346,18 +335,7 @@
     margin: 0;
   }
 
-  .app-shell .template-card-badge {
-    padding: 3px 7px;
-    font-family: var(--m-mono);
-    font-size: 10px;
-  }
-
-  .app-shell .template-card-check {
-    right: 6px;
-    bottom: 6px;
-    width: 26px;
-    height: 26px;
-  }
+  .app-shell .template-card-action { min-height: 42px; font-size: 14px; }
 }
 
 /* ═════════════════════════════════════════════════════════════

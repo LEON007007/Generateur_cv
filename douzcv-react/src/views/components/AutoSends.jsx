@@ -8,7 +8,7 @@ const when = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', 
 export default function AutoSends({ sends, onRemove }) {
   return (
     <div className="morning-card">
-      <h3>Vos candidatures automatiques</h3>
+      <h3>Les messages envoyés pour vous</h3>
       {sends.length ? sends.map((send) => (
         <details key={send.id} className="morning-report">
           <summary>
@@ -34,7 +34,7 @@ export default function AutoSends({ sends, onRemove }) {
             {send.status === 'queued' && <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={() => onRemove(send.id)}><X size={15} aria-hidden="true" /> Ne pas postuler</button>}
           </div>
         </details>
-      )) : <p className="morning-note">Rien encore. Vos candidatures apparaîtront ici dès 7&nbsp;h.</p>}
+      )) : <p className="morning-note">Rien pour l’instant. Ici, vous verrez chaque message que douzCv envoie pour vous.</p>}
     </div>
   )
 }

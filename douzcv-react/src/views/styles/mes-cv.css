@@ -70,12 +70,14 @@
 
 .app-dialog {
   width: 100%;
+  --pad: 22px;
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
+  scroll-padding-top: 76px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 22px 22px 18px;
+  padding: 0 var(--pad) 18px;
   color: var(--m-ink);
   background: var(--m-paper);
   border: 1px solid var(--m-line);
@@ -88,18 +90,22 @@
 .app-dialog--md { max-width: 620px; }
 .app-dialog--lg { max-width: 760px; }
 
-.app-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.app-dialog-header h2 { font-size: 19px; font-weight: 800; line-height: 1.25; }
+/* L'en-tête reste en haut pendant le défilement : la croix est toujours sous la main. */
+.app-dialog-header { position: sticky; z-index: 5; top: -1px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 calc(var(--pad) * -1); padding: 14px var(--pad) 12px; border-bottom: 1px solid var(--m-line); background: var(--m-paper); }
+.app-dialog-header h2 { min-width: 0; font-size: 19px; font-weight: 800; line-height: 1.25; }
 .app-dialog-close {
   flex: none;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  color: var(--m-ink-soft);
+  color: var(--m-yellow);
+  background: var(--m-ink);
+  transition: transform .16s cubic-bezier(.23, 1, .32, 1);
 }
-.app-dialog-close:hover { background: rgba(11, 19, 32, 0.06); color: var(--m-ink); }
+.app-dialog-close:active { transform: scale(.94); }
+.app-dialog-close:disabled { opacity: .5; }
 .app-dialog-description, .app-dialog-text { font-size: 14px; line-height: 1.5; color: var(--m-ink-soft); }
 .app-dialog-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 
@@ -343,7 +349,7 @@ button.mycv-row:disabled { opacity: .55; cursor: default; }
 
 @media (max-width: 600px) {
   .email-composer-from { flex-direction: column; align-items: stretch; gap: 6px; }
-  .app-dialog { padding: 18px 16px 14px; border-radius: 14px; }
+  .app-dialog { --pad: 16px; padding-bottom: 14px; border-radius: 18px; }
   .app-dialog-footer .app-btn { flex: 1; }
 }
 

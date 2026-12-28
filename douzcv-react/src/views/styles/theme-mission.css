@@ -266,21 +266,23 @@ html[data-pointer] :focus { outline: none !important; }
 .templates-filter-button.is-active { color: var(--m-yellow) !important; border-color: var(--m-ink) !important; background: var(--m-ink) !important; }
 .template-card {
   border: none;
-  border-radius: 2px;
+  border-radius: 16px;
   background: #fff;
   box-shadow: var(--m-shadow);
-  rotate: -1deg;
-  transition: rotate .35s cubic-bezier(.2,.8,.2,1), translate .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease;
+  transition: translate .25s cubic-bezier(.23, 1, .32, 1), box-shadow .25s ease;
 }
-.template-card:nth-child(even) { rotate: 1.2deg; }
-.template-card:nth-child(3n) { rotate: -0.6deg; }
-.template-card:hover { rotate: 0deg; translate: 0 -6px; border-color: transparent; box-shadow: 0 2px 4px rgba(11, 19, 32, 0.08), 0 34px 50px -24px rgba(11, 19, 32, 0.55); }
-.template-card.is-selected { border: none; rotate: 0deg; box-shadow: 0 0 0 4px var(--m-yellow), var(--m-shadow); }
 .template-card-preview { border-color: #F3F1EC; }
-.template-card-check { color: var(--m-ink); background: var(--m-yellow); border-color: #fff; }
+.template-card-action { display: inline-flex; min-height: 38px; align-items: center; padding: 0 16px; border: 1.5px solid var(--m-ink); border-radius: 999px; font-size: 13.5px; white-space: nowrap; transition: background-color .15s ease; }
+.is-selected .template-card-action { background: var(--m-yellow); }
+@media (hover: hover) and (pointer: fine) {
+  .template-card:hover { translate: 0 -6px; box-shadow: 0 2px 4px rgba(11, 19, 32, .08), 0 34px 50px -24px rgba(11, 19, 32, .55); }
+  .template-card:hover .template-card-action { background: var(--m-yellow); }
+}
+/* Modèle choisi : un cadre noir détaché de la fiche. En ombre, car « outline » est retiré après un clic (règle data-pointer). */
+.template-card.is-selected { box-shadow: 0 0 0 5px var(--color-background), 0 0 0 8px var(--m-ink), 0 26px 40px -20px rgba(11, 19, 32, .5); }
 .template-card-title { font-family: var(--m-marker); font-weight: 400; font-size: 19px; }
 .template-card-category { font-family: var(--m-mono); color: var(--m-ink-soft); }
-.template-card-action { color: var(--color-accent-ink); }
+.template-card-action { color: var(--m-ink); }
 
 /* ── Candidatures ────────────────────────────────────────────── */
 .applications-view-switcher { background: var(--m-paper); border: 1px solid var(--m-line); border-radius: 999px; }

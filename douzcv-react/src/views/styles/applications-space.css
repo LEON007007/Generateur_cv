@@ -53,6 +53,9 @@
 .offers-empty p { margin: 0; }
 
 .tracker { margin-top: 18px; }
+.tracker-hint { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 14px 16px; border: 1px solid var(--m-line); border-radius: 16px; color: var(--m-ink-soft); background: #fff; font-size: 15px; line-height: 1.5; }
+.tracker-hint > svg { box-sizing: border-box; flex: none; width: 36px; height: 36px; padding: 8px; border-radius: 50%; color: var(--m-ink); background: var(--m-yellow); }
+.tracker-hint strong { display: block; color: var(--m-ink); font-size: 16px; }
 .tracker-empty { margin-top: 18px; border: 2px dashed var(--color-border); border-radius: 10px; background: #fff; }
 .tracker-status { min-height: 34px; padding: 0 8px; border: 1px solid var(--status-accent, #34495c); border-radius: 8px; color: var(--status-accent, #34495c); background: #fff; font-size: 12px; font-weight: 800; }
 
@@ -203,19 +206,8 @@
   .app-shell .applications-page .applications-eyebrow { display: none; }
   .app-shell .applications-page .applications-header h1 { margin: 0; font-size: 30px !important; }
 
-  /* CV utilisé : une seule ligne, titre coupé proprement */
-  .app-shell .applications-page .applications-cv-chip {
-    display: flex;
-    flex-wrap: nowrap;
-    width: 100%;
-    margin-top: 8px;
-    padding: 4px 4px 4px 12px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    white-space: nowrap;
-  }
-  .app-shell .applications-page .applications-cv-chip strong { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .app-shell .applications-page .applications-cv-chip button { flex: none; min-height: 34px; }
+  .app-shell .applications-page .applications-cv-chip { width: 100%; margin-top: 8px; }
+  .app-shell .applications-page .applications-cv-chip button { min-height: 44px; }
 
   .app-shell .applications-page .applications-view-tab { min-height: 42px; font-size: 13px; }
 }
@@ -225,9 +217,12 @@
    Sous la recherche : le résumé à gauche, les filtres à droite. */
 .applications-page .applications-header { flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; margin-bottom: 18px; }
 .applications-page .applications-header h1 { margin: 0; }
-.applications-page .applications-cv-chip { flex-wrap: nowrap; max-width: min(100%, 560px); margin: 0 0 8px; white-space: nowrap; }
-.applications-page .applications-cv-chip-dot, .applications-page .applications-cv-chip-label, .applications-page .applications-cv-chip button { flex: none; }
-.applications-page .applications-cv-chip strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Le nom du CV passe à la ligne au lieu d'être coupé : on lit toujours tout. */
+.applications-page .applications-cv-chip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 12px; max-width: min(100%, 560px); margin: 0 0 8px; padding: 10px 10px 10px 16px; border-radius: 18px; }
+.applications-page .applications-cv-chip-dot, .applications-page .applications-cv-chip button { grid-row: 1 / 3; align-self: center; }
+.applications-page .applications-cv-chip-label { grid-column: 2; color: var(--m-ink-soft); font-size: 13px; line-height: 1.3; }
+.applications-page .applications-cv-chip strong { grid-column: 2; color: var(--m-ink); font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.applications-page .applications-cv-chip button { grid-column: 3; min-height: 40px; padding: 0 16px; font-size: 14px; white-space: nowrap; }
 .applications-page .applications-view-switcher { margin-bottom: 28px; }
 .applications-page .applications-view-tab { min-height: 40px; padding: 0 18px; font-size: 13.5px; white-space: nowrap; }
 .applications-tab-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--m-ink, #0B1320); color: var(--m-yellow, #FFE14D); font-size: 11.5px; font-weight: 800; line-height: 18px; text-align: center; }
@@ -265,14 +260,16 @@
 .offers-result-title svg { flex: none; align-self: center; }
 .offers-result-note { display: flex; grid-column: 1 / -1; align-items: center; gap: 8px; margin: 2px 0 0; color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.4; }
 .offers-result-note.is-warning { color: #9A3412; }
-.offers-refresh { display: inline-flex; min-height: 38px; align-items: center; gap: 7px; padding: 0 14px; border: 1px solid var(--m-line-strong); border-radius: 999px; color: var(--m-ink); background: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
-.offers-refresh:hover:not(:disabled) { background: #FFF6C2; }
-.offers-refresh:disabled { cursor: progress; opacity: .7; }
+.offers-refresh { display: inline-flex; min-height: 38px; align-items: center; gap: 7px; padding: 0 14px; border: 0; border-radius: 999px; color: var(--m-ink); background: var(--m-yellow); font-size: 14px; font-weight: 700; box-shadow: 0 8px 18px -10px rgba(11, 19, 32, .55); cursor: pointer; }
+.offers-refresh:hover:not(:disabled) { background: #FFD21A; }
+.offers-refresh:disabled { cursor: progress; }
+.offers-refresh svg { flex: none; width: 18px; height: 18px; stroke-width: 2.4; transition: rotate .4s cubic-bezier(.23, 1, .32, 1); }
+.offers-refresh:active svg { rotate: 90deg; }
 .offers-search-panel .offers-tools { align-items: center; margin-top: 14px; }
 .offers-scope { display: flex; flex: none; margin-right: auto; padding: 3px; border-radius: 999px; background: #F1F0EB; }
 .offers-scope button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 7px; padding: 0 14px; border: 0; border-radius: 999px; color: var(--m-ink-soft); background: transparent; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 /* Icônes des actions : une pastille jaune. */
-.offers-chip svg, .offers-refresh svg, .offers-scope svg, .offers-board .offers-details-btn svg { box-sizing: border-box; flex: none; width: 24px; height: 24px; padding: 5px; border-radius: 50%; color: var(--m-ink); background: var(--m-yellow); }
+.offers-chip svg, .offers-scope svg, .offers-board .offers-details-btn svg { box-sizing: border-box; flex: none; width: 24px; height: 24px; padding: 5px; border-radius: 50%; color: var(--m-ink); background: var(--m-yellow); }
 .offers-chip.is-active svg { background: #fff; }
 .offers-scope b { font-variant-numeric: tabular-nums; }
 .offers-scope [aria-pressed="true"] { color: var(--m-ink); background: #fff; box-shadow: 0 1px 3px rgba(11, 19, 32, .18); }
@@ -280,14 +277,18 @@
 .offers-error svg { flex: none; }
 .offers-error span { flex: 1 1 200px; }
 @media (max-width: 640px) {
+  .tracker-hint { margin-top: 12px; }
   .offers-result { margin-top: 12px; padding-top: 12px; }
   .offers-result-title { font-size: 17px; }
-  .offers-refresh { width: 42px; min-height: 42px; justify-content: center; padding: 0; font-size: 0; }
-  .offers-search-panel .offers-tools { flex-wrap: wrap; margin: 12px 0 0; padding: 0; overflow: visible; }
+  .offers-refresh { width: 48px; min-height: 48px; justify-content: center; gap: 0; padding: 0; font-size: 0; }
+  .offers-refresh svg { width: 23px; height: 23px; }
+  .offers-search-panel .offers-tools { flex-wrap: wrap; align-items: stretch; margin: 12px 0 0; padding: 0; overflow: visible; }
   .offers-scope { flex: 1 1 100%; min-width: 0; margin: 0; border-radius: 18px; }
   /* Trois choix : le nombre passe sous le nom, l'icône à gauche des deux. */
   .offers-scope button { display: grid; flex: 1 1 auto; min-height: 50px; align-content: center; justify-items: center; gap: 0 6px; padding: 0 6px; border-radius: 15px; font-size: 13.5px; line-height: 1.35; }
   .offers-scope button:has(svg) { grid-template-columns: auto auto; }
   .offers-scope svg { grid-row: 1 / 3; align-self: center; }
-  .offers-search-panel .offers-chip { flex: 1 1 auto; justify-content: center; }
+  /* Deux tuiles jumelles : l'icône au milieu, le nom dessous. */
+  .offers-search-panel .offers-chip { flex: 1 1 0; min-width: 0; min-height: 72px; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 10px 4px; border-radius: 18px; font-size: 13px; line-height: 1.25; text-align: center; }
+  .offers-search-panel .offers-chip svg { width: 30px; height: 30px; padding: 7px; }
 }

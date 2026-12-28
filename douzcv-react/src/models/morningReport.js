@@ -37,3 +37,7 @@ export function readReport({ body = '' }) {
   const read = Number(notes.join(' ').match(/(\d+) sites?\b/)?.[1] ?? 0)
   return { read, sites: read + failed, notes }
 }
+
+/** Les réglages à l'écran lancent-ils un autre envoi que celui qui tourne ? Un seul marche à la fois : l'ancien doit s'arrêter d'abord. */
+export const replacesRunning = (settings, form) => Boolean(settings.enabled)
+  && ['cv_id', 'country', 'city', 'apply_mode'].some((field) => (settings[field] || '').trim() !== (form[field] || '').trim())

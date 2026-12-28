@@ -54,7 +54,7 @@
   .mycv-tabs button { padding: 0 8px; }
   /* Fenêtre en bas de l'écran, sous le pouce. */
   .app-dialog-backdrop:has(> .app-dialog--sheet) { place-items: end stretch; padding: 0; }
-  .app-dialog--sheet { max-width: none; max-height: 92dvh; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; }
+  .app-dialog--sheet { max-width: none; --pad: 18px; max-height: 92dvh; padding-bottom: calc(18px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; }
 }
 
 /* ── Interface Recrutement ───────────────────────────────────── */

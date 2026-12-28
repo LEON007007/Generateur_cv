@@ -1,17 +1,22 @@
 import React from 'react'
 
-/**
- * Logo de l'IA de douzCv, sur chaque bouton ou message où l'IA travaille : un robot jaune et son étincelle, sur le carré noir de la marque.
- * Dessin du robot : Fluent UI System Icons « bot-sparkle » (Microsoft, licence MIT).
- */
+/** Logo de l'IA de douzCv, sur chaque bouton ou message où l'IA travaille : une tête de robot jaune sur le carré noir de la marque, lisible dès 20 px. */
 export default function AiLogo({ size = 20 }) {
   return (
     <svg className="ai-logo" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
       <rect width="32" height="32" rx="9" fill="#0B1320" />
-      <g transform="translate(2.7 3.7) scale(.95)">
-        <path fill="#FFE14D" d="M18.365 10.283q.069.05.132.105q.003-.066.003-.133V5.75a2.25 2.25 0 0 0-2.25-2.25h-3.5v-.75l-.006-.101A.75.75 0 0 0 12 2l-.102.007a.75.75 0 0 0-.648.743l-.001.75h-3.5A2.25 2.25 0 0 0 5.5 5.75v4.505a2.25 2.25 0 0 0 2.25 2.25h7.784l.02-.053l.008-.026l.45-1.384l.005-.012a1.544 1.544 0 0 1 2.348-.747M9.75 6.5a1.25 1.25 0 1 1 0 2.499a1.25 1.25 0 0 1 0-2.499m4.492 0a1.25 1.25 0 1 1 0 2.499a1.25 1.25 0 0 1 0-2.499m-1.2 7.537l.113-.037H6.254a2.25 2.25 0 0 0-2.25 2.25v.907a3.75 3.75 0 0 0 1.305 2.844c1.563 1.343 3.802 2 6.691 2c2.076 0 3.817-.339 5.213-1.028a1.55 1.55 0 0 1-1.169-1.003l-.004-.012l-.45-1.385v-.001a1.84 1.84 0 0 0-.444-.72l-.359-.262l-.359-.183l-1.385-.45l-.012-.005a1.545 1.545 0 0 1 0-2.911z" />
-        <path fill="#FFFFFF" d="M15.854 17.146a2.8 2.8 0 0 1 .685 1.114l.448 1.377a.544.544 0 0 0 1.027 0l.447-1.377a2.83 2.83 0 0 1 1.798-1.796l1.378-.448a.545.545 0 0 0 0-1.025l-.027-.007l-1.378-.448a2.84 2.84 0 0 1-1.798-1.796l-.448-1.377a.544.544 0 0 0-1.026 0l-.448 1.377l-.012.034a2.84 2.84 0 0 1-1.759 1.762l-1.377.448a.545.545 0 0 0 0 1.025l1.377.448c.42.14.801.376 1.113.689M23.018 20.965l.765.248l.016.004a.302.302 0 0 1 0 .57l-.766.248a1.58 1.58 0 0 0-.999.999l-.248.764a.302.302 0 0 1-.57 0l-.25-.764a1.58 1.58 0 0 0-.998-1.002l-.766-.249a.302.302 0 0 1 0-.57l.766-.248a1.58 1.58 0 0 0 .983-.998l.249-.765a.302.302 0 0 1 .57 0l.249.764a1.58 1.58 0 0 0 .999.999" />
+      <g fill="#FFE14D">
+        <circle cx="16" cy="5.4" r="2.1" />
+        <rect x="15" y="6.5" width="2" height="4.5" />
+        <rect x="2.6" y="15" width="2.6" height="6.6" rx="1.3" />
+        <rect x="26.8" y="15" width="2.6" height="6.6" rx="1.3" />
+        <rect x="6" y="10" width="20" height="16.6" rx="5.6" />
       </g>
+      <g fill="#0B1320">
+        <circle cx="11.9" cy="16.6" r="2.35" />
+        <circle cx="20.1" cy="16.6" r="2.35" />
+      </g>
+      <path d="M12.2 21.6c1 1.1 2.3 1.6 3.8 1.6s2.8-.5 3.8-1.6" fill="none" stroke="#0B1320" strokeWidth="1.9" strokeLinecap="round" />
     </svg>
   )
 }

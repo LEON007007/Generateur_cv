@@ -79,7 +79,7 @@ export default function ReviewList() {
       // Réponse perdue en route, ou déjà partie depuis un autre appareil : la liste dit ce qu'il en est.
       await load().catch(() => {})
       if (useAutoSends.getState().reviews.some(({ id }) => id === item.id)) throw error
-      return setMessage({ error: true, text: `${error.message} Son état est indiqué plus bas, dans « Vos candidatures automatiques ».` })
+      return setMessage({ error: true, text: `${error.message} Son état est indiqué plus bas, dans « Les messages envoyés pour vous ».` })
     }
     const { status, note, applicationId } = result
     // Même identifiant que sur le serveur : sans cela, la synchronisation remettrait l'ancien Suivi.

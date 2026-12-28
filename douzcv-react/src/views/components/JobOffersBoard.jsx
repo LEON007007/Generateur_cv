@@ -150,7 +150,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
           </p>
           {at > 0 && (
             <button type="button" className="offers-refresh" onClick={() => load()} disabled={loading} title={`Dernière recherche : ${readAt(at)}`}>
-              {loading ? <Loader2 size={16} className="spin-animate" aria-hidden="true" /> : <RefreshCw size={16} aria-hidden="true" />} {loading ? 'Recherche…' : 'Actualiser'}
+              <RefreshCw className={loading ? 'spin-animate' : undefined} aria-hidden="true" /> {loading ? 'Recherche…' : 'Actualiser'}
             </button>
           )}
           {!isPreparing && (aiStatus !== 'idle' || !hasProfile) && (

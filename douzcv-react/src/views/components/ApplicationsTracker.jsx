@@ -1,14 +1,22 @@
 import React from 'react'
-import { ExternalLink, Mail, Trash2 } from 'lucide-react'
+import { ClipboardList, ExternalLink, Mail, Trash2 } from 'lucide-react'
 import { APPLICATION_STATUSES, relativeDay } from '../../models/applicationStatuses'
 
 /** Suivi de mes candidatures : les offres suivies et leur statut. */
 export default function ApplicationsTracker({ applications, onUpdate, onRemove, onEmail }) {
+  const hint = (
+    <p className="tracker-hint">
+      <ClipboardList aria-hidden="true" />
+      <span><strong>À quoi sert cette page ?</strong> C’est le carnet de vos candidatures : où vous avez postulé, et ce qu’il reste à faire. Un recruteur vous répond ? Changez le statut, par exemple « Entretien ».</span>
+    </p>
+  )
   if (!applications.length) {
-    return <p className="offers-empty tracker-empty">Aucune offre suivie. Dans l’onglet « Offres », cliquez sur « Suivre » ou sur ✉.</p>
+    return <>{hint}<p className="offers-empty tracker-empty">Rien pour l’instant. Dans l’onglet « Offres », touchez « Suivre » ou l’enveloppe : l’offre s’ajoute ici.</p></>
   }
 
   return (
+    <>
+    {hint}
     <div className="offers-table-wrap tracker">
       <table className="offers-table">
         <thead>
@@ -61,5 +69,6 @@ export default function ApplicationsTracker({ applications, onUpdate, onRemove, 
         </tbody>
       </table>
     </div>
+    </>
   )
 }

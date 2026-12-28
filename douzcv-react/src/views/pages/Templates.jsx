@@ -154,11 +154,7 @@ const TemplateCard = ({ id, title, category, description, badge, accentColor = '
         <span className="template-card-fallback" hidden>
           <TemplateThumbnail id={id} accentColor={accentColor} />
         </span>
-        {isSelected && (
-          <span className="template-card-check" aria-hidden="true">
-            <Check size={16} strokeWidth={3} />
-          </span>
-        )}
+        {isSelected && <span className="template-card-chosen"><Check size={18} strokeWidth={3} /> Votre modèle</span>}
       </span>
       <span className="template-card-info">
         <span className="template-card-category">{category}</span>
@@ -166,7 +162,7 @@ const TemplateCard = ({ id, title, category, description, badge, accentColor = '
         <span className="template-card-description">{description}</span>
         <span className="template-card-footer">
           {badge && <span className="template-card-badge">{badge}</span>}
-          <span className="template-card-action">Utiliser ce modèle</span>
+          <span className="template-card-action">{isSelected ? 'Continuer' : 'Utiliser ce modèle'}</span>
         </span>
       </span>
     </button>

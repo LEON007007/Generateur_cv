@@ -1583,8 +1583,6 @@ input, textarea, select {
   }
 }
 
-.template-card:hover { transform: translateY(-3px); border-color: rgb(27 48 65 / 32%); box-shadow: 0 12px 26px rgb(27 48 65 / 10%); }
-.template-card.is-selected { border: 2px solid var(--color-primary); box-shadow: 0 0 0 3px rgb(27 48 65 / 8%), 0 8px 20px rgb(27 48 65 / 10%); }
 
 /* Le haut du CV en grand, plutôt que la page entière illisible. */
 .template-card-preview {
@@ -1619,21 +1617,50 @@ input, textarea, select {
 .template-card:hover .template-card-image { transform: translateY(-2px) scale(1.015); }
 .template-card-fallback, .template-card-fallback > div { width: 100%; height: 100%; }
 
-/* En bas : en haut à droite, la coche cachait la photo de plusieurs modèles. */
-.template-card-check {
+/* Modèle choisi : un bandeau au bas de l'aperçu, là où il ne cache ni la photo ni le nom. */
+.template-card-chosen {
   position: absolute;
   z-index: 1;
-  right: 12px;
-  bottom: 12px;
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border: 2px solid var(--color-surface);
-  border-radius: 50%;
-  color: #fff;
-  background: var(--color-primary);
-  box-shadow: 0 3px 10px rgb(27 48 65 / 20%);
+  inset: auto 0 0;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--m-ink);
+  background: var(--m-yellow);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* Défilement : la fiche se redresse en arrivant, le CV se déroule pendant qu'on le regarde, puis elle repart en arrière.
+   Lié au doigt, sans JavaScript ; les navigateurs qui ne le font pas gardent l'arrivée simple (template-arrive). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .templates-grid .template-card:nth-child(n) {
+      view-timeline: --modele block;
+      animation: modele-passe linear both;
+      animation-delay: 0s;
+      animation-timeline: view(block);
+    }
+    .templates-grid .template-card-image {
+      animation: modele-se-deroule linear both;
+      animation-timeline: --modele;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes modele-passe {
+  0% { opacity: .3; transform: perspective(1100px) translateY(80px) rotateX(-34deg) scale(.86); animation-timing-function: ease-out; }
+  32%, 74% { opacity: 1; transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1); }
+  74% { animation-timing-function: ease-in; }
+  100% { opacity: .35; transform: perspective(1100px) translateY(-26px) rotateX(26deg) scale(.9); }
+}
+
+@keyframes modele-se-deroule {
+  from { transform: translateY(0); }
+  to { transform: translateY(-32%); }
 }
 
 .template-card-info { display: grid; gap: 7px; padding: 16px 16px 17px; }
@@ -2400,7 +2427,6 @@ input, textarea, select {
   .template-card-description { font-size: 11px; -webkit-line-clamp: 3; }
   .template-card-footer { align-items: flex-start; flex-direction: column; gap: 7px; margin-top: 2px; }
   .template-card-action { font-size: 10px; }
-  .template-card-check { right: 8px; bottom: 8px; width: 27px; height: 27px; }
 }
 
 @media (max-width: 380px) {

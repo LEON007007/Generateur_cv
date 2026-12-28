@@ -49,7 +49,7 @@ export default function AppDialog({ title, description, onClose, children, foote
         <header className="app-dialog-header">
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="app-dialog-close" data-dialog-close onClick={onClose} disabled={busy} aria-label="Fermer">
-            <X size={18} />
+            <X size={22} strokeWidth={2.6} aria-hidden="true" />
           </button>
         </header>
         {description && <p className="app-dialog-description">{description}</p>}

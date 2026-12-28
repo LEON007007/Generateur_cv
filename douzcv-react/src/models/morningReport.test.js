@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildReport } from '../../../server/models/matin.model.js'
-import { offerAction, pendingReviews, readReport } from './morningReport.js'
+import { offerAction, pendingReviews, readReport, replacesRunning } from './morningReport.js'
 
 const base = { settings: { city: 'Douala', remote: true }, cv: {}, sites: 14, appUrl: 'https://x' }
 
@@ -33,4 +33,13 @@ test('lecture d’un vrai rapport : sites, pannes et informations, sans liste d�
   assert.deepEqual([partial.read, partial.sites], [2, 14])
   assert.doesNotMatch(partial.notes.join(), /https?:/)
   assert.deepEqual(readReport({}).notes, [])
+})
+
+test('un autre envoi remplace celui qui tourne ; un simple détail non', () => {
+  const running = { enabled: true, cv_id: 'a', country: 'Cameroun', city: 'Douala', apply_mode: 'live', apply_max: 5, remote: true }
+  assert.equal(replacesRunning(running, { ...running, cv_id: 'b' }), true)
+  assert.equal(replacesRunning(running, { ...running, city: 'Yaoundé' }), true)
+  assert.equal(replacesRunning(running, { ...running, city: 'Douala ', apply_max: 3, remote: false }), false)
+  assert.equal(replacesRunning({ ...running, city: null }, { ...running, city: '' }), false)
+  assert.equal(replacesRunning({ ...running, enabled: false }, { ...running, cv_id: 'b' }), false)
 })

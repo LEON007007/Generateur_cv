@@ -163,11 +163,11 @@ export default function Applications() {
           <p className="applications-eyebrow"><BriefcaseBusiness size={15} />Plus de 50 sites d’emploi en Afrique, lus pour vous</p>
           <h1 id="applications-title">Mes candidatures</h1>
         </div>
-        <p className="applications-cv-chip" title={applicationCv.cvTitle || applicationCv.name || 'Mon CV'}>
+        <p className="applications-cv-chip">
           <span className="applications-cv-chip-dot" aria-hidden="true" />
-          <span className="applications-cv-chip-label">CV utilisé :</span>
-          <strong>{applicationCv.cvTitle || applicationCv.name || 'Mon CV'}</strong>
-          <button type="button" onClick={changeCv}>Changer de CV</button>
+          <span className="applications-cv-chip-label">CV utilisé</span>
+          <strong translate="no">{applicationCv.cvTitle || applicationCv.name || 'Mon CV'}</strong>
+          <button type="button" onClick={changeCv}>Changer<span className="hide-on-mobile"> de CV</span></button>
         </p>
       </header>
 

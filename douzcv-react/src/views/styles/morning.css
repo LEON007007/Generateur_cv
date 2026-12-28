@@ -52,7 +52,7 @@
 .morning-notice p strong { font-weight: 800; }
 .morning-status-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .morning-alert p { flex: 1; margin: 0; font-size: 15px; line-height: 1.45; }
-.morning-flash { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.morning-flash { position: relative; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
 .morning-kicker, .morning-note { margin: 4px 0 0; color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.5; }
 .morning-text { margin: 0; color: var(--m-ink); font-size: 15.5px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 
@@ -103,8 +103,20 @@
 .morning-validate .app-btn { min-height: 46px; }
 .morning-validate .app-btn--yellow { min-width: 220px; }
 .morning-validate .morning-flash { flex: 1 1 100%; }
-.morning-stop { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; margin-top: 4px; padding: 0; border: 0; color: #A32018; background: none; font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
-.morning-stop:hover { text-decoration: underline; text-underline-offset: 3px; }
+.morning-stop { border-color: #F0B4AD; color: #A32018; background: #fff; }
+.morning-stop:hover:not(:disabled) { background: #FDECEA; }
+.morning-running { margin-top: 14px; }
+/* Première fois : ce qui va se passer, dans l'ordre. */
+.morning-steps { display: grid; gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
+.morning-steps li { display: flex; align-items: center; gap: 12px; color: var(--m-ink); font-size: 15.5px; line-height: 1.45; }
+.morning-steps svg { box-sizing: border-box; flex: none; width: 36px; height: 36px; padding: 8px; border-radius: 50%; background: var(--m-yellow); }
+/* L'envoi en cours et le nouveau, l'un sous l'autre. */
+.morning-swap { display: grid; gap: 8px; margin: 14px 0; }
+.morning-swap div { padding: 12px 14px; border: 1px solid var(--m-line-strong); border-radius: 14px; background: #fff; }
+.morning-swap div:last-child { border-color: #E3C230; background: #FFFBEA; }
+.morning-swap dt { color: var(--m-ink-soft); font-size: 13.5px; font-weight: 600; }
+.morning-swap dd { display: grid; gap: 1px; margin: 2px 0 0; font-size: 14.5px; line-height: 1.4; }
+.morning-swap strong { font-size: 16px; overflow-wrap: anywhere; }
 
 /* Carte à cocher (TickCard) : la coche se dessine ; pour un accord, un tampon se pose. */
 .tick-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 13px; margin-top: 14px; padding: 13px 14px; border: 1px solid var(--m-line-strong); border-radius: 14px; color: var(--m-ink); background: #fff; cursor: pointer; transition: border-color .2s ease, background-color .2s ease; }
