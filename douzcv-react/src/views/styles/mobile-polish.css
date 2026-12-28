@@ -171,25 +171,30 @@
     gap: 6px !important;
     padding: 8px 14px !important;
     border-bottom: 1px solid var(--m-line) !important;
-    background: rgba(236, 235, 231, 0.94) !important;
+    background: rgba(255, 255, 255, 0.95) !important;
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
 
   .app-shell .mobile-tab-btn {
     min-height: 44px !important;
-    border: 1px solid var(--m-line-strong) !important;
+    border: 1px solid transparent !important;
     border-radius: 999px !important;
-    color: var(--m-ink) !important;
-    background: var(--m-paper) !important;
+    color: var(--m-ink-soft) !important;
+    background: transparent !important;
     font-weight: 700 !important;
   }
 
   .app-shell .mobile-tab-btn.active {
     border-color: var(--m-ink) !important;
-    color: var(--m-yellow) !important;
-    background: var(--m-ink) !important;
+    color: var(--m-ink) !important;
+    background: #fff !important;
   }
+
+  /* Lettre : Modifier, Aperçu et Télécharger tiennent sur la même ligne, dès 320 px. */
+  .app-shell .cover-letter-mobile-tabs .mobile-tab-btn { padding-inline: 6px !important; white-space: nowrap; }
+  .app-shell .cover-letter-mobile-tabs .app-btn { flex: none; min-height: 44px; padding: 0 14px; }
+  .app-shell .cover-letter-top .app-btn { display: none; }
 
   /* Champs : 16 px minimum pour éviter le zoom automatique sur iPhone ; la lettre garde ses vraies tailles d'imprimé. */
   .app-shell .input-field,
@@ -224,118 +229,6 @@
   .app-shell .show-on-mobile {
     display: none !important;
   }
-}
-
-@media (min-width: 641px) { .category-list { display: none; } }
-
-/* ═════════════════════════════════════════════════════════════
-   MODÈLES : grille compacte 2 colonnes, catégories en liste
-   ═════════════════════════════════════════════════════════════ */
-@media (max-width: 640px) {
-  .app-shell .templates-page {
-    padding: 18px 14px 28px !important;
-  }
-
-  .app-shell .templates-heading {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-
-  .app-shell .templates-eyebrow,
-  .app-shell .templates-intro,
-  .app-shell .templates-filter-label,
-  .app-shell .templates-filter-desktop {
-    display: none !important;
-  }
-
-  /* Toujours deux lignes : « Choisissez » puis « un modèle », de 320 à 640 px. */
-  .app-shell .templates-heading h1 {
-    width: min-content;
-    overflow-wrap: normal;
-    font-size: clamp(28px, 9.4vw, 42px) !important;
-    line-height: 1.16 !important; /* l'accent du È ne touche pas la première ligne */
-  }
-
-  .app-shell .templates-result-count {
-    margin: 0 0 4px;
-    padding: 4px 10px;
-    border: 1px solid var(--m-line-strong);
-    border-radius: 999px;
-    background: var(--m-paper);
-    font-family: var(--m-mono);
-    font-size: 11px;
-  }
-
-  .app-shell .templates-catalog {
-    padding-top: 14px;
-  }
-
-  /* Catégories : liste déroulante */
-  .app-shell .category-list { position: relative; z-index: 5; display: block; margin-bottom: 18px; }
-  .category-list-button { display: flex; width: 100%; min-height: 60px; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px 8px 18px; border-radius: 14px; color: #FFF5E1; background: var(--m-ink); font-size: 16.5px; font-weight: 700; text-align: left; }
-  .category-list-button small { display: block; margin-bottom: 1px; color: var(--m-yellow); font-size: 12.5px; font-weight: 600; }
-  .category-list-button svg { flex: none; color: var(--m-yellow); transition: transform .2s ease; }
-  .category-list.is-open .category-list-button svg { transform: rotate(180deg); }
-  .category-list ul { position: absolute; top: calc(100% + 8px); right: 0; left: 0; margin: 0; padding: 6px; border: 1.5px solid var(--m-ink); border-radius: 14px; background: #fff; box-shadow: 0 22px 40px -18px rgb(11 19 32 / 55%); list-style: none; }
-  .category-list li button { display: flex; width: 100%; min-height: 50px; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; color: var(--m-ink); background: transparent; font-size: 15.5px; font-weight: 600; text-align: left; }
-  .category-list li button[aria-pressed="true"] { background: var(--m-yellow); font-weight: 800; }
-  .category-list-check { display: grid; flex: none; width: 24px; height: 24px; place-items: center; border: 2px solid var(--m-line-strong); border-radius: 50%; }
-  [aria-pressed="true"] > .category-list-check { border-color: var(--m-ink); color: var(--m-yellow); background: var(--m-ink); }
-  .category-list-count { margin-left: auto; color: var(--m-ink-soft); font-size: 14px; font-variant-numeric: tabular-nums; }
-
-  /* Grille : 1 fiche par ligne, pour que le CV se lise */
-  .app-shell .templates-grid {
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 24px !important;
-  }
-
-  .app-shell .template-card {
-    display: flex !important;
-    flex-direction: column;
-    min-height: 0 !important;
-    border-radius: 16px !important;
-  }
-
-  .app-shell .template-card-preview {
-    min-height: 0 !important;
-    height: auto !important;
-    aspect-ratio: 6 / 5 !important;
-    padding: 0 !important;
-    border-width: 8px 8px 0;
-  }
-
-  .app-shell .template-card-info {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 14px !important;
-  }
-
-  .app-shell .template-card-category,
-  .app-shell .template-card-description,
-  .app-shell .template-card-badge {
-    display: none !important;
-  }
-
-  .app-shell .template-card-title {
-    font-family: var(--m-display);
-    font-size: 19px;
-    line-height: 1.05;
-    letter-spacing: .3px;
-    text-transform: uppercase;
-    color: var(--m-ink);
-  }
-
-  .app-shell .template-card-footer {
-    min-height: 0;
-    margin: 0;
-  }
-
-  .app-shell .template-card-action { min-height: 42px; font-size: 14px; }
 }
 
 /* ═════════════════════════════════════════════════════════════
@@ -474,110 +367,9 @@
 }
 
 /* ═════════════════════════════════════════════════════════════
-   CANDIDATURES — écran verrouillé compact, tableau lisible
+   CANDIDATURES — tableau lisible
    ═════════════════════════════════════════════════════════════ */
 @media (max-width: 760px) {
-  .app-shell .cv-lock-page {
-    padding: 0 14px 28px;
-  }
-
-  .app-shell .cv-lock-tape {
-    height: 64px;
-    margin: 0 -14px;
-  }
-
-  .app-shell .cv-lock-tape-track {
-    top: 16px;
-    padding: 6px 0;
-    border-block-width: 5px;
-    font-size: 17px;
-  }
-
-  /* Cadenas réduit, posé à côté du titre plutôt qu'au-dessus */
-  .app-shell .cv-lock-hero {
-    grid-template-columns: 92px minmax(0, 1fr) !important;
-    gap: 16px !important;
-    align-items: center;
-    padding: 12px 0 22px !important;
-    text-align: left !important;
-  }
-
-  .app-shell .cv-lock-padlock {
-    width: 92px !important;
-    filter: drop-shadow(0 12px 14px rgba(11, 19, 32, 0.3));
-  }
-
-  .app-shell .cv-lock-stamp {
-    right: -10px;
-    bottom: 6px;
-    padding: 2px 6px;
-    border-width: 2px;
-    font-size: 11px;
-    letter-spacing: 1px;
-  }
-
-  .app-shell .cv-lock-copy .mission-typed {
-    font-size: 12px !important;
-  }
-
-  .app-shell .cv-lock-copy .mission-display {
-    font-size: 30px !important;
-  }
-
-  .app-shell .cv-lock-lead {
-    grid-column: 1 / -1;
-    margin-top: 10px;
-    font-size: 15px;
-    line-height: 1.5;
-  }
-
-  .app-shell .cv-lock-picker-head {
-    margin-bottom: 18px;
-  }
-
-  .app-shell .cv-lock-picker-head h2 {
-    font-size: 26px;
-  }
-
-  .app-shell .cv-lock-card {
-    padding: 24px 16px 20px !important;
-    rotate: 0deg;
-  }
-
-  .app-shell .cv-lock-card-id h3 {
-    font-size: 20px;
-  }
-
-  .app-shell .cv-lock-status {
-    font-size: 15px;
-  }
-
-  .app-shell .cv-lock-progress {
-    margin: 16px 0 14px;
-  }
-
-  .app-shell .cv-lock-checks li {
-    font-size: 14px;
-  }
-
-  .app-shell .cv-lock-actions {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    margin-top: 20px;
-  }
-
-  .app-shell .cv-lock-select,
-  .app-shell .cv-lock-edit {
-    justify-content: center;
-    min-height: 50px;
-  }
-
-  /* CV incomplet : l'action utile (« Compléter ce CV ») passe en premier */
-  .app-shell .cv-lock-actions:has(.cv-lock-select[aria-disabled="true"]) .cv-lock-edit {
-    order: -1;
-  }
-
   /* Espace candidatures déverrouillé */
   .app-shell .applications-page {
     padding: 16px 14px 28px !important;
@@ -772,20 +564,6 @@
     border: 1px solid var(--m-line-strong) !important;
     color: var(--m-ink) !important;
     background: var(--m-yellow) !important;
-  }
-}
-
-@media (max-width: 380px) {
-  .app-shell .cv-lock-hero {
-    grid-template-columns: 76px minmax(0, 1fr) !important;
-  }
-
-  .app-shell .cv-lock-padlock {
-    width: 76px !important;
-  }
-
-  .app-shell .cv-lock-copy .mission-display {
-    font-size: 26px !important;
   }
 }
 

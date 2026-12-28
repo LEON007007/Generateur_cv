@@ -1,10 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useCVStore } from '../../models/cvStore'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react'
+import AppDialog from '../components/AppDialog'
 import GamePromo from '../components/GamePromo'
 import { useTemplateCatalog } from '../../controllers/templateSettingsController'
 import { TEMPLATE_PREVIEWS } from '../../models/templateCatalog'
+import '../styles/templates.css'
 
 const TemplateThumbnail = ({ id, accentColor }) => {
   // Determine layout based on template ID
@@ -125,25 +127,16 @@ const TemplateThumbnail = ({ id, accentColor }) => {
   );
 };
 
-const templatePreviewPaths = TEMPLATE_PREVIEWS
+const previewOf = (id) => TEMPLATE_PREVIEWS[id] || TEMPLATE_PREVIEWS['Le Polyvalent Pro-Afrique']
 
-const TemplateCard = ({ id, title, category, description, badge, accentColor = '#1B3041', onClick, isSelected }) => {
-  const previewPath = templatePreviewPaths[id] || templatePreviewPaths['Le Polyvalent Pro-Afrique']
-
-  return (
-    <button
-      type="button"
-      className={`template-card${isSelected ? ' is-selected' : ''}`}
-      style={{ '--template-accent': accentColor }}
-      onClick={onClick}
-      aria-pressed={isSelected}
-      aria-label={`${title}, ${category}${isSelected ? ', modèle sélectionné' : ''}`}
-    >
-      <span className="template-card-preview" aria-hidden="true">
+const TemplateCard = ({ template: { id, title, description, badge, accentColor = '#1B3041' }, isSelected, onOpen, onUse }) => (
+  <article className="template-card" style={{ '--template-accent': accentColor }}>
+    <button type="button" className="template-card-preview" onClick={onOpen}>
+      <span className="template-card-sheet">
         <img
           className="template-card-image"
-          src={previewPath}
-          alt=""
+          src={previewOf(id)}
+          alt={title}
           loading="lazy"
           decoding="async"
           onError={(event) => {
@@ -154,18 +147,80 @@ const TemplateCard = ({ id, title, category, description, badge, accentColor = '
         <span className="template-card-fallback" hidden>
           <TemplateThumbnail id={id} accentColor={accentColor} />
         </span>
-        {isSelected && <span className="template-card-chosen"><Check size={18} strokeWidth={3} /> Votre modèle</span>}
       </span>
-      <span className="template-card-info">
-        <span className="template-card-category">{category}</span>
-        <span className="template-card-title">{title}</span>
-        <span className="template-card-description">{description}</span>
-        <span className="template-card-footer">
-          {badge && <span className="template-card-badge">{badge}</span>}
-          <span className="template-card-action">{isSelected ? 'Continuer' : 'Utiliser ce modèle'}</span>
-        </span>
-      </span>
+      {isSelected && <span className="template-card-chosen"><Check size={16} strokeWidth={3} aria-hidden="true" /> Votre modèle</span>}
+      <span className="template-card-zoom"><Maximize2 size={14} strokeWidth={2.4} aria-hidden="true" /> Voir en grand</span>
     </button>
+    <div className="template-card-info">
+      <div className="template-card-text">
+        <h2 className="template-card-title">{title}{badge && <span className="template-card-badge">{badge}</span>}</h2>
+        <p className="template-card-description">{description}</p>
+      </div>
+      <button type="button" className="app-btn template-card-action" onClick={onUse}>{isSelected ? 'Continuer' : 'Utiliser ce modèle'}</button>
+    </div>
+  </article>
+)
+
+/** Les CV en plein écran, l'un à côté de l'autre : le doigt, les flèches ou le clavier passent au suivant ; un appui montre la page de près. */
+function TemplateViewer({ templates, startIndex, selectedTemplate, onUse, onClose }) {
+  const track = useRef(null)
+  const [index, setIndex] = useState(startIndex)
+  const [isCloseUp, setIsCloseUp] = useState(false)
+  const template = templates[index]
+
+  const show = (next, behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') => {
+    const page = track.current.children[next]
+    if (page) track.current.scrollTo({ left: page.offsetLeft - (track.current.clientWidth - page.offsetWidth) / 2, behavior })
+  }
+  useLayoutEffect(() => { show(startIndex, 'instant') }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (isCloseUp) return undefined // les flèches parcourent alors la page
+    const onKey = (event) => {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+      if (step) { event.preventDefault(); show(index + step) }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [index, isCloseUp])
+
+  const onScroll = () => {
+    const middle = track.current.scrollLeft + track.current.clientWidth / 2
+    const distance = (page) => Math.abs(page.offsetLeft + page.offsetWidth / 2 - middle)
+    const pages = [...track.current.children]
+    setIndex(pages.indexOf(pages.reduce((best, page) => (distance(page) < distance(best) ? page : best))))
+  }
+
+  return (
+    <AppDialog
+      size="viewer"
+      title={template.title}
+      onClose={onClose}
+      footer={(
+        <>
+          <p className="template-viewer-about">{template.description}</p>
+          <button type="button" className="app-btn template-viewer-step" onClick={() => show(index - 1)} disabled={index === 0} aria-label="Modèle précédent"><ChevronLeft size={20} aria-hidden="true" /></button>
+          <button type="button" className="app-btn app-btn--yellow" data-autofocus onClick={() => onUse(template)}>{template.id === selectedTemplate ? 'Continuer' : 'Utiliser ce modèle'}</button>
+          <button type="button" className="app-btn template-viewer-step" onClick={() => show(index + 1)} disabled={index === templates.length - 1} aria-label="Modèle suivant"><ChevronRight size={20} aria-hidden="true" /></button>
+        </>
+      )}
+    >
+      <div className="template-viewer" style={{ '--template-accent': template.accentColor || '#1B3041' }}>
+        <div className="template-viewer-track" ref={track} onScroll={onScroll}>
+          {templates.map(({ id, title }, position) => (
+            <button key={id} type="button" className="template-viewer-page" tabIndex={position === index ? 0 : -1} onClick={() => (position === index ? setIsCloseUp(true) : show(position))}>
+              <img src={previewOf(id)} alt={title} loading="lazy" decoding="async" />
+            </button>
+          ))}
+        </div>
+        <p className="template-viewer-count" aria-live="polite">{index + 1} / {templates.length}</p>
+        {isCloseUp && (
+          <div className="template-viewer-close-up">
+            <button type="button" onClick={() => setIsCloseUp(false)}><img src={previewOf(template.id)} alt="Revenir à la page entière" /></button>
+          </div>
+        )}
+      </div>
+    </AppDialog>
   )
 }
 
@@ -189,14 +244,14 @@ function CategoryList({ categories, value, onChange }) {
     <div className={`category-list${isOpen ? ' is-open' : ''}`} ref={box}>
       <button type="button" ref={button} className="category-list-button" aria-expanded={isOpen} aria-controls="category-list-options" onClick={() => setIsOpen(!isOpen)}>
         <span><small>Catégorie</small>{current.label}</span>
-        <ChevronDown size={22} aria-hidden="true" />
+        <ChevronDown size={20} aria-hidden="true" />
       </button>
       {isOpen && (
         <ul id="category-list-options">
           {categories.map((category) => (
             <li key={category.value}>
               <button type="button" aria-pressed={category.value === value} onClick={() => { onChange(category.value); setIsOpen(false); button.current?.focus() }}>
-                <span className="category-list-check" aria-hidden="true">{category.value === value && <Check size={15} strokeWidth={3} />}</span>
+                <span className="category-list-check" aria-hidden="true">{category.value === value && <Check size={18} strokeWidth={3} />}</span>
                 {category.label}
                 <span className="category-list-count">{category.count}<span className="sr-only"> modèles</span></span>
               </button>
@@ -227,6 +282,10 @@ export default function Templates() {
     ? templatesList
     : templatesList.filter(t => t.category === filterCategory)
 
+  // Le modèle vu en grand est dans l'adresse : « retour » sur le téléphone referme, sans quitter la page.
+  const [params, setParams] = useSearchParams()
+  const viewedIndex = filteredTemplates.findIndex((template) => template.id === params.get('voir'))
+
   const handleSelectTemplate = (tpl) => {
     setSelectedTemplate(tpl.id)
     if (tpl.accentColor) {
@@ -239,10 +298,9 @@ export default function Templates() {
     <section className="templates-page" aria-labelledby="templates-heading">
       <header className="templates-heading">
         <div>
-          <p className="templates-eyebrow">MODÈLES DE CV</p>
           {/* Espace insécable : sur téléphone, le titre tient toujours en deux lignes. */}
           <h1 id="templates-heading">Choisissez un{'\u00a0'}<span>modèle</span></h1>
-          <p className="templates-intro">Sélectionnez une mise en page, puis personnalisez votre CV.</p>
+          <p className="templates-intro">Touchez un CV pour le voir en grand.</p>
         </div>
         <div className="templates-heading-side">
           <GamePromo />
@@ -253,8 +311,7 @@ export default function Templates() {
       </header>
 
       <section className="templates-catalog" aria-label="Catalogue de modèles">
-        <p className="templates-filter-label" id="templates-filter-label">Filtrer par catégorie</p>
-        <div className="templates-filter templates-filter-desktop" role="group" aria-labelledby="templates-filter-label">
+        <div className="templates-filter templates-filter-desktop" role="group" aria-label="Filtrer par catégorie">
           {categories.map(cat => (
             <button
               key={cat.value}
@@ -271,24 +328,30 @@ export default function Templates() {
 
         {filteredTemplates.length > 0 ? (
           <div className="templates-grid" aria-live="polite">
-        {filteredTemplates.map(template => (
-          <TemplateCard
-            key={template.id}
-            id={template.id}
-            title={template.title}
-            category={template.category}
-            description={template.description}
-            badge={template.badge}
-            accentColor={template.accentColor}
-            isSelected={selectedTemplate === template.id}
-            onClick={() => handleSelectTemplate(template)}
-          />
-        ))}
+            {filteredTemplates.map((template) => (
+              <TemplateCard
+                key={template.id}
+                template={template}
+                isSelected={selectedTemplate === template.id}
+                onOpen={() => setParams({ voir: template.id })}
+                onUse={() => handleSelectTemplate(template)}
+              />
+            ))}
           </div>
         ) : (
           <p className="templates-empty-state" role="status">Aucun modèle ne correspond à cette catégorie.</p>
         )}
       </section>
+
+      {viewedIndex >= 0 && (
+        <TemplateViewer
+          templates={filteredTemplates}
+          startIndex={viewedIndex}
+          selectedTemplate={selectedTemplate}
+          onUse={handleSelectTemplate}
+          onClose={() => setParams({}, { replace: true })}
+        />
+      )}
     </section>
   )
 }

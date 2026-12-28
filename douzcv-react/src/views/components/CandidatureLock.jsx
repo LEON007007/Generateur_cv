@@ -1,160 +1,75 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, X, PencilLine, FileText, ArrowRight, Files, Loader2 } from 'lucide-react'
+import { Check, Loader2, PencilLine } from 'lucide-react'
 import { getCvCompleteness } from '../../controllers/cvCompletenessController'
+import CvThumbnail from './CvThumbnail'
 
-// Carte d'un CV de « Mes CV » : progression et bouton de sélection.
-function CvChoice({ savedCv, disabled, onSelect, onShake }) {
-  const completeness = getCvCompleteness(savedCv.cv)
-  const info = savedCv.cv.personalInfo || {}
-  const displayName = `${info.firstName || ''} ${info.lastName || ''}`.trim() || 'CV sans nom'
+/** Un CV de « Mes CV » : son aperçu, son nom, puis « Utiliser ce CV » ou ce qu'il reste à remplir. */
+function CvChoice({ savedCv, disabled, isBusy, onSelect }) {
+  const { complete, percent, checks } = getCvCompleteness(savedCv.cv)
+  const { firstName, lastName, title } = savedCv.cv.personalInfo || {}
 
   return (
-    <article className={`cv-lock-card${completeness.complete ? ' is-ready' : ''}`}>
-      <span className="cv-lock-pin" aria-hidden="true" />
-      <div className="cv-lock-card-top">
-        <span className="cv-lock-card-icon" aria-hidden="true"><FileText size={22} /></span>
-        <div className="cv-lock-card-id">
-          <h3>{savedCv.title}</h3>
-          <p>{displayName} · {info.title || 'Titre professionnel à préciser'} · modèle {savedCv.cv.selectedTemplate}</p>
-        </div>
-        <span className={`cv-lock-status${completeness.complete ? ' is-ready' : ''}`}>
-          {completeness.complete ? 'COMPLET' : `${completeness.percent} %`}
+    <article className="cv-lock-card">
+      <div className="cv-lock-thumb"><CvThumbnail cv={savedCv.cv} /></div>
+      <div className="cv-lock-text">
+        <h2 translate="no">{savedCv.title}</h2>
+        <p translate="no">{[`${firstName || ''} ${lastName || ''}`.trim(), title].filter(Boolean).join(' · ')}</p>
+        <span className={`cv-lock-state${complete ? ' is-ready' : ''}`}>
+          {complete ? <><Check size={14} strokeWidth={3} aria-hidden="true" /> CV complet</> : `Rempli à ${percent} %`}
         </span>
-      </div>
-
-      <div className="cv-lock-progress" role="progressbar" aria-label={`Progression de ${savedCv.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={completeness.percent}>
-        <span style={{ width: `${completeness.percent}%` }} />
-      </div>
-
-      {!completeness.complete && (
-        <ul className="cv-lock-checks">
-          {completeness.checks.map((check) => (
-            <li key={check.id} className={check.ok ? 'is-ok' : 'is-missing'}>
-              {check.ok ? <Check size={15} aria-hidden="true" /> : <X size={15} aria-hidden="true" />}
-              <span>{check.label}</span>
-              <span className="sr-only">{check.ok ? ' : complété' : ' : manquant'}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="cv-lock-actions">
-        <button
-          type="button"
-          className="cv-lock-select"
-          onClick={() => (completeness.complete ? onSelect(savedCv) : onShake())}
-          aria-disabled={!completeness.complete}
-          disabled={disabled}
-        >
-          {completeness.complete ? 'Utiliser ce CV' : 'CV incomplet'} <ArrowRight size={17} aria-hidden="true" />
-        </button>
-        {!completeness.complete && (
-          <Link to="/mes-cv" className="cv-lock-edit"><PencilLine size={16} aria-hidden="true" />Compléter dans Mes CV</Link>
+        {!complete && (
+          <div className="cv-lock-missing">
+            <p>Il manque :</p>
+            <ul>{checks.filter((check) => !check.ok).map((check) => <li key={check.id}>{check.label}</li>)}</ul>
+          </div>
         )}
       </div>
+      {complete
+        ? <button type="button" className="app-btn app-btn--yellow" onClick={() => onSelect(savedCv)} disabled={disabled}>{isBusy ? <><Loader2 size={17} className="spin-animate" aria-hidden="true" /> Un instant…</> : 'Utiliser ce CV'}</button>
+        : <Link to="/mes-cv" className="app-btn"><PencilLine size={16} aria-hidden="true" /> Compléter ce CV</Link>}
     </article>
   )
 }
 
 /**
- * Écran verrouillé de l'espace Candidatures : l'utilisateur choisit un CV complet dans Mes CV.
+ * Écran d'entrée de l'espace Candidatures, tant qu'aucun CV de Mes CV n'est choisi.
  * savedCvs : liste de Mes CV (null pendant le chargement).
  */
 export default function CandidatureLock({ savedCvs, error, onSelect }) {
-  const [isUnlocking, setIsUnlocking] = useState(false)
-  const [isShaking, setIsShaking] = useState(false)
-  const readyCount = (savedCvs || []).filter((savedCv) => getCvCompleteness(savedCv.cv).complete).length
-  const isOpen = readyCount > 0 || isUnlocking
-  const tapeText = isOpen
-    ? 'ACCÈS AUTORISÉ ● CV COMPLET DISPONIBLE ● ACCÈS AUTORISÉ ● CV COMPLET DISPONIBLE ● ACCÈS AUTORISÉ ● CV COMPLET DISPONIBLE ●'
-    : 'ACCÈS RESTREINT ● CV COMPLET EXIGÉ ● ACCÈS RESTREINT ● CV COMPLET EXIGÉ ● ACCÈS RESTREINT ● CV COMPLET EXIGÉ ●'
+  const [busyId, setBusyId] = useState(null)
+  const isReady = (savedCvs || []).some((savedCv) => getCvCompleteness(savedCv.cv).complete)
 
-  const shake = () => {
-    setIsShaking(true)
-    window.setTimeout(() => setIsShaking(false), 600)
-  }
-
-  const handleSelect = (savedCv) => {
-    setIsUnlocking(true)
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    window.setTimeout(async () => {
-      const ok = await onSelect(savedCv)
-      if (!ok) setIsUnlocking(false)
-    }, reduceMotion ? 0 : 900)
+  const handleSelect = async (savedCv) => {
+    setBusyId(savedCv.id)
+    if (!await onSelect(savedCv)) setBusyId(null)
   }
 
   return (
     <main className="cv-lock-page" aria-labelledby="cv-lock-title">
-      <div className={`cv-lock-tape${isOpen ? ' is-open' : ''}`} aria-hidden="true">
-        <div className="cv-lock-tape-track">
-          <span>{tapeText}</span>
-          <span>{tapeText}</span>
-        </div>
-      </div>
+      <header className="cv-lock-hero">
+        <svg className="cv-lock-icon" viewBox="0 0 64 72" aria-hidden="true">
+          <path d="M18 34V22a14 14 0 0 1 28 0v12" fill="none" stroke="#0B1320" strokeWidth="6" strokeLinecap="round" />
+          <rect x="6" y="30" width="52" height="38" rx="11" fill="#FFE14D" />
+          <circle cx="32" cy="46" r="4.5" fill="#0B1320" />
+          <path d="M32 47v8" stroke="#0B1320" strokeWidth="4.5" strokeLinecap="round" />
+        </svg>
+        <h1 id="cv-lock-title">{savedCvs && !isReady ? 'Il vous faut d’abord un CV complet' : 'Choisissez le CV qui postule'}</h1>
+        <p>{savedCvs && !isReady ? 'Dès qu’un de vos CV est complet, les offres et vos candidatures s’ouvrent ici.' : 'Il sera joint à vos candidatures. Vous pourrez en changer quand vous voulez.'}</p>
+      </header>
 
-      <section className="cv-lock-hero">
-        <div className={`cv-lock-padlock${isOpen ? ' is-open' : ''}${isUnlocking ? ' is-unlocking' : ''}${isShaking ? ' is-shaking' : ''}`} aria-hidden="true">
-          <svg viewBox="0 0 200 240" className="cv-lock-svg">
-            <path className="cv-lock-shackle" d="M52 112V76a48 48 0 0 1 96 0v36" fill="none" stroke="#0B1320" strokeWidth="22" strokeLinecap="round" />
-            <path className="cv-lock-shackle-shine" d="M52 112V76a48 48 0 0 1 96 0v36" fill="none" stroke="#FFE14D" strokeWidth="8" strokeLinecap="round" />
-            <rect className="cv-lock-body" x="18" y="104" width="164" height="128" rx="22" fill="#0B1320" />
-            <rect className="cv-lock-stitch" x="30" y="116" width="140" height="104" rx="14" fill="none" stroke="#FFE14D" strokeWidth="3" strokeDasharray="8 7" />
-            <circle className="cv-lock-keyhole" cx="100" cy="158" r="17" fill="#FFE14D" />
-            <path className="cv-lock-keyhole" d="M93 168h14l-4 30h-6z" fill="#FFE14D" />
-          </svg>
-          <span className="cv-lock-stamp">{isOpen ? 'DÉBLOQUÉ' : 'VERROUILLÉ'}</span>
-        </div>
-
-        <div className="cv-lock-copy">
-          {isOpen ? (
-            <>
-              <p className="mission-typed">Espace candidatures · accès autorisé</p>
-              <h1 id="cv-lock-title" className="mission-display">Choisis le CV <mark className="is-open">qui postule.</mark></h1>
-              <p className="cv-lock-lead">
-                Sélectionne dans Mes CV le CV joint à tes candidatures. Tu pourras en changer à tout moment.
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="mission-typed">Espace candidatures · accès restreint</p>
-              <h1 id="cv-lock-title" className="mission-display">Choisis d’abord <mark>un CV complet.</mark></h1>
-              <p className="cv-lock-lead">
-                Les offres et le suivi de tes candidatures s’appuient sur un CV de Mes CV. Enregistre un CV complet pour ouvrir cet espace.
-              </p>
-            </>
-          )}
-        </div>
-      </section>
-
-      <section className="cv-lock-picker" aria-labelledby="cv-lock-picker-title">
-        <div className="cv-lock-picker-head">
-          <h2 id="cv-lock-picker-title">Mes CV</h2>
-          <span>
-            {savedCvs === null ? 'Chargement…' : readyCount ? `${readyCount} CV prêt${readyCount > 1 ? 's' : ''}` : 'Aucun CV complet pour l’instant'}
-          </span>
-        </div>
-
-        {error && <p className="cv-lock-hint" role="alert">{error}</p>}
-
+      <section className="cv-lock-picker" aria-label="Mes CV">
+        {error && <p className="cv-lock-error" role="alert">{error}</p>}
         {savedCvs === null ? (
-          <p className="cv-lock-lead" role="status"><Loader2 size={16} className="spin-animate" /> Chargement de vos CV…</p>
+          <p className="cv-lock-empty" role="status"><Loader2 size={18} className="spin-animate" aria-hidden="true" /> Chargement de vos CV…</p>
         ) : savedCvs.length === 0 ? (
-          <article className="cv-lock-card">
-            <div className="cv-lock-card-top">
-              <span className="cv-lock-card-icon" aria-hidden="true"><Files size={22} /></span>
-              <div className="cv-lock-card-id">
-                <h3>Aucun CV dans Mes CV</h3>
-                <p>Remplis ton CV dans l’éditeur, puis clique sur « Enregistrer ».</p>
-              </div>
-            </div>
-            <div className="cv-lock-actions">
-              <Link to="/editeur" className="cv-lock-select"><PencilLine size={16} aria-hidden="true" /> Ouvrir l’éditeur</Link>
-            </div>
-          </article>
+          <div className="cv-lock-empty">
+            <p>Vous n’avez pas encore de CV enregistré. Remplissez-le dans l’éditeur, puis touchez « Enregistrer ».</p>
+            <Link to="/editeur" className="app-btn app-btn--yellow"><PencilLine size={16} aria-hidden="true" /> Ouvrir l’éditeur</Link>
+          </div>
         ) : (
           savedCvs.map((savedCv) => (
-            <CvChoice key={savedCv.id} savedCv={savedCv} disabled={isUnlocking} onSelect={handleSelect} onShake={shake} />
+            <CvChoice key={savedCv.id} savedCv={savedCv} disabled={busyId !== null} isBusy={busyId === savedCv.id} onSelect={handleSelect} />
           ))
         )}
       </section>

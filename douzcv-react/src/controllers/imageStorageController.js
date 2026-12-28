@@ -17,9 +17,9 @@ function loadImage(src) {
   })
 }
 
-// Redimensionne la photo (800 px max) et la convertit en JPEG : fichier léger et format accepté.
-async function avatarToBlob(dataUrl) {
-  const image = await loadImage(dataUrl)
+// Redimensionne la photo (800 px max) et la convertit en JPEG : fichier léger et format accepté. source : data URL ou blob URL.
+export async function avatarToBlob(source) {
+  const image = await loadImage(source)
   const scale = Math.min(1, AVATAR_MAX_SIZE_PX / Math.max(image.width, image.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(image.width * scale)

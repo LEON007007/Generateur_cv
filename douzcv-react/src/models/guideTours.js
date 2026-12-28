@@ -224,7 +224,7 @@ const COVER_LETTER = {
     {
       pose: 'bravo',
       title: 'Signe et télécharge',
-      text: 'Dessine ta signature, puis touche « Télécharger PDF ». Ta lettre est prête.'
+      text: 'Dessine ta signature, puis touche « Télécharger », en PDF ou en Word. Ta lettre est prête.'
     }
   ]
 }

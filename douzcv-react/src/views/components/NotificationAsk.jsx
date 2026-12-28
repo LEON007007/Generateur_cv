@@ -17,7 +17,11 @@ function isBusy() {
     /^(INPUT|TEXTAREA|SELECT)$/.test(field?.tagName) || field?.isContentEditable
 }
 
-/** Carte qui demande l'accès aux notifications : à chaque visite, puis toutes les 3 minutes, jusqu'à l'accord. Jamais si le compte les reçoit déjà, ici ou sur un autre appareil. */
+/**
+ * Carte qui demande l'accès aux notifications : à chaque visite, puis toutes les 3 minutes, jusqu'à l'accord.
+ * Le compte les reçoit déjà ailleurs : on ne demande plus que dans l'application installée, une fois par visite
+ * (chaque appareil a besoin de son propre accord : sans lui, le téléphone reste muet quand l'ordinateur sonne).
+ */
 export default function NotificationAsk() {
   const { user } = useUser()
   const userId = user?.id
@@ -28,6 +32,7 @@ export default function NotificationAsk() {
   const [error, setError] = useState('')
   const [leaving, setLeaving] = useState(false)
   const [mayAsk, setMayAsk] = useState(false)
+  const [elsewhere, setElsewhere] = useState(false) // un autre appareil du compte est déjà prévenu
 
   // Application installée : noté dans le compte, pour que la carte d'installation (pwa-install.js) ne revienne sur aucun appareil ni navigateur.
   useEffect(() => {
@@ -36,7 +41,7 @@ export default function NotificationAsk() {
   }, [user])
 
   useEffect(() => {
-    if (userId && hydrated) alreadyNotified(userId).then((already) => setMayAsk(!already), () => {})
+    if (userId && hydrated) alreadyNotified(userId).then((already) => { setElsewhere(already); setMayAsk(!already || isInstalled()) }, () => {})
   }, [userId, hydrated])
 
   // Bouton « Activer sur cet appareil » des Paramètres.
@@ -68,7 +73,7 @@ export default function NotificationAsk() {
     setLeaving(true)
     window.setTimeout(() => { setStep(''); setLeaving(false) }, LEAVE_MS)
   }
-  const later = (nextVisit) => { askPushLater(nextVisit); close() }
+  const later = (nextVisit = elsewhere) => { askPushLater(nextVisit); close() }
 
   useEffect(() => {
     if (step !== 'done') return undefined

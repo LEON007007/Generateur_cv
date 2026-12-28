@@ -70,6 +70,3 @@
 @media (prefers-reduced-motion: reduce) {
   .game-promo-arrow, .game-promo-button, .game-dialog-avatar, .game-dialog-bubble, .game-dialog-actions.is-ready .game-dialog-play { animation: none; }
 }
-
-/* Colonne droite de l’en-tête des modèles : bouton JOUER puis le nombre de modèles. */
-.templates-heading-side { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }

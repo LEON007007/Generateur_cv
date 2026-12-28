@@ -100,9 +100,9 @@
   z-index: 250;
   width: 384px;
   padding: 20px;
-  border: 2px solid var(--m-ink);
+  border: 1px solid var(--m-line);
   border-radius: 22px;
-  background: var(--m-yellow);
+  background: #FFFFFF;
   box-shadow: 0 24px 50px -18px rgba(11, 19, 32, .55);
   color: var(--m-ink);
   transition: transform .32s cubic-bezier(.32, .72, 0, 1), opacity .2s ease-out;
@@ -113,7 +113,7 @@
 .push-ask p { margin: 6px 0 0; font-size: 15.5px; line-height: 1.45; }
 
 /* Exemple : ce que la personne recevra, dessiné comme sur un écran verrouillé. */
-.push-ask-sample { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 10px 14px 10px 10px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 6px 16px -8px rgba(11, 19, 32, .4); }
+.push-ask-sample { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 10px 14px 10px 10px; border-radius: 14px; background: #F6F5F1; }
 .push-ask-sample img { flex: none; border-radius: 10px; }
 .push-ask .push-ask-sample p { min-width: 0; margin: 0; color: var(--m-ink-soft); font-size: 13.5px; line-height: 1.35; }
 .push-ask-sample strong { display: block; color: var(--m-ink); font-size: 14px; }
@@ -123,7 +123,7 @@
 .push-ask-actions button { min-height: 48px; border: 0; border-radius: 99px; font: inherit; cursor: pointer; }
 .push-ask-actions button:focus-visible { outline: 3px solid var(--m-ink); outline-offset: 3px; }
 .push-ask-actions button:disabled { cursor: progress; }
-.push-ask-actions .push-ask-yes { display: inline-flex; flex: 4 0 auto; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; background: var(--m-ink); color: #FFFFFF; font-size: 15.5px; font-weight: 700; white-space: nowrap; transition: transform .14s ease-out; }
+.push-ask-actions .push-ask-yes { display: inline-flex; flex: 4 0 auto; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; background: var(--m-yellow); color: var(--m-ink); font-size: 15.5px; font-weight: 700; white-space: nowrap; transition: transform .14s ease-out; }
 .push-ask-yes:active { transform: scale(.97); }
 .push-ask-actions .push-ask-later { flex: 1 0 auto; padding: 0 10px; background: none; color: var(--m-ink); font-size: 15px; font-weight: 600; }
 @media (hover: hover) and (pointer: fine) { .push-ask-later:hover { text-decoration: underline; text-underline-offset: 3px; } }

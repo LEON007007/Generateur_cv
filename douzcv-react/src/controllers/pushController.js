@@ -18,7 +18,7 @@ export function pushState(userId) {
   return Notification.permission === 'denied' ? 'blocked' : 'ask'
 }
 
-/** Le compte reçoit déjà les notifications quelque part : on ne redemande pas ailleurs (Paramètres permet d'ajouter un appareil). Dans le doute, on ne demande pas. */
+/** Le compte reçoit déjà les notifications sur un appareil, peut-être un autre que celui-ci (voir NotificationAsk). Dans le doute, oui. */
 export async function alreadyNotified(userId) {
   const { data, error } = await getSupabase().from('push_subscriptions').select('endpoint').eq('user_id', userId).limit(1)
   return Boolean(error || data.length)

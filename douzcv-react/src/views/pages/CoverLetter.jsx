@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Download, Loader2, CheckCircle2, AlertCircle, Edit3, Eye } from 'lucide-react'
+import { ArrowLeft, Download, Loader2, CheckCircle2, AlertCircle, ChevronRight, Edit3, Eye, FileText, FileType } from 'lucide-react'
+import { saveAs } from 'file-saver'
 import { useCVStore } from '../../models/cvStore'
+import AppDialog from '../components/AppDialog'
 import CoverLetterPreview from '../components/CoverLetterPreview'
 import SignaturePad from '../components/SignaturePad'
 import AiLogo from '../components/AiLogo'
@@ -14,11 +16,62 @@ import {
   generateClosingFormula
 } from '../../controllers/coverLetterController'
 import { exportPreviewToPdf } from '../../controllers/pdfExportController'
+import { generateLetterDocx } from '../../controllers/letterDocxController'
 import { COVER_LETTER_TEMPLATES, getCoverLetterTemplate } from '../../models/coverLetterTemplates'
 import { documentName } from '../../models/documentName'
 
-function getLetterFilename(personalInfo, guestUser) {
-  return `${documentName('Lettre', { guestUser, personalInfo })}.pdf`
+const FORMATS = [
+  { id: 'pdf', name: 'PDF', help: 'Pour envoyer : la mise en page ne bouge pas.', icon: FileText },
+  { id: 'docx', name: 'Word', help: 'Pour changer le texte plus tard.', icon: FileType }
+]
+
+/** Choix du format, puis téléchargement. `onDownload(format)` échoue avec un message lisible. */
+function DownloadDialog({ isEmpty, onDownload, onWrite, onClose }) {
+  const [busy, setBusy] = React.useState('')
+  const [done, setDone] = React.useState('')
+  const [error, setError] = React.useState('')
+
+  const download = async (format) => {
+    setBusy(format)
+    setDone('')
+    setError('')
+    try {
+      await onDownload(format)
+      setDone(format)
+    } catch (failure) {
+      setError(failure.message || 'Le téléchargement a échoué. Réessayez.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  if (isEmpty) {
+    return (
+      <AppDialog
+        title="Votre lettre est encore vide"
+        description="Écrivez-la, ou laissez l’IA la rédiger, puis revenez la télécharger."
+        onClose={onClose}
+        footer={<button type="button" className="app-btn app-btn--yellow" data-autofocus onClick={onWrite}>Écrire ma lettre</button>}
+      />
+    )
+  }
+  return (
+    <AppDialog title="Télécharger la lettre" description="Dans quel format la voulez-vous ?" onClose={onClose} busy={Boolean(busy)}>
+      <div className="letter-formats">
+        {FORMATS.map(({ id, name, help, icon: Icon }) => (
+          <button key={id} type="button" className={`letter-format letter-format--${id}`} onClick={() => download(id)} disabled={Boolean(busy)}>
+            <span className="letter-format-icon" aria-hidden="true"><Icon size={22} /></span>
+            <span className="letter-format-text"><strong translate="no">{name}</strong><span>{help}</span></span>
+            {busy === id
+              ? <Loader2 size={20} className="spin-animate" aria-hidden="true" />
+              : done === id ? <CheckCircle2 size={20} className="letter-format-done" aria-hidden="true" /> : <ChevronRight size={20} aria-hidden="true" />}
+          </button>
+        ))}
+      </div>
+      <p className="letter-formats-status" role="status">{busy ? 'Préparation du fichier…' : done && 'C’est fait : la lettre est dans vos téléchargements.'}</p>
+      {error && <p className="app-field-error" role="alert">{error}</p>}
+    </AppDialog>
+  )
 }
 
 const defaultMeta = {
@@ -56,7 +109,7 @@ export default function CoverLetter() {
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [isExporting, setIsExporting] = React.useState(false)
   const [error, setError] = React.useState('')
-  const [downloadSuccess, setDownloadSuccess] = React.useState(false)
+  const [isDownloadOpen, setIsDownloadOpen] = React.useState(false)
   const [mobileTab, setMobileTab] = React.useState('edit')
   const [isClosingBusy, setIsClosingBusy] = React.useState(false)
 
@@ -129,24 +182,17 @@ export default function CoverLetter() {
     }
   }
 
-  const handleExportPdf = async () => {
-    if (!structuredLetter.body?.trim()) {
-      setError('Rédigez ou générez le corps de la lettre avant l\'export PDF.')
+  const downloadLetter = async (format) => {
+    const filename = `${documentName('Lettre', { guestUser, personalInfo })}.${format}`
+    if (format === 'docx') {
+      saveAs(await generateLetterDocx({ letter: structuredLetter, personalInfo, letterTemplateId }), filename)
       return
     }
-
     setIsExporting(true)
-    setError('')
-
     try {
       // Laisse React afficher la version complète (suggestions appliquées) avant la capture.
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      const el = document.querySelector('.cover-letter-preview-container')
-      await exportPreviewToPdf(el, getLetterFilename(personalInfo, guestUser))
-      setDownloadSuccess(true)
-      setTimeout(() => setDownloadSuccess(false), 3500)
-    } catch (err) {
-      setError(err.message || 'Échec de l\'export PDF.')
+      await exportPreviewToPdf(document.querySelector('.cover-letter-preview-container'), filename)
     } finally {
       setIsExporting(false)
     }
@@ -173,13 +219,21 @@ export default function CoverLetter() {
           <Eye size={16} />
           Aperçu
         </button>
+        <button type="button" className="app-btn app-btn--yellow" onClick={() => setIsDownloadOpen(true)}>
+          <Download size={17} aria-hidden="true" /> Télécharger
+        </button>
       </div>
 
       <aside className="editor-left-panel cover-letter-tools">
-        <Link to="/editeur" className="cover-letter-back">
-          <ArrowLeft size={16} />
-          Éditeur CV
-        </Link>
+        <div className="cover-letter-top">
+          <Link to="/editeur" className="cover-letter-back">
+            <ArrowLeft size={16} />
+            Éditeur CV
+          </Link>
+          <button type="button" className="app-btn app-btn--yellow" onClick={() => setIsDownloadOpen(true)}>
+            <Download size={17} aria-hidden="true" /> Télécharger
+          </button>
+        </div>
 
         <h1 className="cover-letter-page-title">Lettre de motivation</h1>
         <p className="cover-letter-page-sub">
@@ -383,20 +437,8 @@ export default function CoverLetter() {
           </div>
         )}
 
-        <button
-          type="button"
-          className="btn-secondary cover-letter-btn-pdf"
-          onClick={handleExportPdf}
-          disabled={isExporting || !structuredLetter.body?.trim()}
-        >
-          {isExporting ? (
-            <Loader2 size={18} className="spin-animate" />
-          ) : downloadSuccess ? (
-            <CheckCircle2 size={18} />
-          ) : (
-            <Download size={18} />
-          )}
-          {downloadSuccess ? 'PDF enregistré' : 'Télécharger PDF'}
+        <button type="button" className="app-btn app-btn--yellow cover-letter-download" onClick={() => setIsDownloadOpen(true)}>
+          <Download size={18} aria-hidden="true" /> Télécharger la lettre
         </button>
       </aside>
 
@@ -410,6 +452,15 @@ export default function CoverLetter() {
           onUpdateField={handlePreviewUpdate}
         />
       </div>
+
+      {isDownloadOpen && (
+        <DownloadDialog
+          isEmpty={!structuredLetter.body?.trim()}
+          onDownload={downloadLetter}
+          onWrite={() => { setIsDownloadOpen(false); setMobileTab('edit') }}
+          onClose={() => setIsDownloadOpen(false)}
+        />
+      )}
     </div>
   )
 }

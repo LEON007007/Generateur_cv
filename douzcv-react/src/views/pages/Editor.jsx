@@ -20,7 +20,8 @@ import {
   Loader2,
   Upload,
   Download,
-  ArrowRight
+  ArrowRight,
+  FileText
 } from 'lucide-react'
 import { hasCvData, useCVStore } from '../../models/cvStore'
 import CVPreview from '../components/CVPreview'
@@ -920,10 +921,9 @@ export default function Editor() {
           </Accordion>
 
           <Link to="/lettre-motivation" className="letter-cta">
-            <span className="letter-cta-sheet" aria-hidden="true"><i /><i /><i /><i /><i /></span>
-            <strong>Et votre lettre de motivation&nbsp;?</strong>
-            <span className="letter-cta-text">L’IA l’écrit à partir de votre CV, dans le style <b>{selectedTemplate}</b>. Vous n’avez plus qu’à la relire.</span>
-            <span className="letter-cta-go">Rédiger ma lettre <ArrowRight size={20} strokeWidth={2.6} aria-hidden="true" /></span>
+            <span className="letter-cta-icon" aria-hidden="true"><FileText size={20} /></span>
+            <span className="letter-cta-text"><strong>Et votre lettre de motivation&nbsp;?</strong>L’IA l’écrit à partir de votre CV. Vous n’avez plus qu’à la relire.</span>
+            <span className="app-btn app-btn--yellow">Rédiger ma lettre <ArrowRight size={17} aria-hidden="true" /></span>
           </Link>
         </div>
 

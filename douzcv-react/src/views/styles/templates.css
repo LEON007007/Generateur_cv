@@ -1,0 +1,112 @@
+/* ─────────────────────────────────────────────────────────────
+   Page Modèles : fond blanc, fiches simples, et le CV en plein écran quand on le touche.
+   ───────────────────────────────────────────────────────────── */
+body:has(.templates-page) { background: #fff; }
+.templates-page { width: min(1360px, 100%); margin: 0 auto; padding: clamp(28px, 3.4vw, 48px) clamp(18px, 4vw, 56px) 80px; }
+.templates-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; margin-bottom: 26px; }
+.templates-heading h1 { margin: 0 0 10px; color: var(--m-ink); font-family: var(--m-display); font-size: clamp(36px, 3.6vw, 50px); font-weight: 400; letter-spacing: .4px; line-height: 1.12; text-transform: uppercase; }
+.templates-heading h1 span { padding: 0 .06em; background: linear-gradient(transparent 52%, var(--m-yellow) 52% 92%, transparent 92%); }
+.templates-intro { margin: 0; color: var(--m-ink-soft); font-size: 16px; line-height: 1.5; }
+.templates-heading-side { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+.templates-result-count { margin: 0; color: var(--m-ink-soft); font-size: 14px; white-space: nowrap; }
+.templates-result-count strong { color: var(--m-ink); }
+
+/* Catégories : boutons sur ordinateur, liste blanche sur téléphone. */
+.templates-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 30px; }
+.templates-filter-button { min-height: 44px; padding: 0 18px; border: 1px solid var(--m-line-strong); border-radius: 999px; color: var(--m-ink); background: #fff; font-size: 14px; font-weight: 700; cursor: pointer; transition: border-color .18s ease, background-color .18s ease; }
+.templates-filter-button:hover { border-color: var(--m-ink); }
+.templates-filter-button.is-active { border-color: transparent; background: var(--m-yellow); }
+.category-list { position: relative; z-index: 5; display: none; margin-bottom: 22px; }
+.category-list-button { display: flex; width: 100%; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 16px; border: 1px solid var(--m-line-strong); border-radius: 14px; color: var(--m-ink); background: #fff; font-size: 16px; font-weight: 700; text-align: left; }
+.category-list-button small { display: block; color: var(--m-ink-soft); font-size: 12.5px; font-weight: 500; }
+.category-list-button svg { flex: none; transition: rotate .2s ease; }
+.category-list.is-open .category-list-button svg { rotate: 180deg; }
+.category-list ul { position: absolute; top: calc(100% + 6px); right: 0; left: 0; margin: 0; padding: 6px; border: 1px solid var(--m-line); border-radius: 14px; background: #fff; box-shadow: 0 18px 40px -16px rgba(11, 19, 32, .35); list-style: none; }
+.category-list li button { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 10px; padding: 0 12px; border-radius: 10px; color: var(--m-ink); background: transparent; font-size: 15.5px; font-weight: 500; text-align: left; }
+.category-list li button[aria-pressed="true"] { background: #FFF6CC; font-weight: 700; }
+.category-list-check { display: grid; flex: none; width: 20px; place-items: center; color: #15803D; }
+.category-list-count { margin-left: auto; color: var(--m-ink-soft); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* 2 fiches par ligne sur tablette, 3 au plus sur ordinateur : en dessous de 300 px, le CV ne se lit plus. */
+.templates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(300px, 30%), 1fr)); gap: 38px 28px; }
+.templates-empty-state { padding: 28px; border: 1px dashed var(--m-line-strong); border-radius: 14px; color: var(--m-ink-soft); text-align: center; }
+
+/* Une fiche : la feuille posée sur un fond à la couleur du modèle. */
+.template-card { min-width: 0; }
+.template-card-preview { position: relative; display: block; width: 100%; aspect-ratio: 6 / 5; overflow: hidden; padding: 16px 16px 0; border-radius: 18px; background: color-mix(in srgb, var(--template-accent) 10%, #fff); cursor: zoom-in; }
+.template-card-sheet { display: block; height: 100%; overflow: hidden; border-radius: 5px 5px 0 0; background: #fff; box-shadow: 0 1px 2px rgba(11, 19, 32, .08), 0 14px 28px -12px rgba(11, 19, 32, .28); transition: translate .28s cubic-bezier(.23, 1, .32, 1); }
+/* L'image dépasse de la feuille : ses marges blanches (10 % de chaque côté) sont presque toutes coupées. */
+.template-card-image { display: block; width: 116%; max-width: none; margin: -7% 0 0 -8%; }
+.template-card-fallback, .template-card-fallback > div { width: 100%; height: 100%; }
+.template-card-chosen, .template-card-zoom { position: absolute; bottom: 12px; display: inline-flex; min-height: 34px; align-items: center; gap: 6px; padding: 0 13px; border-radius: 999px; color: var(--m-ink); background: #fff; box-shadow: 0 2px 10px rgba(11, 19, 32, .16); font-size: 13px; font-weight: 700; }
+.template-card-zoom { right: 12px; }
+.template-card-chosen { left: 12px; background: var(--m-yellow); }
+.template-card-info { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 14px 2px 0; }
+.template-card-text { min-width: 0; }
+.template-card-title { color: var(--m-ink); font-family: inherit; font-size: 17px; font-weight: 700; line-height: 1.3; }
+.template-card-badge { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; color: var(--template-accent); background: color-mix(in srgb, var(--template-accent) 10%, #fff); font-size: 12px; font-weight: 700; line-height: 1.5; vertical-align: 1px; }
+.template-card-description { margin: 3px 0 0; color: var(--m-ink-soft); font-size: 14px; line-height: 1.45; }
+.template-card-action { flex: none; }
+.template-card :is(.template-card-preview, .template-card-action):focus-visible { outline: 3px solid var(--m-yellow); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .template-card-preview:hover .template-card-sheet { translate: 0 -6px; }
+  .template-card-action:hover { background: var(--m-yellow); }
+}
+
+/* Défilement : la fiche se redresse en arrivant, le CV se déroule quand elle repart. Lié au doigt, sans JavaScript. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .template-card { view-timeline: --modele block; }
+    .template-card-preview { animation: modele-passe linear both; animation-timeline: --modele; }
+    .template-card-image { animation: modele-se-deroule linear both; animation-timeline: --modele; animation-range: exit 0% exit 100%; }
+  }
+}
+@keyframes modele-passe {
+  0% { transform: perspective(1100px) translateY(60px) rotateX(-24deg) scale(.88); animation-timing-function: ease-out; }
+  34%, 100% { transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1); }
+}
+@keyframes modele-se-deroule { to { transform: translateY(-32%); } }
+
+/* ── Le CV en plein écran : on passe d'un modèle à l'autre du doigt ───────── */
+.app-dialog-backdrop:has(> .app-dialog--viewer) { padding: 0; background: #fff; backdrop-filter: none; }
+.app-dialog--viewer { max-width: none; height: 100dvh; max-height: none; gap: 0; padding-bottom: 0; overflow: hidden; border: 0; border-radius: 0; background: #fff; box-shadow: none; }
+.app-dialog--viewer .app-dialog-header { background: #fff; }
+.app-dialog--viewer .app-dialog-body { position: relative; flex: 1; min-height: 0; margin: 0 calc(var(--pad) * -1); }
+.app-dialog--viewer .app-dialog-footer { align-items: center; justify-content: center; margin: 0 calc(var(--pad) * -1); padding: 12px var(--pad) calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--m-line); }
+.app-dialog--viewer .app-dialog-footer .app-btn { flex: 1 1 0; max-width: 300px; min-height: 48px; font-size: 15px; }
+.app-dialog--viewer .app-dialog-footer .template-viewer-step { flex: none; width: 48px; padding: 0; }
+.template-viewer-about { flex: 1 0 100%; margin: 0; color: var(--m-ink-soft); font-size: 14px; line-height: 1.4; text-align: center; }
+.template-viewer { position: absolute; inset: 0; container-type: size; background: color-mix(in srgb, var(--template-accent) 11%, #fff); transition: background-color .45s ease; }
+.template-viewer-track { --page: min(88cqw, calc((100cqh - 54px) * .7067)); position: relative; display: flex; height: 100%; align-items: center; gap: clamp(12px, 3vw, 44px); padding: 14px calc((100% - var(--page)) / 2) 40px; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.template-viewer-track::-webkit-scrollbar { display: none; }
+.template-viewer-page { position: relative; flex: none; width: var(--page); padding: 0; scroll-snap-align: center; scroll-snap-stop: always; cursor: zoom-in; }
+.template-viewer-page img { display: block; width: 100%; aspect-ratio: 1000 / 1415; border-radius: 4px; background: #fff; box-shadow: 0 2px 4px rgba(11, 19, 32, .08), 0 26px 50px -22px rgba(11, 19, 32, .45); }
+.template-viewer-page:focus-visible { outline: 3px solid var(--m-yellow); outline-offset: 4px; }
+.template-viewer-count { position: absolute; bottom: 8px; left: 50%; padding: 3px 12px; border-radius: 999px; color: var(--m-ink); background: rgba(255, 255, 255, .92); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; translate: -50% 0; pointer-events: none; }
+/* De près : la page à sa vraie taille, on la parcourt du doigt. */
+.template-viewer-close-up { position: absolute; inset: 0; z-index: 2; overflow: auto; background: #fff; overscroll-behavior: contain; animation: app-fade .15s ease both; }
+.template-viewer-close-up button { display: block; width: max(100%, 860px); padding: 0; cursor: zoom-out; }
+.template-viewer-close-up img { display: block; width: 860px; max-width: none; margin: 0 auto; }
+@supports (animation-timeline: view(inline)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .template-viewer-page img { animation: modele-tourne linear both; animation-timeline: view(inline); }
+  }
+}
+@keyframes modele-tourne {
+  0% { opacity: .5; transform: perspective(1200px) rotateY(-26deg) scale(.84); }
+  46%, 54% { opacity: 1; transform: perspective(1200px) rotateY(0deg) scale(1); }
+  100% { opacity: .5; transform: perspective(1200px) rotateY(26deg) scale(.84); }
+}
+
+@media (max-width: 640px) {
+  .templates-page { padding: 18px 14px 28px; }
+  .templates-heading { gap: 10px; margin-bottom: 16px; }
+  /* Toujours deux lignes : « Choisissez » puis « un modèle », de 320 à 640 px. */
+  .templates-heading h1 { width: min-content; margin: 0; font-size: clamp(27px, 8.6vw, 40px); line-height: 1.16; }
+  .templates-intro, .templates-filter-desktop { display: none; }
+  .category-list { display: block; }
+  .templates-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .template-card-preview { padding: 12px 12px 0; }
+  .template-card-description, .template-card-badge { display: none; }
+  .template-card-info { align-items: center; padding-top: 12px; }
+}

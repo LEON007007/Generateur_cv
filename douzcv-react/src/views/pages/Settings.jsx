@@ -1,8 +1,10 @@
 import React, { useEffect, useReducer, useState } from 'react'
 import { useClerk, useUser } from '@clerk/react'
-import { BellRing, CheckCircle2, ExternalLink, KeyRound, Languages, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, ShieldAlert, Trash2, UserRound } from 'lucide-react'
+import { BellRing, Camera, CheckCircle2, ExternalLink, KeyRound, Languages, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, ShieldAlert, Trash2, UserRound } from 'lucide-react'
+import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { deleteAllMyData } from '../../controllers/accountDataController'
+import { avatarToBlob } from '../../controllers/imageStorageController'
 import { pushState, pushSupported, stopPush } from '../../controllers/pushController'
 import { getGmailStatus, GOOGLE_PERMISSIONS_URL } from '../../controllers/gmailController'
 import AppDialog from '../components/AppDialog'
@@ -45,7 +47,7 @@ function LanguageSection() {
   )
 }
 
-/** Les notifications ne sont demandées qu'une fois : c'est ici qu'on ajoute un autre téléphone ou ordinateur. */
+/** Chaque téléphone ou ordinateur s'ajoute à part : c'est ici qu'on active ou coupe celui-ci. */
 function NotificationsSection({ userId }) {
   const [, refresh] = useReducer((count) => count + 1, 0)
   useEffect(() => {
@@ -207,6 +209,51 @@ function GmailSection({ user }) {
   )
 }
 
+/** Photo de profil du compte (gardée par Clerk) : elle s'affiche aussi en haut de l'application. La photo du CV se change dans l'éditeur. */
+function AccountPhoto({ user }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const save = async (picked) => {
+    setBusy(true)
+    setError('')
+    const source = picked && URL.createObjectURL(picked)
+    try {
+      const file = picked ? await avatarToBlob(source).catch(() => { throw new Error('Cette image ne s’ouvre pas. Choisissez une photo JPEG ou PNG.') }) : null
+      await user.setProfileImage({ file })
+      await user.reload()
+      useCVStore.setState((state) => ({ guestUser: { ...state.guestUser, avatar: user.imageUrl } }))
+    } catch (failure) {
+      setError(failure.errors?.[0]?.longMessage || failure.message)
+    } finally {
+      if (source) URL.revokeObjectURL(source)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="settings-photo">
+      <span className="settings-avatar">
+        {user.imageUrl ? <img src={user.imageUrl} alt="" /> : <UserRound size={30} aria-hidden="true" />}
+        {busy && <Loader2 size={26} className="spin-animate" aria-hidden="true" />}
+      </span>
+      <div>
+        <p className="settings-name" translate="no">{user.fullName || user.primaryEmailAddress?.emailAddress}</p>
+        {user.fullName && <p className="settings-help" translate="no">{user.primaryEmailAddress?.emailAddress}</p>}
+        <div className="settings-photo-actions">
+          <label className={`app-btn app-btn--sm${busy ? ' is-busy' : ''}`}>
+            <Camera size={15} aria-hidden="true" /> {user.hasImage ? 'Changer la photo' : 'Ajouter une photo'}
+            <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(event) => { const [picked] = event.target.files; event.target.value = ''; if (picked) save(picked) }} />
+          </label>
+          {user.hasImage && <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={() => save(null)} disabled={busy} title="Retirer la photo" aria-label="Retirer la photo"><Trash2 size={16} aria-hidden="true" /></button>}
+        </div>
+        <p className="settings-photo-status" role="status">{busy ? 'Un instant…' : ''}</p>
+        {error && <p className="settings-help settings-photo-error" role="alert">{error}</p>}
+      </div>
+    </div>
+  )
+}
+
 export default function Settings() {
   const { user } = useUser()
   const { signOut } = useClerk()
@@ -237,11 +284,7 @@ export default function Settings() {
       </header>
 
       <section className="settings-card settings-account" aria-label="Mon compte">
-        <img src={user.imageUrl} alt="" className="settings-avatar" />
-        <div>
-          <p className="settings-name">{user.fullName || 'Mon compte'}</p>
-          <p className="settings-help">{user.primaryEmailAddress?.emailAddress}</p>
-        </div>
+        <AccountPhoto user={user} />
         <button type="button" className="app-btn app-btn--ghost settings-signout" onClick={() => stopPush().then(() => signOut({ redirectUrl: '/connexion' }))}>
           <LogOut size={16} aria-hidden="true" /> Se déconnecter
         </button>
