@@ -282,16 +282,13 @@
   .offers-result-title { font-size: 17px; }
   .offers-refresh { width: 48px; min-height: 48px; justify-content: center; gap: 0; padding: 0; font-size: 0; }
   .offers-refresh svg { width: 23px; height: 23px; }
-  .offers-search-panel .offers-tools { flex-wrap: wrap; align-items: stretch; margin: 12px 0 0; padding: 0; overflow: visible; }
-  .offers-scope { flex: 1 1 100%; min-width: 0; margin: 0; border-radius: 18px; }
-  /* Le nombre passe sous le nom ; l'icône de « Stages » est à gauche des deux. */
-  .offers-scope button { display: grid; flex: 1 1 auto; min-height: 52px; align-content: center; justify-items: center; gap: 0 7px; padding: 0 6px; border-radius: 15px; font-size: 13.5px; line-height: 1.35; }
-  /* Cette largeur pose l'icône de « Stages » pile au-dessus de celle de « Télécharger », au milieu de la tuile de droite. */
-  .offers-scope button:has(svg) { flex: none; width: calc(25% + 17.5px); min-width: max-content; grid-template-columns: auto auto; justify-content: start; column-gap: 6px; padding-right: 4px; }
-  .offers-scope svg { grid-row: 1 / 3; align-self: center; width: 30px; height: 30px; padding: 7px; }
-  /* Deux tuiles jumelles : l'icône au milieu, le nom dessous. */
-  .offers-search-panel .offers-chip { flex: 1 1 0; min-width: 0; min-height: 72px; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 10px 4px; border-radius: 18px; font-size: 13px; line-height: 1.25; text-align: center; }
-  .offers-search-panel .offers-chip svg { width: 30px; height: 30px; padding: 7px; }
+  /* Deux lignes fines : la barre des trois choix, puis deux boutons de même largeur. */
+  .offers-search-panel .offers-tools { flex-wrap: wrap; margin: 12px 0 0; padding: 0; overflow: visible; }
+  .offers-scope { flex: 1 1 100%; min-width: 0; margin: 0; }
+  .offers-scope button { flex: 1 1 auto; gap: clamp(3px, 1.2vw, 5px); padding: 0 3px; font-size: clamp(11.5px, 3.6vw, 13.5px); }
+  .offers-scope svg { display: none; }
+  .offers-search-panel .offers-chip { flex: 1 1 0; min-width: max-content; min-height: 40px; justify-content: center; padding: 0 6px; font-weight: 700; white-space: nowrap; }
+  .offers-chip-format { position: absolute; clip-path: inset(50%); }
 }
 
 /* Entrée de l'espace Candidatures : le cadenas et le titre d'un côté, les CV de l'autre. */

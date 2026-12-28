@@ -179,7 +179,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
               <Mail size={14} aria-hidden="true" /> Avec email ({withEmailCount})
             </button>
             <button type="button" className="offers-chip" onClick={() => downloadOffersForExcel(rows)} disabled={!rows.length}>
-              <Download size={14} aria-hidden="true" /> Télécharger (Excel)
+              <Download size={14} aria-hidden="true" /> <span>Télécharger <span className="offers-chip-format">(Excel)</span></span>
             </button>
           </div>
         )}
