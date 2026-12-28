@@ -228,6 +228,7 @@ export default function Settings() {
       <section className="settings-card settings-danger" aria-labelledby="settings-danger">
         <h2 id="settings-danger"><ShieldAlert size={18} aria-hidden="true" /> Zone sensible</h2>
         <p className="settings-help">Supprime définitivement vos CV (partagés compris), lettres, candidatures, discussions, e-mails envoyés et images. Votre compte reste actif.</p>
+        <p className="settings-help">Sans connexion pendant 30 jours, ces données sont effacées automatiquement. Activez les notifications : nous vous prévenons les 3 derniers jours.</p>
         {erase.message && <p className="settings-help" role="status">{erase.message}</p>}
         <div>
           <button type="button" className="app-btn app-btn--danger" onClick={() => setConfirmErase(true)}>

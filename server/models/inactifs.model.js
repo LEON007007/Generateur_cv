@@ -8,6 +8,8 @@ import { USER_TABLES } from '../../douzcv-react/src/models/userData.js';
 const DAY = 86400000;
 export const LIMIT_DAYS = 30;
 const WARN_DAYS = 3;
+// La règle ne remonte pas dans le passé : les 30 jours partent au plus tôt de son annonce.
+const RULE_START = Date.parse('2026-12-28T00:00:00Z');
 const PAGE = 500;
 const GROUP = 100;
 
@@ -34,11 +36,11 @@ async function allUsers(clerk) {
  * `clear(userId)` efface les données d'une personne ; `push(db, ids, message)` prévient et renvoie le nombre de personnes jointes.
  * Une étape en échec n'arrête pas les autres : la personne est reprise au passage du lendemain.
  */
-export async function cleanInactive(db, { clerk, clear, push, now = Date.now(), budgetMs = 200000 }) {
+export async function cleanInactive(db, { clerk, clear, push, now = Date.now(), start = RULE_START, budgetMs = 200000 }) {
   const startedAt = Date.now();
-  const seen = new Map((await allUsers(clerk)).map((user) => [user.id, lastSeen(user)]));
   // Date inconnue : on ne touche à rien.
-  const quiet = [...seen].filter(([, at]) => at > 0 && now - at >= (LIMIT_DAYS - WARN_DAYS) * DAY).map(([id]) => id);
+  const seen = new Map((await allUsers(clerk)).filter(lastSeen).map((user) => [user.id, Math.max(start, lastSeen(user))]));
+  const quiet = [...seen].filter(([, at]) => now - at >= (LIMIT_DAYS - WARN_DAYS) * DAY).map(([id]) => id);
   const withData = new Set();
   for (let i = 0; i < quiet.length; i += GROUP) {
     const ids = `(${quiet.slice(i, i + GROUP).map(encodeURIComponent).join(',')})`;

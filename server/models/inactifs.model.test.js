@@ -10,13 +10,13 @@ const ago = (days) => NOW - days * DAY
 const iso = (days) => new Date(ago(days)).toISOString()
 
 /** `people` : { id: jours sans connexion } ; `tables` : lignes lues dans la base. */
-async function run(people, tables = {}, { clear, users } = {}) {
+async function run(people, tables = {}, { clear, users, now = NOW, ...rest } = {}) {
   const [erased, warned] = [[], []]
   const list = users || Object.entries(people).map(([id, days]) => ({ id, lastActiveAt: ago(days), lastSignInAt: ago(days + 1), createdAt: ago(300) }))
   const clerk = { users: { getUserList: async ({ limit, offset }) => ({ data: list.slice(offset, offset + limit) }) } }
   const db = { rows: async (table) => tables[table] || [] }
   const result = await cleanInactive(db, {
-    clerk, now: NOW,
+    clerk, now, start: 0, ...rest,
     clear: async (id) => { await clear?.(id); erased.push(id) },
     push: async (_db, ids, message) => { warned.push([ids, message.title]); return ids.length }
   })
@@ -33,6 +33,12 @@ test('efface à 30 jours, prévient les 3 derniers jours, laisse les autres', as
     [['j29'], 'Vos données seront effacées demain']
   ])
   assert.deepEqual(result, { warned: 3, erased: 2, failed: 0 })
+})
+
+test('les 30 jours partent du 28 décembre 2026, même pour une absence plus ancienne', async () => {
+  const on = (day) => run({ vieux: 200 }, cvs('vieux'), { now: Date.parse(`${day}T09:00:00Z`), start: undefined })
+  assert.deepEqual([(await on('2027-01-02')).erased, (await on('2027-01-26')).erased, (await on('2027-01-27')).erased], [[], [], ['vieux']])
+  assert.equal((await on('2027-01-24')).warned[0][1], 'Vos données seront effacées dans 3 jours')
 })
 
 test('compte déjà vide : ni rappel ni effacement', async () => {
