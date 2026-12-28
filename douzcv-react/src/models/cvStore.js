@@ -70,6 +70,26 @@ const defaultState = {
   }
 }
 
+// Éditeur vide : contenu et lettre. Le design (modèle, couleur, police, densité) n'en fait pas partie.
+const emptyDraft = () => ({
+  personalInfo: { ...defaultState.personalInfo },
+  experiences: [],
+  education: [],
+  skills: [],
+  languages: [],
+  coverLetter: { ...defaultState.coverLetter },
+  editingSavedCvId: null,
+  lastSavedAt: new Date().toISOString()
+})
+
+/**
+ * Y a-t-il déjà un CV dans l'éditeur ? Le nom et l'e-mail ne comptent pas (préremplis à la création du compte),
+ * ni le résumé vide que l'éditeur de texte écrit « <p></p> ».
+ */
+export const hasCvData = ({ personalInfo, experiences, education, skills, languages }) =>
+  [personalInfo.title, personalInfo.phone, personalInfo.location, personalInfo.avatar, personalInfo.summary?.replace(/<[^>]*>/g, '')].some((value) => value?.trim()) ||
+  [experiences, education, skills, languages].some((list) => list.length > 0)
+
 export const useCVStore = create(
     (set) => ({
       ...defaultState,
@@ -148,15 +168,16 @@ export const useCVStore = create(
 
       // Après « Enregistrer dans Mes CV » : l'éditeur repart vide (contenu et lettre),
       // le design (modèle, couleur, police, densité) est conservé pour le CV suivant.
-      clearDraftContent: () => set({
-        personalInfo: { ...defaultState.personalInfo },
-        experiences: [],
-        education: [],
-        skills: [],
-        languages: [],
-        coverLetter: { ...defaultState.coverLetter },
-        editingSavedCvId: null,
-        lastSavedAt: new Date().toISOString()
+      clearDraftContent: () => set(emptyDraft()),
+
+      // « Vider le CV » : la photo et la signature sont encore sur le serveur. Leur chemin reste sans image,
+      // et la prochaine sauvegarde supprime les fichiers (syncImages) ; jamais ceux d'un CV de Mes CV (/cv-…).
+      eraseDraft: () => set((state) => {
+        const draft = emptyDraft()
+        const own = (path) => (path && !path.includes('/cv-') ? path : '')
+        draft.personalInfo.avatarPath = own(state.personalInfo.avatarPath)
+        draft.coverLetter.signatureImagePath = own(state.coverLetter?.signatureImagePath)
+        return draft
       }),
 
       // « Modifier » depuis Mes CV : le CV enregistré remplace le contenu de l'éditeur.

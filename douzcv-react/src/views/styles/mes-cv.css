@@ -31,6 +31,7 @@
 .app-btn--ghost { background: transparent; }
 .app-btn--ghost:hover:not(:disabled) { border-color: var(--m-ink); background: rgba(11, 19, 32, 0.04); }
 .app-btn--danger { color: #FFFFFF; border-color: var(--m-alert); background: var(--m-alert); }
+.app-btn--danger:hover:not(:disabled) { background: #8F1C13; }
 .app-btn--sm { min-height: 34px; padding: 0 12px; font-size: 13px; }
 
 /* Bouton « Enregistrer » de l'éditeur */
@@ -43,7 +44,7 @@
   font-weight: 800 !important;
   color: var(--m-ink) !important;
   background: var(--m-yellow) !important;
-  border: 2px solid var(--m-ink) !important;
+  border: 1px solid transparent !important;
   border-radius: 999px !important;
 }
 .btn-save-cv:hover:not(:disabled) { background: #FFD21A !important; }

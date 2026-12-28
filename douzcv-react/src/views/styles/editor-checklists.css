@@ -40,3 +40,31 @@
 .card.is-section-flash { animation: section-flash 1.2s ease-out; }
 @keyframes section-flash { 0% { box-shadow: 0 0 0 4px var(--m-yellow, #FFE14D); } 100% { box-shadow: 0 0 0 0 rgba(255, 225, 77, 0); } }
 @media (prefers-reduced-motion: reduce) { .card.is-section-flash { animation: none; } }
+
+/* ─── « Vider le CV » : repartir de zéro avant un nouveau CV ──────────────── */
+.cv-erase { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 14px; padding: 14px 18px; border: 1px solid #F0B4AD; border-radius: 14px; background: #FFF6F5; }
+.cv-erase p { flex: 999 1 200px; margin: 0; color: var(--m-ink-soft); font-size: 14px; line-height: 1.45; }
+.cv-erase strong { display: block; color: var(--m-ink); font-size: 15px; font-weight: 700; }
+.cv-erase .app-btn { flex: 1 0 auto; min-height: 46px; font-size: 15px; }
+
+/* ─── Invitation à écrire la lettre de motivation (bas de l'éditeur) ──────── */
+.letter-cta { position: relative; display: block; margin-top: 24px; padding: 24px 22px 22px; overflow: hidden; border-radius: 20px; color: #fff; background: var(--m-ink); text-decoration: none; box-shadow: 0 22px 36px -22px rgba(11, 19, 32, .75); }
+.letter-cta > strong { display: block; max-width: calc(100% - 104px); font-family: var(--m-display); font-size: 27px; font-weight: 400; line-height: 1.18; letter-spacing: .01em; text-transform: uppercase; }
+.letter-cta-text { display: block; max-width: calc(100% - 104px); margin: 12px 0 20px; color: #CDD4DD; font-size: 15px; line-height: 1.5; }
+.letter-cta-text b { color: #fff; font-weight: 700; }
+.letter-cta-go { position: relative; display: flex; min-height: 54px; align-items: center; justify-content: center; gap: 10px; border-radius: 999px; color: var(--m-ink); background: var(--m-yellow); font-size: 17px; font-weight: 800; transition: background-color .15s ease; }
+.letter-cta-go svg, .letter-cta-sheet { transition: translate .25s cubic-bezier(.23, 1, .32, 1); }
+/* La feuille : coordonnées, trois lignes de texte, une signature jaune. */
+.letter-cta-sheet { position: absolute; top: 22px; right: 20px; display: grid; width: 82px; height: 108px; align-content: start; gap: 8px; padding: 14px 12px; border-radius: 5px; background: var(--m-paper); rotate: 7deg; box-shadow: 0 14px 22px -10px rgba(0, 0, 0, .7); }
+.letter-cta-sheet i { height: 5px; border-radius: 3px; background: #C9CED6; }
+.letter-cta-sheet i:first-child { width: 55%; margin-bottom: 6px; background: var(--m-ink); }
+.letter-cta-sheet i:nth-child(4) { width: 70%; }
+.letter-cta-sheet i:last-child { width: 45%; height: 8px; margin: 5px 0 0 auto; background: #F5C400; }
+.letter-cta:active .letter-cta-go { background: #FFD21A; }
+.letter-cta:focus-visible { outline: 3px solid #F5C400; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .letter-cta:hover .letter-cta-go { background: #FFD21A; }
+  .letter-cta:hover .letter-cta-go svg { translate: 5px 0; }
+  .letter-cta:hover .letter-cta-sheet { translate: 0 -5px; }
+}
+@media (prefers-reduced-motion: reduce) { .letter-cta-go svg, .letter-cta-sheet { transition: none; } }

@@ -345,7 +345,7 @@ export async function renderPreviewToPdfBlob(sourceElement, { title = '' } = {})
   replaceEditableFieldsWithText(clone)
 
   // CV paginé : hauteur exacte de N pages. CV et lettre gardent les marges de l'aperçu
-  // (2 cm, comme les CV) ; autres aperçus : 40 px.
+  // (lettre : 2,5 cm) ; autres aperçus : 40 px.
   const sourcePadding = `padding: ${sourceStyles.paddingTop} ${sourceStyles.paddingRight} ${sourceStyles.paddingBottom} ${sourceStyles.paddingLeft} !important;`
   const geometry = pageCount
     ? `height: ${pageCount * A4_HEIGHT}px !important; min-height: 0 !important; overflow: hidden !important; ${sourcePadding}`

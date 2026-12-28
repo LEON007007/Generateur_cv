@@ -278,8 +278,6 @@ html[data-pointer] :focus { outline: none !important; }
   .template-card:hover { translate: 0 -6px; box-shadow: 0 2px 4px rgba(11, 19, 32, .08), 0 34px 50px -24px rgba(11, 19, 32, .55); }
   .template-card:hover .template-card-action { background: var(--m-yellow); }
 }
-/* Modèle choisi : un cadre noir détaché de la fiche. En ombre, car « outline » est retiré après un clic (règle data-pointer). */
-.template-card.is-selected { box-shadow: 0 0 0 5px var(--color-background), 0 0 0 8px var(--m-ink), 0 26px 40px -20px rgba(11, 19, 32, .5); }
 .template-card-title { font-family: var(--m-marker); font-weight: 400; font-size: 19px; }
 .template-card-category { font-family: var(--m-mono); color: var(--m-ink-soft); }
 .template-card-action { color: var(--m-ink); }

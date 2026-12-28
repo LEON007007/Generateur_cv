@@ -19,9 +19,10 @@ import {
   Camera,
   Loader2,
   Upload,
-  Download
+  Download,
+  ArrowRight
 } from 'lucide-react'
-import { useCVStore } from '../../models/cvStore'
+import { hasCvData, useCVStore } from '../../models/cvStore'
 import CVPreview from '../components/CVPreview'
 import InlineAIAssistant from '../components/InlineAIAssistant'
 import MonthYearPicker from '../components/MonthYearPicker'
@@ -30,6 +31,7 @@ import { CvChecklist, SkillSuggestions } from '../components/EditorChecklists'
 import SuggestInput from '../components/SuggestInput'
 import { CITIES, DEGREES, JOB_TITLES, LANGUAGE_LEVELS, LANGUAGES } from '../../models/cvSuggestions'
 import SaveToMyCvsButton from '../components/SaveToMyCvsButton'
+import EraseCvButton from '../components/EraseCvButton'
 import RichTextEditor from '../components/RichTextEditor'
 import { generateWithGemini } from '../../controllers/geminiController'
 import { importCVFile } from '../../controllers/cvImportController'
@@ -157,7 +159,7 @@ export default function Editor() {
   }
 
   // Le CV contient déjà quelque chose : l'import le remplace, on demande confirmation.
-  const cvHasContent = Boolean(personalInfo.summary || experiences.length || education.length || skills.length || languages.length)
+  const cvHasContent = hasCvData({ personalInfo, experiences, education, skills, languages })
 
   const runImportCV = async (file) => {
     setPendingImport(null)
@@ -440,6 +442,8 @@ export default function Editor() {
               
             </div>
           </Accordion>
+
+          <EraseCvButton />
 
           {/* SECTION 1: Personal Information */}
           <Accordion title="Informations personnelles" icon={User} defaultOpen={true} sectionId="infos">
@@ -915,37 +919,12 @@ export default function Editor() {
             </button>
           </Accordion>
 
-          <div
-            className="editor-cover-letter-cta"
-            style={{
-              marginTop: '24px',
-              padding: '16px 18px',
-              borderRadius: '14px',
-              border: '1px solid rgba(255, 225, 77, 0.25)',
-              background: 'linear-gradient(135deg, rgba(255, 225, 77, 0.08) 0%, rgba(27, 48, 65, 0.04) 100%)'
-            }}
-          >
-            <p style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-primary)', marginBottom: '6px' }}>
-              Lettre de motivation
-            </p>
-            <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: 1.45, marginBottom: '12px' }}>
-              Créez une lettre assortie au modèle <strong>{selectedTemplate || 'sélectionné'}</strong>, avec l&apos;IA et export PDF.
-            </p>
-            <Link
-              to="/lettre-motivation"
-              className="btn-secondary"
-              style={{
-                width: '100%',
-                justifyContent: 'center',
-                textDecoration: 'none',
-                fontWeight: 700,
-                borderColor: 'var(--color-coral)',
-                color: 'var(--color-accent-ink)'
-              }}
-            >
-              Rédiger ma lettre de motivation →
-            </Link>
-          </div>
+          <Link to="/lettre-motivation" className="letter-cta">
+            <span className="letter-cta-sheet" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+            <strong>Et votre lettre de motivation&nbsp;?</strong>
+            <span className="letter-cta-text">L’IA l’écrit à partir de votre CV, dans le style <b>{selectedTemplate}</b>. Vous n’avez plus qu’à la relire.</span>
+            <span className="letter-cta-go">Rédiger ma lettre <ArrowRight size={20} strokeWidth={2.6} aria-hidden="true" /></span>
+          </Link>
         </div>
 
         {/* Right Panel: Live CV Preview */}

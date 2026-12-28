@@ -1059,10 +1059,13 @@ input, textarea, select {
   width: 100%;
   max-width: 794px;
   min-height: 1123px;
-  /* Mêmes marges que les CV : 2 cm sur les quatre côtés de la page A4. */
-  padding: 2cm;
   position: relative;
   box-sizing: border-box;
+}
+/* Marges d'une lettre : 2,5 cm sur les quatre côtés de la page A4, à l'écran comme dans le PDF.
+   Deux classes, pour rester devant les petites marges d'aperçu des téléphones (.cv-preview-container). */
+.letter-doc.cv-preview-container {
+  padding: 2.5cm;
 }
 
 .letter-doc-inner {
@@ -1180,6 +1183,7 @@ input, textarea, select {
 .letter-closing {
   margin: 0;
   line-height: 1.55;
+  text-align: justify;
   text-indent: 1.25cm;
 }
 
@@ -1342,6 +1346,10 @@ input, textarea, select {
   resize: vertical;
   min-height: 4em;
 }
+/* Le champ suit déjà son texte : pas de poignée de redimensionnement sur la lettre. */
+@supports (field-sizing: content) {
+  .cover-letter-editable--multiline { resize: none; }
+}
 
 .cover-letter-editable::placeholder {
   color: #CBD5E1;
@@ -1392,12 +1400,9 @@ input, textarea, select {
     flex: 0 0 794px;
     transform: scale(min(1, calc((100vw - 28px) / 794px)));
     transform-origin: top center;
+    /* La page A4 est réduite à l'écran (transform) : on retire la hauteur qu'elle n'occupe plus. */
+    margin-bottom: min(0px, calc((100vw - 28px) * 1.4144 - 1123px));
   }
-  /* La page est réduite à l'écran (transform) : elle garde ses marges réelles. */
-  .letter-doc {
-    min-height: auto;
-  }
-
 
   .cover-letter-panel-grid {
     grid-template-columns: 1fr;

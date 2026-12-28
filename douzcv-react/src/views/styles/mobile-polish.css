@@ -191,17 +191,17 @@
     background: var(--m-ink) !important;
   }
 
-  /* Champs : 16 px minimum pour éviter le zoom automatique sur iPhone */
+  /* Champs : 16 px minimum pour éviter le zoom automatique sur iPhone ; la lettre garde ses vraies tailles d'imprimé. */
   .app-shell .input-field,
   .app-shell .cover-letter-panel-input,
-  .app-shell input[type="text"],
+  .app-shell input[type="text"]:where(:not(.cover-letter-editable)),
   .app-shell input[type="email"],
   .app-shell input[type="tel"],
   .app-shell input[type="url"],
   .app-shell input[type="search"],
   .app-shell input[type="date"],
   .app-shell select,
-  .app-shell textarea {
+  .app-shell textarea:where(:not(.cover-letter-editable)) {
     font-size: 16px !important;
   }
 
@@ -818,10 +818,13 @@
   .app-shell .editor-subheader-actions .btn-subheader-action {
     flex: 1 1 0 !important;
     min-width: 0;
-    height: 40px;
-    min-height: 40px;
-    padding: 0 10px !important;
+    height: 58px;
+    flex-direction: column;
+    padding: 0 4px !important;
+    border-radius: 16px !important;
   }
+  /* Trois tuiles égales : l'icône au-dessus du mot, « Mettre à jour » ne touche plus les bords. */
+  .app-shell .editor-subheader-actions .btn-subheader-action svg { width: 19px; height: 19px; }
 }
 
 /* Exporter : la barre de zoom reste avec l'aperçu au lieu de couvrir les choix de format, et les noms s'affichent en entier. */

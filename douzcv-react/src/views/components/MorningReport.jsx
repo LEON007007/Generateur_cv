@@ -378,7 +378,7 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
           <div className="morning-validate">
             {message?.at === 'save' && <Flash message={message} />}
             <button type="submit" className="app-btn app-btn--yellow" disabled={Boolean(busy)}>
-              {busy === 'save' ? <Loader2 size={18} className="spin-animate" aria-hidden="true" /> : <Check size={18} strokeWidth={2.8} aria-hidden="true" />} {isStopped ? 'Démarrer' : 'Valider les changements'}
+              {busy === 'save' ? <Loader2 size={18} className="spin-animate" aria-hidden="true" /> : <Check size={18} strokeWidth={2.8} aria-hidden="true" />} <span>{isStopped ? 'Démarrer' : <>Valider<span className="hide-on-mobile"> les changements</span></>}</span>
             </button>
             {!isStopped && <button type="button" className="app-btn app-btn--ghost" onClick={() => closeSettings()} disabled={Boolean(busy)}>Annuler</button>}
           </div>
