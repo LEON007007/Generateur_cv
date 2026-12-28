@@ -276,7 +276,7 @@ html[data-pointer] :focus { outline: none !important; }
 .template-card:nth-child(3n) { rotate: -0.6deg; }
 .template-card:hover { rotate: 0deg; translate: 0 -6px; border-color: transparent; box-shadow: 0 2px 4px rgba(11, 19, 32, 0.08), 0 34px 50px -24px rgba(11, 19, 32, 0.55); }
 .template-card.is-selected { border: none; rotate: 0deg; box-shadow: 0 0 0 4px var(--m-yellow), var(--m-shadow); }
-.template-card-preview { background: #F3F1EC; }
+.template-card-preview { border-color: #F3F1EC; }
 .template-card-check { color: var(--m-ink); background: var(--m-yellow); border-color: #fff; }
 .template-card-title { font-family: var(--m-marker); font-weight: 400; font-size: 19px; }
 .template-card-category { font-family: var(--m-mono); color: var(--m-ink-soft); }

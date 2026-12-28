@@ -286,10 +286,10 @@
   [aria-pressed="true"] > .category-list-check { border-color: var(--m-ink); color: var(--m-yellow); background: var(--m-ink); }
   .category-list-count { margin-left: auto; color: var(--m-ink-soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 
-  /* Grille : 2 fiches par ligne, l'aperçu d'abord */
+  /* Grille : 1 fiche par ligne, pour que le CV se lise */
   .app-shell .templates-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 18px 12px !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 20px !important;
   }
 
   .app-shell .template-card {
@@ -300,10 +300,10 @@
     rotate: 0deg;
   }
 
-  .app-shell .template-card:nth-child(4n+1) { rotate: -1deg; }
-  .app-shell .template-card:nth-child(4n+2) { rotate: .8deg; }
-  .app-shell .template-card:nth-child(4n+3) { rotate: .6deg; }
-  .app-shell .template-card:nth-child(4n) { rotate: -.7deg; }
+  .app-shell .template-card:nth-child(4n+1) { rotate: -.4deg; }
+  .app-shell .template-card:nth-child(4n+2) { rotate: .4deg; }
+  .app-shell .template-card:nth-child(4n+3) { rotate: .3deg; }
+  .app-shell .template-card:nth-child(4n) { rotate: -.3deg; }
 
   .app-shell .template-card.is-selected {
     rotate: 0deg;
@@ -313,13 +313,17 @@
   .app-shell .template-card-preview {
     min-height: 0 !important;
     height: auto !important;
-    aspect-ratio: 210 / 297 !important;
-    padding: 8px !important;
+    aspect-ratio: 6 / 5 !important;
+    padding: 0 !important;
+    border-width: 8px 8px 0;
   }
 
   .app-shell .template-card-info {
-    gap: 6px;
-    padding: 10px 10px 12px !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 12px 13px !important;
   }
 
   .app-shell .template-card-category,
@@ -330,7 +334,7 @@
 
   .app-shell .template-card-title {
     font-family: var(--m-display);
-    font-size: 15px;
+    font-size: 19px;
     line-height: 1.05;
     letter-spacing: .3px;
     text-transform: uppercase;
@@ -349,8 +353,8 @@
   }
 
   .app-shell .template-card-check {
-    top: 6px;
     right: 6px;
+    bottom: 6px;
     width: 26px;
     height: 26px;
   }
@@ -794,14 +798,6 @@
 }
 
 @media (max-width: 380px) {
-  .app-shell .templates-grid {
-    gap: 16px 10px !important;
-  }
-
-  .app-shell .template-card-title {
-    font-size: 14px;
-  }
-
   .app-shell .cv-lock-hero {
     grid-template-columns: 76px minmax(0, 1fr) !important;
   }
