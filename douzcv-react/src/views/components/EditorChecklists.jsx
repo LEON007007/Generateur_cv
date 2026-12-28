@@ -51,7 +51,7 @@ export function CvChecklist({ cv }) {
       </button>
       {!open && todo[0] && (
         <button type="button" className="cv-checklist-next" onClick={() => openEditorSection(SECTION_OF[todo[0].id])}>
-          <span>Prochaine étape : <strong>{todo[0].label}</strong></span> <ArrowRight size={16} aria-hidden="true" />
+          <i aria-hidden="true"><ArrowRight size={14} strokeWidth={3} /></i> <span>Prochaine étape : <strong>{todo[0].label}</strong></span>
         </button>
       )}
       {open && (
@@ -61,10 +61,9 @@ export function CvChecklist({ cv }) {
               {todo.map((item) => (
                 <li key={item.id}>
                   <button type="button" onClick={() => openEditorSection(SECTION_OF[item.id])}>
-                    <i aria-hidden="true" />
+                    <i aria-hidden="true"><ArrowRight size={14} strokeWidth={3} /></i>
                     <span>{item.label}</span>
                     <small className={item.required ? 'is-required' : ''}>{item.required ? 'Requis' : 'Conseillé'}</small>
-                    <ArrowRight size={16} aria-hidden="true" />
                   </button>
                 </li>
               ))}

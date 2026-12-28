@@ -172,7 +172,7 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
       }
       await database().upsert('notifications', recipients.map((userId) => ({ user_id: userId, title, body: message })));
       // Le message est dans la cloche ; ceux qui ont accepté sont aussi prévenus sur leur téléphone.
-      const reached = await pushTo(database(), body.to === 'all' ? null : recipients, { title, body: message, url: '/mes-cv?notifications=1' })
+      const reached = await pushTo(database(), body.to === 'all' ? null : recipients, { title: `Admin douzCv : ${title}`, body: message, url: '/mes-cv?notifications=1' })
         .catch((error) => { console.warn('[admin] Notification non envoyée :', error.message); return 0; });
       return { sent: recipients.length, reached };
     }

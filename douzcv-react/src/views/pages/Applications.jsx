@@ -160,7 +160,7 @@ export default function Applications() {
     <main className="applications-page" aria-labelledby="applications-title">
       <header className="applications-header">
         <div>
-          <p className="applications-eyebrow"><BriefcaseBusiness size={15} />Offres d’emploi au Cameroun et dans les pays voisins</p>
+          <p className="applications-eyebrow"><BriefcaseBusiness size={15} />Plus de 50 sites d’emploi en Afrique, lus pour vous</p>
           <h1 id="applications-title">Mes candidatures</h1>
         </div>
         <p className="applications-cv-chip" title={applicationCv.cvTitle || applicationCv.name || 'Mon CV'}>

@@ -1,10 +1,11 @@
 /**
- * Offres d'emploi réelles, lues sur des sites camerounais (fetch natif + cheerio).
+ * Offres d'emploi réelles, lues sur plus de 50 sites africains (fetch natif + cheerio). Leur nombre est annoncé partout
+ * dans l'application : voir SITE_COUNT, vérifié par jobSources.test.js.
  * Sources :
  *  - JobInfoCamer   : liste + page de chaque offre (vraie date, description, email du recruteur)
  *  - Offre-emploi.cm: liste (date, ville, résumé)
- *  - JobInCamer, CameroonJobs.net, MinaJobs (Cameroun, Gabon, Tchad, Congo, RDC)
- *  - Voir jobSourcesAfrica.model.js pour les autres sites (pays voisins, ONG, télétravail)
+ *  - JobInCamer, CameroonJobs.net, MinaJobs (un site par pays)
+ *  - Voir jobSourcesAfrica.model.js (pays voisins, ONG, télétravail) et jobSourcesPays.model.js (reste de l'Afrique)
  * Emploi.cm a été retiré le 28/12/2026 : il refuse les programmes (page « Just a moment »), rien n'en venait.
  * Les détails lus sur la page de chaque offre sont mis en cache (mémoire + table Supabase `job_offers`).
  */
@@ -16,6 +17,7 @@ import {
   listInfosConcours, listJobberman, listJobRapide, listMediaCongo, listMyJobMag, listOnape, listRemotive, listUnjobnet,
   offer, parseAcpeDetail, parseEducarriereDetail, parseInfosConcoursDetail, parseJobPosting
 } from './jobSourcesAfrica.model.js'
+import { COUNTRY_SITES, listCountrySite } from './jobSourcesPays.model.js'
 
 const RESULTS_TTL_MS = 10 * 60 * 1000 // résultats d'une recherche : 10 min
 const DETAILS_TTL_MS = 6 * 60 * 60 * 1000 // page d'une offre : 6 h
@@ -264,7 +266,7 @@ async function listJobInCamer(query) {
 
 // ─── MinaJobs (un sous-domaine par pays) ──────────────────────────────────────
 
-const MINAJOBS_COUNTRIES = { cm: 'Cameroun', ga: 'Gabon', td: 'Tchad', cg: 'Congo', cd: 'RD Congo' }
+const MINAJOBS_COUNTRIES = { cm: 'Cameroun', ga: 'Gabon', td: 'Tchad', cg: 'Congo', cd: 'RD Congo', ci: 'Côte d\'Ivoire', sn: 'Sénégal', bj: 'Bénin', bf: 'Burkina Faso' }
 
 async function listMinaJobs(query) {
   const urls = Object.keys(MINAJOBS_COUNTRIES).map((code) => `https://${code}.minajobs.net/emplois${query ? `?q=${encodeURIComponent(query)}` : ''}`)
@@ -340,13 +342,16 @@ const kept = (list) => async (query) => {
 // Sans date réelle, l'offre n'est pas affichée (on ne sait pas si elle est récente).
 const dated = (offers) => offers.filter((item) => item.publishedAt)
 
-const SOURCES = {
+// Sites qui savent chercher un mot-clé.
+const SEARCHED = {
   JobInfoCamer: (query) => listJobInfoCamer(query).then((offers) => withDetails(offers, parseJobInfoCamerDetail)),
   'Offre-emploi.cm': kept(listOffreEmploiCm),
   JobInCamer: (query) => listJobInCamer(query).then((offers) => withDetails(offers, genericDetailParser('.field--name-body'))),
-  'CameroonJobs.net': kept(listCameroonJobsNet),
-  MinaJobs: (query) => listMinaJobs(query).then((offers) => withDetails(offers, parseJobPosting)),
-  // Sources de jobSourcesAfrica.model.js : elles listent les offres récentes sans mot-clé.
+  MinaJobs: (query) => listMinaJobs(query).then((offers) => withDetails(offers, parseJobPosting))
+}
+// Les autres listent leurs offres récentes, les mêmes pour tout le monde.
+const SHARED = {
+  'CameroonJobs.net': kept(() => listCameroonJobsNet()),
   CameroonDesks: kept(() => listCameroonDesks()),
   Remotive: kept(() => listRemotive()),
   Educarriere: () => listEducarriere().then((offers) => withDetails(offers, parseEducarriereDetail)).then(dated),
@@ -363,7 +368,24 @@ const SOURCES = {
   AfriqueEmplois: kept(() => listAfriqueEmplois()),
   MyJobMag: kept(() => listMyJobMag()),
   HotNigerianJobs: kept(() => listHotNigerianJobs()),
-  Himalayas: kept(() => listHimalayas())
+  Himalayas: kept(() => listHimalayas()),
+  ...Object.fromEntries(COUNTRY_SITES.map((site) => [site.name, () => listCountrySite(site)]))
+}
+// Une même lecture peut couvrir plusieurs sites (une adresse par pays).
+const SITES_OF = { MinaJobs: Object.keys(MINAJOBS_COUNTRIES).length, Jobberman: 2, MyJobMag: 2 }
+const sitesOf = (name) => SITES_OF[name] || 1
+export const SITE_COUNT = [...Object.keys(SEARCHED), ...Object.keys(SHARED)].reduce((total, name) => total + sitesOf(name), 0)
+
+// Une lecture commune sert 10 minutes à tout le monde, quel que soit le mot-clé cherché.
+const sharedReads = new Map()
+function readShared(name) {
+  const last = sharedReads.get(name)
+  if (last && Date.now() - last.at < RESULTS_TTL_MS) return last.offers
+  const offers = SHARED[name]()
+  sharedReads.set(name, { at: Date.now(), offers })
+  // Panne ou page vide : le prochain qui demande réessaie.
+  offers.then((list) => { if (!list.length) sharedReads.delete(name) }, () => sharedReads.delete(name))
+  return offers
 }
 
 const normalize = (value = '') => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -378,24 +400,25 @@ export async function collectOffers(keyword = '') {
   if (cached && Date.now() - cached.at < RESULTS_TTL_MS) return cached
 
   const failed = []
-  const results = await Promise.all(Object.entries(SOURCES).map(async ([name, list]) => {
+  const fail = (name) => failed.push(...Array(sitesOf(name)).fill(name))
+  const results = await Promise.all([...Object.keys(SEARCHED), ...Object.keys(SHARED)].map(async (name) => {
     try {
-      const offers = await list(keyword)
+      const offers = await (SEARCHED[name] ? SEARCHED[name](keyword) : readShared(name))
       // Sans mot-clé, un site qui ne liste rien est en panne ou a changé ses pages.
-      if (!keyword && !offers.length) failed.push(name)
+      if (!offers.length && !(keyword && SEARCHED[name])) fail(name)
       return offers
     } catch (error) {
       console.warn(`[jobs] Source ${name} indisponible : ${error.message}`)
-      failed.push(name)
+      fail(name)
       return []
     }
   }))
   // Les offres déjà gardées complètent la lecture : site en panne, ou offre récente passée en deuxième page (celle lue à l'instant l'emporte).
   const known = keyword ? [] : await getRecentOffers()
   const jobs = [...new Map([...known, ...results.flat()].map((item) => [item.url, item])).values()]
-  const all = { at: Date.now(), jobs, sites: results.length, failed }
+  const all = { at: Date.now(), jobs, sites: SITE_COUNT, failed }
   // Lecture ratée pour la plupart des sites : pas gardée, la prochaine demande réessaie.
-  if (failed.length < results.length / 2) remember(resultsCache, cacheKey, all, MAX_SEARCHES)
+  if (failed.length < SITE_COUNT / 2) remember(resultsCache, cacheKey, all, MAX_SEARCHES)
   return all
 }
 

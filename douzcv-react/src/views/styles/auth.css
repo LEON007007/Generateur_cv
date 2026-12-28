@@ -244,72 +244,32 @@ html.auth-route body {
 /* ── Accroche sur la photo ───────────────────────────────────── */
 .auth-brief {
   align-self: flex-start;
-  max-width: 340px;
-  margin-top: clamp(8px, 3vh, 40px);
+  max-width: min(560px, 31vw);
+  margin-top: clamp(8px, 7vh, 80px);
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
   animation: auth-rise .8s cubic-bezier(.32, .72, 0, 1) .25s both;
-}
-
-.auth-brief-eyebrow {
-  margin-bottom: 14px;
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  color: var(--m-yellow);
 }
 
 .auth-brief-title {
   font-family: var(--m-display);
   font-weight: 400;
-  font-size: clamp(32px, 3vw, 46px);
-  line-height: 0.98;
+  font-size: clamp(38px, 3.25vw, 58px);
+  line-height: 1.08;
   letter-spacing: 0.3px;
-  text-transform: uppercase;
   color: #FFFDF8;
+  text-wrap: balance;
 }
 
-.auth-brief-title mark {
-  color: var(--m-ink);
-  text-shadow: none;
-  background: linear-gradient(transparent 8%, var(--m-yellow) 8%, var(--m-yellow) 92%, transparent 92%);
-  padding: 0 0.12em;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
+/* Parcours : les trois étapes sont reliées par un trait. */
+.auth-brief-steps { list-style: none; margin-top: 30px; }
+.auth-brief-steps li { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding-bottom: 22px; font-size: 14.5px; line-height: 1.45; color: rgba(255, 253, 248, 0.86); }
+.auth-brief-steps li:last-child { padding-bottom: 0; }
+.auth-brief-steps li:not(:last-child)::before { content: ''; position: absolute; top: 44px; bottom: 0; left: 21px; width: 2px; background: var(--m-yellow); opacity: 0.55; }
+.auth-brief-steps strong { display: block; color: #FFFFFF; font-size: 16.5px; }
+.auth-brief-icon { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; color: var(--m-ink); background: var(--m-yellow); }
 
-.auth-brief-perks {
-  list-style: none;
-  margin-top: 24px;
-  display: grid;
-  gap: 10px;
-}
-
-.auth-brief-perks li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px 8px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 14px;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: rgba(255, 253, 248, 0.95);
-  background: rgba(11, 19, 32, 0.42);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  text-shadow: none;
-}
-
-.auth-brief-perk-icon {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  color: var(--m-ink);
-  background: var(--m-yellow);
-}
+/* Grand tampon derrière la vitre, dans une lueur chaude */
+.auth-seal { position: absolute; bottom: -14vh; left: -9vw; z-index: 0; width: max(78vh, 40vw); height: auto; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 225, 77, 0.26), rgba(255, 225, 77, 0.05) 75%, rgba(255, 225, 77, 0)); transform: rotate(-10deg); pointer-events: none; animation: auth-rise 1s ease .15s both; }
 
 /* ── Formulaire Clerk aux couleurs du thème ─────────────────── */
 /* Les contours (box-shadow) débordent de 2 à 5 px : Clerk les rognait sur les côtés. */
@@ -366,26 +326,7 @@ html.auth-route body {
 
 .auth-panel .cl-footer { margin-top: 2px; background: transparent !important; }
 
-.auth-loading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 40px 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--m-ink-soft);
-}
-
-.auth-loading-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--m-yellow);
-  box-shadow: 0 0 0 2px var(--m-ink);
-  animation: auth-pulse 1s ease-in-out infinite alternate;
-}
-
-@keyframes auth-pulse { to { transform: scale(0.55); opacity: 0.6; } }
+.auth-loading { display: grid; place-items: center; padding: 34px 0 26px; }
 
 .auth-privacy {
   display: flex;
@@ -402,7 +343,7 @@ html.auth-route body {
 
 /* ── Écrans moyens : l'accroche laisserait trop peu de place à la photo ── */
 @media (max-width: 1180px) {
-  .auth-brief { display: none; }
+  .auth-brief, .auth-seal { display: none; }
 }
 
 /* ── Mobile et tablette portrait ─────────────────────────────── */
@@ -447,7 +388,7 @@ html.auth-route body {
   .auth-privacy { font-size: 11.5px; }
 }
 
-/* ── Mobile : tout tient dans l'écran, carte centrée, rien ne défile ── */
+/* ── Mobile : tout tient dans l'écran, rien ne défile ── */
 @media (max-width: 760px) {
   /* Photo figée (hauteur svh fixe) ; le visage apparaît en haut, derrière le verre de la carte */
   .auth-backdrop::before { background-size: cover; background-position: 70% 22%; }
@@ -458,10 +399,11 @@ html.auth-route body {
   .auth-topbar { padding: 12px 14px 6px; }
   .auth-back-link { padding: 6px 12px 6px 9px; font-size: 12.5px; }
 
+  /* La vitre est posée en bas : le visage reste visible au-dessus. */
   .auth-layout {
-    align-items: center;
+    align-items: flex-end;
     justify-content: center;
-    padding: 6px 14px 14px;
+    padding: 26px 12px calc(12px + env(safe-area-inset-bottom, 0px));
   }
 
   .auth-panel {
@@ -513,20 +455,20 @@ html.auth-route body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-backdrop, .auth-panel, .auth-brief, .auth-loading-dot { animation: none; }
+  .auth-backdrop, .auth-panel, .auth-brief, .auth-seal { animation: none; }
 }
 
 
 /* ─── Carte « verre liquide » (ordinateur et téléphone) ───────────────────────────────
    Verre clair très transparent (la photo se voit à travers), textes blancs, champs
-   translucides bordés de blanc, bouton principal en contour : comme une plaque de verre
-   posée sur la photo. Sur téléphone, un léger voile sombre garde les textes blancs lisibles. */
+   translucides bordés de blanc, boutons pleins : comme une plaque de verre posée sur la photo
+   et sur le grand tampon. Sur téléphone, un léger voile sombre garde les textes blancs lisibles. */
 @media (max-width: 760px) {
   .auth-backdrop::after {
     background: linear-gradient(180deg, rgba(8, 14, 24, 0.55) 0%, rgba(8, 14, 24, 0.25) 30%, rgba(8, 14, 24, 0.3) 65%, rgba(8, 14, 24, 0.65) 100%);
   }
   /* Tampon « Prêt à envoyer » à la même taille que sur ordinateur, sans dépasser de l’écran */
-  .auth-stamp { right: -6px; }
+  .auth-stamp { top: -30px; right: -6px; }
 }
 @media all {
   .auth-panel {
@@ -606,29 +548,28 @@ html.auth-route body {
   }
   .auth-panel .cl-formFieldInputShowPasswordButton { color: rgba(255, 255, 255, 0.85) !important; }
 
-  /* Bouton Google : verre un peu plus clair */
+  /* Bouton Google : le plus utilisé, en blanc plein pour être vu tout de suite */
   .auth-panel .cl-socialButtonsBlockButton {
-    background: rgba(255, 255, 255, 0.16) !important;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5) !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.7) !important;
   }
-  .auth-panel .cl-socialButtonsBlockButton:hover { background: rgba(255, 255, 255, 0.26) !important; }
-  .auth-panel .cl-socialButtonsBlockButtonText { color: #FFFFFF !important; }
+  .auth-panel .cl-socialButtonsBlockButton:hover { background: #FFF6C7 !important; }
+  .auth-panel .cl-socialButtonsBlockButtonText { color: #0B1320 !important; }
   .auth-panel .cl-lastAuthenticationStrategyBadge,
   .auth-panel .cl-badge { color: #0B1320 !important; background: rgba(255, 255, 255, 0.9) !important; text-shadow: none !important; }
 
   /* Séparateur « ou » */
   .auth-panel .cl-dividerLine { background-color: rgba(255, 255, 255, 0.35) !important; }
 
-  /* Bouton principal en contour blanc, comme une capsule de verre */
+  /* Bouton principal : jaune douzCv plein, le seul de la page */
   .auth-panel .cl-formButtonPrimary {
-    color: #FFFFFF !important;
-    background: rgba(255, 255, 255, 0.08) !important;
-    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.85) !important;
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+    color: #0B1320 !important;
+    background: var(--m-yellow) !important;
+    box-shadow: 0 14px 28px -14px rgba(255, 225, 77, 0.65) !important;
   }
-  .auth-panel .cl-formButtonPrimary:hover { background: rgba(255, 255, 255, 0.2) !important; }
-  .auth-panel .cl-formButtonPrimary:focus-visible { box-shadow: inset 0 0 0 1.5px #FFFFFF, 0 0 0 3px rgba(255, 225, 77, 0.6) !important; }
-  .auth-panel .cl-formButtonPrimary svg { color: #FFE14D; }
+  .auth-panel .cl-formButtonPrimary:hover { background: #FFEA85 !important; }
+  .auth-panel .cl-formButtonPrimary:focus-visible { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85) !important; }
+  .auth-panel .cl-formButtonPrimary svg { color: #0B1320; }
 
   /* Pied Clerk et confidentialité : discrets, sans fond */
   .auth-panel .cl-footer { background: transparent !important; }
@@ -638,5 +579,4 @@ html.auth-route body {
   .auth-panel .auth-privacy { color: rgba(255, 255, 255, 0.9) !important; font-weight: 500; }
   .auth-panel .auth-privacy svg { color: #7EE2A8; }
 
-  .auth-loading { color: #FFFFFF; }
 }

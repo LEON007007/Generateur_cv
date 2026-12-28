@@ -12,7 +12,7 @@ export function welcomeMessage(createdAt) {
     body: [
       'Merci de nous avoir rejoints. Voici ce que vous pouvez faire ici :',
       '• Créer votre CV : 12 modèles, ou importez celui que vous avez déjà.',
-      '• Trouver des offres : douzCv lit 22 sites d’emploi et met en premier celles qui vont avec votre CV.',
+      '• Trouver des offres : douzCv lit plus de 50 sites d’emploi en Afrique et met en premier celles qui vont avec votre CV.',
       '• Postuler plus vite : lettre écrite avec l’IA, CV adapté à l’offre et, si vous l’activez, envoi automatique chaque matin.',
       '• Recruter ou vous faire trouver : partagez un CV dans « Recrutement » et écrivez-vous dans l’application.',
       'Le bouton « ? » explique chaque page. Vos messages et les nouveautés arriveront ici.'

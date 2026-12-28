@@ -77,6 +77,10 @@
 .notif-list strong { font-size: 14.5px; line-height: 1.3; }
 .notif-list p { margin: 0; color: #3B4757; font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .notif-list time { color: #6B7480; font-size: 12px; }
+/* Message de douzCv : le logo « D » à gauche, comme la photo de l'expéditeur dans une messagerie. */
+.notif-list .is-team { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start; }
+.notif-list .is-team > div { display: grid; gap: 3px; min-width: 0; }
+.notif-from { justify-self: start; padding: 2px 9px; border-radius: 99px; background: #E9F8EE; color: #14532D; font-size: 12px; font-weight: 700; }
 .notif-foot { margin: 0; padding: 10px 16px; border-top: 1px solid #E4E1D6; color: #6B7480; font-size: 12px; }
 
 /* Téléphone : le panneau prend toute la largeur sous l'en-tête. */

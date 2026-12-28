@@ -19,7 +19,7 @@ export function buildDefaultEmail({ application, personalInfo = {}, coverLetter 
     ? [coverLetter.salutation || 'Madame, Monsieur,', letterBody, coverLetter.closing || 'Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.', signature].join('\n\n')
     : [
         'Madame, Monsieur,',
-        `Je vous adresse ma candidature au poste de ${application.title}${application.source ? `, publié sur ${application.source}` : ''}.`,
+        `Je vous adresse ma candidature au poste de ${application.title}.`,
         personalInfo.title
           ? `Mon métier : ${personalInfo.title}. J’aimerais l’exercer chez ${application.company || 'vous'}, et vous montrer ce que j’y apporterais.`
           : `J’aimerais rejoindre ${application.company || 'votre entreprise'}, et vous montrer ce que j’y apporterais.`,

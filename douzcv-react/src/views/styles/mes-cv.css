@@ -261,6 +261,7 @@ button.mycv-row:disabled { opacity: .55; cursor: default; }
 @media (hover: hover) { button.mycv-row:hover:not(:disabled) > svg { transform: translateX(3px); } }
 .mycv-row-icon { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(11, 19, 32, .07); }
 .mycv-row.is-yellow .mycv-row-icon { background: var(--m-yellow); }
+.mycv-use .mycv-row-icon { color: #15803D; background: #BBF7D0; }
 .mycv-row.is-green { color: #1F5135; }
 .mycv-row.is-green .mycv-row-icon { background: #D3EEDC; }
 .mycv-row.is-done { font-weight: 700; }

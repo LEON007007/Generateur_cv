@@ -161,8 +161,10 @@ a.adm-kpi:hover { background: #FFF9DA; }
 
 .adm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--adm-line); }
 .adm-search { display: flex; flex: 1 1 240px; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--adm-line); border-radius: 10px; background: #FFFFFF; }
-.adm-search:focus-within { border-color: var(--adm-ink); }
-.adm-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; }
+/* Champ de recherche : le cadre arrondi porte seul le halo jaune, sans contour sur le champ intérieur. */
+.adm-search:focus-within { border-color: #C9A900; box-shadow: 0 0 0 3px var(--adm-yellow); }
+.adm-search input { flex: 1; min-width: 0; border: 0; background: none; }
+.adm-search input:focus-visible { outline: 0; }
 .adm-select { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px 0 12px; border: 1px solid var(--adm-line); border-radius: 10px; background: #FFFFFF; color: var(--adm-muted); font-size: 13px; }
 .adm-select select { max-width: 13rem; min-height: 36px; border: 0; background: none; color: var(--adm-ink); font-size: 14px; font-weight: 600; cursor: pointer; }
 .adm-reset { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; color: var(--adm-muted); font-size: 13px; text-decoration: underline; cursor: pointer; }
@@ -235,7 +237,7 @@ a.adm-kpi:hover { background: #FFF9DA; }
 .adm-tpl-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .adm-tpl-form label { display: flex; flex: 1 1 180px; flex-direction: column; gap: 4px; color: var(--adm-muted); font-size: 12.5px; }
 .adm-tpl-form input { min-height: 38px; padding: 0 10px; border: 1px solid var(--adm-line); border-radius: 8px; background: #FFFFFF; color: var(--adm-ink); font-size: 14px; }
-.adm-tpl-form input:focus { border-color: var(--adm-ink); outline: 0; }
+.adm-tpl-form input:focus { border-color: #C9A900; box-shadow: 0 0 0 3px var(--adm-yellow); outline: 0; }
 .adm-tpl-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
 /* ── Messages ──────────────────────────────────────────────── */
@@ -258,7 +260,7 @@ a.adm-push-line:hover { background: #FFF9DA; }
 .adm-pick-list .adm-empty-line { padding: 10px; }
 .adm-field { display: grid; gap: 6px; color: var(--adm-muted); font-size: 13px; font-weight: 600; }
 .adm-field input, .adm-field textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--adm-line); border-radius: 10px; background: #FFFFFF; color: var(--adm-ink); font-family: var(--adm-body); font-size: 15px; font-weight: 400; resize: vertical; }
-.adm-field input:focus, .adm-field textarea:focus { border-color: var(--adm-ink); outline: 0; }
+.adm-field input:focus, .adm-field textarea:focus { border-color: #C9A900; box-shadow: 0 0 0 3px var(--adm-yellow); outline: 0; }
 .adm-field small { justify-self: end; font-weight: 400; }
 .adm-sent { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .adm-sent li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid #ECE9E0; }

@@ -4,9 +4,11 @@ import { useUser } from '@clerk/react'
 import { Bell, X } from 'lucide-react'
 import { getSupabase } from '../../models/supabaseClient'
 import { buildInbox } from '../../models/notifications'
+import { readReport } from '../../models/morningReport'
 import { useAutoSends } from '../../models/autoSendStore'
 import { useChats, usePolling } from '../../models/chatStore'
 import { ago } from '../../models/recruit'
+import { BrandStamp } from './BrandLogo'
 import { refreshAutomation } from '../../controllers/autoCvController'
 import { listMorningReports } from '../../controllers/matinController'
 import '../styles/notifications.css'
@@ -142,14 +144,18 @@ export default function NotificationBell() {
               </li>
             ))}
             {inbox.map((message) => (
-              <li key={message.id} className={message.unread ? 'is-unread' : ''}>
-                <strong>{message.title}</strong>
-                <p>{message.body}</p>
-                <time dateTime={message.created_at}>{when.format(new Date(message.created_at))}</time>
+              <li key={message.id} className={`is-team${message.unread ? ' is-unread' : ''}`}>
+                <BrandStamp size={40} />
+                <div>
+                  <span className="notif-from">{message.day ? 'Rapport du matin' : 'Admin douzCv'}</span>
+                  <strong>{message.title}</strong>
+                  <p>{message.day ? readReport(message).notes.join('\n\n') : message.body}</p>
+                  <time dateTime={message.created_at}>{when.format(new Date(message.created_at))}</time>
+                </div>
               </li>
             ))}
           </ul>
-          <p className="notif-foot">Candidatures à valider, messages reçus dans Recrutement, messages de l’équipe DouzCv et rapports du matin.</p>
+          <p className="notif-foot">Candidatures à valider, messages reçus dans Recrutement, messages de l’admin douzCv et rapports du matin.</p>
         </div>
       )}
     </div>

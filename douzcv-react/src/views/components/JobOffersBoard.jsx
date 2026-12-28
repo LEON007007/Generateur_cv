@@ -137,7 +137,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
         <div className="offers-result">
           <p className="offers-result-title" role="status">
             {isPreparing
-              ? <><Loader2 size={20} className="spin-animate" aria-hidden="true" /> <span>Nous cherchons vos offres, environ 30 secondes…</span></>
+              ? <><Loader2 size={20} className="spin-animate" aria-hidden="true" /> <span>Nous lisons plus de 50 sites d’emploi en Afrique, environ 30 secondes…</span></>
               : <><strong>{rows.length}</strong> <span>{`${rows.length > 1 ? 'offres' : 'offre'}${words.length ? ` pour « ${keyword} »` : showAll ? ' en tout' : ' pour votre CV'}`}</span></>}
           </p>
           {at > 0 && (

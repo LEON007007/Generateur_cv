@@ -1,157 +1,53 @@
 /*
- * Animation de chargement : une feuille de CV s'écrit ligne par ligne (le crayon suit),
- * le titre se surligne en jaune, puis la page tourne et une nouvelle feuille recommence.
- * Style de l'application : encre #0B1320, papier, jaune #FFE14D, ombre franche.
+ * Chargement : le tampon douzCv tombe, saute de lettre en lettre et imprime le logo, puis se pose dessus.
+ * C'est l'ouverture 3D de la page d'accueil en version légère. Tailles fixes : identique sur téléphone et ordinateur.
+ * Seuls transform et opacity bougent, pour rester fluide pendant que la page charge.
  */
-.cv-loader {
-  --ink: var(--m-ink, #0B1320);
-  --paper: var(--m-paper, #FFFDF8);
-  --yellow: var(--m-yellow, #FFE14D);
-  --cycle: 2.8s;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 22px;
-}
+.logo-load { display: flex; flex-direction: column; align-items: center; gap: 18px; color: var(--m-ink, #0B1320); }
+.logo-load.is-light { color: #FFFFFF; }
+.logo-load-stage { --cycle: 2.8s; position: relative; width: 240px; height: 172px; animation: logo-load-stage var(--cycle) linear infinite; }
+.logo-load-halo { position: absolute; inset: -34px -30px -10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 225, 77, .5), rgba(255, 225, 77, 0)); animation: logo-load-halo 1.4s ease-in-out infinite alternate; }
+.logo-load-letter { position: absolute; top: 102px; overflow: visible; transform-origin: 50% 100%; animation: var(--cycle) cubic-bezier(.23, 1, .32, 1) infinite; }
+.logo-load-letter.is-d { animation-name: logo-load-d; }
+.logo-load-letter.is-o { animation-name: logo-load-o; }
+.logo-load-letter.is-u { animation-name: logo-load-u; }
+.logo-load-letter.is-z { animation-name: logo-load-z; }
+.logo-load-letter.is-cv { top: 99px; animation-name: logo-load-cv; }
+.logo-load-x { position: absolute; top: 45px; left: 49px; animation: logo-load-x var(--cycle) linear infinite; }
+.logo-load-y { display: block; animation: logo-load-y var(--cycle) infinite; }
+.logo-load-y svg { display: block; border-radius: 14px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .35); }
+.logo-load-star { position: absolute; transform: scale(0); animation: logo-load-star var(--cycle) ease-out infinite; }
+.logo-load-star:last-child { animation-delay: .12s; }
 
-.cv-loader-stage { position: relative; width: 132px; height: 168px; perspective: 700px; }
+.logo-load-label { margin: 0; color: inherit; font-size: 15px; font-weight: 800; letter-spacing: .01em; }
+.logo-load-dots span { display: inline-block; animation: logo-load-dot 1.2s ease-in-out infinite; }
+.logo-load-dots span:nth-child(2) { animation-delay: .15s; }
+.logo-load-dots span:nth-child(3) { animation-delay: .3s; }
 
-/* Feuilles déjà écrites, empilées derrière */
-.cv-loader-stack {
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  background: var(--paper);
+@keyframes logo-load-stage { 0% { opacity: 0; } 4%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes logo-load-halo { from { opacity: .55; transform: scale(.92); } to { opacity: 1; transform: scale(1.05); } }
+@keyframes logo-load-x { 0%, 9% { transform: translateX(-53px); } 19% { transform: translateX(-17px); } 29% { transform: translateX(18px); } 39% { transform: translateX(50px); } 52% { transform: translateX(114px); } 68%, 100% { transform: none; } }
+/* Montée freinée, chute accélérée, écrasement à chaque frappe. */
+@keyframes logo-load-y {
+  0% { transform: translateY(-120px) scale(.94, 1.08); animation-timing-function: cubic-bezier(.55, 0, .9, .45); }
+  9%, 19%, 29%, 39% { transform: translateY(62px) scale(1.12, .84); animation-timing-function: cubic-bezier(.1, .55, .45, 1); }
+  14%, 24%, 34% { transform: translateY(18px) scale(.96, 1.05); animation-timing-function: cubic-bezier(.55, 0, .9, .45); }
+  45.5% { transform: translateY(-26px) scale(.94, 1.07) rotate(180deg); animation-timing-function: cubic-bezier(.55, 0, .9, .45); }
+  52% { transform: translateY(62px) rotate(360deg) scale(1.14, .82); animation-timing-function: cubic-bezier(.1, .55, .45, 1); }
+  60% { transform: translateY(-46px) scale(.95, 1.06) rotate(360deg); animation-timing-function: cubic-bezier(.55, 0, .9, .45); }
+  68% { transform: translateY(4px) rotate(360deg) scale(1.1, .86); animation-timing-function: cubic-bezier(.23, 1, .32, 1); }
+  75%, 100% { transform: translateY(0) scale(1) rotate(360deg); }
 }
-.cv-loader-stack:nth-child(1) { transform: translate(10px, 8px) rotate(5deg); opacity: .55; }
-.cv-loader-stack:nth-child(2) { transform: translate(5px, 4px) rotate(2.5deg); opacity: .8; }
-
-.cv-loader-sheet {
-  position: absolute;
-  inset: 0;
-  padding: 14px 13px;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  background: var(--paper);
-  box-shadow: 5px 5px 0 var(--ink);
-  transform-origin: left center;
-  animation: cv-loader-turn var(--cycle) cubic-bezier(.65, 0, .35, 1) infinite;
-  backface-visibility: hidden;
-}
-
-/* En-tête : photo + nom surligné */
-.cv-loader-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.cv-loader-photo {
-  flex: 0 0 26px;
-  height: 26px;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--yellow);
-  animation: cv-loader-pop var(--cycle) ease-out infinite;
-}
-.cv-loader-name { position: relative; flex: 1; height: 9px; }
-.cv-loader-name::before,
-.cv-loader-name::after { content: ''; position: absolute; left: 0; height: 100%; border-radius: 4px; }
-.cv-loader-name::before { /* surlignage jaune */
-  top: 2px;
-  width: 100%;
-  background: var(--yellow);
-  transform-origin: left;
-  animation: cv-loader-mark var(--cycle) ease-out infinite;
-}
-.cv-loader-name::after { /* nom à l'encre */
-  top: 0;
-  width: 78%;
-  height: 6px;
-  background: var(--ink);
-  transform-origin: left;
-  animation: cv-loader-line var(--cycle) linear infinite;
-}
-
-/* Lignes qui s'écrivent l'une après l'autre */
-.cv-loader-line {
-  height: 5px;
-  margin-bottom: 9px;
-  border-radius: 3px;
-  background: var(--ink);
-  opacity: .78;
-  transform-origin: left;
-  width: var(--w, 80%);
-  transform: scaleX(0);
-  animation: cv-loader-line var(--cycle) linear infinite;
-  animation-delay: var(--d, 0s);
-}
-.cv-loader-line.is-title { height: 6px; margin-top: 4px; opacity: 1; }
-
-/* Crayon qui suit l'écriture */
-.cv-loader-pen {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 34px;
-  height: 34px;
-  pointer-events: none;
-  animation: cv-loader-pen var(--cycle) ease-in-out infinite;
-  filter: drop-shadow(2px 2px 0 rgba(11, 19, 32, .25));
-}
-
-.cv-loader-label {
-  margin: 0;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: .01em;
-}
-.cv-loader-dots span { display: inline-block; animation: cv-loader-dot 1.2s ease-in-out infinite; }
-.cv-loader-dots span:nth-child(2) { animation-delay: .15s; }
-.cv-loader-dots span:nth-child(3) { animation-delay: .3s; }
-
-@keyframes cv-loader-line {
-  0%, 4% { transform: scaleX(0); }
-  22%, 74% { transform: scaleX(1); }
-  80%, 100% { transform: scaleX(1); }
-}
-@keyframes cv-loader-mark {
-  0%, 36% { transform: scaleX(0); }
-  48%, 100% { transform: scaleX(1); }
-}
-@keyframes cv-loader-pop {
-  0% { transform: scale(.4); }
-  10% { transform: scale(1.12); }
-  16%, 100% { transform: scale(1); }
-}
-/* La page tourne (de 76 % à 92 % du cycle), puis une nouvelle page repart de zéro */
-@keyframes cv-loader-turn {
-  0% { transform: rotateY(0deg); opacity: 0; }
-  4%, 76% { transform: rotateY(0deg); opacity: 1; }
-  92% { transform: rotateY(-180deg); opacity: 1; }
-  92.01%, 100% { transform: rotateY(0deg); opacity: 0; }
-}
-@keyframes cv-loader-pen {
-  0% { transform: translate(40px, 10px) rotate(-8deg); }
-  12% { transform: translate(98px, 14px) rotate(4deg); }
-  20% { transform: translate(30px, 44px) rotate(-8deg); }
-  30% { transform: translate(110px, 58px) rotate(4deg); }
-  40% { transform: translate(30px, 74px) rotate(-8deg); }
-  50% { transform: translate(100px, 88px) rotate(4deg); }
-  60% { transform: translate(30px, 102px) rotate(-8deg); }
-  70% { transform: translate(104px, 116px) rotate(4deg); }
-  76% { transform: translate(118px, 132px) rotate(18deg); }
-  92% { transform: translate(118px, 132px) rotate(18deg); opacity: 1; }
-  96% { opacity: 0; }
-  100% { transform: translate(40px, 10px) rotate(-8deg); opacity: 1; }
-}
-@keyframes cv-loader-dot {
-  0%, 60%, 100% { transform: translateY(0); opacity: 1; }
-  30% { transform: translateY(-4px); opacity: .5; }
-}
+@keyframes logo-load-star { 0%, 67% { transform: scale(0) rotate(-40deg); } 74% { transform: scale(1.1); } 88%, 100% { transform: scale(0) rotate(40deg); } }
+@keyframes logo-load-d { 0%, 9% { opacity: 0; transform: translateY(12px) scale(.8, .5); } 9.5% { opacity: 1; } 13% { transform: scale(.94, 1.12); } 17%, 100% { opacity: 1; transform: none; } }
+@keyframes logo-load-o { 0%, 19% { opacity: 0; transform: translateY(12px) scale(.8, .5); } 19.5% { opacity: 1; } 23% { transform: scale(.94, 1.12); } 27%, 100% { opacity: 1; transform: none; } }
+@keyframes logo-load-u { 0%, 29% { opacity: 0; transform: translateY(12px) scale(.8, .5); } 29.5% { opacity: 1; } 33% { transform: scale(.94, 1.12); } 37%, 100% { opacity: 1; transform: none; } }
+@keyframes logo-load-z { 0%, 39% { opacity: 0; transform: translateY(12px) scale(.8, .5); } 39.5% { opacity: 1; } 43% { transform: scale(.94, 1.12); } 47%, 100% { opacity: 1; transform: none; } }
+@keyframes logo-load-cv { 0%, 52% { opacity: 0; transform: translateY(12px) scale(.8, .5); } 52.5% { opacity: 1; } 56% { transform: scale(.94, 1.12); } 60%, 100% { opacity: 1; transform: none; } }
+@keyframes logo-load-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 1; } 30% { transform: translateY(-4px); opacity: .5; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .cv-loader-sheet, .cv-loader-photo, .cv-loader-name::before, .cv-loader-name::after,
-  .cv-loader-line, .cv-loader-pen, .cv-loader-dots span { animation: none; }
-  .cv-loader-line { transform: none; }
-  .cv-loader-pen { transform: translate(104px, 116px) rotate(4deg); }
+  .logo-load-stage, .logo-load-stage *, .logo-load-dots span { animation: none; }
 }
 
 /* Problème de connexion : la feuille est débranchée, la prise essaie de revenir. */

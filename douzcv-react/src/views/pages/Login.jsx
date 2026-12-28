@@ -1,10 +1,10 @@
 import React, { useEffect } from 'react'
 import { useLocation, Link, Navigate } from 'react-router-dom'
 import { SignIn, SignUp, useAuth } from '@clerk/react'
-import { ArrowLeft, BriefcaseBusiness, LayoutTemplate, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, FileText, Search, Send, ShieldCheck } from 'lucide-react'
 import BrandLogo from '../components/BrandLogo'
+import LogoLoader from '../components/LogoLoader'
 import '../styles/auth.css'
-import AiLogo from '../components/AiLogo'
 
 // Formulaire Clerk intégré au thème « dossier de mission » : sans carte ni titre en double
 // (le titre est celui de la page), boutons encre/jaune, champs à bord net.
@@ -36,10 +36,11 @@ const clerkAppearance = {
   }
 }
 
-const AUTH_PERKS = [
-  { icon: LayoutTemplate, text: '12 modèles professionnels, prêts pour l’impression A4' },
-  { icon: AiLogo, text: 'Assistant IA pour rédiger et corriger vos textes' },
-  { icon: BriefcaseBusiness, text: 'Offres d’emploi au Cameroun et suivi de vos candidatures' }
+// Dans l'ordre où cela se passe : le trait qui relie les étapes suit le parcours.
+const AUTH_STEPS = [
+  { icon: FileText, title: 'Votre CV', text: '12 modèles, et l’IA pour bien le dire.' },
+  { icon: Search, title: 'Vos offres', text: 'Lues sur plus de 50 sites d’emploi en Afrique.' },
+  { icon: Send, title: 'Vos candidatures', text: 'Envoyées chaque matin, si vous le voulez.' }
 ]
 
 export default function Login({ mode = 'sign-in' }) {
@@ -63,6 +64,12 @@ export default function Login({ mode = 'sign-in' }) {
   return (
     <div className="auth-page">
       <div className="auth-backdrop" aria-hidden="true" />
+      {/* Ordinateur : grand tampon au trait, sur le mur sombre. C'est lui qu'on devine à travers la vitre du formulaire. */}
+      <svg className="auth-seal" viewBox="0 0 64 64" fill="none" stroke="#FFE14D" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" strokeWidth="1.6" />
+        <circle cx="32" cy="32" r="25.6" strokeWidth=".8" strokeDasharray="2.4 2.4" />
+        <path d="M22 17h10.5c9 0 15.5 6.3 15.5 15s-6.5 15-15.5 15H22Zm7 7v16h3.5c5 0 8.3-3.2 8.3-8s-3.3-8-8.3-8Z" strokeWidth=".9" />
+      </svg>
 
       <header className="auth-topbar">
         <a href="/" className="login-brand-logo" aria-label="douzCv, accueil">
@@ -99,10 +106,7 @@ export default function Login({ mode = 'sign-in' }) {
             )}
 
             {!isLoaded && (
-              <div className="auth-loading" role="status">
-                <span className="auth-loading-dot" aria-hidden="true" />
-                Chargement…
-              </div>
+              <div className="auth-loading" role="status"><LogoLoader label="Chargement…" light /></div>
             )}
             {/* Connexion terminée pendant une étape Clerk (retour Google…) : on entre dans l'application. */}
             {isLoaded && isSignedIn && isClerkStep && <Navigate to={redirectTo} replace />}
@@ -152,18 +156,15 @@ export default function Login({ mode = 'sign-in' }) {
 
         {/* ── Accroche posée sur la photo ────────────────────────── */}
         <aside className="auth-brief" aria-label="douzCv en bref">
-          <p className="auth-brief-eyebrow">Dossier n° 01 · Candidature</p>
-          <h2 className="auth-brief-title">
-            Votre parcours mérite un CV <mark>à la hauteur.</mark>
-          </h2>
-          <ul className="auth-brief-perks">
-            {AUTH_PERKS.map(({ icon: Icon, text }) => (
-              <li key={text}>
-                <span className="auth-brief-perk-icon" aria-hidden="true"><Icon size={16} strokeWidth={2.4} /></span>
-                <span>{text}</span>
+          <h2 className="auth-brief-title">Votre prochain poste commence ici.</h2>
+          <ol className="auth-brief-steps">
+            {AUTH_STEPS.map(({ icon: Icon, title, text }) => (
+              <li key={title}>
+                <span className="auth-brief-icon" aria-hidden="true"><Icon size={18} strokeWidth={2.3} /></span>
+                <span><strong>{title}</strong> {text}</span>
               </li>
             ))}
-          </ul>
+          </ol>
         </aside>
       </div>
     </div>

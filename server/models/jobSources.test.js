@@ -5,6 +5,8 @@ import {
   parseInfosConcours, parseInfosConcoursDetail, parseJobPosting, parseJobRapide, parseMediaCongo, parseOnapeList, parseUnjobnetList, splitRecruitTitle
 } from './jobSourcesAfrica.model.js'
 import { withoutPageMenu } from './jobCatalog.model.js'
+import { SITE_COUNT } from './jobOffer.model.js'
+import { COUNTRY_SITES, nearestFrenchDay, readCountrySite } from './jobSourcesPays.model.js'
 
 const pick = (item, ...keys) => keys.map((key) => item[key])
 
@@ -92,6 +94,22 @@ test('flux anglais et télétravail : poste et entreprise, listes et appels d’
   assert.deepEqual([feed('Job Roles at Zenith Ltd'), feed('Expression of Interest for Suppliers at CRS'), feed('Latest jobs')], [[], [], []])
   const job = { title: 'Accountant', companyName: 'Relm', employmentType: 'Full Time', description: '<p>Hi</p>', pubDate: 1798416000, expiryDate: null, applicationLink: 'https://himalayas.app/x', guid: 'https://himalayas.app/jobs/accountant-1' }
   assert.deepEqual(pick(parseHimalayas(JSON.stringify({ jobs: [job] }))[0], 'id', 'city', 'publishedAt', 'expiresAt'), ['himalayas_accountant-1', 'Télétravail', '2026-12-28', null])
+})
+
+test('« plus de 50 sites », écrit partout dans l’application, reste vrai', () => {
+  assert.ok(SITE_COUNT > 50, `seulement ${SITE_COUNT} sites`)
+  assert.equal(new Set(COUNTRY_SITES.map(({ url }) => new URL(url).hostname)).size, COUNTRY_SITES.length)
+})
+
+test('autres pays d’Afrique : offres récentes, sans doublon ; anciennes et sans date écartées', () => {
+  const day = (back) => new Date(Date.now() - back * 86400000).toISOString().slice(0, 10)
+  const site = COUNTRY_SITES.find(({ name }) => name === 'Ango Emprego')
+  const card = (slug, date) => `<li class="job_listing"><a href="https://angoemprego.com/vagas/${slug}/"><h3>Motorista</h3><ul><li class="company"> PISO </li><li class="location">luanda</li></ul></a><time ${date ? `datetime="${date}"` : ''}></time></li>`
+  const list = readCountrySite(site, [card('a', day(2)), card('a', day(2)), card('b', day(60)), card('c')].join(''))
+  assert.equal(list.length, 1)
+  assert.deepEqual(pick(list[0], 'id', 'title', 'company', 'city', 'country', 'url'), ['angoemprego_vagas_a', 'Motorista', 'PISO', 'Luanda', 'Angola', 'https://angoemprego.com/vagas/a/'])
+  const now = Date.UTC(2026, 11, 28)
+  assert.deepEqual(['24 Décembre', '16 Déc.', '5 janvier', 'demain'].map((text) => nearestFrenchDay(text, now)), ['2026-12-24', '2026-12-16', '2027-01-05', null])
 })
 
 test('annonce MinaJobs enregistrée avec toute sa page : le menu du site est retiré', () => {

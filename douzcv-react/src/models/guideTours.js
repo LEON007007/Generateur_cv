@@ -54,7 +54,7 @@ const WELCOME = {
     {
       pose: 'pointe',
       title: 'Trouve des offres et postule',
-      text: 'douzCv lit 22 sites d’emploi et met en premier les offres proches de ton CV. Si tu l’actives, il recommence chaque matin à 7 h et postule pour toi.',
+      text: 'douzCv lit plus de 50 sites d’emploi en Afrique et met en premier les offres proches de ton CV. Si tu l’actives, il recommence chaque matin à 7 h et postule pour toi.',
       target: nav('/candidatures')
     },
     {

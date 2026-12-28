@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useUser } from '@clerk/react'
-import { ArrowRight, BellRing, Check, CheckCircle2, ChevronDown, Clock, FlaskConical, Laptop, Loader2, Lock, Mail, Power, RefreshCw, Send, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { ArrowRight, BellRing, Check, CheckCircle2, ChevronDown, ChevronsRight, Clock, FileText, FlaskConical, Laptop, Loader2, Lock, Mail, MapPin, Power, RefreshCw, Send, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { getGmailStatus } from '../../controllers/gmailController'
 import { uploadAutoCv } from '../../controllers/autoCvController'
 import { listMorningReports, previewMorningReport, removeQueuedSend, saveMorningSettings, sendTrialEmail } from '../../controllers/matinController'
@@ -15,11 +15,14 @@ import TickCard from './TickCard'
 import '../styles/morning.css'
 
 // Mêmes noms de pays que dans les offres lues par le serveur.
-const COUNTRIES = ['Cameroun', 'Gabon', 'Congo', 'RD Congo', 'Tchad', 'Centrafrique', 'Guinée équatoriale', 'Côte d\'Ivoire', 'Nigeria', 'Ghana']
+const COUNTRIES = [
+  'Cameroun', 'Gabon', 'Congo', 'RD Congo', 'Tchad', 'Centrafrique', 'Guinée équatoriale', 'Côte d\'Ivoire', 'Sénégal', 'Bénin', 'Burkina Faso', 'Nigeria', 'Ghana',
+  'Maroc', 'Tunisie', 'Algérie', 'Kenya', 'Ouganda', 'Zambie', 'Zimbabwe', 'Afrique du Sud', 'Angola', 'Maurice'
+]
 const APPLY_MODES = [
+  { value: 'live', icon: Send, label: 'Postuler à ma place', help: 'Vos candidatures partent toutes seules chez les recruteurs. Adresse gratuite (Gmail, Yahoo…) : nous vous demandons d’abord.' },
   { value: 'off', icon: BellRing, label: 'Me montrer les offres', help: 'Vous les recevez chaque matin, et vous postulez.' },
-  { value: 'test', icon: FlaskConical, label: 'Faire un essai', help: 'Nous écrivons vos candidatures et vous les envoyons, à vous seul.' },
-  { value: 'live', icon: Send, label: 'Postuler à ma place', help: 'Vos candidatures partent toutes seules. Adresse gratuite (Gmail, Yahoo…) : nous vous demandons d’abord.' }
+  { value: 'test', icon: FlaskConical, label: 'Faire un essai', help: 'Nous écrivons vos candidatures et vous les envoyons, à vous seul. Aucun recruteur ne les reçoit.' }
 ]
 const shortDay = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const dayFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
@@ -35,10 +38,10 @@ const returnBefore = () => {
 /** Ce que douzCv fait en ce moment, en une phrase. */
 const statusOf = (settings, gmail) => {
   const { enabled, apply_mode: mode, apply_max: max } = settings
-  if (!enabled) return { label: 'Arrêté', title: 'Réveillez-vous avec vos offres', text: 'Chaque matin à 7 h, douzCv cherche vos offres. Si vous voulez, il postule aussi à votre place.' }
+  if (!enabled) return { label: 'Arrêté', title: 'Réveillez-vous avec vos offres', text: 'Chaque matin à 7 h, douzCv lit plus de 50 sites d’emploi en Afrique et trouve vos offres. Si vous voulez, il postule aussi à votre place.' }
   if (mode !== 'off' && !gmail.connected) return { label: 'Gmail à connecter', tone: 'warning', title: 'Il manque votre Gmail', text: 'Sans lui, rien ne peut partir. Vos réglages sont prêts : tout démarre dès qu’il est connecté.' }
   if (mode === 'live') return { label: 'Activé', tone: 'on', title: 'Nous postulons pour vous', text: `Jusqu’à ${max} candidature${max > 1 ? 's' : ''} par jour, avec votre CV joint.` }
-  if (mode === 'test') return { label: 'Essai', tone: 'on', title: 'Vous êtes en mode essai', text: 'Vos candidatures vous sont envoyées, à vous. Aucun recruteur ne reçoit rien.' }
+  if (mode === 'test') return { label: 'Essai', tone: 'trial', title: 'Vous êtes en mode essai', text: 'Vos candidatures arrivent dans votre boîte, pour que vous voyiez ce qu’elles donnent.' }
   return { label: 'Activé', tone: 'on', title: 'Vos offres arrivent chaque matin', text: 'À 7 h, dans votre boîte et dans la cloche.' }
 }
 
@@ -67,13 +70,15 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
   const sends = allSends.filter((send) => send.status !== 'review')
   const reportSends = [...sends, ...reviews]
   const [isEditing, setIsEditing] = useState(Boolean(draft))
-  const [isPointed, setIsPointed] = useState(false) // les réglages viennent d'être demandés : ils s'éclairent
+  const [pointed, setPointed] = useState('') // ce que la personne vient de demander, et qui s'éclaire : '' | 'form' | 'cv' | 'consent'
   const [busy, setBusy] = useState('') // '' | 'save' | 'preview' | 'trial'
   const [message, setMessage] = useState(null) // { at: action, error?: boolean, text }
   const [deadline] = useState(returnBefore)
   const [isConnectOpen, setIsConnectOpen] = useState(false)
   const topRef = useRef(null)
   const formRef = useRef(null)
+  const cvRef = useRef(null)
+  const consentRef = useRef(null)
   const offersRef = useRef(null)
 
   useEffect(() => {
@@ -83,17 +88,27 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
     listMorningReports().then(setReports, failed)
   }, [loadSends])
 
-  // Envoi réel : seulement après avoir reçu un premier e-mail d'essai, pour savoir ce que verront les recruteurs.
-  const isLiveReady = settings.apply_mode === 'live' || sends.some((send) => send.mode === 'test' && send.status === 'sent')
-  const lockOf = (mode) => (mode === 'off' ? '' : !gmail.connected ? 'Connectez d’abord votre Gmail.' : mode === 'live' && !isLiveReady ? 'Faites d’abord un essai : vous verrez ce que lira le recruteur.' : '')
+  const lockOf = (mode) => (mode !== 'off' && !gmail.connected ? 'Connectez d’abord votre Gmail.' : '')
 
   const set = (field) => (event) => change({ [field]: event.target.type === 'checkbox' ? event.target.checked : event.target.value })
-  const show = (ref) => requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
+  const show = (ref, block = 'start') => requestAnimationFrame(() => ref.current?.scrollIntoView({ block, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
 
   const openSettings = () => {
     setIsEditing(true)
-    setIsPointed(true)
+    setPointed('form')
     show(formRef)
+  }
+  const changeCv = () => {
+    setIsEditing(true)
+    setPointed('cv')
+    show(cvRef, 'center')
+  }
+  // Passer aux vrais envois : le choix est fait, il reste l'accord à cocher puis à valider.
+  const goLive = () => {
+    change({ apply_mode: 'live' })
+    setIsEditing(true)
+    setPointed('consent')
+    show(consentRef, 'center')
   }
   const closeSettings = () => {
     useAutoSends.setState({ draft: null })
@@ -146,7 +161,7 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
     await save(settings.enabled)
     const { title, sample } = await sendTrialEmail()
     await loadSends()
-    setMessage({ at: 'trial', text: `Ouvrez votre boîte ${gmail.email} : voilà ce que lira un recruteur. ${sample ? 'Aucune offre avec l’e-mail du recruteur ne vous allait, alors nous avons répondu à une annonce inventée.' : `Le message répond à l’offre « ${title} ».`} Il vous plaît ? Vous pouvez maintenant choisir « Postuler à ma place ».` })
+    setMessage({ at: 'trial', text: `Ouvrez votre boîte ${gmail.email} : voilà ce que lira un recruteur. ${sample ? 'Aucune offre avec l’e-mail du recruteur ne vous allait, alors nous avons répondu à une annonce inventée.' : `Le message répond à l’offre « ${title} ».`} Il vous plaît ? Choisissez « Postuler à ma place ».` })
   })
   const isStopped = !settings.enabled
   const isFormOpen = isStopped || isEditing
@@ -163,6 +178,7 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
   const status = statusOf(settings, gmail)
   const isBlocked = status.tone === 'warning'
   const isApplying = settings.enabled && settings.apply_mode !== 'off'
+  const isTrial = isApplying && settings.apply_mode === 'test' && gmail.connected
   const cvTitle = cvs.find((cv) => cv.id === settings.cv_id)?.title
   // Deux CV peuvent porter le même titre : la date les départage.
   const cvName = (cv) => (cvs.some((other) => other !== cv && other.title === cv.title) ? `${cv.title} (${shortDay.format(new Date(cv.updatedAt))})` : cv.title)
@@ -177,8 +193,27 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
         <p className={`morning-status-label${status.tone ? ` is-${status.tone}` : ''}`}>{status.label}</p>
         <h2 id="morning-title">{status.title}</h2>
         <p>{status.text}</p>
-        {!isStopped && <p className="morning-facts"><span translate="no">{cvTitle || '…'}</span> <span>{place}</span></p>}
-        {isApplying && gmail.connected && <p className="morning-deadline"><Clock size={16} aria-hidden="true" /> <span>Repassez avant <strong>{deadline}</strong>, sinon les envois s’arrêtent.</span></p>}
+        {!isStopped && (
+          <div className="morning-cv">
+            <span className="morning-arrow" aria-hidden="true"><ChevronsRight size={20} strokeWidth={2.6} /></span>
+            <p><span>CV utilisé</span> <strong translate="no">{cvTitle || '…'}</strong></p>
+            <button type="button" className="app-btn morning-cv-change" onClick={changeCv}><FileText size={16} aria-hidden="true" /> Changer de CV</button>
+          </div>
+        )}
+        {!isStopped && place && <p className="morning-place"><MapPin size={16} aria-hidden="true" /> {place}</p>}
+        {isTrial && (
+          <div className="morning-notice is-green">
+            <ShieldCheck size={20} aria-hidden="true" />
+            <p><strong>Aucun recruteur ne reçoit rien</strong> pour l’instant. Prêt à postuler pour de vrai ?</p>
+            <button type="button" className="app-btn app-btn--primary" onClick={goLive}><Send size={16} aria-hidden="true" /> Passer aux vrais envois</button>
+          </div>
+        )}
+        {isApplying && gmail.connected && (
+          <div className="morning-notice">
+            <Clock size={20} aria-hidden="true" />
+            <p>Repassez avant <strong>{deadline}</strong>, sinon les envois s’arrêtent.</p>
+          </div>
+        )}
         <div className="morning-status-actions">
           {isBlocked && <button type="button" className="app-btn app-btn--yellow" onClick={() => setIsConnectOpen(true)}><Mail size={17} aria-hidden="true" /> Connecter Gmail</button>}
           <button type="button" className={`app-btn ${isBlocked ? 'app-btn--ghost' : 'app-btn--yellow'}`} onClick={showOffers} disabled={Boolean(busy) || !form.cv_id}>
@@ -219,7 +254,7 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
       )}
 
       {isFormOpen && (
-        <form className={`morning-card morning-form${isPointed ? ' is-pointed' : ''}`} ref={formRef} onSubmit={submit} onAnimationEnd={() => setIsPointed(false)}>
+        <form className={`morning-card morning-form${pointed === 'form' ? ' is-pointed' : ''}`} ref={formRef} onSubmit={submit} onAnimationEnd={({ animationName }) => { if (['section-flash', 'field-glow'].includes(animationName)) setPointed('') }}>
           <h3>Mes réglages</h3>
           <fieldset className="morning-apply">
             <legend>Que doit faire douzCv ?</legend>
@@ -268,21 +303,25 @@ export default function MorningReport({ settings, defaultCvId, onChange }) {
                 </ul>
               </details>
               {form.apply_mode === 'live' && (
-                <TickCard stamp="Bon pour accord" title="Votre accord" checked={consent} onChange={(event) => change({ consent: event.target.checked })} required>
-                  J’autorise douzCv à envoyer mon CV et ces messages en mon nom, sans me redemander, sauf si l’adresse du recruteur est gratuite. Je peux arrêter à tout moment.
-                </TickCard>
+                <div className={`morning-consent${pointed === 'consent' ? ' is-sparkling' : ''}`} ref={consentRef}>
+                  <TickCard stamp="Bon pour accord" title="Votre accord" checked={consent} onChange={(event) => change({ consent: event.target.checked })} required>
+                    J’autorise douzCv à envoyer mon CV et ces messages en mon nom, sans me redemander, sauf si l’adresse du recruteur est gratuite. Je peux arrêter à tout moment.
+                  </TickCard>
+                </div>
               )}
             </div>
           )}
 
           <h4>Que cherchez-vous ?</h4>
           <div className="morning-fields">
-            <label>
+            <label ref={cvRef}>
               <span>Avec quel CV ?</span>
-              <select className="input-field" value={form.cv_id} onChange={set('cv_id')} required>
-                <option value="">Choisir un CV</option>
-                {cvs.map((cv) => <option key={cv.id} value={cv.id}>{cvName(cv)}</option>)}
-              </select>
+              <span className={`cv-field${pointed === 'cv' ? ' is-sparkling' : ''}`}>
+                <select className="input-field cv-select" value={form.cv_id} onChange={set('cv_id')} required>
+                  <option value="">Choisir un CV</option>
+                  {cvs.map((cv) => <option key={cv.id} value={cv.id}>{cvName(cv)}</option>)}
+                </select>
+              </span>
             </label>
             <label>
               <span>Dans quel pays ?</span>

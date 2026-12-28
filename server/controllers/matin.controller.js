@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import { createClerkClient } from '@clerk/backend';
 import { documentName } from '../../douzcv-react/src/models/documentName.js';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
 import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
+import { clearUserData } from '../models/admin.model.js';
 import { createSupabaseAdmin } from '../models/adminData.model.js';
 import { generateText } from '../models/gemini.model.js';
 import { getGoogleSender, sendGmailMessage } from '../models/gmail.model.js';
+import { cleanInactive } from '../models/inactifs.model.js';
 import { collectOffers } from '../models/jobOffer.model.js';
 import { buildMimeMessage } from '../models/mimeMessage.model.js';
 import { selectToApply, writeApplication } from '../models/candidature.model.js';
@@ -301,8 +304,15 @@ async function runSends(db) {
   return { sent, failed };
 }
 
+const runCleaning = (db) => {
+  const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: serviceKey, CLERK_SECRET_KEY: secretKey } = process.env;
+  return cleanInactive(db, { clerk: createClerkClient({ secretKey }), clear: (userId) => clearUserData(userId, { url, serviceKey }), push: pushTo });
+};
+
+const RUNS = { report: runMorning, send: runSends, clean: runCleaning };
+
 // POST /api/matin
-//  - { token } : passage de 7 h ou envoi de l'heure, appelé par le minuteur Supabase (jeton à usage unique, valable 10 minutes) ;
+//  - { token } : passage de 7 h, envoi de l'heure ou comptes inactifs, appelé par le minuteur Supabase (jeton à usage unique, valable 10 minutes) ;
 //  - personne connectée : exemple de son rapport et d'un message de candidature à l'écran, rien n'est envoyé ;
 //    { action: 'trial' } : une candidature d'essai, envoyée à elle-même ;
 //    { action: 'validate', id, subject, body } : envoie une candidature à valider.
@@ -324,7 +334,7 @@ export default async function matinController(req, res) {
         securityLog('auth_refused', { path: '/api/matin', ip: clientIp(req) });
         return res.status(401).json({ error: 'Jeton refusé.' });
       }
-      return res.status(200).json(used[0].kind === 'send' ? await runSends(db) : await runMorning(db));
+      return res.status(200).json(await (RUNS[used[0].kind] || runMorning)(db));
     }
 
     const userId = await getClerkUserId(req);

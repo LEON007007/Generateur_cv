@@ -47,12 +47,13 @@ html, body {
   background-color: var(--color-background);
 }
 
-/* Cadre de sélection au clavier seulement : main.jsx pose data-pointer au clic, la touche Tab le retire. */
+/* Cadre de sélection au clavier seulement : pointer.js pose data-pointer au clic, la touche Tab le retire.
+   Les champs de saisie n'ont jamais de cadre noir : un navigateur les croit « au clavier » même après un clic. */
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
   outline: 3px solid var(--m-yellow);
   outline-offset: 2px;
 }
-:where(html:not([data-pointer])) :is(button, a, select, input, textarea):focus-visible { box-shadow: 0 0 0 5px var(--m-ink); }
+:where(html:not([data-pointer])) :is(button, a):focus-visible { box-shadow: 0 0 0 5px var(--m-ink); }
 html[data-pointer] :focus { outline: none !important; }
 .header-logo, .login-brand-logo { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 

@@ -122,6 +122,7 @@
 /* Moins de 780 px de haut : deux offres et un rapport plus court, sans chevauchement. */
 @media (max-width: 860px) and (max-height: 780px) {
   .am-job:nth-of-type(2), .am-report li:last-child, .am-report small { display: none; }
+  .am-report { top: 0; }
   .am-job:nth-of-type(3) { top: 52%; }
 }
 /* Petits téléphones : horloge plus petite et un rapport plus court, pour garder tout le texte visible. */
@@ -129,7 +130,6 @@
   .am.is-live .am-sky .am-clock { inset: 84px 0 auto; font-size: 56px; }
   .am.is-live .am-shell { gap: 10px; padding: 142px 0 120px; }
   .am-sky .am-city { height: 128px; }
-  .am-report { top: 0; }
 }
 /* Ordinateur portable : peu de hauteur, offres et rapport plus compacts. */
 @media (min-width: 861px) and (max-height: 680px) {

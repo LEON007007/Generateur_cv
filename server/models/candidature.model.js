@@ -82,7 +82,7 @@ export function plainMessage({ cv, offer }) {
   const { title } = cv.personalInfo || {}
   return [
     'Madame, Monsieur,',
-    `Je vous adresse ma candidature au poste ${postOf(offer.title)}${company ? ` au sein de ${company}` : ''}, publié sur ${offer.source}.`,
+    `Je vous adresse ma candidature au poste ${postOf(offer.title)}${company ? ` au sein de ${company}` : ''}.`,
     `${title ? `Mon métier : ${title}. ` : ''}Mon CV, joint à ce message, vous dira ce que j’ai déjà fait. J’aimerais vous dire de vive voix ce que je peux faire pour ${company || 'votre entreprise'}.`,
     'Je me rends disponible pour un entretien, au jour qui vous conviendra.',
     'Cordialement,'

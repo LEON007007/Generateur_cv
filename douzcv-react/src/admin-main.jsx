@@ -8,6 +8,7 @@ import './views/styles/mes-cv.css'
 import './admin/admin.css'
 import './views/styles/lists.css'
 import AdminApp from './admin/AdminApp.jsx'
+import './pointer.js'
 
 // Application Administration, publiée sur son propre projet Vercel (dossier admin/ à la racine).
 // Même compte Clerk que le site : le serveur vérifie ADMIN_USER_IDS à chaque appel.

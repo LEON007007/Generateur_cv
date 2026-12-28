@@ -1,5 +1,6 @@
 import React from 'react'
 import { RefreshCw } from 'lucide-react'
+import '../styles/loading.css'
 
 /** Problème de connexion en plein écran : le CV est débranché, on dit quoi faire et on propose de recommencer. */
 export default function ConnectionTrouble({ title, action = 'Recharger la page', onRetry, children }) {

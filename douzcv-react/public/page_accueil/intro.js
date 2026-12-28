@@ -130,7 +130,7 @@
 
   const LIGHT = `
     uniform float uDawn;
-    const vec3 SUN = normalize(vec3(.62, .27, -.74));
+    const vec3 SUN = normalize(vec3(.17, .17, -.97)); // derrière le tampon : le logo est à contre-jour, les nuages ont un bord doré
     vec3 sunColor() { return mix(vec3(3.1, .98, .34), vec3(3.2, 1.86, .92), uDawn); }
     vec3 sky(vec3 d) {
       float y = clamp(d.y, -.12, 1.);
@@ -224,7 +224,7 @@
   const MESH_F = `#version 300 es
     precision highp float; precision highp sampler2DShadow;
     in vec3 vPos, vNor, vShade; flat in float vMat; out vec4 o;
-    uniform vec3 uCam; uniform float uFade; uniform sampler2DShadow uShadow; ${LIGHT}
+    uniform vec3 uCam; uniform float uFade, uShine; uniform sampler2DShadow uShadow; ${LIGHT}
     const vec3 KEY = normalize(vec3(-.42, .78, .72));
     vec3 room(vec3 d, float soft) { // reflets : ciel au-dessus, nuages clairs en dessous
       vec3 cloud = mix(vec3(.95, .62, .50), vec3(1.12, .98, .86), uDawn);
@@ -243,7 +243,33 @@
       c += base * base * vec3(.5, .35, .1) * (1. - wrap) * .5;                       // lumière qui traverse le plastique
       c += sunColor() * pow(clamp(dot(n, SUN) * .5 + .5, 0., 1.), 3.) * (base * .6 + .10) * pow(1. - max(dot(n, v), 0.), 2.); // liseré du soleil
       c += room(r, .25) * (.06 + .8 * fres) * ao + vec3(1.6, 1.45, 1.2) * pow(max(dot(n, h), 0.), 90.) * shade * .9;
+      // Reflet qui traverse le logo une fois terminé.
+      float band = vPos.x + vPos.y * .55 - uShine;
+      c += (vec3(1.9, 1.6, 1.0) * exp(-band * band * 26.) + vec3(.8, .55, .2) * exp(-band * band * 3.)) * (.35 + base * .9);
       o = vec4(film(c) * uFade, uFade);
+    }`;
+  // Poussière d'or : une gerbe à chaque frappe, et quelques grains qui flottent autour du logo. Tout se calcule dans la carte.
+  const GOLD_V = `#version 300 es
+    uniform mat4 uView; uniform vec4 uHit; /* x, y, secondes depuis la frappe, force */ uniform float uTime, uSize; out float vGlow;
+    float h(float n) { return fract(sin(n * 91.345 + 7.13) * 47453.5453); }
+    void main() {
+      float id = float(gl_VertexID), a = h(id), b = h(id + 57.), c = h(id + 131.); vec3 p; float size;
+      if (gl_VertexID < 90) {
+        float t = uHit.z * (1. + b * .35), way = a * 6.2832;
+        vec3 push = vec3(cos(way) * (.7 + b * 1.5), 1.2 + c * 2.5, sin(way) * (.4 + b * .8) + .35) * uHit.w;
+        p = vec3(uHit.xy, .35) + push * (1. - exp(-t * 2.4)) / 2.4 - vec3(0., 1.15 * t * t, 0.);
+        vGlow = smoothstep(1.25, .15, t) * step(0., uHit.z) * (.55 + .45 * sin(uTime * (18. + c * 22.) + id)); size = .035 + c * .06;
+      } else {
+        p = vec3((a - .5) * 7.5 + sin(uTime * .3 + id) * .25, mod(b * 4.6 + uTime * (.06 + c * .12), 4.6) - .9, (c - .45) * 3.);
+        vGlow = pow(.5 + .5 * sin(uTime * (.9 + b * 1.6) + id * 2.4), 3.) * .75; size = .02 + a * .035;
+      }
+      gl_Position = uView * vec4(p, 1.); gl_PointSize = clamp(size * uSize / gl_Position.w, 1.5, 90.);
+    }`;
+  const GOLD_F = `#version 300 es
+    precision mediump float; in float vGlow; uniform float uFade; out vec4 o;
+    void main() {
+      vec2 q = abs(gl_PointCoord * 2. - 1.); float star = max(0., 1. - sqrt(q.x) - sqrt(q.y)), core = exp(-dot(q, q) * 14.);
+      float g = (star * 1.7 + core) * vGlow * uFade; o = vec4(vec3(1., .84, .42) * g, g * .25);
     }`;
   const SHADOW_F = `#version 300 es
     precision mediump float; void main() {}`;
@@ -254,23 +280,26 @@
   const viewOf = (cam, m, extra) => multiply(extra, new Float32Array([m[0], m[3], m[6], 0, m[1], m[4], m[7], 0, m[2], m[5], m[8], 0,
     -(m[0] * cam[0] + m[1] * cam[1] + m[2] * cam[2]), -(m[3] * cam[0] + m[4] * cam[1] + m[5] * cam[2]), -(m[6] * cam[0] + m[7] * cam[1] + m[8] * cam[2]), 1]));
 
+  const lensOf = (tan, aspect, near = 0.1, far = 60) => new Float32Array([1 / (tan * aspect), 0, 0, 0, 0, 1 / tan, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0]);
+
   // ─── Chorégraphie ──────────────────────────────────────────────────────────
   // Le tampon tombe, imprime D, O, U, Z puis CV, et revient à sa place. Chaque saut attend sa part du chargement.
   const HOP = 0.56;
   const LANDINGS = [0.62, 1.42, 1.42 + HOP, 1.42 + 2 * HOP, 1.42 + 3 * HOP, 4.12, 5.05];
   const NEEDS = [0, 0.08, 0.26, 0.44, 0.62, 0.82, 1];
   const END = 5.75;
+  const DIVE = 2.7; // durée de la plongée
   const REST = 0.1; // hauteur du centre du tampon posé sur les nuages
   const spring = (t, strength, speed = 15, damping = 5.5) => (t < 0 ? 0 : strength * Math.exp(-damping * t) * Math.cos(speed * t));
 
-  const layoutFor = (tall) => (tall
-    ? { x: [-1.6, -1, -0.4, 0.18, 1.2], home: [-0.7, 1.2], half: 2.3, high: 2.6 }
-    : { x: [-0.93, -0.33, 0.27, 0.85, 1.86], home: [-1.95, REST], half: 3.35, high: 2.05 });
+  // La même scène sur téléphone et sur ordinateur : tampon posé au-dessus du mot, caméra à la même distance.
+  // Seule l'ouverture de l'objectif s'adapte, pour que le logo tienne dans `half` × `high`.
+  const LAYOUT = { x: [-1.54, -0.94, -0.34, 0.24, 1.26], home: [-0.14, 1.2], half: 2.3, high: 2.35 };
+  const DISTANCE = 8.4;
 
   // Position de chaque pièce à l'instant `s` : { x, y, z, sx, sy, roll, flip, yaw }.
   const poseAt = (s, idle, layout) => {
-    const spots = [[layout.x[0] - 1.3, REST], ...layout.x.map((x) => [x, REST]), layout.home];
-    if (layout.home[1] > 1) spots[0][0] = 0;
+    const spots = [[0, REST], ...layout.x.map((x) => [x, REST]), layout.home];
     let leg = LANDINGS.findIndex((time) => s < time);
     if (leg < 0) leg = LANDINGS.length;
     const stamp = { x: 0, y: 0, z: 0.12, sx: 1, sy: 1, roll: 0, flip: 0, yaw: 0 };
@@ -310,7 +339,7 @@
     const letters = layout.x.map((x, i) => {
       const t = s - LANDINGS[i + 1] - 0.06;
       const up = t < 0 ? 0 : 1 - Math.exp(-7.5 * t) * Math.cos(13 * t);
-      const push = layout.home[1] > 1 && i < 3 ? 1.7 : 1;
+      const push = i > 0 && i < 4 ? 1.7 : 1; // le tampon retombe sur les lettres du milieu
       const sy = clamp(1 + (t < 0 ? 0 : 0.42 * Math.exp(-6 * t) * Math.sin(15 * t)) - shock * push, 0.6, 1.5);
       const settle = Math.max(0, 1 - Math.exp(-3 * Math.max(0, t)));
       return {
@@ -318,7 +347,7 @@
         roll: (i === 4 ? 0.105 : 0) + (t < 0 ? 0 : 0.2 * Math.exp(-4 * t) * Math.sin(11 * t) * (i % 2 ? -1 : 1)), flip: 0, yaw: t < 0 ? 0 : 0.5 * Math.exp(-3.4 * t) * Math.cos(8 * t)
       };
     });
-    if (since < 1.4 && leg) return { pieces: [...letters, stamp], puff: [spots[leg - 1][0], since, leg === 6 ? 0.62 : leg === 7 && layout.home[1] > 1 ? 0 : 0.36] };
+    if (since < 1.4 && leg) return { pieces: [...letters, stamp], puff: [spots[leg - 1][0], since, leg === 6 ? 0.62 : leg === 7 ? 0 : 0.36] };
     return { pieces: [...letters, stamp], puff: [0, 9, 0] };
   };
 
@@ -350,7 +379,7 @@
     };
     const programs = {
       noise: program(QUAD, NOISE), clouds: program(QUAD, CLOUDS.replace(/STEPS/g, phone ? '64' : '84')), show: program(QUAD, SHOW),
-      mesh: program(MESH_V, MESH_F), shadow: program(MESH_V, SHADOW_F)
+      mesh: program(MESH_V, MESH_F), shadow: program(MESH_V, SHADOW_F), gold: program(GOLD_V, GOLD_F)
     };
     const [file] = await Promise.all([window.douzcvLogo,
       // La compilation se fait à côté : la page ne se fige pas.
@@ -426,20 +455,18 @@
     let frame = 0;
 
     const draw = ({ time, scene, idle, dive, dawn }) => {
-      const tall = innerHeight > innerWidth;
-      const layout = layoutFor(tall);
-      const tan = tall ? 0.56 : 0.32;
       const aspect = innerWidth / innerHeight;
-      const distance = Math.max(layout.half / (tan * aspect), layout.high / tan);
+      const distance = DISTANCE;
+      const tan = Math.max(LAYOUT.half / aspect, LAYOUT.high) / distance;
       // Plongée : la caméra prend de la hauteur, passe au-dessus du logo et entre dans les nuages.
       const go = Math.pow(dive, 1.7);
-      const cam = [0.18 * Math.sin(time * 0.33) * (1 - dive), 0.55 + (tall ? 0.25 : 0) + 0.06 * Math.sin(time * 0.5) + 1.15 * smooth(0, 0.4, dive), distance * (1 - 0.12 * smooth(0, 5, scene)) + 0.35 - (distance + 22) * go];
-      const aim = [0, (tall ? 0.45 : 0.32) + 1.05 * smooth(0, 0.45, dive), cam[2] - distance];
+      const cam = [0.18 * Math.sin(time * 0.33) * (1 - dive), 0.8 + 0.06 * Math.sin(time * 0.5) + 1.15 * smooth(0, 0.4, dive), distance * (1 - 0.12 * smooth(0, 5, scene)) + 0.35 - (distance + 22) * go];
+      const aim = [0, 0.62 + 1.05 * smooth(0, 0.45, dive), cam[2] - distance];
       const yaw = Math.atan2(cam[0] - aim[0], distance); const pitch = Math.atan2(aim[1] - cam[1], distance);
       const turn = orient(yaw, pitch);
       const mist = 0.66 * smooth(0.36, 0.5, dive) * (1 - 0.64 * smooth(0.48, 0.59, dive)) * (1 - 0.92 * clamp((dive - 0.6) / 0.32));
       const open = dive > 0.5 ? smooth(0.46, 0.62, dive) : 0;
-      const { pieces, puff } = poseAt(scene, idle, layout);
+      const { pieces, puff } = poseAt(scene, idle, LAYOUT);
       const matrices = pieces.map(matrixOf);
 
       // Nuages
@@ -475,17 +502,24 @@
       show(next.textures[0]);
       if (logo > 0 && cam[2] > 0.4) {
         gl.enable(gl.DEPTH_TEST); gl.useProgram(programs.mesh); ({ at } = programs.mesh);
-        const [near, far] = [0.1, 60];
-        const lens = new Float32Array([1 / (tan * aspect), 0, 0, 0, 0, 1 / tan, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0]);
-        gl.uniformMatrix4fv(at.uView, false, viewOf(cam, turn, lens)); gl.uniformMatrix4fv(at.uSunView, false, sunView);
-        gl.uniform3f(at.uCam, ...cam); gl.uniform1f(at.uDawn, dawn); gl.uniform1f(at.uFade, logo); bind(0, gl.TEXTURE_2D, shadowMap, at.uShadow);
+        gl.uniformMatrix4fv(at.uView, false, viewOf(cam, turn, lensOf(tan, aspect))); gl.uniformMatrix4fv(at.uSunView, false, sunView);
+        gl.uniform3f(at.uCam, ...cam); gl.uniform1f(at.uDawn, dawn); gl.uniform1f(at.uFade, logo); gl.uniform1f(at.uShine, -4 + 9 * smooth(0, 1.15, scene + dive * DIVE - LANDINGS[6] - 0.15)); bind(0, gl.TEXTURE_2D, shadowMap, at.uShadow);
         meshes.forEach((m, i) => { gl.bindVertexArray(m.vao); gl.uniformMatrix4fv(at.uModel, false, matrices[i].model); gl.uniformMatrix3fv(at.uNormal, false, matrices[i].normal); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0); });
       }
       show(next.textures[1]);
+      if (logo > 0 && cam[2] > 0.4) {
+        const now = scene + dive * DIVE;
+        const hit = LANDINGS.findLastIndex((t) => now >= t);
+        const spot = [0, ...LAYOUT.x, LAYOUT.home[0]][hit] ?? 0;
+        gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.useProgram(programs.gold); ({ at } = programs.gold); gl.bindVertexArray(empty);
+        gl.uniformMatrix4fv(at.uView, false, viewOf(cam, turn, lensOf(tan, aspect))); gl.uniform1f(at.uTime, time); gl.uniform1f(at.uFade, logo); gl.uniform1f(at.uSize, canvas.height / tan);
+        gl.uniform4f(at.uHit, spot, hit === 6 ? 0.75 : -0.35, hit < 0 ? -1 : now - LANDINGS[hit], hit > 4 ? 1.5 : 1);
+        gl.drawArrays(gl.POINTS, 0, 130);
+      }
     };
 
     // ─── Déroulé ─────────────────────────────────────────────────────────────
-    const DIVE = 2.7;
     let last = 0; let time = 0; let idle = 0; let scene = 0; let dive = 0; let shown = 0; let slow = 0; let pace = 1 / 60;
     // Avant de montrer quoi que ce soit : on mesure la carte graphique sur le moment le plus lourd, et on choisit la finesse des nuages.
     const pixel = new Uint8Array(4);

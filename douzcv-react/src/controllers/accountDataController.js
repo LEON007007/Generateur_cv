@@ -1,4 +1,5 @@
 import { getSupabase } from '../models/supabaseClient'
+import { USER_BUCKETS, USER_TABLES } from '../models/userData'
 import { stopPush } from './pushController'
 
 /**
@@ -8,7 +9,7 @@ import { stopPush } from './pushController'
 export async function deleteAllMyData(userId) {
   const supabase = getSupabase()
 
-  for (const bucket of ['avatars', 'signatures', 'auto-cv']) {
+  for (const bucket of USER_BUCKETS) {
     const { data: files } = await supabase.storage.from(bucket).list(userId)
     if (files?.length) {
       const { error } = await supabase.storage.from(bucket).remove(files.map((file) => `${userId}/${file.name}`))
@@ -23,7 +24,7 @@ export async function deleteAllMyData(userId) {
   if (blocks.error) throw new Error(`Suppression (chat_blocks) : ${blocks.error.message}`)
 
   await stopPush()
-  for (const table of ['push_subscriptions', 'auto_sends', 'auto_reports', 'auto_settings', 'application_emails', 'applications', 'cover_letters', 'cvs']) {
+  for (const table of USER_TABLES) {
     const { error } = await supabase.from(table).delete().eq('user_id', userId)
     if (error) throw new Error(`Suppression (${table}) : ${error.message}`)
   }

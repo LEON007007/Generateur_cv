@@ -70,7 +70,7 @@ const fromRow = (row) => ({
   source: row.source,
   url: row.url,
   title: row.title,
-  company: row.company,
+  company: row.source === 'FNE' ? '' : row.company, // l'agence publique n'est pas l'employeur
   city: placeOf(row.city, row.country),
   country: row.country,
   contractType: row.contract_type,

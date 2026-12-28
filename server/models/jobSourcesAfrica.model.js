@@ -15,6 +15,7 @@
  *  - Himalayas (télétravail)         : API publique, postes ouverts au Cameroun
  * FNE, ONAPE, ACPE, Africarrières, Educarriere, Infos Concours, GoAfrica et UNjobnet sont complétés par la page
  * de chaque offre (voir withDetails).
+ * Autres pays d'Afrique : voir jobSourcesPays.model.js.
  * Chaque fonction renvoie des offres au format commun de jobOffer.model.js.
  */
 import * as cheerio from 'cheerio'
@@ -34,7 +35,7 @@ export const offer = (fields) => ({
   contactEmails: [], publishedAt: null, expiresAt: null, detailsFetched: false, ...fields, city: placeOf(fields.city || 'Cameroun', fields.country || 'Cameroun')
 })
 const isoDay = (date) => (date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : null)
-const IGNORED_EMAILS = [/cameroondesks?/i, /educarriere/i, /jobberman/i, /remotive/i, /africarrieres/i, /infosconcours/i, /goafrica/i, /myjobmag/i, /jobrapide/i, /unjobnet/i, /@(example|domain|email)\.(com|fr)$/i, /\.(png|jpe?g|gif|webp|svg)$/i]
+const IGNORED_EMAILS = [/cameroondesks?/i, /educarriere/i, /jobberman/i, /remotive/i, /africarrieres/i, /infosconcours/i, /goafrica/i, /myjobmag/i, /jobrapide/i, /unjobnet/i, /jobweb/i, /vacancymail/i, /@(example|domain|email)\.(com|fr)$/i, /\.(png|jpe?g|gif|webp|svg)$/i]
 
 export function extractEmails(text = '') {
   const found = String(text).match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || []
@@ -43,7 +44,7 @@ export function extractEmails(text = '') {
     .slice(0, 3)
 }
 
-async function fetchText(url, { timeoutMs = 22000, accept = 'text/html,application/xhtml+xml' } = {}) {
+export async function fetchText(url, { timeoutMs = 22000, accept = 'text/html,application/xhtml+xml' } = {}) {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), timeoutMs)
   try {
@@ -68,7 +69,7 @@ export function htmlToText(html = '') {
 const CAMEROON_CITIES = ['Douala', 'Yaoundé', 'Yaounde', 'Bafoussam', 'Bamenda', 'Garoua', 'Maroua', 'Ngaoundéré', 'Bertoua', 'Buea', 'Limbe', 'Kribi', 'Ebolowa', 'Kumba', 'Dschang', 'Bandjoun', 'Edéa', 'Nkongsamba']
 const detectCity = (text = '') => CAMEROON_CITIES.find((city) => new RegExp(`\\b${city}\\b`, 'i').test(text))?.replace('Yaounde', 'Yaoundé') || ''
 
-function contractFromText(text = '') {
+export function contractFromText(text = '') {
   if (/\bstages?\b|\bstagiaires?\b|\binternship\b|\bintern\b/i.test(text)) return 'STAGE'
   if (/\bcdd\b|\bcontract\b|\btemporary\b/i.test(text)) return 'CDD'
   if (/\bcdi\b|\bfull[\s-]?time\b|\bpermanent\b/i.test(text)) return 'CDI'
@@ -174,7 +175,7 @@ export async function listRemotive() {
 const EDUCARRIERE = 'https://www.educarriere.ci'
 const EDU_MAX_DETAILS = 15
 
-function parseFrenchDate(value = '') {
+export function parseFrenchDate(value = '') {
   const match = value.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/)
   return match ? `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}` : null
 }
@@ -265,7 +266,7 @@ export function parseFneList(html) {
       source: 'FNE',
       url: new URL(url, FNE).href,
       title: clean(link.text()),
-      company: "Fonds National de l'Emploi",
+      company: '', // l'employeur n'est pas nommé : l'annonce ne montre que l'agence publique
       city: clean($(card).find('.offre-card-row span').first().text()) || 'Cameroun',
       contractType: clean($(card).find('.badge').first().text()).toUpperCase()
     })
@@ -446,13 +447,16 @@ export function splitRecruitTitle(value) {
   return match ? { company: match[1].trim(), title: VAGUE_TITLE.test(match[2]) ? value : match[2].charAt(0).toUpperCase() + match[2].slice(1) } : { company: '', title: value }
 }
 
-const rssItems = (xml) => {
+// Bas de page des flux (« L'article … est apparu en premier sur … ») : le nom du site, pas l'offre.
+const withoutFeedFooter = (text) => text.replace(/\n?(The post|L[’']article) [\s\S]{0,400}?(appeared first on|est apparu en premier sur)[\s\S]*$/i, '')
+
+export const rssItems = (xml) => {
   const $ = cheerio.load(xml, { xmlMode: true })
   return $('item').map((_, element) => {
     const read = (tag) => clean($(element).find(tag).first().text())
     const url = read('link')
     return {
-      url, title: read('title'), date: isoDay(new Date(read('pubDate'))), text: htmlToText($(element).find('description').first().text()),
+      url, title: read('title'), date: isoDay(new Date(read('pubDate'))), text: withoutFeedFooter(htmlToText($(element).find('description').first().text())),
       categories: $(element).find('category').map((__, node) => clean($(node).text())).get(), slug: url.replace(/\/$/, '').split('/').pop().slice(0, 90)
     }
   }).get().filter((item) => item.url && item.title && item.date)
