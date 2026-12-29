@@ -266,11 +266,11 @@
   .autopilot-actions { width: 100%; }
   .run-line em { grid-area: 2 / 3; justify-self: start; margin-top: 5px; }
   /* « Détails » et « Arrêter » côte à côte, le reste dessous. */
-  .run-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .run-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .applications-page > .run .run-actions .app-btn:nth-child(n + 3) { grid-column: 1 / -1; }
   .applications-page > .run { margin: 12px 0 0; }
   .autopilot-actions, .morning-status-actions, .review-actions { gap: 8px; }
-  .autopilot-actions .app-btn, .morning-status-actions .app-btn, .review-actions .app-btn { flex: 1 1 auto; gap: 6px; padding: 0 12px; font-size: 14.5px; }
+  .autopilot-actions .app-btn, .morning-status-actions .app-btn, .review-actions .app-btn { min-width: 0; flex: 1 1 auto; gap: 6px; padding: 4px 12px; font-size: 14.5px; line-height: 1.2; white-space: normal; }
   .morning { gap: 12px; margin-top: 12px; }
   .morning, .morning-offers, .morning-form { scroll-margin-top: 12px; }
   .morning-card { padding: 18px 16px; border-radius: 16px; }

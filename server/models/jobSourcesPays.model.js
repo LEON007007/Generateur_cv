@@ -4,7 +4,7 @@
  * mabumbe.com (refuse les programmes : erreur 403).
  * Non gardées dans le catalogue `job_offers` : il est lu 1 000 offres à la fois, elles en chasseraient celles du Cameroun et de ses voisins.
  */
-import * as cheerio from 'cheerio'
+import { loadPage } from './jobPage.model.js'
 import { contractFromText, fetchText, htmlToText, offer, parseEnglishFeed, parseFrenchDate, parseJobbermanList, postedAgoToDate, rssItems, splitRecruitTitle } from './jobSourcesAfrica.model.js'
 
 // Les plus récentes de chaque site, avec un résumé : la page « Offres » reste légère sur une connexion lente.
@@ -29,7 +29,7 @@ export function nearestFrenchDay(text = '', now = Date.now()) {
 
 // Une carte par offre. `read` rend { path, title, … } ; une carte sans lien ou sans titre est ignorée.
 const cards = (selector, read) => (html, base) => {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   return $(selector).map((_, node) => {
     const { path, ...fields } = read($(node), $)
     return path && fields.title ? { ...fields, url: new URL(path, base).href } : null
@@ -95,7 +95,7 @@ export const COUNTRY_SITES = [
     city: clean(card.find('a[href^="/jobs/in-"]').first().text()), publishedAt: postedAgoToDate(clean(card.text()).match(/\d+ ?(?:min|h|hour|day|week|month|d|w)\w* ago/)?.[0].replace(/(\d+) ?(?:min|h)\w*/, '1 hour').replace(/(\d+) ?d\w*/, '$1 day').replace(/(\d+) ?w\w*/, '$1 week'))
   }))],
   ['iHarare Jobs', 'Zimbabwe', 'https://ihararejobs.com/feed/', (xml) => {
-    const $ = cheerio.load(xml, { xmlMode: true })
+    const $ = loadPage(xml, { xmlMode: true })
     return $('item').map((_, item) => {
       const [title, expiresAt = null] = clean($(item).find('title').text()).split(' - Expiry Date: ')
       const text = htmlToText($(item).find('description').text()).replace(/\.*\s*vacancymail\.co\.za$/i, '…')

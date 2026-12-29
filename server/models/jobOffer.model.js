@@ -10,7 +10,7 @@
  * Les détails lus sur la page de chaque offre sont mis en cache (mémoire + table Supabase `job_offers`).
  */
 
-import * as cheerio from 'cheerio'
+import { loadPage, readPage } from './jobPage.model.js'
 import { getKnownOffers, getRecentOffers, saveOffers } from './jobCatalog.model.js'
 import {
   listAcpe, listAfricarrieres, listAfriqueEmplois, listCameroonDesks, listEducarriere, listFne, listGoAfrica, listHimalayas, listHotNigerianJobs,
@@ -51,7 +51,7 @@ const IGNORED_EMAILS = [/@jobinfocamer\.com$/i, /@emploi\.cm$/i, /@offre-emploi\
 const clean = (text = '') => text.replace(/\s+/g, ' ').trim()
 
 function extractEmails(text = '') {
-  const found = text.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || []
+  const found = text.match(/(?<![a-z0-9._%+-])[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || []
   return [...new Set(found.map((email) => email.toLowerCase().replace(/\.$/, '')))]
     .filter((email) => !IGNORED_EMAILS.some((pattern) => pattern.test(email)))
     .slice(0, 3)
@@ -82,7 +82,7 @@ async function fetchHtml(url, timeoutMs = LIST_TIMEOUT_MS) {
   try {
     const response = await fetch(url, { headers: HEADERS, signal: controller.signal })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    return await response.text()
+    return await readPage(response)
   } finally {
     clearTimeout(timeout)
   }
@@ -107,7 +107,7 @@ async function listJobInfoCamer(query) {
   const offers = []
   for (const page of pages) {
     if (page.status !== 'fulfilled') continue
-    const $ = cheerio.load(page.value)
+    const $ = loadPage(page.value)
     $('tr').each((_, row) => {
       const link = $(row).find('a[href^="/job/"]').first()
       const id = link.attr('href')?.match(/^\/job\/(\d+)\//)?.[1]
@@ -133,7 +133,7 @@ async function listJobInfoCamer(query) {
 }
 
 function parseJobInfoCamerDetail(html) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const fields = {}
   $('.detail-job td').each((_, cell) => {
     const [label, ...rest] = clean($(cell).text()).split(/\s*:\s*/)
@@ -156,7 +156,7 @@ function parseJobInfoCamerDetail(html) {
 // Page d'une offre d'un autre site : description (bloc indiqué) et email du recruteur.
 function genericDetailParser(contentSelector) {
   return (html) => {
-    const $ = cheerio.load(html)
+    const $ = loadPage(html)
     const content = $(contentSelector).first()
     const description = content.length ? blockText($, content).slice(0, 5000) : ''
     return { description: description || undefined, contactEmails: extractEmails(description), detailsFetched: true }
@@ -204,7 +204,7 @@ async function listOffreEmploiCm(query) {
   const offers = []
   for (const page of pages) {
     if (page.status !== 'fulfilled') continue
-    const $ = cheerio.load(page.value)
+    const $ = loadPage(page.value)
     $('article.js_result_row').each((_, article) => {
       const link = $(article).find('.jobTitle a').first()
       const href = link.attr('href')
@@ -239,7 +239,7 @@ async function listJobInCamer(query) {
   const offers = []
   for (const page of pages) {
     if (page.status !== 'fulfilled') continue
-    const $ = cheerio.load(page.value)
+    const $ = loadPage(page.value)
     $('.media-body').each((_, body) => {
       const link = $(body).find('.media-heading a').first()
       const href = link.attr('href')
@@ -277,7 +277,7 @@ async function listMinaJobs(query) {
     if (page.status !== 'fulfilled') continue
     const base = new URL(urls[index])
     const country = MINAJOBS_COUNTRIES[base.hostname.split('.')[0]]
-    const $ = cheerio.load(page.value)
+    const $ = loadPage(page.value)
     $('a[href^="/emplois/"]').each((_, card) => {
       const title = clean($(card).find('h3').first().text())
       if (!title) return
@@ -305,7 +305,7 @@ async function listMinaJobs(query) {
 const CAMEROONJOBS = 'https://www.cameroonjobs.net'
 
 async function listCameroonJobsNet() {
-  const $ = cheerio.load(await fetchHtml(`${CAMEROONJOBS}/`))
+  const $ = loadPage(await fetchHtml(`${CAMEROONJOBS}/`))
   const offers = []
   $('.attachment-block').each((_, block) => {
     const link = $(block).find('h4 a').first()

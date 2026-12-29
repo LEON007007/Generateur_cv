@@ -203,7 +203,7 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
   const refresh = (
     <button type="button" className={`app-btn ${isStopped && isGmailReady ? 'app-btn--yellow' : 'app-btn--ghost'}`} onClick={showOffers} disabled={Boolean(busy) || !chosenCv}>
       {busy === 'preview' ? <Loader2 size={17} className="spin-animate" aria-hidden="true" /> : <RefreshCw size={17} aria-hidden="true" />}
-      {busy === 'preview' ? 'Recherche (environ 40 s)…' : shown ? 'Actualiser' : 'Voir mes offres'}
+      {busy === 'preview' ? 'Recherche (40 s)…' : shown ? 'Actualiser' : 'Voir mes offres'}
     </button>
   )
   const edit = isGmailReady && <button type="button" className="app-btn app-btn--ghost" onClick={openSettings}><SlidersHorizontal size={17} aria-hidden="true" /> {isStopped ? 'Choisir mes réglages' : 'Modifier'}</button>

@@ -18,7 +18,7 @@
  * Autres pays d'Afrique : voir jobSourcesPays.model.js.
  * Chaque fonction renvoie des offres au format commun de jobOffer.model.js.
  */
-import * as cheerio from 'cheerio'
+import { loadPage, readPage } from './jobPage.model.js'
 
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -38,7 +38,7 @@ const isoDay = (date) => (date && !Number.isNaN(date.getTime()) ? date.toISOStri
 const IGNORED_EMAILS = [/cameroondesks?/i, /educarriere/i, /jobberman/i, /remotive/i, /africarrieres/i, /infosconcours/i, /goafrica/i, /myjobmag/i, /jobrapide/i, /unjobnet/i, /jobweb/i, /vacancymail/i, /@(example|domain|email)\.(com|fr)$/i, /\.(png|jpe?g|gif|webp|svg)$/i]
 
 export function extractEmails(text = '') {
-  const found = String(text).match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || []
+  const found = String(text).match(/(?<![a-z0-9._%+-])[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || []
   return [...new Set(found.map((email) => email.toLowerCase().replace(/\.$/, '')))]
     .filter((email) => !IGNORED_EMAILS.some((pattern) => pattern.test(email)))
     .slice(0, 3)
@@ -50,7 +50,7 @@ export async function fetchText(url, { timeoutMs = 22000, accept = 'text/html,ap
   try {
     const response = await fetch(url, { headers: { ...HEADERS, Accept: accept }, signal: controller.signal })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    return await response.text()
+    return await readPage(response)
   } finally {
     clearTimeout(timeout)
   }
@@ -58,7 +58,7 @@ export async function fetchText(url, { timeoutMs = 22000, accept = 'text/html,ap
 
 // Texte lisible d'un fragment HTML (puces et paragraphes conservés).
 export function htmlToText(html = '') {
-  const $ = cheerio.load(`<div id="root">${html}</div>`)
+  const $ = loadPage(`<div id="root">${html}</div>`)
   const root = $('#root')
   root.find('script, style, ins, iframe').remove()
   root.find('li').each((_, li) => { $(li).prepend('• ') })
@@ -100,7 +100,7 @@ function companyFromTitle(title) {
 }
 
 export function parseCameroonDesksFeed(xml) {
-  const $ = cheerio.load(xml, { xmlMode: true })
+  const $ = loadPage(xml, { xmlMode: true })
   const offers = []
   $('item').each((_, element) => {
     const item = $(element)
@@ -181,7 +181,7 @@ export function parseFrenchDate(value = '') {
 }
 
 export function parseEducarriereList(html) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const offers = new Map()
   $('a.ej-idx-poste[href*="/offre-"]').each((_, link) => {
     const url = $(link).attr('href')
@@ -208,7 +208,7 @@ export function parseEducarriereList(html) {
 }
 
 export function parseEducarriereDetail(html) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const bodyText = clean($('body').text())
   const description = $('.offer-description-wrap').length ? htmlToText($('.offer-description-wrap').first().html()).slice(0, 5000) : ''
   return {
@@ -233,7 +233,7 @@ async function listPages(pages, parse) {
 
 // Page d'une offre décrite au format standard JobPosting (FNE, Africarrières).
 export function parseJobPosting(html) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const job = $('script[type="application/ld+json"]').map((_, script) => {
     try { return JSON.parse($(script).text()) } catch { return null }
   }).get().find((data) => data['@type'] === 'JobPosting')
@@ -257,7 +257,7 @@ const FNE = 'https://fnecm.org'
 const FNE_PAGES = 6 // 12 offres par page : toutes les offres ouvertes (70 en décembre 2026)
 
 export function parseFneList(html) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   return $('.offre-card').map((_, card) => {
     const link = $(card).find('.offre-card-metier a').first()
     const url = link.attr('href')
@@ -286,7 +286,7 @@ const AFRICARRIERES_PAGES = [
 ]
 
 export function parseAfricarrieresList(html, country) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   return $('a[href*="/emplois/"]').has('h3').map((_, card) => {
     const url = $(card).attr('href')
     // Sous le titre : entreprise (p), puis ville, contrat et parfois salaire (span).
@@ -313,7 +313,7 @@ export const listAfricarrieres = () => listPages(
 const ONAPE = 'https://onape.td'
 
 export function parseOnapeList(html) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   return $('li.job_listing').map((_, item) => {
     const url = $(item).find('a[href*="/poste/"]').attr('href')
     if (!url) return null
@@ -339,7 +339,7 @@ export const listOnape = () => listPages([[`${ONAPE}/offres-recemment-publiees/`
 const ACPE = 'https://www.acpe.cg'
 
 export function parseAcpeList(html) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   return $('.job-card').map((_, card) => {
     const url = $(card).find('a[href*="/details-offre-emplois/"]').attr('href')
     if (!url) return null
@@ -358,7 +358,7 @@ export function parseAcpeList(html) {
 }
 
 export function parseAcpeDetail(html) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const row = (label) => clean($('li').filter((_, item) => clean($(item).children('span').first().text()) === label).first().children('strong').text())
   const block = $('.card-header').filter((_, header) => clean($(header).text()) === 'Description du poste').next('.card-body')
   const description = block.length ? htmlToText(block.html()).slice(0, 5000) : ''
@@ -390,7 +390,7 @@ export function postedAgoToDate(text = '', now = Date.now()) {
 const JOBBERMAN_COUNTRIES = [['jobberman.com', 'Nigeria'], ['jobberman.com.gh', 'Ghana']]
 
 export function parseJobbermanList(html, { country = 'Nigeria', base = 'https://www.jobberman.com' } = {}) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const offers = []
   $('[data-cy="listing-cards-components"]').each((_, card) => {
     const link = $(card).find('a[data-cy="listing-title-link"]').first()
@@ -452,7 +452,7 @@ export function splitRecruitTitle(value) {
 const withoutFeedFooter = (text) => text.replace(/\n?(The post|L[’']article) [\s\S]{0,400}?(appeared first on|est apparu en premier sur)[\s\S]*$/i, '')
 
 export const rssItems = (xml) => {
-  const $ = cheerio.load(xml, { xmlMode: true })
+  const $ = loadPage(xml, { xmlMode: true })
   return $('item').map((_, element) => {
     const read = (tag) => clean($(element).find(tag).first().text())
     const url = read('link')
@@ -488,7 +488,7 @@ export const listInfosConcours = () => listPages([[`${INFOS_CONCOURS}/feed/`], [
 
 // Le bas de chaque page (« Cliquez ici pour plus d'offres… ») n'est pas l'offre.
 export function parseInfosConcoursDetail(html) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   const description = htmlToText($('.tdb_single_content').first().html() || '').split(/\n?Cliquez ici pour/)[0].slice(0, 5000)
   return { description, contactEmails: extractEmails(description), detailsFetched: true }
 }
@@ -499,7 +499,7 @@ const GOAFRICA_COUNTRIES = [['cm', 'Cameroun'], ['ga', 'Gabon'], ['cg', 'Congo']
 const SHORT_MONTHS = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc']
 
 export function parseGoAfricaList(html, country) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   return $('a[href*="/emploi/job-"]').map((_, link) => {
     const url = $(link).attr('href')
     const card = $(link).parent().parent()
@@ -528,7 +528,7 @@ const UNJOBNET = 'https://www.unjobnet.org'
 const UNJOBNET_COUNTRIES = [['cameroun', 'Cameroun', 'Cameroon'], ['tchad', 'Tchad', 'Chad'], ['republique-democratique-du-congo', 'RD Congo', 'Democratic Republic of the Congo']]
 
 export function parseUnjobnetList(html, country, english) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   return $('.row.job').map((_, card) => {
     const link = $(card).find('a[href*="/jobs/detail/"]').first()
     const place = $(card).find(`a[href*="/countries/${encodeURI(english)}"]`)
@@ -553,7 +553,7 @@ export const listUnjobnet = () => listPages(UNJOBNET_COUNTRIES.map(([path, ...na
 const MEDIACONGO = 'https://www.mediacongo.net'
 
 export function parseMediaCongo(html) {
-  const $ = cheerio.load(html)
+  const $ = loadPage(html)
   return $('tr').has('td[rel]').map((_, row) => {
     const cells = $(row).children('td')
     const link = cells.eq(1).find('a[href^="emploi-"]').first()
@@ -598,7 +598,7 @@ export const listJobRapide = () => listPages([['https://www.jobrapide.org/feed/'
 const AFRIQUE_EMPLOIS_COUNTRIES = { cm: 'Cameroun', ga: 'Gabon', cg: 'Congo', td: 'Tchad', cf: 'Centrafrique', gq: 'Guinée équatoriale', cd: 'RD Congo' }
 
 export function parseAfriqueEmplois(xml) {
-  const $ = cheerio.load(xml, { xmlMode: true })
+  const $ = loadPage(xml, { xmlMode: true })
   return $('url').map((_, node) => {
     const url = clean($(node).find('loc').first().text())
     const [, code, id] = url.match(/\/([a-z]{2})\/post\/(\d+)$/) || []

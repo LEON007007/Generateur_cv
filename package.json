@@ -16,7 +16,12 @@
     "@clerk/backend": "^3.34.0",
     "cheerio": "^1.2.0",
     "dotenv": "^17.0.1",
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "htmlparser2": "^10.1.0",
+    "parse5-htmlparser2-tree-adapter": "^7.1.0"
+  },
+  "overrides": {
+    "parse5": "^8.1.1"
   },
   "devDependencies": {
     "@breezystack/lamejs": "^1.2.7"
