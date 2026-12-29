@@ -77,6 +77,9 @@ export const checkGmail = () => askMorning({ action: 'gmail' })
 /** Fait maintenant la recherche de 7 h si elle a manqué, ou la refait pour un nouvel envoi (`isNew`). Une minute environ. */
 export const searchNow = (isNew = false) => askMorning({ action: 'search', isNew })
 
+/** Annonce sans e-mail : le message à coller sur le site, { body, english }. */
+export const prepareMessage = (offerId) => askMorning({ action: 'prepare', offerId })
+
 /** Une vraie candidature, envoyée tout de suite à la personne elle-même. Renvoie { title, sample }. */
 export const sendTrialEmail = () => askMorning({ action: 'trial' })
 

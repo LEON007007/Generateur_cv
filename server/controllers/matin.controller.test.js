@@ -373,3 +373,19 @@ test('matinée manquée : rattrapée dans la journée, une seule fois, et rien s
   state.settings = { ...settings, enabled: false }
   assert.deepEqual([(await search()).data, claims().length], [{ started: false }, 0])
 })
+
+test('annonce sans e-mail : le message est écrit pour la personne, rien n’est envoyé ni enregistré', async () => {
+  const prepare = (offerId, user = 'u1') => call({ action: 'prepare', offerId }, { user })
+  Object.assign(state, { settings: { ...state.settings, enabled: true, cv_id: 'c1' }, tables: { job_offers: [{ ...offer, description: 'Postulez sur le site.' }] }, gmail: gmailError('GMAIL_NOT_CONNECTED'), ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) } })
+  // Sans Gmail aussi : c'est la personne qui postule, sur le site de l'annonce.
+  const { code, data } = await prepare('o1')
+  assert.deepEqual([code, data.english], [200, false])
+  assert.match(data.body, /Comptable au sein de Wouri Finance[^]*Awa Ngono/)
+  assert.deepEqual([state.sent.length, state.updates.length, state.inserts.length], [0, 0, 0])
+  assert.deepEqual([(await prepare('')).code, (await prepare({ a: 1 })).code, (await prepare('o1', '')).code], [400, 400, 401])
+  state.tables.job_offers = []
+  assert.equal((await prepare('disparue')).code, 404)
+  Object.assign(state, { gmail: null, tables: { cvs: [{ updated_at: 'v1', content: { ...fullCv, skills: [] } }], job_offers: [offer] } })
+  assert.equal((await prepare('o1')).code, 409) // CV pas rempli à 100 %
+  state.tables = {}
+})

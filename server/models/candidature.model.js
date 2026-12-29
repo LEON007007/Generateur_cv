@@ -76,10 +76,26 @@ export function checkMessage(message, { cv, offer }) {
 // « au poste d’Assistante », « au poste de Comptable »
 const postOf = (title) => `${/^[aeiouyéèêàâîô]/i.test(title) ? 'd’' : 'de '}${title}`
 
+const count = (text, words) => (text.match(words) || []).length
+/** Annonce écrite en anglais : la candidature l'est aussi. */
+export function isEnglish({ title, description }) {
+  const text = `${title} ${description || ''}`
+  return count(text, /\b(the|and|you|with|for|our|will|of|to)\b/gi) > count(text, /\b(le|la|les|des|et|vous|pour|nous|une|du)\b/gi)
+}
+
 /** Message sans IA, si elle est indisponible ou si son texte est refusé. */
-export function plainMessage({ cv, offer }) {
+export function plainMessage({ cv, offer, english }) {
   const company = knownCompany(offer)
   const { title } = cv.personalInfo || {}
+  if (english) {
+    return [
+      'Dear Hiring Manager,',
+      `I am applying for the position of ${offer.title}${company ? ` at ${company}` : ''}.`,
+      `My CV, attached to this message, shows what I have already done. I would like to tell you in person what I can do for ${company || 'your company'}.`,
+      'I am available for an interview on the day that suits you.',
+      'Kind regards,'
+    ].join('\n\n')
+  }
   return [
     'Madame, Monsieur,',
     `Je vous adresse ma candidature au poste ${postOf(offer.title)}${company ? ` au sein de ${company}` : ''}.`,
@@ -89,15 +105,15 @@ export function plainMessage({ cv, offer }) {
   ].join('\n\n')
 }
 
-function prompt({ cv, offer }) {
+function prompt({ cv, offer, english }) {
   const profile = buildCandidateProfile(cv)
   const company = knownCompany(offer)
   return `Écris l'e-mail de candidature de cette personne pour cette offre d'emploi.
 
 RÈGLES
 - 110 à 170 mots, en 3 ou 4 paragraphes courts séparés par une ligne vide.
-- Commence par « Madame, Monsieur, » et finis par « Cordialement, », sans signature : elle est ajoutée après.
-- ${company ? `Écris une fois, tel quel, le nom de l'entreprise : ${company}.` : "L'entreprise n'est pas nommée : écris « votre entreprise »."}
+- ${english ? 'Écris tout le message en anglais, même si le CV est en français. Commence par « Dear Hiring Manager, » et finis par « Kind regards, »' : 'Commence par « Madame, Monsieur, » et finis par « Cordialement, »'}, sans signature : elle est ajoutée après.
+- ${company ? `Écris une fois, tel quel, le nom de l'entreprise : ${company}.` : `L'entreprise n'est pas nommée : écris « ${english ? 'your company' : 'votre entreprise'} ».`}
 - Cite le poste et relie un ou deux faits PRÉCIS du CV à ce que l'annonce demande. Ne calcule rien, n'écris aucun nombre absent du CV, même en lettres.
 - Si l'annonce demande quelque chose que le CV ne montre pas, n'en parle pas.
 - N'indique ni si la personne est un homme ou une femme : évite « ravi(e) », « sûr(e) », « heureux ou heureuse ».
@@ -115,10 +131,10 @@ ${JSON.stringify({ poste: offer.title, entreprise: company, ville: offer.city, t
 }
 
 /**
- * Objet et texte de la candidature. L'IA a deux essais ; un texte refusé est remplacé par le message simple.
+ * Objet et texte de la candidature. L'IA a deux essais ; un texte refusé est remplacé par le message simple. `english` : écrits en anglais.
  * @returns {Promise<{ subject: string, body: string, ai: boolean }>}
  */
-export async function writeApplication({ cv, offer: listed, generate }) {
+export async function writeApplication({ cv, offer: listed, generate, english = false }) {
   // « TBG recrute un Comptable » : on postule comme « Comptable ».
   const offer = { ...listed, title: splitRecruitTitle(listed.title).title }
   const info = cv.personalInfo || {}
@@ -126,12 +142,12 @@ export async function writeApplication({ cv, offer: listed, generate }) {
   const signature = [[info.firstName, info.lastName].filter(Boolean).join(' '), info.title, info.phone, info.email].filter(Boolean).join('\n')
   // Beaucoup de titres contiennent déjà l'entreprise (« Comptable – Groupe ALAE, Douala »).
   const isNamed = normalize(offer.title).includes(normalize(company).split(' ').slice(0, 2).join(' '))
-  const subject = `Candidature au poste ${postOf(offer.title)}${company && !isNamed ? ` – ${company}` : ''}`.replace(/\s+/g, ' ').slice(0, 180)
+  const subject = `${english ? `Application for the position of ${offer.title}` : `Candidature au poste ${postOf(offer.title)}`}${company && !isNamed ? ` – ${company}` : ''}`.replace(/\s+/g, ' ').slice(0, 180)
   let refusal = ''
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const text = await generate({
-        prompt: prompt({ cv, offer }) + refusal,
+        prompt: prompt({ cv, offer, english }) + refusal,
         systemInstruction: `Tu écris des e-mails de candidature humains, élégants et exacts. Tu ne mens jamais sur le parcours du candidat.\n\n${LETTER_STYLE}\n\nTu réponds seulement avec un objet JSON valide.`,
         maxOutputTokens: 3000,
         json: true
@@ -143,5 +159,5 @@ export async function writeApplication({ cv, offer: listed, generate }) {
       refusal = `\n\nTa première version a été refusée. ${error.message.slice(0, 120)}. Corrige ce point.`
     }
   }
-  return { subject, body: `${plainMessage({ cv, offer })}\n\n${signature}`, ai: false }
+  return { subject, body: `${plainMessage({ cv, offer, english })}\n\n${signature}`, ai: false }
 }

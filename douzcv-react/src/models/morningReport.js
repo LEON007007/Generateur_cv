@@ -13,10 +13,14 @@ const PLANS = {
   mail: { label: 'À vous : pas d’e-mail du recruteur', tone: 'manual' }
 }
 
-/** Étiquette d'une offre du rapport. La candidature réelle (`send`), si elle existe, l'emporte sur la prévision. */
-export const offerAction = ({ plan }, send) => (send
+/**
+ * Étiquette d'une offre du rapport. La candidature réelle (`send`), si elle existe, l'emporte sur la prévision ; puis celle que la personne a faite elle-même.
+ * `canPrepare` : douzCv ne peut pas écrire au recruteur, il prépare le message et la personne postule sur le site.
+ */
+export const offerAction = ({ plan }, send, isApplied) => (send
   ? { label: `${SEND_STATUS[send.status]}${send.mode === 'test' ? ' (essai)' : ''}`, tone: send.status }
-  : PLANS[plan] || { label: 'À vous de postuler', tone: 'manual' })
+  : isApplied ? { label: 'Vous avez postulé', tone: 'sent' }
+  : { ...(PLANS[plan] || { label: 'À vous de postuler', tone: 'manual' }), ...((plan === 'mail' || !PLANS[plan]) && { canPrepare: true }) })
 
 /** Candidatures prêtes qui attendent l'accord de la personne. Le serveur applique la même limite de 48 h (REVIEW_HOURS). */
 export const pendingReviews = (sends, { enabled, apply_mode: mode }, now = Date.now()) => (
@@ -110,7 +114,7 @@ export function whyNoSend(report) {
   const { offers = [] } = report
   if (!offers.length) return 'Aucune nouvelle offre pour votre métier aujourd’hui.'
   if (!offers.every(({ plan }) => plan === 'mail')) return 'douzCv n’a trouvé aucune offre à laquelle il peut répondre seul aujourd’hui.'
-  return offers.length > 1 ? `${offers.length} offres pour vous, mais aucune ne donne l’e-mail du recruteur : postulez vous-même.` : 'Une offre pour vous, mais sans l’e-mail du recruteur : postulez vous-même.'
+  return offers.length > 1 ? `${offers.length} offres pour vous, mais aucune ne donne l’e-mail du recruteur. Touchez « Préparer ma candidature », plus bas : tout est prêt.` : 'Une offre pour vous, mais sans l’e-mail du recruteur. Touchez « Préparer ma candidature », plus bas : tout est prêt.'
 }
 
 /** Le rapport part à 7 h, heure de Douala. */

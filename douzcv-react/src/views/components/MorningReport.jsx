@@ -267,7 +267,7 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
         <article className="morning-card morning-offers" ref={offersRef}>
           <h3>{reportTitle(shown)}</h3>
           <p className="morning-kicker">{preview ? 'Trouvées à l’instant. Rien n’a été envoyé.' : shown.offers.length ? `Trouvées aujourd’hui à ${hourOf(shown.created_at)}` : `Aujourd’hui à ${hourOf(shown.created_at)}`}</p>
-          <MorningReportCard report={shown} sends={reportSends} />
+          <MorningReportCard report={shown} sends={reportSends} cv={automationCv} />
           {shown.message && (
             <details className="morning-letter">
               <summary><AiLogo size={24} /> <span>Lire le message que nous enverrions</span> <ChevronDown size={18} aria-hidden="true" /></summary>
@@ -390,7 +390,7 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
               <span className="morning-row"><strong>{report.title}</strong><time dateTime={report.day}>{dayFormat.format(new Date(report.day))}</time></span>
               <ChevronDown size={18} aria-hidden="true" />
             </summary>
-            <MorningReportCard report={report} sends={reportSends} />
+            <MorningReportCard report={report} sends={reportSends} cv={automationCv} />
           </details>
         )) : <p className="morning-note">Rien pour l’instant. Chaque matin à 7 h, la liste de vos offres arrive ici.</p>}
       </div>

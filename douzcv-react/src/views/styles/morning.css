@@ -257,7 +257,30 @@
 .report-tag.is-queued, .report-tag.is-sending, .report-tag.is-review { color: #5F4700; background: #FFF3B0; }
 .report-tag.is-sent, .report-tag.is-later { color: #15803D; background: #E9F8EE; }
 .report-tag.is-scam, .report-tag.is-failed, .report-tag.is-unknown { color: #8A1C12; background: #FDECEA; }
+.report-prepare { display: inline-flex; flex: none; min-height: 40px; align-items: center; gap: 7px; padding: 6px 15px; border: 0; border-radius: 999px; color: var(--m-ink); background: #FFF3B0; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.report-prepare:active { transform: scale(.97); }
+.report-prepare:focus-visible { outline: 3px solid var(--m-ink); outline-offset: 2px; }
+@media (hover: hover) { .report-prepare:hover { background: var(--m-yellow); } }
 .report-note { max-width: 76ch; margin: 14px 0 0; color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.55; white-space: pre-line; }
+
+/* Préparer une candidature à faire soi-même */
+.prepare-offer { display: grid; gap: 2px; margin: 0 0 18px; color: var(--m-ink-soft); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.prepare-offer strong { color: var(--m-ink); font-size: 17px; }
+.prepare-steps { margin: 0; padding: 0; list-style: none; outline: none; }
+.prepare-steps li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 14px; padding-bottom: 22px; }
+.prepare-steps li:last-child { padding-bottom: 4px; }
+.prepare-steps li:not(:last-child)::after { position: absolute; top: 38px; bottom: 6px; left: 15px; width: 2px; background: #ECECE9; content: ''; }
+.prepare-mark { display: grid; width: 32px; height: 32px; box-sizing: border-box; place-items: center; border: 2px solid #D5D2C8; border-radius: 50%; color: var(--m-ink); background: #fff; font-size: 15px; font-weight: 800; }
+.prepare-steps .is-done .prepare-mark { border-color: #16A34A; color: #fff; background: #16A34A; }
+.prepare-steps div { display: grid; min-width: 0; justify-items: start; gap: 10px; }
+.prepare-steps h3 { margin: 4px 0 0; color: var(--m-ink); font-size: 16.5px; font-weight: 700; line-height: 1.4; }
+.prepare-steps p { margin: -4px 0 0; color: var(--m-ink-soft); font-size: 15px; line-height: 1.5; }
+.prepare-steps .prepare-wait { display: flex; align-items: flex-start; gap: 8px; margin: 0; }
+.prepare-wait svg { flex: none; margin-top: 3px; }
+.prepare-steps textarea { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--m-line); border-radius: 12px; color: var(--m-ink); background: #fff; font: inherit; font-size: 16px; line-height: 1.5; resize: vertical; }
+.prepare-steps textarea:focus-visible { border-color: var(--m-ink); outline: 2px solid var(--m-yellow); }
+.prepare-steps .app-field-error { margin: 0; }
+.prepare-done { flex: 1 1 200px; align-self: center; margin: 0; color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.4; }
 
 /* Offre déjà candidatée, dans le tableau et la fenêtre de détails */
 .offer-applied { margin-top: 4px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; padding: 2px 9px; border-radius: 999px; color: #116B35; background: #DCFCE7; font-size: 12px; font-weight: 800; white-space: nowrap; }

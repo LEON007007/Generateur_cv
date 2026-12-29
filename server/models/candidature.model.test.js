@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { checkMessage, recruiterEmail, selectToApply, writeApplication } from './candidature.model.js'
+import { checkMessage, isEnglish, recruiterEmail, selectToApply, writeApplication } from './candidature.model.js'
 
 const offer = (fields = {}) => ({ id: 'o1', title: 'Responsable communication', company: 'Wouri Finance', city: 'Douala', source: 'MinaJobs', url: 'https://cm.minajobs.net/emplois/x-1', score: 90,
   description: 'Envoyez votre CV à rh@wourifinance.cm', contactEmails: ['rh@wourifinance.cm'], ...fields })
@@ -50,4 +50,17 @@ test('message : signature du CV ajoutée ; second essai, puis message simple si 
   assert.equal(plain.ai, false)
   assert.match(plain.body, /votre entreprise/)
   assert.doesNotMatch(plain.body + plain.subject, /Confidentiel/)
+})
+
+test('annonce en anglais : objet, message simple et consigne de l’IA en anglais ; sinon tout reste en français', async () => {
+  const ad = offer({ title: 'Full Stack Developer', company: 'Relm', description: 'You will work with the product team and own our API.' })
+  assert.deepEqual([isEnglish(ad), isEnglish(offer()), isEnglish({ title: 'Accountant' }), isEnglish({ title: 'Comptable', description: 'Vous gérez les comptes de la société avec le team leader.' })], [true, false, false, false])
+  let asked = ''
+  const plain = await writeApplication({ cv, offer: ad, english: true, generate: async ({ prompt }) => { asked = prompt; throw Object.assign(new Error('quota'), { status: 429 }) } })
+  assert.match(asked, /en anglais.*Dear Hiring Manager/)
+  assert.equal(plain.subject, 'Application for the position of Full Stack Developer – Relm')
+  assert.match(plain.body, /^Dear Hiring Manager,[^]*at Relm\.[^]*Kind regards,\n\nMarc Essomba/)
+  assert.doesNotMatch(plain.body, /Madame|candidature/)
+  await writeApplication({ cv, offer: ad, generate: async ({ prompt }) => { asked = prompt; throw Object.assign(new Error('quota'), { status: 429 }) } })
+  assert.doesNotMatch(asked, /en anglais/)
 })

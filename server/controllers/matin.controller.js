@@ -12,7 +12,7 @@ import { getGoogleSender, getReadySender, NEEDS_GMAIL, sendGmailMessage } from '
 import { cleanInactive } from '../models/inactifs.model.js';
 import { collectOffers } from '../models/jobOffer.model.js';
 import { buildMimeMessage } from '../models/mimeMessage.model.js';
-import { selectToApply, writeApplication } from '../models/candidature.model.js';
+import { isEnglish, selectToApply, writeApplication } from '../models/candidature.model.js';
 import { pushTo } from '../models/push.model.js';
 import { applyPause, buildReport, dayBefore, morningPush, PAUSES, pickOffers, rankForReport, reportHtml, SEEN_DAYS, selectOffers } from '../models/matin.model.js';
 import { SITE_URL } from '../config/site.js';
@@ -27,6 +27,7 @@ const WORK_BUDGET_MS = 200 * 1000;
 const PREVIEW_RATE = { limit: 15, windowMs: 60 * 60 * 1000 };
 const REVIEW_RATE = { limit: 20, windowMs: 60 * 60 * 1000 };
 const GMAIL_RATE = { limit: 60, windowMs: 60 * 60 * 1000 };
+const PREPARE_RATE = { limit: 40, windowMs: 60 * 60 * 1000 };
 const SEARCH_RATE = { limit: 10, windowMs: 60 * 60 * 1000 };
 // Un rapport commencé depuis plus de 6 minutes a été interrompu (même délai que matin_claim).
 const STUCK_MS = 6 * 60 * 1000;
@@ -352,6 +353,16 @@ async function sendReviewed(db, settings, { id, subject, body }) {
   return { ...done, applicationId };
 }
 
+/** Annonce sans e-mail : le message que la personne collera elle-même sur le site. Rien n'est envoyé ni enregistré. */
+async function prepareMessage(db, settings, offerId) {
+  if (typeof offerId !== 'string' || !offerId || offerId.length > 300) throw httpError(400, 'Annonce inconnue.');
+  const { content: cv } = await requireChosenCv(db, settings);
+  const [offer] = await db.rows('job_offers', `select=title,company,city,url,description&id=${eq(offerId)}`);
+  if (!offer) throw httpError(404, 'Cette annonce n’est plus dans notre liste. Ouvrez-la pour voir si elle existe encore.');
+  const english = isEnglish(offer);
+  return { body: (await writeApplication({ cv, offer, generate, english })).body, english };
+}
+
 // Aucune offre ne convient aujourd'hui : l'essai montre quand même un vrai message, avec une annonce inventée.
 const SAMPLE_OFFER = {
   title: 'Poste d’exemple', company: 'Entreprise Exemple', city: 'Douala', country: 'Cameroun', source: 'douzCv', url: 'https://example.com/annonce', score: 100,
@@ -398,6 +409,7 @@ const runCleaning = (db) => {
   return cleanInactive(db, { clerk: createClerkClient({ secretKey }), clear: (userId) => clearUserData(userId, { url, serviceKey }), push: pushTo });
 };
 
+const FAILURES = { validate: 'L’envoi n’a pas abouti', prepare: 'Le message n’a pas pu être écrit' };
 const RUNS = { report: runMorning, send: runSends, clean: runCleaning };
 
 // POST /api/matin
@@ -405,6 +417,7 @@ const RUNS = { report: runMorning, send: runSends, clean: runCleaning };
 //  - personne connectée : exemple de son rapport et d'un message de candidature à l'écran, rien n'est envoyé ;
 //    { action: 'gmail' } : dit si son Gmail peut vraiment envoyer (demandé avant de démarrer l'envoi automatique) ;
 //    { action: 'search', isNew } : rattrape la recherche de 7 h quand elle a manqué, ou la refait pour un nouvel envoi ;
+//    { action: 'prepare', offerId } : écrit le message d'une annonce sans e-mail, que la personne enverra elle-même ;
 //    { action: 'trial' } : une candidature d'essai, envoyée à elle-même ;
 //    { action: 'validate', id, subject, body } : envoie une candidature à valider.
 export default async function matinController(req, res) {
@@ -442,6 +455,10 @@ export default async function matinController(req, res) {
       if (enforceRateLimit(req, res, `matin-valider:${userId}`, REVIEW_RATE)) return;
       return res.status(200).json(await sendReviewed(db, settings, req.body));
     }
+    if (req.body?.action === 'prepare') {
+      if (enforceRateLimit(req, res, `matin-preparer:${userId}`, PREPARE_RATE)) return;
+      return res.status(200).json(await prepareMessage(db, settings, req.body.offerId));
+    }
     if (req.body?.action === 'search') {
       if (enforceRateLimit(req, res, `matin-chercher:${userId}`, SEARCH_RATE)) return;
       return res.status(200).json(await searchNow(db, settings, req.body.isNew === true));
@@ -454,7 +471,7 @@ export default async function matinController(req, res) {
     const message = first ? { to: first.to, ...(await writeApplication({ cv: saved.content, offer: first, generate })) } : null;
     return res.status(200).json({ ...report, message });
   } catch (error) {
-    const { status, message } = publicError(error, `${req.body?.action === 'validate' ? 'L’envoi n’a pas abouti' : 'Le rapport n’a pas pu être préparé'}. Réessayez dans un instant.`);
+    const { status, message } = publicError(error, `${FAILURES[req.body?.action] || 'Le rapport n’a pas pu être préparé'}. Réessayez dans un instant.`);
     return res.status(status).json({ error: message, ...(NEEDS_GMAIL.has(error?.code) && { code: error.code }) });
   }
 }
