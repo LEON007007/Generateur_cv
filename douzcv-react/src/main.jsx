@@ -12,6 +12,7 @@ import './views/styles/mobile-polish.css'
 import './views/styles/relief.css'
 import CloudSync from './views/components/CloudSync.jsx'
 import { useLangue } from './models/langue.js'
+import { guideSounds } from './models/guideSounds.js'
 import './pointer.js'
 
 const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
@@ -82,6 +83,10 @@ if (typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion
     window.setTimeout(() => target.classList.remove('tap-pop'), 380)
   }, { passive: true })
 }
+
+// Tous les boutons 3D font un petit « toc » (muet si le son du guide est coupé).
+const RELIEF = '.relief, .category-list-button, .template-card-preview, .cv-checklist-head, .cv-checklist-next'
+document.addEventListener('click', (event) => { if (event.target.closest?.(RELIEF)) guideSounds.press() }, true)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -49,7 +49,7 @@ const Navigation = () => {
       {/* 1. Bouton Retour à la Page d'accueil HTML/CSS/JS */}
       <a
         href="/"
-        className="header-nav-link header-home-link"
+        className="header-nav-link header-home-link relief"
         title="Retourner à la page d'accueil"
       >
         <ArrowLeft size={14} color="var(--color-accent-ink)" />
@@ -59,21 +59,21 @@ const Navigation = () => {
       {/* 2. Modèles */}
       <Link 
         to="/modeles"
-        className={`header-nav-link${(isActive('/') || isActive('/modeles') || isActive('/templates')) ? ' is-active' : ''}`}
+        className={`header-nav-link relief${(isActive('/') || isActive('/modeles') || isActive('/templates')) ? ' is-active relief--yellow' : ''}`}
         aria-current={(isActive('/') || isActive('/modeles') || isActive('/templates')) ? 'page' : undefined}
       >
         Modèles
       </Link>
       <Link
         to="/mes-cv"
-        className={`header-nav-link${isActive('/mes-cv') ? ' is-active' : ''}`}
+        className={`header-nav-link relief${isActive('/mes-cv') ? ' is-active relief--yellow' : ''}`}
         aria-current={isActive('/mes-cv') ? 'page' : undefined}
       >
         Mes CV
       </Link>
       <Link
         to="/candidatures"
-        className={`header-nav-link${isActive('/candidatures') ? ' is-active' : ''}`}
+        className={`header-nav-link relief${isActive('/candidatures') ? ' is-active relief--yellow' : ''}`}
         aria-current={isActive('/candidatures') ? 'page' : undefined}
       >
         <ApplicationsLockIcon locked={isApplicationsLocked} size={13} />
@@ -86,14 +86,14 @@ const Navigation = () => {
         <>
           <Link 
             to="/editeur" 
-            className={`header-nav-link${isActive('/editeur') ? ' is-active' : ''}`}
+            className={`header-nav-link relief${isActive('/editeur') ? ' is-active relief--yellow' : ''}`}
             aria-current={isActive('/editeur') ? 'page' : undefined}
           >
             Éditeur
           </Link>
           <Link 
             to="/lettre-motivation" 
-            className={`header-nav-link${isActive('/lettre-motivation') ? ' is-active' : ''}`}
+            className={`header-nav-link relief${isActive('/lettre-motivation') ? ' is-active relief--yellow' : ''}`}
             aria-current={isActive('/lettre-motivation') ? 'page' : undefined}
           >
             Lettre
@@ -232,7 +232,7 @@ const GuideHelpButton = () => {
   return (
     <button
       type="button"
-      className="guide-help-button"
+      className="guide-help-button relief relief--yellow"
       onClick={() => openTourWhenReady(startGuide, tourForPath(pathname, { applicationsLocked })?.id || WELCOME_TOUR_ID, undefined, GUIDE_READY_CLICK_MS)}
       title="Aide : lancer le guide"
       aria-label="Aide : lancer le guide de cette page"
@@ -263,12 +263,12 @@ const Header = () => {
 
         <NotificationBell />
 
-        <Link to="/recrutement" className="recruit-btn"><Users size={16} aria-hidden="true" /> Recruter</Link>
+        <Link to="/recrutement" className="recruit-btn relief relief--ink"><Users size={16} aria-hidden="true" /> Recruter</Link>
 
         {/* User Guest Account Badge with Name */}
         <Link
           to="/parametres"
-          className="user-account-badge"
+          className="user-account-badge relief"
           title={syncStatus === 'signed-out' ? 'Se connecter' : 'Paramètres du compte'}
           style={{
             display: 'flex',

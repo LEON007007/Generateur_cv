@@ -16,7 +16,6 @@
 }
 .notif-bell:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 2px; }
 .notif-bell:active { transform: scale(.92); }
-.notif-bell.has-unread { background: var(--m-yellow, #FFE14D); }
 /* Message non lu : la cloche vibre par petites salves, puis se repose. */
 .notif-bell.has-unread svg { transform-origin: 50% 2px; animation: notif-ring 2.6s ease-in-out infinite; }
 

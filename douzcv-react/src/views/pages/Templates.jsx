@@ -156,7 +156,7 @@ const TemplateCard = ({ template: { id, title, description, badge, accentColor =
         <h2 className="template-card-title">{title}{badge && <span className="template-card-badge">{badge}</span>}</h2>
         <p className="template-card-description">{description}</p>
       </div>
-      <button type="button" className={`app-btn template-card-action${isSelected ? ' is-chosen' : ''}`} onClick={onUse}>{isSelected ? 'Continuer' : 'Utiliser ce modèle'}</button>
+      <button type="button" className={`app-btn template-card-action relief${isSelected ? ' relief--yellow' : ''}`} onClick={onUse}>{isSelected ? 'Continuer' : 'Utiliser ce modèle'}</button>
     </div>
   </article>
 )
@@ -316,7 +316,7 @@ export default function Templates() {
             <button
               key={cat.value}
               type="button"
-              className={`templates-filter-button${filterCategory === cat.value ? ' is-active' : ''}`}
+              className={`templates-filter-button relief${filterCategory === cat.value ? ' relief--yellow' : ''}`}
               onClick={() => setFilterCategory(cat.value)}
               aria-pressed={filterCategory === cat.value}
             >

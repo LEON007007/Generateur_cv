@@ -1,17 +1,30 @@
-/* Boutons en relief : une face éclairée par le haut, une tranche dessous, une ombre au sol. Le bouton s'enfonce quand on appuie.
+/* Boutons en relief : une face éclairée par le haut, une tranche dessous, une ombre au sol. Au survol le bouton se soulève à
+   peine, à l'appui il s'enfonce (et fait « toc », voir main.jsx).
    !important : ces boutons ont déjà une couleur imposée par d'autres feuilles. */
 .app-shell .relief {
-  --haut: #fff; --bas: #F1EEE6; --bord: #DEDBD1; --tranche: #CFCABB; --eclat: #fff;
+  --haut: #fff; --bas: #F1EEE6; --bord: #DEDBD1; --tranche: #CFCABB; --eclat: #fff; --hauteur: 3px;
   border: 1px solid var(--bord) !important;
   background: linear-gradient(var(--haut) 25%, var(--bas)) border-box !important;
-  box-shadow: inset 0 2px 0 var(--eclat), 0 4px 0 var(--tranche), 0 14px 14px -8px rgba(11, 19, 32, .4) !important;
-  transition: translate .14s cubic-bezier(.23, 1, .32, 1), box-shadow .14s cubic-bezier(.23, 1, .32, 1);
+  box-shadow: inset 0 2px 0 var(--eclat), 0 var(--hauteur) 0 var(--tranche), 0 calc(var(--hauteur) + 8px) 12px -8px rgba(11, 19, 32, .32) !important;
+  transition: translate .16s cubic-bezier(.23, 1, .32, 1), box-shadow .16s cubic-bezier(.23, 1, .32, 1);
 }
 .app-shell .relief--yellow { --haut: #FFEB7D; --bas: var(--m-yellow); --bord: transparent; --tranche: #D9B100; --eclat: rgba(255, 255, 255, .9); }
 .app-shell .relief--ink { --haut: #2B3A50; --bas: var(--m-ink); --bord: transparent; --tranche: #000; --eclat: rgba(255, 255, 255, .3); }
 .app-shell .relief--green { --bas: #E3F8EA; --bord: #86EFAC; --tranche: #6BCB8C; }
 /* L'onglet affiché : même face blanche, cerclée d'encre. */
 .app-shell .relief--ring { --bord: var(--m-ink); --tranche: var(--m-ink); }
-.app-shell .relief:active:not(:disabled) { translate: 0 3px; box-shadow: inset 0 2px 0 var(--eclat), 0 1px 0 var(--tranche), 0 5px 8px -5px rgba(11, 19, 32, .4) !important; }
+/* Menu du haut : petits boutons, relief plus fin. */
+.app-shell .app-header .relief { --hauteur: 2px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .app-shell .relief:hover:not(:disabled) { --bas: #FFF6D2; --hauteur: 4px; translate: 0 -1px; }
+  .app-shell .app-header .relief:hover { --hauteur: 3px; }
+  .app-shell .relief--yellow:hover:not(:disabled) { --bas: #FFD93B; }
+  .app-shell .relief--ink:hover:not(:disabled) { --haut: #384A65; --bas: #142033; }
+  .app-shell .relief--green:hover:not(:disabled) { --bas: #CFF3DB; }
+}
+.app-shell .relief:active:not(:disabled) { --hauteur: 1px; translate: 0 2px; }
 html:not([data-pointer]) .app-shell .relief:focus-visible { outline: 3px solid var(--m-ink); outline-offset: 6px; }
-@media (prefers-reduced-motion: reduce) { .app-shell .relief { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .relief { translate: none !important; transition: none; }
+}

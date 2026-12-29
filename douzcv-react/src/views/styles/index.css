@@ -363,17 +363,15 @@ input, textarea, select {
   }
   .app-header .header-nav-link::after { display: none; }
   .app-header .header-nav-link svg { width: 16px; height: 16px; margin: 0; }
-  .app-header .header-nav-link:hover { background: rgb(11 19 32 / 7%); }
-  .app-header .header-nav-link.is-active {
-    background: var(--m-yellow, #FFE14D);
-  }
-  .app-header .header-nav-link:active { transform: translateY(1px); }
   /* Place gagnée à droite pour les grands liens : seuls la pastille verte et la photo restent. */
   .app-header .sync-indicator-label { display: none; }
   .app-header .user-account-badge > span { display: none; }
   .app-header .user-account-badge { padding: 4px !important; }
 }
-@media (min-width: 1180px) {
+/* Fenêtre moyenne : le menu ne doit pas pousser le profil hors de l'écran. Le logo mène déjà à l'accueil. */
+@media (min-width: 901px) and (max-width: 1100px) { .app-header .header-home-link { display: none; } }
+@media (min-width: 901px) and (max-width: 1000px) { .app-header .header-logo .brand-wordmark { display: none; } }
+@media (min-width: 1240px) {
   .app-header .header-nav { gap: 8px; }
   .app-header .header-nav-link { padding: 9px 15px; font-size: 16px; }
 }

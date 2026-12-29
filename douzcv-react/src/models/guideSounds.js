@@ -6,6 +6,7 @@
  *  - success : guide terminé (petit carillon)
  *  - close   : guide fermé avant la fin (deux notes qui descendent)
  *  - check, uncheck : case cochée ou décochée (voir TickCard)
+ *  - press : bouton en relief qui s’enfonce (voir main.jsx)
  * Le son peut être coupé depuis le guide ; le choix est mémorisé dans le navigateur.
  */
 
@@ -185,6 +186,13 @@ export const guideSounds = {
   // Case décochée : une note basse, discrète.
   uncheck() {
     whenAudible((ac) => tone(ac, { freq: 392, to: 294, length: 0.16, volume: 0.06, attack: 0.005 }))
+  },
+  // Bouton en relief : un « toc » de touche, bref et doux.
+  press() {
+    whenAudible((ac) => {
+      tone(ac, { freq: 340, to: 190, length: 0.09, volume: 0.16, attack: 0.003 })
+      tone(ac, { freq: 1500, length: 0.035, volume: 0.025, attack: 0.002 })
+    })
   },
   // Petit son de confirmation quand on réactive le son.
   toggleOn() {

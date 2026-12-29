@@ -113,7 +113,7 @@ export default function NotificationBell() {
     <div className="notif" ref={wrapRef}>
       <button
         type="button"
-        className={`notif-bell${unread ? ' has-unread' : ''}`}
+        className={`notif-bell relief${unread ? ' has-unread relief--yellow' : ''}`}
         onClick={() => (open ? setOpen(false) : show())}
         aria-expanded={open}
         aria-haspopup="dialog"

@@ -1,14 +1,14 @@
 /* ─── Checklist « Mon CV est-il prêt ? » ─────────────────────────────────── */
 /* En relief, comme la liste des catégories (templates.css) : une tranche dessous, une ombre au sol, et elle s'enfonce quand on appuie. */
-.cv-checklist { margin-bottom: 24px; overflow: hidden; border: 1px solid #DEDBD1; border-radius: 18px; color: var(--m-ink, #0B1320); background: linear-gradient(#fff 30%, #F4F2EC); box-shadow: inset 0 2px 0 #fff, 0 5px 0 #D3CFC2, 0 20px 26px -12px rgba(11, 19, 32, .42); transition: translate .14s cubic-bezier(.23, 1, .32, 1), box-shadow .14s cubic-bezier(.23, 1, .32, 1); }
-.cv-checklist:has(> .cv-checklist-head:active) { translate: 0 4px; box-shadow: inset 0 2px 0 #fff, 0 1px 0 #D3CFC2, 0 8px 14px -10px rgba(11, 19, 32, .4); }
+.cv-checklist { margin-bottom: 24px; overflow: hidden; border: 1px solid #DEDBD1; border-radius: 18px; color: var(--m-ink, #0B1320); background: linear-gradient(#fff 30%, #F4F2EC); box-shadow: inset 0 2px 0 #fff, 0 4px 0 #D3CFC2, 0 16px 22px -12px rgba(11, 19, 32, .34); transition: translate .14s cubic-bezier(.23, 1, .32, 1), box-shadow .14s cubic-bezier(.23, 1, .32, 1); }
+.cv-checklist:has(> .cv-checklist-head:active) { translate: 0 3px; box-shadow: inset 0 2px 0 #fff, 0 1px 0 #D3CFC2, 0 8px 14px -10px rgba(11, 19, 32, .4); }
 .cv-checklist button { width: 100%; border: 0; color: inherit; background: none; font: inherit; text-align: left; cursor: pointer; }
 .cv-checklist svg { flex: none; }
 .cv-checklist-head { display: flex; align-items: center; gap: 12px; padding: 8px 12px 9px; }
-.cv-checklist-head > svg { box-sizing: border-box; width: 32px; height: 32px; padding: 7px; border-radius: 50%; background: linear-gradient(#FFEB7D, var(--m-yellow, #FFE14D)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 3px 0 #D9B100; transition: rotate .2s ease; }
-.is-open > .cv-checklist-head > svg { rotate: 180deg; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .9), 0 -3px 0 #D9B100; }
+.cv-checklist-head > svg { box-sizing: border-box; width: 32px; height: 32px; padding: 7px; border-radius: 50%; background: linear-gradient(#FFEB7D, var(--m-yellow, #FFE14D)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 2px 0 #D9B100; transition: rotate .2s ease; }
+.is-open > .cv-checklist-head > svg { rotate: 180deg; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .9), 0 -2px 0 #D9B100; }
 .cv-checklist-ring { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: radial-gradient(circle closest-side, #fff 80%, transparent 82%), conic-gradient(#F5C400 calc(var(--done) * 1%), #ECEAE3 0); font-size: 12px; font-variant-numeric: tabular-nums; }
-.is-complete .cv-checklist-ring { width: 34px; height: 34px; color: #fff; background: linear-gradient(#2FC168, #16A34A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 #0F7A37; }
+.is-complete .cv-checklist-ring { width: 34px; height: 34px; color: #fff; background: linear-gradient(#2FC168, #16A34A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 #0F7A37; }
 .cv-checklist-text { display: grid; flex: 1; gap: 1px; min-width: 0; }
 .cv-checklist-text strong { font-size: 15px; font-weight: 700; }
 .cv-checklist-text > span { color: var(--m-ink-soft, #3B4757); font-size: 13px; line-height: 1.35; }
