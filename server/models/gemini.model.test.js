@@ -67,6 +67,32 @@ test('tous en quota → 429', async () => {
   await assert.rejects(generateText({ prompt: 'P' }), (error) => error.status === 429 && !/groq|openrouter/i.test(error.message))
 })
 
+test('une voix : envoyée à Gemini avec la consigne, jamais aux relais', async () => {
+  const audio = { mimeType: 'audio/webm', data: 'AAAA' }
+  const calls = setup(ALL)
+  assert.equal((await generateText({ prompt: 'P', audio })).provider, 'gemini')
+  assert.deepEqual(calls.at(-1).body.contents[0].parts, [{ inlineData: audio }, { text: 'P' }])
+
+  mock.restoreAll()
+  const failed = setup(ALL, { gemini: 429 })
+  await assert.rejects(generateText({ prompt: 'P', audio }), (error) => error.status === 429)
+  assert.ok(failed.every(({ url }) => url.includes('googleapis')))
+})
+
+test('une voix : le modèle qui écoute le mieux d’abord, puis le plus rapide s’il est surchargé', async () => {
+  const names = ['gemini-flash-lite-latest', 'gemini-3.8-flash']
+  const models = { models: names.map((name) => ({ name: `models/${name}`, supportedGenerationMethods: ['generateContent'] })) }
+  const tried = []
+  setup({ GEMINI_API_KEY: 'g' })
+  mock.method(globalThis, 'fetch', async (url) => {
+    if (url.includes('?pageSize=')) return reply(200, models)
+    tried.push(names.find((name) => url.includes(`${name}:`)))
+    return tried.length === 1 ? reply(503, {}) : reply(200, { candidates: [{ content: { parts: [{ text: 'Bonjour' }] } }] })
+  })
+  assert.equal((await generateText({ prompt: 'P', audio: { mimeType: 'audio/mp4', data: 'AAAA' } })).model, 'gemini-flash-lite-latest')
+  assert.deepEqual(tried, ['gemini-3.8-flash', 'gemini-flash-lite-latest'])
+})
+
 test('Gemini 200 vide → relais', async () => {
   setup(ALL, { geminiText: '  ' })
   const result = await generateText({ prompt: 'P' })

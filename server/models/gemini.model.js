@@ -22,6 +22,11 @@ const PREFERRED_MODELS = [
   'gemini-3.5-flash'
 ]
 
+// Pour écouter une voix, un modèle « Flash » comprend mieux les mots et les noms ; souvent surchargé, il laisse alors la
+// place au « Flash-Lite ». Il a moins de temps pour répondre : la personne attend devant son écran.
+const LISTENING_MODELS = ['gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite']
+const LISTENING_TIMEOUT_MS = 12000
+
 const DEFAULT_SYSTEM_INSTRUCTION = `Tu écris des CV. Réponds seulement avec le texte à insérer dans le CV, sans introduction ni conclusion.
 
 ${CV_STYLE}`
@@ -34,9 +39,9 @@ function httpError(status, message) {
 }
 
 // Appel JSON avec délai maximal ; ne lève jamais d'erreur (504 si délai dépassé, 502 si réseau).
-async function fetchJson(url, headers, body) {
+async function fetchJson(url, headers, body, timeoutMs = REQUEST_TIMEOUT_MS) {
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const response = await fetch(url, {
       method: body ? 'POST' : 'GET',
@@ -52,8 +57,8 @@ async function fetchJson(url, headers, body) {
   }
 }
 
-function callGemini(path, apiKey, body) {
-  return fetchJson(`${GEMINI_API_URL}${path}`, { 'x-goog-api-key': apiKey }, body)
+function callGemini(path, apiKey, body, timeoutMs) {
+  return fetchJson(`${GEMINI_API_URL}${path}`, { 'x-goog-api-key': apiKey }, body, timeoutMs)
 }
 
 const clampTokens = (value) => Math.min(Math.max(Number(value) || 1200, 256), 8192)
@@ -110,7 +115,7 @@ export function resetAiStateForTests() {
 }
 
 // Essaie les modèles Gemini ; renvoie le texte, ou la raison de l'échec sans lever d'erreur.
-async function tryGemini(apiKey, { prompt, systemInstruction, maxOutputTokens, json }) {
+async function tryGemini(apiKey, { prompt, systemInstruction, maxOutputTokens, json, audio }) {
   let models
   try {
     models = await availableModels(apiKey)
@@ -118,34 +123,34 @@ async function tryGemini(apiKey, { prompt, systemInstruction, maxOutputTokens, j
     return { failure: 'refused' }
   }
   // Le dernier modèle qui a fonctionné est essayé en premier.
-  const ordered = lastWorkingModel ? [lastWorkingModel, ...models.filter((name) => name !== lastWorkingModel)] : models
+  const ordered = audio ? LISTENING_MODELS.filter((name) => models.includes(name)) : lastWorkingModel ? [lastWorkingModel, ...models.filter((name) => name !== lastWorkingModel)] : models
   let failure = 'down'
 
   for (const model of ordered) {
     const { status, data } = await callGemini(`/${model}:generateContent`, apiKey, {
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      contents: [{ role: 'user', parts: [...(audio ? [{ inlineData: audio }] : []), { text: prompt }] }],
       systemInstruction: { parts: [{ text: systemInstruction || DEFAULT_SYSTEM_INSTRUCTION }] },
       generationConfig: {
-        // Plus déterministe pour les réponses structurées (scores, analyses)
-        temperature: json ? 0.2 : 0.6,
+        // Plus déterministe pour les réponses structurées (scores, analyses), fidèle pour une voix à écrire
+        temperature: audio ? 0 : json ? 0.2 : 0.6,
         maxOutputTokens: clampTokens(maxOutputTokens),
         ...(json ? { responseMimeType: 'application/json' } : {})
       }
-    })
+    }, audio && model === ordered[0] ? LISTENING_TIMEOUT_MS : undefined)
 
     // Les parties « pensée » des modèles qui réfléchissent ne font pas partie de la réponse.
     const text = (data?.candidates?.[0]?.content?.parts || [])
       .filter((part) => !part.thought && typeof part.text === 'string')
       .map((part) => part.text).join('').trim()
     if (status === 200 && text) {
-      lastWorkingModel = model
+      if (!audio) lastWorkingModel = model
       return { text, model }
     }
     if (model === lastWorkingModel) lastWorkingModel = ''
     // Clé refusée : inutile d'essayer les autres modèles.
     if (status === 401 || status === 403) return { failure: 'refused' }
     // Délai dépassé : Gemini ne répond plus, inutile d'attendre 20 s par modèle avant le relais.
-    if (status === 504) return { failure: 'down' }
+    if (status === 504 && !audio) return { failure: 'down' }
     if (status === 429) failure = 'quota'
   }
   return { failure }
@@ -165,15 +170,16 @@ async function tryOpenAiCompatible(provider, options) {
 
 /**
  * Génère un texte avec Gemini, puis, s'il échoue, avec Groq et OpenRouter (s'ils ont une clé).
- * @param {{ prompt: string, systemInstruction?: string, maxOutputTokens?: number, json?: boolean }} options
- *   maxOutputTokens : longueur maximale de la réponse (256 à 8192) ; json : réponse JSON stricte.
+ * @param {{ prompt: string, systemInstruction?: string, maxOutputTokens?: number, json?: boolean, audio?: { mimeType: string, data: string } }} options
+ *   maxOutputTokens : longueur maximale de la réponse (256 à 8192) ; json : réponse JSON stricte ;
+ *   audio : enregistrement en base64, que seul Gemini sait écouter (pas de relais).
  * @returns {Promise<{ text: string, model: string, provider: 'gemini' | 'groq' | 'openrouter' }>}
  * @throws {Error} avec une propriété `status` HTTP
  */
-export async function generateText({ prompt, systemInstruction, maxOutputTokens = 1200, json = false }) {
-  const options = { prompt, systemInstruction, maxOutputTokens, json }
+export async function generateText({ prompt, systemInstruction, maxOutputTokens = 1200, json = false, audio }) {
+  const options = { prompt, systemInstruction, maxOutputTokens, json, audio }
   const geminiKey = process.env.GEMINI_API_KEY
-  const relays = FALLBACK_PROVIDERS
+  const relays = (audio ? [] : FALLBACK_PROVIDERS)
     .filter((provider) => process.env[provider.keyVar])
     .map((provider) => ({
       ...provider,

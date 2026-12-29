@@ -1,6 +1,7 @@
 /**
  * « Raconte-toi » : du récit parlé vers un CV.
- *  - readSpeech : ce que la dictée du navigateur a entendu
+ *  - TRANSCRIBE_SYSTEM_INSTRUCTION, buildTranscribePrompt, readTranscript : l'IA écoute la voix et l'écrit
+ *  - readSpeech : ce que la dictée du navigateur a entendu (secours)
  *  - buildTellPrompt : la consigne pour l'IA (réponse lue par normalizeImportedCv, comme un CV importé)
  *  - mergeTold / nextQuestion : le CV obtenu, puis la question sur ce qui manque
  */
@@ -8,6 +9,26 @@ import { getCvCompleteness, MIN_SKILLS } from '../controllers/cvCompletenessCont
 import { CV_JSON, MAX_IMPORT_TEXT, normalizeKey, strip } from './cvImportParser.js'
 import { LANGUAGE_LEVELS } from './cvSuggestions.js'
 import { CV_STYLE } from './redaction.js'
+
+export const TRANSCRIBE_SYSTEM_INSTRUCTION = `Tu écris ce qu'une personne dit à voix haute, comme une excellente secrétaire. Elle vit souvent au Cameroun ou ailleurs en Afrique et raconte son parcours pour son CV.
+- Écris ses mots, dans sa langue, avec la ponctuation et les majuscules. N'ajoute, ne résume et ne traduis rien.
+- Enlève les « euh », les répétitions et les faux départs. Si elle se reprend, garde seulement sa dernière version.
+- Un mot entendu n'existe pas ou ne va pas avec la phrase : écris le mot de tous les jours qui se prononce ainsi, en t'aidant du reste du récit. Dans le doute, écris exactement ce que tu entends.
+- Les nombres, années et numéros en chiffres. Les diplômes avec leur sigle : CEP, BEPC, CAP, CQP, DQP, Probatoire, Baccalauréat, BTS, HND, DUT, Licence, Master.
+- Un nom de personne, d'entreprise, d'école ou de lieu : écris celui que tu entends, avec sa bonne orthographe si tu le connais (Camtel, Eneo, MTN, Orange, Dangote, Congelcam, Mokolo, Bonabéri, Akwa, Bastos). Ne le remplace jamais par un autre nom.
+- Un passage impossible à comprendre : laisse-le de côté, n'invente rien.
+- Ne réponds jamais à ce qu'elle dit : écris-le. Si personne ne parle, réponds seulement [rien].`
+
+/** name : le nom déjà dans l'éditeur, pour bien l'écrire. question : celle à laquelle la personne répond. */
+export function buildTranscribePrompt({ name = '', question = '' } = {}) {
+  return ['Écris ce que dit cette personne.',
+    question && `Elle répond à cette question : « ${question} »`,
+    name.trim() && `Le nom écrit dans son compte est « ${name.trim()} ». Si elle le prononce, écris-le ainsi ; si elle en dit un autre, écris l'autre.`
+  ].filter(Boolean).join('\n')
+}
+
+/** Ce que l'IA a entendu, ou "" si personne n'a parlé. */
+export const readTranscript = (text) => strip(text).replace(/^\[?rien\]?\.?$/i, '')
 
 /** Chrome sur Android renvoie chaque morceau avec tout ce qui précède : le plus long remplace alors le précédent. */
 export function readSpeech(results) {
@@ -30,12 +51,13 @@ ${CV_STYLE}`
 export function buildTellPrompt(story, answers = [], now = new Date()) {
   const text = [story, ...answers.map(({ question, answer }) => `(Question : ${question})\n${answer}`)].join('\n\n').slice(0, MAX_IMPORT_TEXT)
   return `Nous sommes en ${now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}.
-Voici ce que la personne a dit, transcrit par son téléphone : la ponctuation manque et des mots ont pu être mal entendus.
+Voici ce que la personne a dit, écrit automatiquement d'après sa voix : des mots ont pu être mal entendus et la ponctuation peut manquer.
 Range chaque information dans le bon champ et réponds avec ce JSON exact :
 ${CV_JSON}
 Règles :
 - Seulement ce que la personne a dit. Laisse "" ou [] si elle n'en parle pas : l'application lui posera la question.
-- Corrige un mot mal entendu seulement si le sens est sûr. Si elle se reprend, garde sa dernière version. Garde les noms propres tels qu'ils sont écrits.
+- Un mot qui n'existe pas ou n'a pas de sens ici a été mal entendu. Remplace-le par le mot de tous les jours qui se prononce presque pareil et va avec le reste du récit : « je vends l'ésalade au marché » donne « Vente de salades ». Si aucun mot ne convient, laisse l'information de côté.
+- Si elle se reprend, garde sa dernière version. Garde les noms propres tels qu'ils sont écrits.
 - firstName et lastName : son nom à elle, jamais celui d'un employeur ou d'un proche.
 - title : le métier qu'elle dit chercher ou exercer. Sinon son dernier poste, nommé simplement d'après ce qu'elle y fait (« Vendeuse », « Aide-maçon »). location : la ville où elle habite.
 - summary : 2 ou 3 phrases tirées de son récit, sans « je ». "" si elle a dit trop peu de choses.
@@ -47,7 +69,8 @@ Règles :
   Elle parle au passé et donne une durée sans date (« j'ai été vendeur pendant trois ans ») : startDate = "" et endDate = "". N'en déduis aucune année.
 - education : degree = le diplôme ou la formation, school = l'école, le lycée ou le centre.
 - skills : 8 savoir-faire ou outils au plus, de 1 à 4 mots. Chacun répète une chose qu'elle a dite : « je note les ventes dans un cahier » donne « Suivi des ventes », jamais « Tenue de caisse ».
-- languages : seulement celles qu'elle dit parler. level parmi ${LANGUAGE_LEVELS.map((level) => `"${level}"`).join(', ')}, ou "" si elle ne le dit pas.
+- languages : seulement celles qu'elle dit parler. « Je parle français et anglais » ne dit aucun niveau : level = "" pour les deux, même pour le français.
+  Elle dit son niveau (« je parle bien anglais ») : level parmi ${LANGUAGE_LEVELS.map((level) => `"${level}"`).join(', ')}.
 - Écris en français. Si elle a parlé dans une autre langue, écris dans cette langue.
 
 Ce que la personne a dit :

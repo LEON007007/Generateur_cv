@@ -1,4 +1,13 @@
 {
+"L’assistant IA est momentanément indisponible. Réessayez dans un instant.":"The AI assistant is unavailable for a moment. Try again shortly.",
+"Quota de l’assistant IA atteint pour le moment. Réessayez un peu plus tard.":"The AI assistant has reached its limit for now. Try again a little later.",
+"Votre voix est envoyée à l’IA de Google, qui l’écrit. douzCv ne garde pas le son.":"Your voice is sent to Google’s AI, which writes it down. douzCv does not keep the sound.",
+"J’écris ce que vous avez dit…":"Writing down what you said…",
+"Parlez tranquillement. Quand vous avez fini, touchez le carré : votre texte s’écrit ici.":"Take your time. When you are done, tap the square: your text is written here.",
+"Je n’ai rien entendu. Rapprochez-vous du micro et réessayez.":"I didn’t hear anything. Move closer to the microphone and try again.",
+"Renvoyer ma voix":"Send my voice again",
+"Enregistrement invalide.":"Invalid recording.",
+"L’enregistrement est trop long. Racontez en plusieurs fois.":"The recording is too long. Tell your story in several parts.",
 "Raconte-toi":"Tell your story",
 "Parlez, l’application écrit votre CV":"Speak, and the app writes your CV",
 "Parlez comme à un ami : votre ville, votre métier, où vous avez travaillé, vos études, ce que vous savez faire.":"Talk as if to a friend: your city, your job, where you have worked, your studies, what you can do.",

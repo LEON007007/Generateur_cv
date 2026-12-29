@@ -35,8 +35,9 @@ export async function getSessionToken() {
   }
 }
 
-// maxOutputTokens : longueur de la réponse ; json : réponse JSON stricte (scores, analyses)
-export async function generateWithGemini({ prompt, systemInstruction, maxOutputTokens, json = false }) {
+// maxOutputTokens : longueur de la réponse ; json : réponse JSON stricte (scores, analyses) ;
+// audio : { mimeType, data } en base64, une voix à écouter
+export async function generateWithGemini({ prompt, systemInstruction, maxOutputTokens, json = false, audio }) {
   const token = await getSessionToken()
   if (!token) {
     throw new Error('Connectez-vous à votre compte douzCv (bouton « Connexion ») pour utiliser l’assistant IA.')
@@ -47,7 +48,7 @@ export async function generateWithGemini({ prompt, systemInstruction, maxOutputT
     response = await fetch('/api/gemini', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ prompt, systemInstruction: systemInstruction || DEFAULT_SYSTEM_INSTRUCTION, maxOutputTokens, json })
+      body: JSON.stringify({ prompt, systemInstruction: systemInstruction || DEFAULT_SYSTEM_INSTRUCTION, maxOutputTokens, json, audio })
     })
   } catch {
     throw new Error('Impossible de joindre l’assistant IA. Vérifiez votre connexion internet.')

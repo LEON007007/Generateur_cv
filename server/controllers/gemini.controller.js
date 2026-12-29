@@ -5,6 +5,9 @@ import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicErro
 // Limites : protègent le quota Gemini et le serveur contre des requêtes démesurées.
 const MAX_PROMPT = 40000;
 const MAX_SYSTEM = 4000;
+// Voix à écrire (« Raconte-toi ») : 3 Mo de son en base64, sous la limite de Vercel (4,5 Mo).
+const MAX_AUDIO = 4_000_000;
+const AUDIO_TYPE = /^audio\/(webm|mp4|ogg)$/;
 const RATE = { limit: 40, windowMs: 60 * 1000 };
 
 // Compatible Express et fonctions serverless Vercel (même API req/res).
@@ -16,7 +19,7 @@ export default async function geminiController(req, res) {
   }
   if (enforceRateLimit(req, res, `gemini-ip:${clientIp(req)}`, { limit: 80, windowMs: 60 * 1000 })) return;
 
-  const { prompt, systemInstruction, maxOutputTokens, json } = req.body || {};
+  const { prompt, systemInstruction, maxOutputTokens, json, audio } = req.body || {};
   if (!prompt || typeof prompt !== 'string') {
     return res.status(400).json({ error: 'Le prompt Gemini est obligatoire.' });
   }
@@ -28,6 +31,12 @@ export default async function geminiController(req, res) {
   }
   if (maxOutputTokens !== undefined && !Number.isFinite(Number(maxOutputTokens))) {
     return res.status(400).json({ error: 'Paramètre maxOutputTokens invalide.' });
+  }
+  if (audio !== undefined && (typeof audio?.data !== 'string' || !audio.data || !AUDIO_TYPE.test(audio.mimeType))) {
+    return res.status(400).json({ error: 'Enregistrement invalide.' });
+  }
+  if (audio?.data.length > MAX_AUDIO) {
+    return res.status(413).json({ error: 'L’enregistrement est trop long. Racontez en plusieurs fois.' });
   }
 
   try {
@@ -43,7 +52,8 @@ export default async function geminiController(req, res) {
       prompt,
       systemInstruction,
       maxOutputTokens: maxOutputTokens === undefined ? undefined : Number(maxOutputTokens),
-      json: json === true
+      json: json === true,
+      audio: audio && { mimeType: audio.mimeType, data: audio.data }
     });
     return res.status(200).json(result);
   } catch (error) {

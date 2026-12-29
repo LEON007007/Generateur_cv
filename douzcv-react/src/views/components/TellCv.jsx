@@ -44,7 +44,7 @@ export default function TellCv() {
   const { userId } = useAuth()
   const flush = useSyncStatus((state) => state.flush)
   const personalInfo = useCVStore((state) => state.personalInfo)
-  const { supported, listening, seconds, error: micError, start, stop } = useDictation()
+  const { supported, records, meter, listening, transcribing, seconds, error: micError, retry, start, stop } = useDictation()
   // Tout reste ici tant que l'éditeur est ouvert : fermer la fenêtre par erreur ne perd pas le récit.
   const [isOpen, setIsOpen] = useState(false)
   const [step, setStep] = useState('story') // 'story' | 'review' | 'replace'
@@ -71,7 +71,6 @@ export default function TellCv() {
   const close = () => { stop(); setIsOpen(false) }
 
   const run = async (action) => {
-    stop()
     setBusy(true)
     setError('')
     try {
@@ -83,22 +82,29 @@ export default function TellCv() {
     }
   }
 
-  const writeCv = () => {
-    if (story.trim().split(/\s+/).length < MIN_WORDS) {
-      stop()
+  const locked = busy || transcribing
+
+  const writeCv = async () => {
+    setError('')
+    const text = listening ? await stop() : story
+    if (text === null) return // la voix n'a pas pu être écrite : le message est affiché
+    if (text.trim().split(/\s+/).length < MIN_WORDS) {
       setError('Dites-en un peu plus : votre métier, où vous avez travaillé, vos études.')
       return
     }
     run(async () => {
-      setTold(await writeCvFromStory(story, answers))
+      setTold(await writeCvFromStory(text, answers))
       setSkipped([])
       setStep('review')
     })
   }
 
-  const sendAnswer = (event) => {
+  const sendAnswer = async (event) => {
     event.preventDefault()
-    const text = answer.trim()
+    setError('')
+    const said = listening ? await stop() : answer
+    if (said === null) return
+    const text = said.trim()
     if (!text) { setError('Répondez, ou touchez « Passer ».'); return }
     if (question.field) {
       const next = { ...typed, [question.field]: text }
@@ -143,21 +149,30 @@ export default function TellCv() {
   })
 
   const keep = () => {
-    if (hasCvData(useCVStore.getState())) { stop(); setError(''); setStep('replace') } else apply(false)
+    stop({ discard: true })
+    setError('')
+    if (hasCvData(useCVStore.getState())) setStep('replace')
+    else apply(false)
   }
 
-  const mic = (value, onText, className = '') => supported && (
+  const mic = (value, onText, className = '', asked = '') => supported && (
     <button
       type="button"
-      className={`tell-mic${listening ? ' is-on' : ''}${className}`}
-      onClick={() => { setError(''); if (listening) stop(); else start(value, onText) }}
-      disabled={busy}
+      ref={meter}
+      className={`tell-mic${listening ? ' is-on' : ''}${records ? ' follows-voice' : ''}${className}`}
+      onClick={() => { setError(''); if (listening) stop(); else start(value, onText, { name: `${personalInfo.firstName} ${personalInfo.lastName}`, question: asked }) }}
+      disabled={locked}
       aria-label={listening ? 'Arrêter le micro' : 'Parler'}
     >
-      {listening ? <Square size={className ? 16 : 26} fill="currentColor" aria-hidden="true" /> : <Mic size={className ? 20 : 36} aria-hidden="true" />}
+      {transcribing ? <Loader2 size={className ? 18 : 30} className="spin-animate" aria-hidden="true" /> : listening ? <Square size={className ? 16 : 26} fill="currentColor" aria-hidden="true" /> : <Mic size={className ? 20 : 36} aria-hidden="true" />}
     </button>
   )
-  const problem = (error || micError) && <p className="tell-error" role="alert">{error || micError}</p>
+  const problem = (error || micError) && (
+    <p className="tell-error" role="alert">
+      {error || micError}
+      {retry && !error && <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={retry}>Renvoyer ma voix</button>}
+    </p>
+  )
   const spinner = <Loader2 size={16} className="spin-animate" aria-hidden="true" />
 
   return (
@@ -178,14 +193,14 @@ export default function TellCv() {
           busy={busy}
           onClose={close}
           footer={(
-            <button type="button" className="app-btn app-btn--yellow" onClick={writeCv} disabled={busy}>
+            <button type="button" className="app-btn app-btn--yellow" onClick={writeCv} disabled={locked}>
               {busy ? <>{spinner} J’écris votre CV…</> : <>Écrire mon CV <ArrowRight size={16} aria-hidden="true" /></>}
             </button>
           )}
         >
           <div className="tell-talk">
             {mic(story, setStory)}
-            <p role="status">{listening ? 'Je vous écoute…' : supported ? 'Touchez le micro et parlez' : 'Écrivez, ou touchez le micro de votre clavier.'}</p>
+            <p role="status">{transcribing ? 'J’écris ce que vous avez dit…' : listening ? 'Je vous écoute…' : supported ? 'Touchez le micro et parlez' : 'Écrivez, ou touchez le micro de votre clavier.'}</p>
             {listening && <time>{clock(seconds)}</time>}
           </div>
           <label className="label" htmlFor="tell-story">Ce que vous avez dit</label>
@@ -195,11 +210,11 @@ export default function TellCv() {
             rows={5}
             value={story}
             onChange={(event) => setStory(event.target.value)}
-            readOnly={listening || busy}
-            placeholder="Ex. : Je m’appelle Leon Atangana, j’habite à Douala. Je suis caissier depuis deux ans au supermarché…"
+            readOnly={listening || locked}
+            placeholder={listening ? 'Parlez tranquillement. Quand vous avez fini, touchez le carré : votre texte s’écrit ici.' : 'Ex. : Je m’appelle Leon Atangana, j’habite à Douala. Je suis caissier depuis deux ans au supermarché…'}
           />
           {problem}
-          {supported && <p className="tell-privacy">Votre navigateur transforme votre voix en texte (service de Google ou d’Apple). douzCv ne garde pas le son.</p>}
+          {supported && <p className="tell-privacy">{records ? 'Votre voix est envoyée à l’IA de Google, qui l’écrit. douzCv ne garde pas le son.' : 'Votre navigateur transforme votre voix en texte (service de Google ou d’Apple). douzCv ne garde pas le son.'}</p>}
         </AppDialog>
       )}
 
@@ -212,8 +227,8 @@ export default function TellCv() {
           onClose={close}
           footer={(
             <>
-              <button type="button" className="app-btn app-btn--ghost" onClick={() => { stop(); setError(''); setStep('story') }} disabled={busy}>Changer mon récit</button>
-              <button type="button" className={`app-btn app-btn--${question ? 'ghost' : 'yellow'}`} onClick={keep} disabled={busy}>Garder ce CV</button>
+              <button type="button" className="app-btn app-btn--ghost" onClick={() => { stop({ discard: true }); setError(''); setStep('story') }} disabled={locked}>Changer mon récit</button>
+              <button type="button" className={`app-btn app-btn--${question ? 'ghost' : 'yellow'}`} onClick={keep} disabled={locked}>Garder ce CV</button>
             </>
           )}
         >
@@ -236,16 +251,16 @@ export default function TellCv() {
                   className="input-field"
                   value={answer}
                   onChange={(event) => setAnswer(event.target.value)}
-                  readOnly={listening || busy}
-                  placeholder={listening ? 'Je vous écoute…' : 'Votre réponse'}
+                  readOnly={listening || locked}
+                  placeholder={transcribing ? 'J’écris ce que vous avez dit…' : listening ? 'Je vous écoute…' : 'Votre réponse'}
                   {...FIELDS[question.field]}
                 />
-                {!question.field && mic(answer, setAnswer, ' tell-mic--small')}
+                {!question.field && mic(answer, setAnswer, ' tell-mic--small', question.text)}
               </div>
               {problem}
               <p>
-                <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={skip} disabled={busy}>Passer</button>
-                <button type="submit" className="app-btn app-btn--yellow app-btn--sm" disabled={busy}>{busy ? <>{spinner} J’ajoute…</> : 'Répondre'}</button>
+                <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={skip} disabled={locked}>Passer</button>
+                <button type="submit" className="app-btn app-btn--yellow app-btn--sm" disabled={locked}>{busy ? <>{spinner} J’ajoute…</> : 'Répondre'}</button>
               </p>
             </form>
           ) : problem}

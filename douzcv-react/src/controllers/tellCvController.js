@@ -1,6 +1,23 @@
 import { generateWithGemini } from './geminiController'
 import { normalizeImportedCv } from '../models/cvImportParser'
-import { buildTellPrompt, TELL_SYSTEM_INSTRUCTION } from '../models/tellCv'
+import { buildTellPrompt, buildTranscribePrompt, readTranscript, TELL_SYSTEM_INSTRUCTION, TRANSCRIBE_SYSTEM_INSTRUCTION } from '../models/tellCv'
+
+const toBase64 = (blob) => new Promise((resolve, reject) => {
+  const reader = new FileReader()
+  reader.onload = () => resolve(reader.result.split(',')[1])
+  reader.onerror = () => reject(reader.error)
+  reader.readAsDataURL(blob)
+})
+
+/** L'IA écoute l'enregistrement et l'écrit. "" si personne ne parle. context : voir buildTranscribePrompt. */
+export async function writeDownVoice(voice, context) {
+  return readTranscript(await generateWithGemini({
+    prompt: buildTranscribePrompt(context),
+    systemInstruction: TRANSCRIBE_SYSTEM_INSTRUCTION,
+    maxOutputTokens: 4096,
+    audio: { mimeType: voice.type, data: await toBase64(voice) }
+  }))
+}
 
 /** Écrit le CV à partir du récit (« Raconte-toi »). answers : [{ question, answer }]. */
 export async function writeCvFromStory(story, answers) {

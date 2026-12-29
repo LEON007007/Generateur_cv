@@ -115,6 +115,12 @@ describe('Attaque simulée : assistant IA', () => {
     assert.equal(result.status, 413)
   })
 
+  it('refuse une voix démesurée ou un faux fichier son', async () => {
+    const send = async (audio) => (await call(geminiController, { body: { prompt: 'p', audio }, headers: auth('voix') })).status
+    assert.equal(await send({ mimeType: 'audio/webm', data: 'x'.repeat(4_000_001) }), 413)
+    for (const audio of [null, 'x', { mimeType: 'text/html', data: 'x' }, { mimeType: 'audio/webm', data: 5 }, { mimeType: ['audio/webm'], data: '' }]) assert.equal(await send(audio), 400)
+  })
+
   it('limite les appels répétés', async () => {
     let last = 0
     for (let i = 0; i < 45; i += 1) last = (await call(geminiController, { body: { prompt: 'p' }, headers: auth('flood') })).status

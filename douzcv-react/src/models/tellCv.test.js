@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { normalizeImportedCv } from './cvImportParser.js'
-import { buildTellPrompt, mergeTold, nextQuestion, readSpeech, TELL_SYSTEM_INSTRUCTION } from './tellCv.js'
+import { buildTellPrompt, buildTranscribePrompt, mergeTold, nextQuestion, readSpeech, readTranscript, TELL_SYSTEM_INSTRUCTION, TRANSCRIBE_SYSTEM_INSTRUCTION } from './tellCv.js'
 
 const heard = (...texts) => texts.map((transcript) => [{ transcript }])
 const EMPTY = { firstName: '', lastName: '', title: '', email: '', phone: '', location: '', summary: '' }
@@ -41,4 +41,13 @@ test('questions : seulement ce qui manque, jusqu’à la fin', () => {
   raw.experiences[0].startDate = '2024'
   raw.education[0].school = 'IUC'
   assert.equal(nextQuestion(mergeTold(EMPTY, normalizeImportedCv(raw), { phone: '699000000', email: 'leon@exemple.test' })), null)
+})
+
+test('voix écoutée par l’IA : consigne acceptée par le serveur, silence reconnu', () => {
+  assert.ok(TRANSCRIBE_SYSTEM_INSTRUCTION.length < 4000)
+  assert.equal(readTranscript(' [rien]. '), '')
+  assert.equal(readTranscript('Rien'), '')
+  assert.equal(readTranscript('Rien ne me fait peur.\n\nJe suis maçon.'), 'Rien ne me fait peur. Je suis maçon.')
+  assert.equal(buildTranscribePrompt({ name: ' ' }), 'Écris ce que dit cette personne.')
+  assert.match(buildTranscribePrompt({ name: 'Leon Atangana', question: 'Dans quelle ville ?' }), /« Dans quelle ville \? »[\s\S]*« Leon Atangana »/)
 })
