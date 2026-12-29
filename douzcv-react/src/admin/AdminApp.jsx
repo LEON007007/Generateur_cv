@@ -5,7 +5,7 @@ import { BriefcaseBusiness, ExternalLink, Flag, LayoutDashboard, LayoutTemplate,
 import BrandLogo from '../views/components/BrandLogo'
 import { getAdminData } from '../controllers/adminController'
 import { keepGoogleGrantOnSignIn } from '../models/googleGrant'
-import { ErrorBox, Loading } from './shared'
+import { ErrorBox, Loading, SITE_URL } from './shared'
 import Overview from './Overview'
 import Users from './Users'
 import UserDetail from './UserDetail'
@@ -24,7 +24,6 @@ const NAV = [
   { to: '/messages', label: 'Messages', icon: MessageSquare },
   { to: '/signalements', label: 'Signalements', icon: Flag }
 ]
-const SITE_URL = 'https://douzcv.olivieratangana3.workers.dev'
 
 function Shell() {
   const { user } = useUser()

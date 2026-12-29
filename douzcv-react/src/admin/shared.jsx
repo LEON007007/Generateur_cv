@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
 import { getAdminData } from '../controllers/adminController'
 
+export const SITE_URL = 'https://douzcv.olivieratangana3.workers.dev'
+
 const relative = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' })
 export const fullDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' })
 export const shortDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })

@@ -15,7 +15,7 @@ const RECENT_DAYS = 30
 const clean = (text = '') => String(text).replace(/\s+/g, ' ').trim()
 const isoDay = (time) => (Number.isNaN(time) ? null : new Date(time).toISOString().slice(0, 10))
 // « Dec 28, 2026 », « 28 Dec 2026 », « January 8, 2027 »
-const englishDay = (text = '') => isoDay(Date.parse(`${text.match(/[A-Z][a-z]+\.? \d{1,2}, \d{4}|\d{1,2} [A-Z][a-z]+ \d{4}/)?.[0]} UTC`))
+export const englishDay = (text = '') => isoDay(Date.parse(`${text.match(/[A-Z][a-z]+\.? \d{1,2}, \d{4}|\d{1,2} [A-Z][a-z]+ \d{4}/)?.[0]} UTC`))
 
 const MONTHS = ['jan', 'fev', 'mar', 'avr', 'mai', 'juin', 'juil', 'aou', 'sep', 'oct', 'nov', 'dec']
 /** « 24 Décembre », « 16 Déc. » : l'année manque, c'est celle qui met la date au plus près d'aujourd'hui. */

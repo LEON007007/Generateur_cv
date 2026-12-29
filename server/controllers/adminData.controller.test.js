@@ -86,6 +86,12 @@ test('suppression d’une offre : identifiant encodé dans la requête', async (
   assert.deepEqual(calls.at(-1), ['remove', 'job_offers', 'id=eq.jic_1%26x%3D1']);
 });
 
+test('affiche du jour : offres du Cameroun des dix derniers jours', async () => {
+  const { run, calls } = setup();
+  assert.deepEqual((await run('GET', { query: { view: 'poster' } })).body, { offers: [] });
+  assert.match(calls.at(-1)[2], /country=eq\.Cameroun&published_at=gte\.2026-12-02&/);
+});
+
 test('messages : à tous, à plusieurs, refus des destinataires ou textes invalides', async () => {
   const { run, calls } = setup();
   assert.equal((await run('POST', { body: { action: 'sendMessage', to: 'all', title: ' Bonjour ', body: 'Nouveauté' } })).body.sent, 1);

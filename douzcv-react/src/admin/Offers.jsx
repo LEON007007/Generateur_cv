@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react'
-import { ExternalLink, Loader2, Search, Trash2 } from 'lucide-react'
+import { ExternalLink, ImageDown, Loader2, Search, Trash2 } from 'lucide-react'
 import { adminDataAction } from '../controllers/adminController'
 import AppDialog from '../views/components/AppDialog'
+import PosterDialog from './PosterDialog'
 import { BarList, ErrorBox, Loading, PageHeader, Panel, RefreshButton, Since, number, useAdminData } from './shared'
 
 export default function Offers() {
@@ -11,6 +12,7 @@ export default function Offers() {
   const [pending, setPending] = useState(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [poster, setPoster] = useState(false)
 
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -36,6 +38,7 @@ export default function Offers() {
     <>
       <PageHeader title="Offres d’emploi" lede={data ? `${number.format(data.total)} offres dans le catalogue. Les 200 plus récentes sont listées ici.` : 'Le catalogue partagé par tous les utilisateurs.'}>
         <RefreshButton onClick={reload} loading={loading} />
+        <button type="button" className="app-btn app-btn--primary app-btn--sm" onClick={() => setPoster(true)}><ImageDown size={15} aria-hidden="true" /> Affiche du jour</button>
       </PageHeader>
       {notice && <p className="adm-notice" role="status">{notice}</p>}
       {error && <ErrorBox error={error} onRetry={reload} />}
@@ -80,6 +83,7 @@ export default function Offers() {
           </section>
         </div>
       )}
+      {poster && <PosterDialog onClose={() => setPoster(false)} />}
       {pending && (
         <AppDialog
           title="Retirer cette offre du catalogue ?"

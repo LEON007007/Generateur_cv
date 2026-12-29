@@ -2,19 +2,20 @@ import { createClerkClient } from '@clerk/backend';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
 import { adminIds, toAdminUser } from '../models/admin.model.js';
 import { DAY, activeSince, activityBuckets, activityFeed, createSupabaseAdmin, signupsPerDay, sinceFilter, tally } from '../models/adminData.model.js';
+import { POSTER_RECENT_DAYS, posterOffers } from '../models/posterOffers.model.js';
 import { pushTo } from '../models/push.model.js';
 import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
 
 const RATE = { limit: 120, windowMs: 60 * 1000 };
 const CLERK_USER_ID = /^user_[A-Za-z0-9]+$/;
-const VIEWS = new Set(['overview', 'user', 'templates', 'applications', 'offers', 'messages', 'reports', 'push']);
+const VIEWS = new Set(['overview', 'user', 'templates', 'applications', 'offers', 'poster', 'messages', 'reports', 'push']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_RECIPIENTS = 500;
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
 const text = (value, max) => (value === null || value === undefined || String(value).trim() === '' ? null : String(value).trim().slice(0, max));
 
 /**
- * GET  /api/admin/data?view=overview|user|templates|applications|offers|messages|reports|push (&id=user_… pour view=user, &period=7d|30d pour view=overview)
+ * GET  /api/admin/data?view=overview|user|templates|applications|offers|poster|messages|reports|push (&id=user_… pour view=user, &period=7d|30d pour view=overview)
  * POST /api/admin/data { action: 'template', templateId, hidden, position, title, badge }
  *                      { action: 'deleteOffer', offerId }
  *                      { action: 'sendMessage', to: 'all' | ['user_…'], title, body }
@@ -116,6 +117,13 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
         database().count('job_offers')
       ]);
       return { total, sources: tally(sources, 'source'), offers };
+    },
+
+    // Offres récentes au Cameroun, encore ouvertes : au choix pour l'affiche du jour.
+    async poster() {
+      const since = new Date(now() - POSTER_RECENT_DAYS * DAY).toISOString().slice(0, 10);
+      const rows = await database().rows('job_offers', `select=id,title,company,city,source,url,description,expires_at&country=eq.Cameroun&published_at=gte.${since}&order=published_at.desc,id&limit=500`);
+      return { offers: posterOffers(rows, now()) };
     },
 
     async messages(admins) {
