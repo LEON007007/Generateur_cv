@@ -193,7 +193,7 @@ export default function Applications() {
           <span className="applications-cv-chip-dot" aria-hidden="true" />
           <span className="applications-cv-chip-label">CV utilisé</span>
           <strong translate="no">{applicationCv.cvTitle || applicationCv.name || 'Mon CV'}</strong>
-          <button type="button" onClick={changeCv}>Changer<span className="hide-on-mobile"> de CV</span></button>
+          <button type="button" className="relief relief--yellow" onClick={changeCv}>Changer<span className="hide-on-mobile"> de CV</span></button>
         </p>
       </header>
 
@@ -204,7 +204,7 @@ export default function Applications() {
             type="button"
             role="tab"
             aria-selected={view === id}
-            className={`applications-view-tab${view === id ? ' is-active' : ''}`}
+            className={`applications-view-tab relief${view === id ? ' is-active relief--ink' : ''}`}
             onClick={() => { setIsEditingMorning(false); setView(id) }}
           >
             <Icon size={16} aria-hidden="true" /><span>{label}</span>

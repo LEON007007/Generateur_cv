@@ -68,11 +68,19 @@ body:has(.templates-page) { background: #fff; }
   @media (prefers-reduced-motion: no-preference) {
     .template-card { view-timeline: --modele block; animation: modele-passe linear both; animation-timeline: view(); }
     .template-card-image { animation: modele-se-deroule linear both; animation-timeline: --modele; animation-range: exit 0% exit 100%; }
+    /* Téléphone : même arrivée, puis la fiche dépassée bascule vers le fond, comme sur une roue, et se perd dans le flou. */
+    @media (max-width: 640px) { .template-card { animation-name: modele-roue; } }
   }
 }
 @keyframes modele-passe {
   0% { transform: perspective(1100px) translateY(60px) rotateX(-24deg) scale(.88); animation-timing-function: ease-out; }
   34%, 100% { transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1); }
+}
+@keyframes modele-roue {
+  0% { transform: perspective(1100px) translateY(60px) rotateX(-24deg) scale(.88); animation-timing-function: ease-out; }
+  34% { transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1); }
+  64% { filter: blur(0); opacity: 1; transform: perspective(700px) translateY(0) rotateX(0deg) scale(1); animation-timing-function: cubic-bezier(.4, 0, .8, .7); }
+  100% { filter: blur(14px); opacity: 0; transform: perspective(700px) translateY(210px) rotateX(72deg) scale(.84); }
 }
 @keyframes modele-se-deroule { to { transform: translateY(-32%); } }
 

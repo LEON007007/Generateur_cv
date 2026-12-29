@@ -271,7 +271,7 @@ export default function Editor() {
             type="button"
             onClick={() => importCVInputRef.current?.click()}
             disabled={isImportingCV}
-            className="btn-subheader-action btn-import-cv"
+            className="btn-subheader-action btn-import-cv relief"
           >
             {isImportingCV ? <Loader2 size={15} className="spin-animate" /> : <Upload size={15} />}
             {isImportingCV ? 'Import...' : <span>Importer<span className="hide-on-mobile"> un CV</span></span>}
@@ -281,7 +281,7 @@ export default function Editor() {
 
           <button
             onClick={() => navigate('/exporter')}
-            className="btn-subheader-action btn-primary"
+            className="btn-subheader-action btn-primary relief relief--ink"
           >
             <Download size={15} />
             <span>Exporter</span>
@@ -313,14 +313,14 @@ export default function Editor() {
       <div className="mobile-view-tabs">
         <button 
           onClick={() => setMobileTab('edit')} 
-          className={`mobile-tab-btn ${mobileTab === 'edit' ? 'active' : ''}`}
+          className={`mobile-tab-btn relief ${mobileTab === 'edit' ? 'active relief--ring' : ''}`}
         >
           <Edit3 size={15} />
           Formulaire
         </button>
         <button 
           onClick={() => setMobileTab('preview')} 
-          className={`mobile-tab-btn ${mobileTab === 'preview' ? 'active' : ''}`}
+          className={`mobile-tab-btn relief ${mobileTab === 'preview' ? 'active relief--ring' : ''}`}
         >
           <Eye size={15} />
           Aperçu CV

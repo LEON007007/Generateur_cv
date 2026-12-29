@@ -16,7 +16,7 @@ function Offer({ offer, send, isApplied, onPrepare }) {
         <a href={offer.url} target="_blank" rel="noopener noreferrer">{offer.title} <ArrowUpRight size={15} aria-hidden="true" /></a>
         <p>{[offer.company, place].filter(Boolean).join(', ')}{offer.publishedAt && <>, <span className="report-day">{relativeDay(offer.publishedAt).toLowerCase()}</span></>}</p>
         {canPrepare
-          ? <button type="button" className="report-prepare" onClick={() => onPrepare(offer)}><PenLine size={15} aria-hidden="true" /> Préparer ma candidature</button>
+          ? <button type="button" className="report-prepare relief relief--yellow" onClick={() => onPrepare(offer)}><PenLine size={15} aria-hidden="true" /> Préparer ma candidature</button>
           : <span className={`report-tag is-${tone}`}>{label}</span>}
       </div>
     </li>

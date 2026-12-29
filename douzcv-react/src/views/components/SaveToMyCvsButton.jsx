@@ -73,7 +73,7 @@ export default function SaveToMyCvsButton() {
         type="button"
         onClick={handleClick}
         disabled={isSaving}
-        className="btn-subheader-action btn-save-cv"
+        className="btn-subheader-action btn-save-cv relief relief--yellow"
         title={editingSavedCvId ? 'Mettre à jour ce CV dans Mes CV' : 'Enregistrer ce CV dans Mes CV'}
       >
         {isSaving ? <Loader2 size={15} className="spin-animate" /> : <Save size={15} />}

@@ -29,14 +29,8 @@
   align-items: center;
   gap: 6px;
   color: var(--m-ink) !important;
-  background: #fff !important;
-  border: 1px solid var(--m-line-strong) !important;
   border-radius: 999px !important;
   font-weight: 800 !important;
-}
-
-.app-shell .btn-import-cv:hover:not(:disabled) {
-  background: #FFF6C2 !important;
 }
 
 /* Étapes de la lettre : un numéro dans une pastille, plus de texte coupé */
@@ -168,8 +162,8 @@
   .app-shell .mobile-view-tabs {
     top: 0 !important;
     z-index: 30;
-    gap: 6px !important;
-    padding: 8px 14px !important;
+    gap: 10px !important;
+    padding: 8px 14px 13px !important;
     border-bottom: 1px solid var(--m-line) !important;
     background: rgba(255, 255, 255, 0.95) !important;
     -webkit-backdrop-filter: blur(8px);
@@ -178,17 +172,13 @@
 
   .app-shell .mobile-tab-btn {
     min-height: 44px !important;
-    border: 1px solid transparent !important;
     border-radius: 999px !important;
     color: var(--m-ink-soft) !important;
-    background: transparent !important;
     font-weight: 700 !important;
   }
 
   .app-shell .mobile-tab-btn.active {
-    border-color: var(--m-ink) !important;
     color: var(--m-ink) !important;
-    background: #fff !important;
   }
 
 

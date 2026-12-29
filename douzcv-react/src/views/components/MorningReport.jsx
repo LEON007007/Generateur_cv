@@ -215,7 +215,7 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
   const shown = preview || (todayReport && !missedBecause(todayReport) ? todayReport : null)
   const history = reports.filter((report) => report !== shown)
   const refresh = (
-    <button type="button" className="app-btn app-btn--ghost" onClick={showOffers} disabled={Boolean(busy) || !chosenCv}>
+    <button type="button" className="app-btn relief" onClick={showOffers} disabled={Boolean(busy) || !chosenCv}>
       {busy === 'preview' ? <Loader2 size={17} className="spin-animate" aria-hidden="true" /> : <RefreshCw size={17} aria-hidden="true" />}
       {busy === 'preview' ? 'Recherche (40 s)…' : shown ? 'Actualiser' : 'Voir mes offres'}
     </button>

@@ -9,6 +9,7 @@ import './views/styles/lists.css'
 import App from './views/App.jsx'
 // Finitions mobiles : chargées après les styles des composants (App.jsx importe mobile-navigation.css)
 import './views/styles/mobile-polish.css'
+import './views/styles/relief.css'
 import CloudSync from './views/components/CloudSync.jsx'
 import { useLangue } from './models/langue.js'
 import './pointer.js'

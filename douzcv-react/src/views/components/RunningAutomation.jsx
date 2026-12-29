@@ -160,8 +160,17 @@ export default function RunningAutomation({ settings, cv, blocked: missing, onCh
     }
   }
 
+  const controls = (
+    <div className="autopilot-actions run-actions">
+      {!isFull && <button type="button" className={`app-btn ${blocked ? 'app-btn--ghost' : 'app-btn--yellow'}`} onClick={onOpen}><ListChecks size={18} aria-hidden="true" /> Détails</button>}
+      <button type="button" className="app-btn morning-stop" onClick={() => setOpen('stop')}><Power size={17} aria-hidden="true" /> Arrêter</button>
+      {actions}
+    </div>
+  )
+
+  // Dans l'onglet « Envoi automatique », chaque partie est un bloc à elle, comme les cartes du Suivi.
   return (
-    <section className="morning-card run" aria-labelledby="run-title">
+    <section className={isFull ? 'run run-blocks' : 'morning-card run'} aria-labelledby="run-title">
       <div className="run-head">
         <p className={`morning-status-label is-${state.tone}`}>{state.label}</p>
         <h2 id="run-title">{state.title}</h2>
@@ -175,6 +184,7 @@ export default function RunningAutomation({ settings, cv, blocked: missing, onCh
           <button type="button" className="app-btn app-btn--yellow run-fix" onClick={() => setOpen('gmail')}><Mail size={17} aria-hidden="true" /> Connecter Gmail</button>
         )}
         {error && !open && <p className="morning-flash is-error" role="alert"><TriangleAlert size={18} aria-hidden="true" /> <span>{error}</span></p>}
+        {isFull && controls}
       </div>
 
       {mode !== 'off' && !blocked && (
@@ -200,16 +210,12 @@ export default function RunningAutomation({ settings, cv, blocked: missing, onCh
         </div>
       )}
 
-      <div className="autopilot-actions run-actions">
-        {!isFull && <button type="button" className={`app-btn ${blocked ? 'app-btn--ghost' : 'app-btn--yellow'}`} onClick={onOpen}><ListChecks size={18} aria-hidden="true" /> Détails</button>}
-        <button type="button" className="app-btn morning-stop" onClick={() => setOpen('stop')}><Power size={17} aria-hidden="true" /> Arrêter</button>
-        {actions}
-      </div>
+      {!isFull && controls}
 
       <div className="morning-cv">
         <span className="morning-arrow" aria-hidden="true"><ChevronsRight size={20} strokeWidth={2.6} /></span>
         <p><span>Avec ce CV</span> <strong translate="no">{cvTitle}</strong> <em>{place}</em>{isFull && mode !== 'off' && gmail.email && <> <em>Envoyé depuis <span className="run-mail" translate="no">{gmail.email}</span></em></>}</p>
-        {onChangeCv && <button type="button" className="app-btn morning-cv-change" onClick={onChangeCv}><FileText size={16} aria-hidden="true" /> Changer de CV</button>}
+        {onChangeCv && <button type="button" className="app-btn morning-cv-change relief relief--green" onClick={onChangeCv}><FileText size={16} aria-hidden="true" /> Changer de CV</button>}
       </div>
       {children}
 
