@@ -5,6 +5,7 @@
  * - Envoi : POST /api/mail/send (jeton de session Clerk), puis enregistrement dans l'historique.
  */
 
+import { keepGoogleGrant } from '../models/googleGrant'
 import { recordApplicationEmail } from './applicationEmailController'
 
 export const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
@@ -55,7 +56,7 @@ export async function connectGmail(user, returnPath = window.location.pathname) 
   }
   const url = resource?.verification?.externalVerificationRedirectURL
   if (url) {
-    window.location.assign(url.toString())
+    window.location.assign(keepGoogleGrant(url, GMAIL_SEND_SCOPE).toString())
     return
   }
   await user.reload()

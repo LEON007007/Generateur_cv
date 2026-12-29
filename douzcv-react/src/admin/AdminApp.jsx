@@ -4,6 +4,7 @@ import { SignIn, useAuth, useClerk, useUser } from '@clerk/react'
 import { BriefcaseBusiness, ExternalLink, Flag, LayoutDashboard, LayoutTemplate, LogOut, MessageSquare, Send, Users as UsersIcon } from 'lucide-react'
 import BrandLogo from '../views/components/BrandLogo'
 import { getAdminData } from '../controllers/adminController'
+import { keepGoogleGrantOnSignIn } from '../models/googleGrant'
 import { ErrorBox, Loading } from './shared'
 import Overview from './Overview'
 import Users from './Users'
@@ -93,6 +94,7 @@ function AdminGate() {
 
 export default function AdminApp() {
   const { isLoaded, isSignedIn } = useAuth()
+  useEffect(() => { if (isLoaded) keepGoogleGrantOnSignIn(window.Clerk) }, [isLoaded])
   if (!isLoaded) return <div className="adm-center"><Loading /></div>
   if (!isSignedIn) {
     return (

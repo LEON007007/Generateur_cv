@@ -2,6 +2,7 @@ import React, { useEffect } from 'react'
 import { useLocation, Link, Navigate } from 'react-router-dom'
 import { SignIn, SignUp, useAuth } from '@clerk/react'
 import { ArrowLeft, FileText, Search, Send, ShieldCheck } from 'lucide-react'
+import { keepGoogleGrantOnSignIn } from '../../models/googleGrant'
 import BrandLogo from '../components/BrandLogo'
 import LogoLoader from '../components/LogoLoader'
 import '../styles/auth.css'
@@ -58,6 +59,8 @@ export default function Login({ mode = 'sign-in' }) {
     document.documentElement.classList.add('auth-route')
     return () => document.documentElement.classList.remove('auth-route')
   }, [])
+
+  useEffect(() => { if (isLoaded) keepGoogleGrantOnSignIn(window.Clerk) }, [isLoaded])
 
   // Page entière : la photo occupe tout le fond, le formulaire est posé par-dessus
   // dans une carte translucide qui laisse deviner l'image.

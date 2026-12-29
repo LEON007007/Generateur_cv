@@ -156,7 +156,7 @@ const TemplateCard = ({ template: { id, title, description, badge, accentColor =
         <h2 className="template-card-title">{title}{badge && <span className="template-card-badge">{badge}</span>}</h2>
         <p className="template-card-description">{description}</p>
       </div>
-      <button type="button" className="app-btn template-card-action" onClick={onUse}>{isSelected ? 'Continuer' : 'Utiliser ce modèle'}</button>
+      <button type="button" className={`app-btn template-card-action${isSelected ? ' is-chosen' : ''}`} onClick={onUse}>{isSelected ? 'Continuer' : 'Utiliser ce modèle'}</button>
     </div>
   </article>
 )
