@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const steps = [
     { title: 'Tu fais ton CV', body: 'Choisis un modèle, remplis les cases. Une phrase te bloque ? L’IA t’aide à la trouver.', cta: 'Créer mon CV', href: '/connexion' },
     { title: 'Tu vois tes offres', body: 'douzCv lit plus de 50 sites d’emploi en Afrique et met celles de ton métier en premier.', cta: 'Voir mes offres', href: '/candidatures' },
-    { title: 'Tu postules', body: 'Ton CV et ta lettre s’adaptent à l’offre. Tu relis, tu envoies. Ou douzCv postule pour toi chaque matin.', cta: 'Préparer ma candidature', href: '/candidatures' },
+    { title: 'Tu postules', body: 'Ton CV et ta lettre s’adaptent à l’offre. Tu relis, tu envoies. Ou douzCv postule pour toi chaque jour.', cta: 'Préparer ma candidature', href: '/candidatures' },
     { title: 'Tu passes l’entretien', body: 'Tu sais à qui tu as écrit, et où on t’attend.', cta: 'Créer mon CV', href: '/connexion' }
   ];
 

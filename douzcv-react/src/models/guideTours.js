@@ -101,7 +101,7 @@ const APPLICATIONS_LOCKED = {
     {
       pose: 'pointe',
       title: 'Choisis d’abord ton CV',
-      text: 'C’est lui qui partira avec tes candidatures. Prends un CV bien rempli : l’espace s’ouvre aussitôt.',
+      text: 'C’est lui qui partira avec tes candidatures. Il doit être rempli à 100 %. Il manque quelque chose ? Touche « Compléter ce CV ».',
       target: ['.cv-lock-picker']
     },
     {
@@ -122,7 +122,13 @@ const APPLICATIONS = {
     {
       pose: 'presente',
       title: 'L’envoi automatique',
-      text: 'Dis-lui une fois ce que tu cherches : chaque jour, douzCv trouve des offres et postule avec ton CV. Commence par « Faire un essai » : le message arrive chez toi. Ouvre douzCv au moins tous les deux jours, sinon tout s’arrête.',
+      text: 'Connecte ton Gmail et dis ce que tu cherches. À 7 h, douzCv trouve tes offres. Dès 8 h, il écrit à un recruteur par heure, avec ton CV, et te prévient à chaque envoi.',
+      target: ['.autopilot-actions', '.morning-card']
+    },
+    {
+      pose: 'astuce',
+      title: 'Commence par un essai',
+      text: 'Avec « Faire un essai », les messages arrivent chez toi, pas chez les recruteurs. Ensuite, ouvre douzCv au moins tous les deux jours, sinon tout s’arrête.',
       target: ['.autopilot-actions', '.morning-card']
     },
     {
@@ -130,6 +136,12 @@ const APPLICATIONS = {
       title: 'Tes quatre onglets',
       text: '« Offres » pour chercher, « Envoi auto » pour régler les envois et valider ceux qui attendent ton accord, « Suivi » pour savoir où tu en es, « E-mails » pour relire ce qui est parti.',
       target: ['.applications-view-switcher']
+    },
+    {
+      pose: 'presente',
+      title: 'Deux boutons à connaître',
+      text: 'Dans « Envoi auto », « Préparer ma candidature » écrit ton message quand le recruteur ne donne pas son e-mail. « Remplir ma journée » propose aussi ton profil à d’autres entreprises.',
+      target: ['.applications-view-tab:nth-child(2)']
     },
     {
       pose: 'astuce',
@@ -158,6 +170,12 @@ const EDITOR = {
       target: ['.btn-import-cv']
     },
     {
+      pose: 'astuce',
+      title: 'Vise les 100 %',
+      text: '« Mon CV est-il prêt ? » te montre ce qu’il manque. À 100 %, tu peux postuler.',
+      target: ['.cv-checklist']
+    },
+    {
       pose: 'pointe',
       title: 'Remplis, section par section',
       text: 'L’aperçu suit en direct. Sous les textes, « Rédiger avec IA » propose une version plus percutante : tu gardes ou tu annules.',
@@ -166,7 +184,7 @@ const EDITOR = {
     {
       pose: 'astuce',
       title: 'Enregistre',
-      text: 'Ton CV rejoint « Mes CV », prêt pour tes candidatures.',
+      text: 'Ton CV rejoint « Mes CV », prêt pour tes candidatures. Pour en faire un autre, touche ensuite « Vider le CV ».',
       target: ['.btn-save-cv']
     },
     {
