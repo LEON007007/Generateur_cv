@@ -1,10 +1,11 @@
 /**
  * Un CV ne sert à postuler (ou à être montré aux recruteurs) que s'il est rempli à 100 %.
  * Règle unique, sans dépendance : l'application et le serveur (matin.controller.js) lisent ce même fichier.
+ * La base a la même (cv_complet, supabase/migrations/20261229030000_cv_complet_obligatoire.sql) : changer les deux ensemble.
  */
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-const stripHtml = (value = '') => String(value).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim()
+const stripHtml = (value) => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim()
 const filled = (value) => Boolean(String(value ?? '').trim())
 
 export const MIN_SKILLS = 3
@@ -13,8 +14,8 @@ export function getCvCompleteness(cv) {
   const info = cv?.personalInfo || {}
   const [experiences, education, skills] = [cv?.experiences, cv?.education, cv?.skills].map((list) => (Array.isArray(list) ? list : []))
   // Une ligne ajoutée mais laissée vide ne compte pas.
-  const hasExperience = experiences.some((item) => filled(item.title) && filled(item.company) && filled(item.startDate) && stripHtml(item.description).length > 20)
-  const hasEducation = education.some((item) => filled(item.degree) && filled(item.school))
+  const hasExperience = experiences.some((item) => filled(item?.title) && filled(item?.company) && filled(item?.startDate) && stripHtml(item?.description).length > 20)
+  const hasEducation = education.some((item) => filled(item?.degree) && filled(item?.school))
   const hasEmail = EMAIL_RE.test(String(info.email || '').trim())
   const hasPhone = String(info.phone || '').replace(/\D/g, '').length >= 8
   const checks = [

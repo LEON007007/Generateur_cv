@@ -24,6 +24,8 @@ test('des lignes ajoutées mais vides, ou à moitié remplies, ne comptent pas',
   assert.deepEqual(missing({ education: [{ degree: 'BTS', school: ' ' }] }), ['education'])
   assert.deepEqual(missing({ skills: ['Excel', ' ', ''] }), ['skills'])
   assert.deepEqual(missing(info({ email: 'leon@', phone: '699' })), ['email', 'phone'])
+  // Écrit sans passer par l'application : même réponse que la base (cv_complet).
+  assert.deepEqual(missing({ ...info({ summary: null }), experiences: [null], education: [null] }), ['summary', 'experience', 'education'])
 })
 
 test('un CV inachevé verrouille l’espace, même s’il était déjà choisi', () => {
