@@ -1,16 +1,18 @@
 /* ─── Checklist « Mon CV est-il prêt ? » ─────────────────────────────────── */
-.cv-checklist { margin-bottom: 16px; overflow: hidden; border: 1px solid var(--m-line); border-radius: 16px; color: var(--m-ink, #0B1320); background: #fff; box-shadow: var(--m-shadow); }
+/* En relief, comme la liste des catégories (templates.css) : une tranche dessous, une ombre au sol, et elle s'enfonce quand on appuie. */
+.cv-checklist { margin-bottom: 24px; overflow: hidden; border: 1px solid #DEDBD1; border-radius: 18px; color: var(--m-ink, #0B1320); background: linear-gradient(#fff 30%, #F4F2EC); box-shadow: inset 0 2px 0 #fff, 0 5px 0 #D3CFC2, 0 20px 26px -12px rgba(11, 19, 32, .42); transition: translate .14s cubic-bezier(.23, 1, .32, 1), box-shadow .14s cubic-bezier(.23, 1, .32, 1); }
+.cv-checklist:has(> .cv-checklist-head:active) { translate: 0 4px; box-shadow: inset 0 2px 0 #fff, 0 1px 0 #D3CFC2, 0 8px 14px -10px rgba(11, 19, 32, .4); }
 .cv-checklist button { width: 100%; border: 0; color: inherit; background: none; font: inherit; text-align: left; cursor: pointer; }
 .cv-checklist svg { flex: none; }
-.cv-checklist-head { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
-.cv-checklist-head > svg { transition: rotate .2s ease; }
-.is-open > .cv-checklist-head > svg { rotate: 180deg; }
-.cv-checklist-ring { display: grid; flex: none; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: radial-gradient(circle closest-side, #fff 80%, transparent 82%), conic-gradient(#F5C400 calc(var(--done) * 1%), #ECEAE3 0); font-size: 13px; font-variant-numeric: tabular-nums; }
-.is-complete .cv-checklist-ring { color: #fff; background: #16A34A; }
-.cv-checklist-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
-.cv-checklist-text strong { font-size: 16px; font-weight: 700; }
-.cv-checklist-text > span { color: var(--m-ink-soft, #3B4757); font-size: 14px; line-height: 1.4; }
-.cv-checklist-next { display: flex; align-items: center; gap: 12px; padding: 11px 16px !important; border-top: 1px solid var(--m-line) !important; font-size: 14px !important; }
+.cv-checklist-head { display: flex; align-items: center; gap: 12px; padding: 8px 12px 9px; }
+.cv-checklist-head > svg { box-sizing: border-box; width: 32px; height: 32px; padding: 7px; border-radius: 50%; background: linear-gradient(#FFEB7D, var(--m-yellow, #FFE14D)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 3px 0 #D9B100; transition: rotate .2s ease; }
+.is-open > .cv-checklist-head > svg { rotate: 180deg; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .9), 0 -3px 0 #D9B100; }
+.cv-checklist-ring { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: radial-gradient(circle closest-side, #fff 80%, transparent 82%), conic-gradient(#F5C400 calc(var(--done) * 1%), #ECEAE3 0); font-size: 12px; font-variant-numeric: tabular-nums; }
+.is-complete .cv-checklist-ring { width: 34px; height: 34px; color: #fff; background: linear-gradient(#2FC168, #16A34A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 #0F7A37; }
+.cv-checklist-text { display: grid; flex: 1; gap: 1px; min-width: 0; }
+.cv-checklist-text strong { font-size: 15px; font-weight: 700; }
+.cv-checklist-text > span { color: var(--m-ink-soft, #3B4757); font-size: 13px; line-height: 1.35; }
+.cv-checklist-next { display: flex; align-items: center; gap: 12px; padding: 9px 16px !important; border-top: 1px solid var(--m-line) !important; font-size: 14px !important; }
 .cv-checklist-next strong { font-weight: 700; }
 .cv-checklist-body { padding: 4px 16px 16px; border-top: 1px solid var(--m-line); }
 .cv-checklist-body ul { margin: 0; padding: 0; list-style: none; }
@@ -42,10 +44,13 @@
 @media (prefers-reduced-motion: reduce) { .card.is-section-flash { animation: none; } }
 
 /* ─── « Vider le CV » : repartir de zéro avant un nouveau CV ──────────────── */
-.cv-erase { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 14px; padding: 14px 18px; border: 1px solid #F0B4AD; border-radius: 14px; background: #FFF6F5; }
-.cv-erase p { flex: 999 1 200px; margin: 0; color: var(--m-ink-soft); font-size: 14px; line-height: 1.45; }
-.cv-erase strong { display: block; color: var(--m-ink); font-size: 15px; font-weight: 700; }
-.cv-erase .app-btn { flex: 1 0 auto; min-height: 46px; font-size: 15px; }
+/* Une ligne, de la même taille que les sections de l'éditeur (Accordion, Editor.jsx). */
+.cv-erase { display: flex; width: 100%; align-items: center; gap: 12px; margin-bottom: 14px; padding: 14px 18px; color: #B42318; font-size: 15px; text-align: left; cursor: pointer; }
+.cv-erase svg { flex: none; }
+.cv-erase strong { font-weight: 600; }
+.cv-erase span { margin-left: auto; color: var(--m-ink-soft); font-size: 13px; text-align: right; }
+.cv-erase:focus-visible { outline: 3px solid var(--m-yellow); outline-offset: 2px; }
+@media (hover: hover) { .cv-erase:hover { background: #FFF6F5; } }
 
 /* ─── Invitation à écrire la lettre de motivation (bas de l'éditeur) ──────── */
 .letter-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 20px; padding: 18px; border: 1px solid var(--m-line); border-radius: 16px; color: var(--m-ink); background: #fff; text-decoration: none; box-shadow: var(--m-shadow); }

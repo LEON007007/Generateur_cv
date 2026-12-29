@@ -19,12 +19,9 @@ export default function EraseCvButton() {
   return (
     <>
       {hasData && (
-        <div className="cv-erase">
-          <p><strong>Vous faites un nouveau CV ?</strong> Effacez les informations de l’ancien.</p>
-          <button type="button" className="app-btn app-btn--danger" onClick={() => setIsAsking(true)}>
-            <Trash2 size={18} aria-hidden="true" /> Vider le CV
-          </button>
-        </div>
+        <button type="button" className="card cv-erase" onClick={() => setIsAsking(true)}>
+          <Trash2 size={18} aria-hidden="true" /> <strong>Vider le CV</strong> <span>Pour en faire un nouveau</span>
+        </button>
       )}
 
       {isAsking && (
