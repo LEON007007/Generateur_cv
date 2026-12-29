@@ -1,4 +1,7 @@
 // Affiche « offres du jour » de la chaîne WhatsApp et le message qui l'accompagne.
+export const CHANNEL = 'DouzJobs 237'
+// Avant la sortie publique, le message annonce l'application sans donner son adresse.
+const LAUNCH = new Date('2027-01-10T00:00:00+01:00')
 export const POSTER_SIZE = { width: 1080, height: 1350 }
 export const POSTER_OFFERS = 5
 const INK = '#0B1320'
@@ -15,12 +18,13 @@ const place = (offer) => [offer.company, offer.city].filter(Boolean).join(', ')
 const heading = (count) => (count > 1 ? `${count} offres à saisir` : 'Une offre à saisir')
 
 /** Texte à coller sous l'affiche : *gras* à la façon de WhatsApp, un lien par offre. */
-export function posterMessage(offers, siteUrl, now) {
+export function posterMessage(offers, siteUrl, now = new Date()) {
   return [
     `📌 *${heading(offers.length)}* (${todayText(now)})`,
     ...offers.map((offer, index) => `${index + 1}️⃣ *${offer.title.trim()}*${place(offer) ? `, ${place(offer)}` : ''}. Jusqu’au ${deadlineText(offer.deadline)}\n${offer.url}`),
     '⚠️ Ne paie jamais pour obtenir un emploi.',
-    `📄 Pas encore de CV ? Crée-le gratuitement : ${siteUrl}`
+    `🔔 Abonne-toi à *${CHANNEL}* pour recevoir les prochaines offres.`,
+    now < LAUNCH ? '📱 L’application douzCv arrive le 10 janvier : ton CV gratuit, sur ton téléphone.' : `📄 Pas encore de CV ? Crée-le gratuitement : ${siteUrl}`
   ].join('\n\n')
 }
 
@@ -35,7 +39,9 @@ function fitText(ctx, text, x, y, width, font, size, min) {
 const display = (size) => `400 ${size}px Anton, Impact, sans-serif`
 const body = (size, weight = 500) => `${weight} ${size}px Inter, system-ui, sans-serif`
 
+/** Le tampon de douzCv, puis le nom de la chaîne : « DOUZJOBS » et « 237 » sur la carte jaune. */
 function drawLogo(ctx) {
+  const [name, code] = CHANNEL.toUpperCase().split(' ')
   ctx.save()
   ctx.translate(LEFT, 64)
   ctx.scale(0.715, 0.715)
@@ -49,11 +55,11 @@ function drawLogo(ctx) {
   ctx.fillStyle = YELLOW; ctx.fill(new Path2D('M25 21h7.5c6.4 0 11 4.6 11 11s-4.6 11-11 11H25Z'))
   ctx.fillStyle = INK; ctx.fill(new Path2D('M30 26.5h2.5c3.2 0 5.5 2.4 5.5 5.5s-2.3 5.5-5.5 5.5H30Z'))
   ctx.restore()
-  ctx.fillStyle = INK; ctx.font = display(50); ctx.fillText('DOUZ', 104, 66)
-  ctx.translate(241, 46); ctx.rotate(-Math.PI / 30)
+  ctx.fillStyle = INK; ctx.font = display(50); ctx.fillText(name, 104, 66)
+  ctx.translate(104 + ctx.measureText(name).width + 48, 46); ctx.rotate(-Math.PI / 30)
   ctx.fillStyle = YELLOW; ctx.strokeStyle = INK; ctx.lineWidth = 4
-  ctx.beginPath(); ctx.roundRect(-36, -28, 78, 56, 7); ctx.fill(); ctx.stroke()
-  ctx.fillStyle = INK; ctx.font = display(44); ctx.textAlign = 'center'; ctx.fillText('CV', 3, 18)
+  ctx.beginPath(); ctx.roundRect(-40, -28, 86, 56, 7); ctx.fill(); ctx.stroke()
+  ctx.fillStyle = INK; ctx.font = display(44); ctx.textAlign = 'center'; ctx.fillText(code, 3, 18)
   ctx.restore()
 }
 

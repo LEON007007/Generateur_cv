@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, Download, RefreshCw } from 'lucide-react'
 import AppDialog from '../views/components/AppDialog'
-import { POSTER_OFFERS, POSTER_SIZE, deadlineText, drawPoster, posterMessage, todayText } from '../models/poster'
+import { CHANNEL, POSTER_OFFERS, POSTER_SIZE, deadlineText, drawPoster, posterMessage, todayText } from '../models/poster'
 import { ErrorBox, Loading, SITE_URL, useAdminData } from './shared'
 
 /** Affiche des offres du jour pour la chaîne WhatsApp : image à télécharger et message à copier. */
@@ -45,7 +45,7 @@ export default function PosterDialog({ onClose }) {
   return (
     <AppDialog
       title="Affiche du jour"
-      description="Cinq offres récentes au Cameroun, encore ouvertes. Vérifie-les, puis poste l’image et le message sur ta chaîne."
+      description={`Cinq offres récentes au Cameroun, encore ouvertes. Vérifie-les, puis poste l’image et le message sur ${CHANNEL}.`}
       size="lg"
       onClose={onClose}
       footer={chosen.length > 0 && (
