@@ -12,7 +12,7 @@ import { getGoogleSender, getReadySender, NEEDS_GMAIL, sendGmailMessage } from '
 import { cleanInactive } from '../models/inactifs.model.js';
 import { collectOffers } from '../models/jobOffer.model.js';
 import { buildMimeMessage } from '../models/mimeMessage.model.js';
-import { isEnglish, selectToApply, writeApplication } from '../models/candidature.model.js';
+import { isEnglish, isSpontaneous, selectSpontaneous, selectToApply, SPONTANEOUS, writeApplication } from '../models/candidature.model.js';
 import { pushTo } from '../models/push.model.js';
 import { applyPause, buildReport, dayBefore, morningPush, PAUSES, pickOffers, rankForReport, reportHtml, SEEN_DAYS, selectOffers } from '../models/matin.model.js';
 import { SITE_URL } from '../config/site.js';
@@ -34,6 +34,8 @@ const STUCK_MS = 6 * 60 * 1000;
 // Candidatures à valider préparées par matin : chacune demande un message à l'IA.
 const MAX_REVIEW = 3;
 const REVIEW_HOURS = 48;
+// Candidatures spontanées qu'une même entreprise peut recevoir en 24 h, tous comptes douzCv réunis.
+const MAX_SPONTANEOUS = 3;
 
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 const eq = (value) => `eq.${encodeURIComponent(value)}`;
@@ -52,14 +54,24 @@ const generate = async (options) => (await generateText(options)).text;
 async function pastApplications(db, userId, mode) {
   const mine = `user_id=${eq(userId)}`;
   const since = encodeURIComponent(new Date(Date.now() - 30 * 86400000).toISOString());
+  // Les candidatures spontanées, même anciennes : une seule par entreprise.
+  const recent = encodeURIComponent(`(created_at.gte."${new Date(Date.now() - 30 * 86400000).toISOString()}",offer_id.like.${SPONTANEOUS}*)`);
   const [applications, emails, sends] = await Promise.all([
     db.rows('applications', `select=url&${mine}&status=neq.interested&url=not.is.null`),
-    db.rows('application_emails', `select=to_email&${mine}&status=eq.sent&created_at=gte.${since}`),
-    db.rows('auto_sends', `select=url,to_email,status&${mine}&mode=in.(live,${mode})&created_at=gte.${since}`)
+    db.rows('application_emails', `select=to_email,applications(job_offer_id)&${mine}&status=eq.sent&created_at=gte.${since}`),
+    db.rows('auto_sends', `select=offer_id,mode,url,to_email,status,created_at,sent_at&${mine}&mode=in.(live,${mode})&or=${recent}`)
   ]);
+  const written = [...emails.map((row) => ({ to: row.to_email, id: row.applications?.job_offer_id })),
+    ...sends.filter((row) => !['failed', 'skipped'].includes(row.status)).map((row) => ({ to: row.to_email, id: row.offer_id }))];
+  const addresses = (rows) => new Set(rows.map(({ to }) => to.toLowerCase()));
+  const today = new Date().toISOString().slice(0, 10);
   return {
     applied: new Set([...applications, ...sends].map((row) => row.url)),
-    contacted: new Set([...emails, ...sends.filter((row) => !['failed', 'skipped'].includes(row.status))].map((row) => row.to_email.toLowerCase()))
+    // Une candidature spontanée n'empêche pas de répondre ensuite à une vraie offre de la même entreprise.
+    contacted: addresses(written.filter(({ id }) => !isSpontaneous(id))),
+    written: addresses(written),
+    // Places déjà prises aujourd'hui : messages partis, et ceux qui attendent leur tour (2 jours au plus, voir envoi_claim).
+    taken: sends.filter((row) => row.mode === mode && (row.sent_at ? row.sent_at >= today : row.status === 'queued' && Date.parse(row.created_at) > Date.now() - 2 * 86400000)).length
   };
 }
 
@@ -92,13 +104,18 @@ async function prepareReport(db, settings, { content: cv, updated_at: cvUpdatedA
   ]);
   const seen = new Set(past.flatMap((report) => report.offers.map((offer) => offer.id)));
   const open = selectOffers({ offers: collected.jobs, settings, today });
-  const { offers: ranked, ai } = await rankForReport({ cv, offers: open, generate });
+  const { offers: ranked, scored, ai } = await rankForReport({ cv, offers: open, generate });
   const pause = mode === 'off' ? '' : applyPause(settings, cvUpdatedAt);
   // Sans note de l'IA, pas de candidature : le tri par mots-clés n'est pas assez sûr.
   const canApply = mode !== 'off' && !pause && ai;
-  const planned = canApply ? selectToApply(ranked, { ...done, max: settings.apply_max }) : [];
+  const matched = canApply ? selectToApply(ranked, { ...done, max: settings.apply_max }) : [];
+  // Les vraies offres d'abord ; les places qui restent vont aux candidatures spontanées, si la personne les a activées.
+  const spontaneous = canApply && settings.apply_open
+    ? selectSpontaneous(scored, { applied: done.applied, contacted: new Set([...done.written, ...matched.map((offer) => offer.to)]), max: settings.apply_max - matched.length - done.taken })
+    : [];
+  const planned = [...matched, ...spontaneous];
   const review = canApply ? selectToApply(ranked, { ...done, max: MAX_REVIEW, review: true }) : [];
-  const offers = pickOffers({ ranked, seen, planned, review, ...done, canApply });
+  const offers = pickOffers({ ranked, seen, planned: matched, review, ...done, canApply });
   const apply = { mode, pause, planned, review, sent: sent.map((row) => row.offer) };
   const { sites, failed } = collected;
   const built = buildReport({ settings, offers, open: open.length, matching: ranked.length, ai, sites, failed, appUrl: SITE_URL, apply });
@@ -106,7 +123,7 @@ async function prepareReport(db, settings, { content: cv, updated_at: cvUpdatedA
   const push = morningPush({ offers, review, applying: mode !== 'off', pause, settings });
   return {
     report,
-    html: reportHtml({ report, offers, sent: apply.sent, mode, pause, stats: { read: sites - failed.length, sites, open: open.length }, today, appUrl: SITE_URL }),
+    html: reportHtml({ report, offers, spontaneous, sent: apply.sent, mode, pause, stats: { read: sites - failed.length, sites, open: open.length }, today, appUrl: SITE_URL }),
     planned,
     review,
     push: push && { ...push, title: sayWhen(push.title) }
@@ -244,12 +261,20 @@ async function sendOne(db, row) {
   const target = `id=${eq(row.id)}`;
   const mine = `user_id=${eq(row.user_id)}`;
   // La ligne en cours est elle-même « sending » : seules les démarches antérieures comptent.
-  const others = await db.rows('auto_sends', `select=id&${mine}&mode=eq.live&status=in.(sent,unknown)&to_email=${eq(row.to_email)}`);
+  const others = await db.rows('auto_sends', `select=offer_id&${mine}&mode=eq.live&status=in.(sent,unknown)&to_email=${eq(row.to_email)}`);
   const manual = await db.rows('applications', `select=id,status&${mine}&url=${eq(row.url)}`);
-  const emailed = await db.rows('application_emails', `select=id&${mine}&status=eq.sent&to_email=${eq(row.to_email)}&created_at=gte.${encodeURIComponent(new Date(Date.now() - 30 * 86400000).toISOString())}`);
-  if (others.length || emailed.length || manual.some((item) => item.status !== 'interested')) {
-    await db.update('auto_sends', target, { status: 'skipped', sent_at: null, note: 'Vous aviez déjà postulé ou écrit à ce recruteur.' });
-    return false;
+  const emailed = await db.rows('application_emails', `select=id,applications(job_offer_id)&${mine}&status=eq.sent&to_email=${eq(row.to_email)}&created_at=gte.${encodeURIComponent(new Date(Date.now() - 30 * 86400000).toISOString())}`);
+  const skip = async (note) => { await db.update('auto_sends', target, { status: 'skipped', sent_at: null, note }); return false; };
+  const spontaneous = isSpontaneous(row.offer_id);
+  // Une vraie offre peut suivre une candidature spontanée, jamais l'inverse.
+  const counts = (offerId) => spontaneous || !isSpontaneous(offerId);
+  if (others.some((item) => counts(item.offer_id)) || emailed.some((item) => counts(item.applications?.job_offer_id)) || manual.some((item) => item.status !== 'interested')) {
+    return skip('Vous aviez déjà postulé ou écrit à ce recruteur.');
+  }
+  if (spontaneous && row.mode === 'live') {
+    const since = encodeURIComponent(new Date(Date.now() - 86400000).toISOString());
+    const received = await db.rows('auto_sends', `select=id&mode=eq.live&status=eq.sent&offer_id=like.${SPONTANEOUS}*&to_email=${eq(row.to_email)}&sent_at=gte.${since}`);
+    if (received.length >= MAX_SPONTANEOUS) return skip('Cette entreprise a déjà reçu plusieurs candidatures spontanées aujourd’hui.');
   }
 
   let message;

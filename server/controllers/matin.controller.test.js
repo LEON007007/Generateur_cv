@@ -179,6 +179,39 @@ test('7 h : les offres très proches entrent dans la file, rien ne part encore a
   Object.assign(state, { jobs: [], settings: { ...state.settings, pdf_for: 'v1', apply_mode: 'off' }, ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) } })
 })
 
+test('candidatures spontanées : seulement si activées, après les vraies offres, et sans dépasser le maximum du jour', async () => {
+  const ad = (id) => ({ ...offer, id, title: 'Chauffeur', company: `Société ${id}`, url: `https://site.cm/${id}`, description: `CV à rh@${id}.cm`, contactEmails: [`rh@${id}.cm`] })
+  const jobs = [offer, ad('a'), ad('b'), ad('c'), ad('d')]
+  const ai = async () => JSON.stringify({ r: [[0, 90, 'ok'], [1, 10, ''], [2, 30, ''], [3, 20, ''], [4, 5, '']] })
+  const { settings } = state
+  const morning = async (fields, tables = {}) => {
+    Object.assign(state, { runs: [{ kind: 'report' }], claims: [claimed()], jobs, ai, tables, settings: { ...settings, apply_mode: 'live', apply_max: 3, ...fields } })
+    await call({ token })
+    return inserted('auto_sends').map((row) => row.offer_id)
+  }
+  try {
+    assert.deepEqual(await morning({}), ['o1'])
+    assert.deepEqual(await morning({ apply_open: true }), ['o1', 'spontanee_b', 'spontanee_c'])
+    assert.match(reports()[0].body, /- Candidature spontanée, Société b/)
+    assert.match(readMail(state.sent[0]), /2 candidatures spontanées.*Société b<br>Société c/s)
+    // Un message déjà parti aujourd'hui prend une place.
+    const gone = { mode: 'live', status: 'sent', sent_at: new Date().toISOString(), created_at: new Date().toISOString(), url: 'https://site.cm/z', to_email: 'rh@z.cm', offer_id: 'z' }
+    assert.deepEqual(await morning({ apply_open: true }, { auto_sends: [{ ...gone, offer }] }), ['o1', 'spontanee_b'])
+    // Une candidature spontanée passée ne bloque pas la vraie offre de la même entreprise.
+    assert.deepEqual(await morning({ apply_open: true }, { auto_sends: [{ ...gone, offer, sent_at: '2020-01-01', to_email: 'rh@wourifinance.cm', offer_id: 'spontanee_x' }] }), ['o1', 'spontanee_b', 'spontanee_c'])
+
+    const past = async (row, tables) => { Object.assign(state, { tables, runs: [{ kind: 'send' }], claims: [send(row)] }); await call({ token }); return sends()[0].status }
+    const before = [{ id: 'x', offer_id: 'spontanee_x' }]
+    const open = { offer_id: 'spontanee_b', url: 'https://site.cm/b#candidature-spontanee', offer: { ...ad('b'), id: 'spontanee_b', title: 'Candidature spontanée' } }
+    assert.equal(await past({}, { auto_sends: before, application_emails: [{ id: 'e', applications: { job_offer_id: 'spontanee_x' } }] }), 'sent')
+    assert.equal(await past(open, { auto_sends: before }), 'skipped')
+    assert.equal(await past(open, {}), 'sent')
+    assert.match(readMail(state.sent[0]), /candidature spontanée au poste de Comptable/)
+  } finally {
+    Object.assign(state, { jobs: [], tables: {}, settings, ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) } })
+  }
+})
+
 test('essai : l’e-mail arrive à la personne, jamais au recruteur, et rien n’entre dans le Suivi', async () => {
   Object.assign(state, { runs: [{ kind: 'send' }], claims: [send({ mode: 'test' })] })
   assert.deepEqual((await call({ token })).data, { sent: 1, failed: 0 })

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useUser } from '@clerk/react'
-import { ArrowRight, BellRing, Check, CheckCircle2, ChevronDown, Clock, FlaskConical, Laptop, Loader2, Mail, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { ArrowRight, BellRing, Building2, Check, CheckCircle2, ChevronDown, Clock, FlaskConical, Laptop, Loader2, Mail, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { getGmailStatus, needsGmail } from '../../controllers/gmailController'
 import { uploadAutoCv } from '../../controllers/autoCvController'
 import { checkGmail, listMorningReports, previewMorningReport, removeQueuedSend, saveMorningSettings, sendTrialEmail } from '../../controllers/matinController'
@@ -34,6 +34,7 @@ const STEPS = [
   { icon: Send, title: 'Dès 8 h, il postule', text: 'Un message par heure part chez un recruteur, avec votre CV.' },
   { icon: BellRing, title: 'À chaque envoi, vous le savez', text: 'Une notification vous dit à quelle entreprise il a écrit.' }
 ]
+const FILLING = 'C’est activé ! douzCv cherche des entreprises pour remplir votre journée.'
 const MODE_TEXT = { live: 'douzCv postule pour vous', off: 'vous recevez les offres', test: 'essai, rien ne part aux recruteurs' }
 const hourFormat = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Douala' })
 const hourOf = (time) => hourFormat.format(Date.parse(time)).replace(/^0/, '').replace(':', ' h ').replace(/ 00$/, '')
@@ -150,7 +151,7 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
     if (enabled) await checkGmail()
     onChange(await saveMorningSettings(user.id, {
       enabled, cv_id: form.cv_id || null, country: form.country, city: form.city.trim(), remote: form.remote,
-      apply_mode: form.apply_mode, apply_max: Number(form.apply_max),
+      apply_mode: form.apply_mode, apply_max: Number(form.apply_max), apply_open: form.apply_open,
       consent_at: form.apply_mode === 'live' ? settings.consent_at || new Date().toISOString() : null,
       // Reprend après une pause : visite signalée, refus de Gmail oubliés, PDF à jour.
       ...(applies && { apply_failures: 0, last_seen_at: new Date().toISOString(), pdf_for: await uploadAutoCv(user.id, form.cv_id) })
@@ -162,14 +163,16 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
     const wasEnabled = settings.enabled
     const isOther = replacesRunning(settings, form)
     const isNew = replacesRunning({ ...settings, enabled: true }, form) // même si l'ancien envoi était arrêté
+    const isMore = form.apply_mode !== 'off' && form.apply_open && !settings.apply_open // les places vides d'aujourd'hui se remplissent tout de suite
     await save(true)
     if (isNew) {
       // Les messages prévus répondaient à l'ancien choix : ils ne partent plus.
       await Promise.all(useAutoSends.getState().sends.filter((send) => send.status === 'queued').map((send) => removeQueuedSend(send.id)))
       await loadSends()
     }
-    catchUp(isNew).catch((error) => console.warn('[matin]', error.message))
-    if (isNew && isSearchTime()) finish(isOther ? 'C’est fait : l’ancien envoi est arrêté. douzCv cherche vos nouvelles offres maintenant.' : 'C’est parti ! douzCv cherche vos offres maintenant.')
+    catchUp(isNew || isMore).catch((error) => console.warn('[matin]', error.message))
+    if (!isNew && isMore && isSearchTime()) finish(FILLING)
+    else if (isNew && isSearchTime()) finish(isOther ? 'C’est fait : l’ancien envoi est arrêté. douzCv cherche vos nouvelles offres maintenant.' : 'C’est parti ! douzCv cherche vos offres maintenant.')
     else finish(isOther ? `C’est fait : l’ancien envoi est arrêté. Le nouveau commence ${nextMorning()}, à 7 h.`
       : wasEnabled ? `C’est enregistré. Vos changements comptent dès ${nextMorning()}, à 7 h.`
       : `C’est parti ! Vos premières offres arrivent ${nextMorning()}, à 7 h.`)
@@ -233,6 +236,7 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
         <RunningAutomation
           settings={settings} cv={automationCv} blocked={blocked} onChange={onChange} onStopped={() => finish('C’est arrêté. douzCv n’envoie plus rien.')} onEdit={openSettings} onChangeCv={isGmailReady ? changeCv : undefined}
           isFull onShowOffers={() => show(offersRef)}
+          onFilled={() => { setMessage({ done: true, text: isSearchTime() ? FILLING : `C’est activé ! Ça commence ${nextMorning()}, à 7 h.` }); show(flashRef, 'center') }}
           actions={<>{isGmailReady && <button type="button" className="app-btn app-btn--ghost" onClick={openSettings}><SlidersHorizontal size={17} aria-hidden="true" /> Modifier</button>}{!shown && refresh}</>}
         >
           {isTrial && (
@@ -327,6 +331,9 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
                 </select>
                 <span>{Number(form.apply_max) > 1 ? 'messages par jour' : 'message par jour'}</span>
               </label>
+              <TickCard icon={Building2} title="Remplir ma journée" checked={form.apply_open} onChange={set('apply_open')}>
+                S’il reste de la place, douzCv propose aussi votre profil aux entreprises qui recrutent pour un autre poste. C’est une candidature spontanée.
+              </TickCard>
               <details className="morning-how">
                 <summary>Comment ça se passe <ChevronDown size={18} aria-hidden="true" /></summary>
                 <ul>

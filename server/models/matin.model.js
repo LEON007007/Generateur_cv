@@ -46,19 +46,21 @@ export function selectOffers({ offers, settings, today }) {
 /**
  * Toutes les offres proches du CV : au bon endroit d'abord, puis les mieux notées. L'IA note 90 offres par demande : celles où douzCv
  * peut écrire ont la leur, sinon une partie n'était jamais lue et la journée d'envois restait vide. `ai` : false si l'IA n'a pas répondu (tri par mots-clés).
+ * `scored` : toutes les offres notées, même loin du CV (candidatures spontanées).
  */
 export async function rankForReport({ cv, offers, generate }) {
   const best = (scored, minimum) => scored.filter(({ score }) => score >= minimum).sort((a, b) => Number(b.near) - Number(a.near) || b.score - a.score)
-  if (!offers.length) return { offers: [], ai: true }
+  if (!offers.length) return { offers: [], scored: [], ai: true }
   const canWrite = (offer) => offer.near !== false && Boolean(contactEmail(offer))
   try {
     const rankings = await Promise.all([offers.filter(canWrite), offers.filter((offer) => !canWrite(offer))].map((list) => rankOffers({ cv, offers: list, generate })))
     const ranking = new Map(rankings.flatMap((part) => [...part]))
-    return { offers: best(offers.map((offer) => ({ ...offer, score: ranking.get(offer.id)?.score ?? 0, reason: ranking.get(offer.id)?.reason || '' })), MIN_AI_SCORE), ai: true }
+    const scored = offers.map((offer) => ({ ...offer, score: ranking.get(offer.id)?.score ?? 0, reason: ranking.get(offer.id)?.reason || '' }))
+    return { offers: best(scored, MIN_AI_SCORE), scored, ai: true }
   } catch (error) {
     console.warn('[matin] Classement IA indisponible :', error.message)
     const profile = buildMatchProfile(cv)
-    return { offers: best(offers.map((offer) => ({ ...offer, score: scoreOffer(offer, profile).score })), MIN_KEYWORD_SCORE), ai: false }
+    return { offers: best(offers.map((offer) => ({ ...offer, score: scoreOffer(offer, profile).score })), MIN_KEYWORD_SCORE), scored: [], ai: false }
   }
 }
 
@@ -160,7 +162,7 @@ const ago = (day, today) => {
  * E-mail du rapport : tableaux et styles en ligne, seuls lus par toutes les messageries. Tout texte extérieur est échappé.
  * Ordre : le résumé, ce qui attend la personne, ses offres, puis les réglages.
  */
-export function reportHtml({ report, offers, sent = [], mode = 'off', pause = '', stats, today, appUrl }) {
+export function reportHtml({ report, offers, spontaneous = [], sent = [], mode = 'off', pause = '', stats, today, appUrl }) {
   const link = `${appUrl}/candidatures?onglet=matin`
   const button = (label, url) => `<a href="${escape(url)}" style="display:inline-block;padding:12px 22px;border-radius:99px;font-size:15px;font-weight:bold;text-decoration:none;color:${INK};background:${YELLOW}">${label}</a>`
   const row = (content, padding = '0 0 14px') => `<tr><td style="padding:${padding}">${content}</td></tr>`
@@ -192,6 +194,7 @@ ${label ? `<div style="margin:12px 0 0"><span style="display:inline-block;paddin
 ${pause ? box(`<b style="font-size:18px">Vos envois sont en pause</b><br>${escape(pause.charAt(0).toUpperCase() + pause.slice(1))}<br><br>${button('Reprendre les envois', link)}`, '#FDE4E1') : ''}
 ${waiting.length ? box(`<b style="font-size:18px">${waiting.length > 1 ? `${waiting.length} candidatures attendent` : 'Une candidature attend'} votre accord</b><br>${waiting.map(({ title, company }) => `<div style="margin:10px 0 0;padding:10px 0 0;border-top:1px solid #F0D98A"><b>${escape(title)}</b>${company ? `<br>${escape(company)}` : ''}</div>`).join('')}<div style="margin:14px 0 16px">Le recruteur utilise une adresse gratuite (Gmail, Yahoo…). Le message est prêt : lisez-le, puis envoyez-le.</div>${button('Lire et envoyer', link)}`, '#FFFBEA') : ''}
 ${section(mode === 'test' ? 'Nous vous envoyons ces essais aujourd’hui' : 'Nous postulons pour vous aujourd’hui', ours, 'Un message par heure au plus, entre 8 h 10 et 18 h 10.')}
+${spontaneous.length ? box(`<b style="font-size:17px">${spontaneous.length > 1 ? `${spontaneous.length} candidatures spontanées` : 'Une candidature spontanée'} aujourd’hui</b><br>Ces entreprises recrutent en ce moment pour un autre poste. Nous leur proposons votre profil.<br><br>${spontaneous.map(({ company }) => escape(company)).join('<br>')}`, '#F1F0EB') : ''}
 ${section(waiting.length || ours.length ? 'Vos autres offres' : 'Vos offres', others.filter((offer) => offer.near !== false))}
 ${section('Ailleurs et dans les pays voisins', others.filter((offer) => offer.near === false))}
 ${offers.length ? '' : box(escape(report.body.split('\n\n')[0]), '#F1F0EB')}

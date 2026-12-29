@@ -3,10 +3,10 @@ import { getSupabase } from '../models/supabaseClient'
 import { getSessionToken } from './geminiController'
 import { ERROR_MESSAGES } from './gmailController'
 
-const SETTINGS = 'enabled, cv_id, country, city, remote, apply_mode, apply_max, apply_failures, consent_at, pdf_for'
+const SETTINGS = 'enabled, cv_id, country, city, remote, apply_mode, apply_max, apply_open, apply_failures, consent_at, pdf_for'
 
 // Compte qui n'a encore rien réglé : tout est éteint.
-const DEFAULTS = { enabled: false, cv_id: null, country: 'Cameroun', city: '', remote: true, apply_mode: 'off', apply_max: 5, apply_failures: 0, consent_at: null, pdf_for: null }
+const DEFAULTS = { enabled: false, cv_id: null, country: 'Cameroun', city: '', remote: true, apply_mode: 'off', apply_max: 5, apply_open: false, apply_failures: 0, consent_at: null, pdf_for: null }
 
 /** Réglages du compte (éteints par défaut). */
 export async function getMorningSettings() {

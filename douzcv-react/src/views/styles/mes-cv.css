@@ -108,6 +108,7 @@
 .app-dialog-close:active { transform: scale(.94); }
 .app-dialog-close:disabled { opacity: .5; }
 .app-dialog-description, .app-dialog-text { font-size: 14px; line-height: 1.5; color: var(--m-ink-soft); }
+.app-dialog-text + .app-dialog-text { margin-top: 10px; }
 .app-dialog-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 
 .app-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; }
