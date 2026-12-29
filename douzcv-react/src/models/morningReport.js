@@ -79,6 +79,40 @@ export function sendingDay(sends, { apply_mode: mode, apply_max: max }, now = Da
   return { gone, planned }
 }
 
+// Recherche possible en dehors du passage de 7 h : de 7 h à 18 h à Douala. Plus tard, aucun message ne partirait avant le lendemain.
+export const isSearchTime = (now = new Date()) => now.getUTCHours() >= 6 && now.getUTCHours() < 17
+export const isMorning = (now = new Date()) => now.getUTCHours() < 11
+
+// Titres des rapports de pause (PAUSES, server/models/matin.model.js) → ce qui manquait à 7 h.
+const MISSING = {
+  'En pause : connectez votre Gmail': 'votre Gmail n’était pas connecté',
+  'En pause : votre CV n’est pas terminé': 'votre CV n’était pas rempli à 100 %',
+  'En pause : choisissez un CV': 'le CV choisi n’existait plus'
+}
+/** Ce qui a empêché la recherche de ce rapport, ou '' si elle a eu lieu. */
+export const missedBecause = ({ title = '' }) => MISSING[title] || ''
+
+/** Titre d'un rapport à l'écran, sans « Ce matin : ». */
+export const reportTitle = ({ title }) => title.replace(/^(?:Ce matin|Aujourd’hui) : (.)/, (_, first) => first.toUpperCase())
+
+// Offres trouvées à 7 h, mais envois en pause : 48 h sans visite, ou CV modifié (applyPause, sur le serveur).
+const wasPaused = ({ body = '' }) => body.includes('Candidatures automatiques en pause')
+
+/** Faut-il chercher tout de suite ? Oui si la recherche d'aujourd'hui a manqué, si les envois étaient en pause, ou si elle n'est pas finie. `report` : celui d'aujourd'hui, même en cours. */
+export const needsSearch = (report, now = new Date()) => isSearchTime(now) && (!report || report.status === 'running' || Boolean(missedBecause(report)) || wasPaused(report))
+
+/** Pourquoi aucun message ne part aujourd'hui, en une phrase ('' tant que la recherche du jour n'a pas eu lieu). */
+export function whyNoSend(report) {
+  if (!report) return ''
+  const missing = missedBecause(report)
+  if (missing) return `À 7 h, ${missing} : douzCv n’a pas pu chercher.`
+  if (wasPaused(report)) return 'À 7 h, vos envois étaient en pause.'
+  const { offers = [] } = report
+  if (!offers.length) return 'Aucune nouvelle offre pour votre métier aujourd’hui.'
+  if (!offers.every(({ plan }) => plan === 'mail')) return 'douzCv n’a trouvé aucune offre à laquelle il peut répondre seul aujourd’hui.'
+  return offers.length > 1 ? `${offers.length} offres pour vous, mais aucune ne donne l’e-mail du recruteur : postulez vous-même.` : 'Une offre pour vous, mais sans l’e-mail du recruteur : postulez vous-même.'
+}
+
 /** Le rapport part à 7 h, heure de Douala. */
 export const nextMorning = () => ((new Date().getUTCHours() + 1) % 24 < 7 ? 'ce matin' : 'demain matin')
 

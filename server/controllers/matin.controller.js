@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createClerkClient } from '@clerk/backend';
 import { getCvCompleteness, requireCompleteCv } from '../../douzcv-react/src/controllers/cvCompletenessController.js';
 import { documentName } from '../../douzcv-react/src/models/documentName.js';
+import { isMorning, isSearchTime } from '../../douzcv-react/src/models/morningReport.js';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
 import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
 import { clearUserData } from '../models/admin.model.js';
@@ -26,6 +27,9 @@ const WORK_BUDGET_MS = 200 * 1000;
 const PREVIEW_RATE = { limit: 15, windowMs: 60 * 60 * 1000 };
 const REVIEW_RATE = { limit: 20, windowMs: 60 * 60 * 1000 };
 const GMAIL_RATE = { limit: 60, windowMs: 60 * 60 * 1000 };
+const SEARCH_RATE = { limit: 10, windowMs: 60 * 60 * 1000 };
+// Un rapport commencé depuis plus de 6 minutes a été interrompu (même délai que matin_claim).
+const STUCK_MS = 6 * 60 * 1000;
 // Candidatures à valider préparées par matin : chacune demande un message à l'IA.
 const MAX_REVIEW = 3;
 const REVIEW_HOURS = 48;
@@ -73,6 +77,9 @@ async function requireChosenCv(db, settings) {
   return saved;
 }
 
+/** Recherche faite dans la journée (rattrapage) : « ce matin » devient « aujourd'hui ». */
+const sayWhen = (title) => (isMorning() ? title : title.replace(/^Ce matin/, 'Aujourd’hui').replace(/ce matin$/, 'aujourd’hui'));
+
 /** Prépare le rapport d'une personne et ses candidatures du jour, sans rien envoyer ni enregistrer. `saved` : son CV, complet. */
 async function prepareReport(db, settings, { content: cv, updated_at: cvUpdatedAt }, collected, today) {
   const mine = `user_id=${eq(settings.user_id)}`;
@@ -93,13 +100,15 @@ async function prepareReport(db, settings, { content: cv, updated_at: cvUpdatedA
   const offers = pickOffers({ ranked, seen, planned, review, ...done, canApply });
   const apply = { mode, pause, planned, review, sent: sent.map((row) => row.offer) };
   const { sites, failed } = collected;
-  const report = { ...buildReport({ settings, offers, open: open.length, matching: ranked.length, ai, sites, failed, appUrl: SITE_URL, apply }), offers: offers.map(forReport) };
+  const built = buildReport({ settings, offers, open: open.length, matching: ranked.length, ai, sites, failed, appUrl: SITE_URL, apply });
+  const report = { ...built, title: sayWhen(built.title), offers: offers.map(forReport) };
+  const push = morningPush({ offers, review, applying: mode !== 'off', pause, settings });
   return {
     report,
     html: reportHtml({ report, offers, sent: apply.sent, mode, pause, stats: { read: sites - failed.length, sites, open: open.length }, today, appUrl: SITE_URL }),
     planned,
     review,
-    push: morningPush({ offers, review, applying: mode !== 'off', pause, settings })
+    push: push && { ...push, title: sayWhen(push.title) }
   };
 }
 
@@ -180,6 +189,28 @@ async function serve(db, row, collected) {
   // Le rapport est déjà enregistré : un téléphone injoignable ne le fait pas recommencer.
   if (isStopped) await stopForGmail(db, row.user_id);
   else if (push) await pushSafely(db, row.user_id, push);
+}
+
+/**
+ * Rattrapage : la recherche de 7 h n'a pas eu lieu (Gmail coupé, CV inachevé, envoi démarré plus tard) et tout est prêt maintenant.
+ * `isNew` : la personne vient de choisir un autre envoi, le rapport du jour est refait pour lui.
+ */
+async function searchNow(db, settings, isNew) {
+  const now = new Date();
+  if (!settings.enabled || !isSearchTime(now)) return { started: false };
+  const [saved] = await Promise.all([requireChosenCv(db, settings), getReadySender(settings.user_id)]);
+  if (settings.apply_mode !== 'off' && applyPause(settings, saved.updated_at)) return { started: false };
+  const day = now.toISOString().slice(0, 10);
+  // Ligne du jour créée « interrompue », puis réservée en une seule requête : deux onglets, ou le passage de 7 h, ne servent jamais deux fois.
+  await db.insert('auto_reports', [{ user_id: settings.user_id, day, claimed_at: new Date(0).toISOString() }], 'user_id,day');
+  const done = isNew ? 'status.eq.done' : 'and(status.eq.done,or(title.like.En pause*,body.like.*Candidatures automatiques en pause*))';
+  const stuck = `and(status.eq.running,claimed_at.lt."${new Date(now - STUCK_MS).toISOString()}")`;
+  const [row] = await db.update('auto_reports', `user_id=${eq(settings.user_id)}&day=eq.${day}&or=(${encodeURIComponent(`${done},${stuck}`)})`, {
+    status: 'running', email_status: 'none', claimed_at: now.toISOString(), created_at: now.toISOString()
+  });
+  if (!row) return { started: false };
+  await serve(db, row, await collectOffers());
+  return { started: true };
 }
 
 async function runMorning(db) {
@@ -373,6 +404,7 @@ const RUNS = { report: runMorning, send: runSends, clean: runCleaning };
 //  - { token } : passage de 7 h, envoi de l'heure ou comptes inactifs, appelé par le minuteur Supabase (jeton à usage unique, valable 10 minutes) ;
 //  - personne connectée : exemple de son rapport et d'un message de candidature à l'écran, rien n'est envoyé ;
 //    { action: 'gmail' } : dit si son Gmail peut vraiment envoyer (demandé avant de démarrer l'envoi automatique) ;
+//    { action: 'search', isNew } : rattrape la recherche de 7 h quand elle a manqué, ou la refait pour un nouvel envoi ;
 //    { action: 'trial' } : une candidature d'essai, envoyée à elle-même ;
 //    { action: 'validate', id, subject, body } : envoie une candidature à valider.
 export default async function matinController(req, res) {
@@ -409,6 +441,10 @@ export default async function matinController(req, res) {
     if (req.body?.action === 'validate') {
       if (enforceRateLimit(req, res, `matin-valider:${userId}`, REVIEW_RATE)) return;
       return res.status(200).json(await sendReviewed(db, settings, req.body));
+    }
+    if (req.body?.action === 'search') {
+      if (enforceRateLimit(req, res, `matin-chercher:${userId}`, SEARCH_RATE)) return;
+      return res.status(200).json(await searchNow(db, settings, req.body.isNew === true));
     }
     if (enforceRateLimit(req, res, `matin:${userId}`, PREVIEW_RATE)) return;
     if (req.body?.action === 'trial') return res.status(200).json(await sendTrial(db, settings));

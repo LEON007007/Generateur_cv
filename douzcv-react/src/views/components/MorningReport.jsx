@@ -7,7 +7,7 @@ import { checkGmail, listMorningReports, previewMorningReport, removeQueuedSend,
 import { getCvCompleteness, requireCompleteCv } from '../../controllers/cvCompletenessController'
 import { listSavedCvs } from '../../controllers/savedCvController'
 import { useAutoSends } from '../../models/autoSendStore'
-import { nextMorning, replacesRunning, returnBefore } from '../../models/morningReport'
+import { isSearchTime, missedBecause, nextMorning, replacesRunning, reportTitle, returnBefore } from '../../models/morningReport'
 import AiLogo from './AiLogo'
 import AppDialog from './AppDialog'
 import AutoSends from './AutoSends'
@@ -35,6 +35,8 @@ const STEPS = [
   { icon: Send, text: 'Il vous les montre, ou il postule à votre place. C’est vous qui décidez.' }
 ]
 const MODE_TEXT = { live: 'douzCv postule pour vous', off: 'vous recevez les offres', test: 'essai, rien ne part aux recruteurs' }
+const hourFormat = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Douala' })
+const hourOf = (time) => hourFormat.format(Date.parse(time)).replace(/^0/, '').replace(':', ' h ').replace(/ 00$/, '')
 const shortDay = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const dayFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 /** Résultat d'une action, là où la personne regarde : vert ou rouge, jamais une petite ligne. */
@@ -53,7 +55,7 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
   const gmail = getGmailStatus(user)
   const [cvs, setCvs] = useState([])
   const [reports, setReports] = useState([])
-  const { sends: allSends, reviews, preview, draft, load: loadSends } = useAutoSends()
+  const { sends: allSends, reviews, preview, draft, load: loadSends, catchUp } = useAutoSends()
   // Réglages à l'écran : ceux du compte, puis les changements pas encore validés.
   const { consent, ...form } = {
     ...settings, cv_id: settings.cv_id || defaultCvId || '', consent: Boolean(settings.consent_at) && settings.apply_mode === 'live', ...draft
@@ -88,6 +90,11 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
     listMorningReports().then(setReports, failed).then(() => { if (startOnForm) openSettings() })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadSends])
+
+  // Recherche rattrapée dans la journée : ses offres s'affichent dès qu'elle est finie.
+  useEffect(() => useAutoSends.subscribe((state, before) => {
+    if (before.searching && !state.searching) listMorningReports().then(setReports, () => {})
+  }), [])
 
   const set = (field) => (event) => change({ [field]: event.target.type === 'checkbox' ? event.target.checked : event.target.value })
   const show = (ref, block = 'start') => requestAnimationFrame(() => ref.current?.scrollIntoView({ block, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
@@ -154,13 +161,16 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
   const launch = () => run('save', async () => {
     const wasEnabled = settings.enabled
     const isOther = replacesRunning(settings, form)
+    const isNew = replacesRunning({ ...settings, enabled: true }, form) // même si l'ancien envoi était arrêté
     await save(true)
-    if (isOther) {
+    if (isNew) {
       // Les messages prévus répondaient à l'ancien choix : ils ne partent plus.
       await Promise.all(useAutoSends.getState().sends.filter((send) => send.status === 'queued').map((send) => removeQueuedSend(send.id)))
       await loadSends()
     }
-    finish(isOther ? `C’est fait : l’ancien envoi est arrêté. Le nouveau commence ${nextMorning()}, à 7 h.`
+    catchUp(isNew).catch((error) => console.warn('[matin]', error.message))
+    if (isNew && isSearchTime()) finish(isOther ? 'C’est fait : l’ancien envoi est arrêté. douzCv cherche vos nouvelles offres maintenant.' : 'C’est parti ! douzCv cherche vos offres maintenant.')
+    else finish(isOther ? `C’est fait : l’ancien envoi est arrêté. Le nouveau commence ${nextMorning()}, à 7 h.`
       : wasEnabled ? `C’est enregistré. Vos changements comptent dès ${nextMorning()}, à 7 h.`
       : `C’est parti ! Vos premières offres arrivent ${nextMorning()}, à 7 h.`)
   })
@@ -198,7 +208,8 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
   const queuedCount = sends.filter((send) => send.status === 'queued').length
   // Les offres demandées à l'instant passent devant celles de 7 h.
   const todayReport = reports[0]?.day === new Date().toISOString().slice(0, 10) ? reports[0] : null
-  const shown = preview || todayReport
+  // Une recherche manquée est déjà expliquée dans la carte du haut.
+  const shown = preview || (todayReport && !missedBecause(todayReport) ? todayReport : null)
   const history = reports.filter((report) => report !== shown)
   const refresh = (
     <button type="button" className={`app-btn ${isStopped && isGmailReady ? 'app-btn--yellow' : 'app-btn--ghost'}`} onClick={showOffers} disabled={Boolean(busy) || !chosenCv}>
@@ -254,8 +265,8 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
 
       {shown && (
         <article className="morning-card morning-offers" ref={offersRef}>
-          <h3>{shown.title.replace(/^Ce matin : (.)/, (_, first) => first.toUpperCase())}</h3>
-          <p className="morning-kicker">{preview ? 'Trouvées à l’instant. Rien n’a été envoyé.' : shown.offers.length ? 'Trouvées ce matin à 7 h' : 'Ce matin à 7 h'}</p>
+          <h3>{reportTitle(shown)}</h3>
+          <p className="morning-kicker">{preview ? 'Trouvées à l’instant. Rien n’a été envoyé.' : shown.offers.length ? `Trouvées aujourd’hui à ${hourOf(shown.created_at)}` : `Aujourd’hui à ${hourOf(shown.created_at)}`}</p>
           <MorningReportCard report={shown} sends={reportSends} />
           {shown.message && (
             <details className="morning-letter">

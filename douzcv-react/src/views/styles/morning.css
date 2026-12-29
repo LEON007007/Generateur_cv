@@ -34,6 +34,9 @@
 .run-bar span { height: 12px; border-radius: 6px; background: #ECECE9; }
 .run-bar .is-sent { background: #16A34A; }
 .run-bar .is-planned { background: var(--m-yellow); }
+.run-why { margin: 0; color: var(--m-ink-soft); font-size: 15px; line-height: 1.5; }
+.run-search { display: flex; align-items: flex-start; gap: 8px; }
+.run-search svg { flex: none; margin-top: 3px; }
 .run-next { margin: 0; color: var(--m-ink); font-size: 15px; font-weight: 600; }
 .morning-cv em { color: var(--m-ink-soft); font-size: 14.5px; font-style: normal; line-height: 1.4; }
 .run-actions .run-first { order: -1; }

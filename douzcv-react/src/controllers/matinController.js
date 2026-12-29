@@ -33,6 +33,13 @@ export async function listMorningReports(limit = 14) {
   return data || []
 }
 
+/** Rapport d'aujourd'hui, même encore en cours : { status, title, body }, ou null. */
+export async function getTodayReport() {
+  const { data, error } = await getSupabase().from('auto_reports').select('status, title, body').eq('day', new Date().toISOString().slice(0, 10)).maybeSingle()
+  if (error) throw new Error(`Chargement du rapport : ${error.message}`)
+  return data
+}
+
 /** Candidatures automatiques, les plus récentes en premier. */
 export async function listAutoSends(limit = 60) {
   const { data, error } = await getSupabase().from('auto_sends')
@@ -66,6 +73,9 @@ export const previewMorningReport = () => askMorning({})
 
 /** Le serveur demande à Google si ce Gmail peut vraiment envoyer. Échoue sinon (voir needsGmail). */
 export const checkGmail = () => askMorning({ action: 'gmail' })
+
+/** Fait maintenant la recherche de 7 h si elle a manqué, ou la refait pour un nouvel envoi (`isNew`). Une minute environ. */
+export const searchNow = (isNew = false) => askMorning({ action: 'search', isNew })
 
 /** Une vraie candidature, envoyée tout de suite à la personne elle-même. Renvoie { title, sample }. */
 export const sendTrialEmail = () => askMorning({ action: 'trial' })

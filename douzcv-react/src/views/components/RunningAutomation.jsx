@@ -4,7 +4,7 @@ import { ChevronsRight, FileText, ListChecks, Loader2, Mail, PenLine, Power, Sli
 import { getGmailStatus } from '../../controllers/gmailController'
 import { listMorningReports, saveMorningSettings } from '../../controllers/matinController'
 import { useAutoSends } from '../../models/autoSendStore'
-import { SEND_STATUS, nextMorning, returnBefore, sendingDay } from '../../models/morningReport'
+import { SEND_STATUS, missedBecause, nextMorning, reportTitle, returnBefore, sendingDay, whyNoSend } from '../../models/morningReport'
 import AppDialog from './AppDialog'
 import GmailConnectDialog from './GmailConnectDialog'
 import useEditSavedCv from './useEditSavedCv'
@@ -34,11 +34,8 @@ const stateOf = ({ apply_mode: mode }, blocked) => {
 }
 
 /** Le fil de la journée et les réglages de l'automatisation. */
-function Details({ settings, gmail, blocked, cvTitle, place, day, reviews, onClose, onEdit, onStop, onOpen }) {
-  const [report, setReport] = useState(null)
-  useEffect(() => {
-    listMorningReports(1).then(([last]) => { if (last && isToday(Date.parse(last.created_at))) setReport(last) }, () => {})
-  }, [])
+function Details({ settings, gmail, blocked, searching, report, cvTitle, place, day, reviews, onClose, onEdit, onStop, onOpen }) {
+  const missed = report && missedBecause(report)
   const applies = settings.apply_mode !== 'off'
   const isNight = nextMorning() === 'ce matin' // avant 7 h, la recherche du jour est encore à venir
   const search = <li><time translate="no">07:00</time><p><strong>Nouvelle recherche d’offres</strong></p><em>{isNight ? 'Ce matin' : 'Demain'}</em></li>
@@ -74,7 +71,13 @@ function Details({ settings, gmail, blocked, cvTitle, place, day, reviews, onClo
       <ol className="run-line">
         {blocked && <li className="is-failed"><time aria-hidden="true">–</time><p><strong>{PAUSES[blocked].title}</strong> <span>{PAUSES[blocked].text}</span></p><em>En pause</em></li>}
         {isNight && !blocked && search}
-        {report && <li className="is-done"><time translate="no">07:00</time><p><strong>{report.title.replace(/^Ce matin : (.)/, (_, first) => first.toUpperCase())}</strong></p></li>}
+        {report && !(blocked && missed) && !searching && (
+          <li className={missed ? 'is-failed' : 'is-done'}>
+            <time translate="no">{clock.format(Date.parse(report.created_at))}</time>
+            <p><strong>{missed ? 'Recherche manquée' : reportTitle(report)}</strong> {missed && <span>{whyNoSend(report)}</span>}</p>
+          </li>
+        )}
+        {searching && !blocked && <li className="is-next"><time aria-hidden="true">–</time><p><strong>Recherche d’offres</strong> <span>Une minute environ.</span></p><em>En cours</em></li>}
         {day.gone.map((send) => (
           <li key={send.id} className={['failed', 'unknown'].includes(send.status) ? 'is-failed' : 'is-done'}>
             <time translate="no" dateTime={send.sent_at}>{clock.format(send.at)}</time>
@@ -87,7 +90,7 @@ function Details({ settings, gmail, blocked, cvTitle, place, day, reviews, onClo
             <p><strong>{send.offer.title}</strong> <span>{send.offer.company}</span></p><em>{isToday(send.at) ? 'Prévue' : 'Demain'}</em>
           </li>
         ))}
-        {applies && !blocked && !day.gone.length && !day.planned.length && (
+        {applies && !blocked && !searching && !day.gone.length && !day.planned.length && (
           <li><time aria-hidden="true">–</time><p><strong>Aucun message prévu pour l’instant</strong> <span>douzCv écrit seulement si l’offre va avec votre CV et donne l’e-mail du recruteur.</span></p></li>
         )}
         {!isNight && !blocked && search}
@@ -108,7 +111,8 @@ function Details({ settings, gmail, blocked, cvTitle, place, day, reviews, onClo
 export default function RunningAutomation({ settings, cv, blocked: missing, onChange, onStopped, onEdit, onOpen, onChangeCv, actions, children }) {
   const { user } = useUser()
   const gmail = getGmailStatus(user)
-  const { sends, reviews, load } = useAutoSends()
+  const { sends, reviews, searching, load } = useAutoSends()
+  const [report, setReport] = useState(null) // celui d'aujourd'hui
   const cvTitle = cv === undefined ? '…' : cv?.title || 'Aucun CV choisi'
   const [open, setOpen] = useState('') // '' | 'details' | 'stop' | 'gmail'
   const [busy, setBusy] = useState(false)
@@ -116,6 +120,9 @@ export default function RunningAutomation({ settings, cv, blocked: missing, onCh
   const { apply_mode: mode, apply_max: max } = settings
 
   useEffect(() => { load().catch(() => {}) }, [load])
+  useEffect(() => {
+    if (!searching) listMorningReports(1).then(([last]) => setReport(last && isToday(Date.parse(last.created_at)) ? last : null), () => {})
+  }, [searching])
 
   const blocked = missing === 'cv' && !cv ? 'noCv' : missing
   const state = stateOf(settings, blocked)
@@ -124,6 +131,7 @@ export default function RunningAutomation({ settings, cv, blocked: missing, onCh
   const sent = day.gone.filter((send) => send.status === 'sent').length
   const today = day.planned.filter((send) => isToday(send.at)).length
   const [next] = day.planned
+  const why = next || day.gone.length || reviews.length ? '' : whyNoSend(report)
 
   const { edit: completeCv, dialog: editDialog } = useEditSavedCv(async (id, action) => {
     setBusy(true)
@@ -156,6 +164,7 @@ export default function RunningAutomation({ settings, cv, blocked: missing, onCh
         <p className={`morning-status-label is-${state.tone}`}>{state.label}</p>
         <h2 id="run-title">{state.title}</h2>
         {state.text && <p>{state.text}</p>}
+        {searching && !blocked && <p className="run-search" role="status"><Loader2 size={17} className="spin-animate" aria-hidden="true" /> <span>douzCv cherche vos offres en ce moment. Une minute environ.</span></p>}
         {blocked === 'noCv' ? (
           <button type="button" className="app-btn app-btn--yellow run-fix" onClick={onEdit}><FileText size={17} aria-hidden="true" /> Choisir un CV</button>
         ) : blocked === 'cv' ? (
@@ -172,7 +181,8 @@ export default function RunningAutomation({ settings, cv, blocked: missing, onCh
           <div className="run-bar" aria-hidden="true">
             {Array.from({ length: max }, (_, index) => <span key={index} className={index < sent ? 'is-sent' : index < sent + today ? 'is-planned' : undefined} />)}
           </div>
-          <p className="run-next">{!next ? `Prochaine recherche ${nextMorning()}, à 7 h` : isToday(next.at) ? `Prochain message vers ${spoken(next.at)}` : `Prochain message demain, vers ${spoken(next.at)}`}</p>
+          {!searching && why && <p className="run-why">{why}</p>}
+          {!searching && <p className="run-next">{!next ? `Prochaine recherche ${nextMorning()}, à 7 h` : isToday(next.at) ? `Prochain message vers ${spoken(next.at)}` : `Prochain message demain, vers ${spoken(next.at)}`}</p>}
         </div>
       )}
 
@@ -191,7 +201,7 @@ export default function RunningAutomation({ settings, cv, blocked: missing, onCh
 
       {open === 'details' && (
         <Details
-          settings={settings} gmail={gmail} blocked={blocked} cvTitle={cvTitle} place={place} day={day} reviews={reviews.length}
+          settings={settings} gmail={gmail} blocked={blocked} searching={searching} report={report} cvTitle={cvTitle} place={place} day={day} reviews={reviews.length}
           onClose={() => setOpen('')} onStop={() => setOpen('stop')}
           onEdit={() => { setOpen(''); onEdit() }} onOpen={() => { setOpen(''); onOpen?.() }}
         />

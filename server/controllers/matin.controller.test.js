@@ -7,14 +7,14 @@ const fullCv = {
   experiences: [{ title: 'Comptable', company: 'Mboa', startDate: '2020', description: 'Clôture mensuelle des comptes' }],
   education: [{ degree: 'BTS', school: 'Université de Douala' }], skills: ['Excel', 'Sage', 'Fiscalité']
 }
-const state = { pushes: [], searches: 0, runs: [], claims: [], updates: [], inserts: [], removed: [], sent: [], jobs: [], reviews: [], tables: {}, ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) }, gmail: null, refusal: null,
+const state = { pushes: [], searches: 0, runs: [], claims: [], updates: [], inserts: [], removed: [], sent: [], jobs: [], reviews: [], missed: [], tables: {}, ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) }, gmail: null, refusal: null,
   settings: { user_id: 'u1', enabled: true, cv_id: 'c1', country: 'Cameroun', city: '', remote: false, apply_mode: 'off', apply_max: 5, apply_failures: 0, last_seen_at: new Date().toISOString(), pdf_for: 'v1' } }
 const db = {
   rows: async (table, query = '') => (query.startsWith('select=status,note') ? [state.updates.filter((item) => item.table === table).at(-1).row] : null) || state.tables[table] || (table === 'auto_settings' ? [state.settings].filter(Boolean) : table === 'cvs' ? [{ updated_at: 'v1', content: fullCv }] : []),
   insert: async (table, rows) => { state.inserts.push({ table, rows }) },
   file: async () => Buffer.from('%PDF-1.4 test'),
   rpc: async () => state.claims.shift() || [],
-  update: async (table, query, row) => { state.updates.push({ table, query, row }); return table === 'auto_runs' ? state.runs.splice(0) : query.includes('status=eq.review') ? state.reviews.splice(0).map((item) => ({ ...item, ...row })) : [row] },
+  update: async (table, query, row) => { state.updates.push({ table, query, row }); return table === 'auto_runs' ? state.runs.splice(0) : table === 'auto_reports' && row.claimed_at ? state.missed.splice(0) : query.includes('status=eq.review') ? state.reviews.splice(0).map((item) => ({ ...item, ...row })) : [row] },
   remove: async (table) => { state.removed.push(table) }
 }
 mock.module('../models/adminData.model.js', { namedExports: { createSupabaseAdmin: () => db } })
@@ -337,4 +337,39 @@ test('7 h : une notification part à qui a accepté ; sa panne ne fait pas écho
   await call({ token })
   assert.equal(calls.length, 1)
   delete state.tables.push_subscriptions
+})
+
+test('matinée manquée : rattrapée dans la journée, une seule fois, et rien si une condition manque', async (t) => {
+  const settings = { user_id: 'u1', enabled: true, cv_id: 'c1', country: 'Cameroun', city: '', remote: false, apply_mode: 'live', apply_max: 5, apply_failures: 0, last_seen_at: `${today}T14:00:00Z`, pdf_for: 'v1' }
+  const search = (body = {}) => call({ action: 'search', ...body }, { user: 'u1' })
+  const claims = () => state.updates.filter(({ table, row }) => table === 'auto_reports' && row.claimed_at)
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse(`${today}T14:00:00Z`) })
+  Object.assign(state, { settings, jobs: [offer], tables: {}, gmail: null, ai: async () => JSON.stringify({ r: [[0, 90, 'ok']] }), missed: claimed({ day: today }) })
+  assert.deepEqual((await search()).data, { started: true })
+  assert.deepEqual([inserted('auto_sends').length, state.sent.length], [1, 1])
+  // Il est 15 h à Douala : on ne parle plus de « ce matin ».
+  assert.match(reports().find((row) => row.title).title, /^Aujourd’hui : une offre/)
+  assert.match(state.pushes[0]?.title || 'Une offre pour vous aujourd’hui', /aujourd’hui$/)
+  // Sans demande particulière, seule une matinée en pause est refaite ; de nouveaux réglages remplacent le rapport du jour.
+  assert.match(decodeURIComponent(claims()[0].query), /title\.like\.En pause\*/)
+  state.missed = claimed({ day: today })
+  await search({ isNew: true })
+  assert.doesNotMatch(decodeURIComponent(claims()[0].query), /En pause/)
+  // Déjà fait ou déjà en cours (deux onglets) : aucune recherche.
+  assert.deepEqual([(await search()).data, state.searches, state.sent.length], [{ started: false }, 0, 0])
+  // Gmail coupé : le rapport du jour n'est même pas touché.
+  Object.assign(state, { gmail: gmailError('GMAIL_SCOPE_MISSING'), missed: claimed({ day: today }) })
+  assert.deepEqual([(await search()).code, claims().length, state.searches], [409, 0, 0])
+  state.gmail = null
+  // Avant 7 h, le passage du matin arrive ; après 18 h, plus rien ne partirait aujourd'hui.
+  for (const hour of ['05:59', '17:00']) {
+    t.mock.timers.setTime(Date.parse(`${today}T${hour}:00Z`))
+    assert.deepEqual([(await search()).data, claims().length], [{ started: false }, 0], hour)
+  }
+  t.mock.timers.setTime(Date.parse(`${today}T14:00:00Z`))
+  // Toujours en pause (PDF du CV périmé) : refaire la recherche ne servirait à rien.
+  state.settings = { ...settings, pdf_for: 'v0' }
+  assert.deepEqual([(await search()).data, claims().length], [{ started: false }, 0])
+  state.settings = { ...settings, enabled: false }
+  assert.deepEqual([(await search()).data, claims().length], [{ started: false }, 0])
 })

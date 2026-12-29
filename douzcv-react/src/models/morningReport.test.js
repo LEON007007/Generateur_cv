@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildReport } from '../../../server/models/matin.model.js'
-import { blockedBy, offerAction, pendingReviews, readReport, replacesRunning, sendingDay } from './morningReport.js'
+import { buildReport, PAUSES } from '../../../server/models/matin.model.js'
+import { blockedBy, missedBecause, needsSearch, offerAction, pendingReviews, readReport, replacesRunning, reportTitle, sendingDay, whyNoSend } from './morningReport.js'
 
 const base = { settings: { city: 'Douala', remote: true }, cv: {}, sites: 14, appUrl: 'https://x' }
 
@@ -68,4 +68,23 @@ test('envoi automatique bloqué : Gmail d’abord, puis le CV, puis les refus de
   assert.equal(blockedBy({ apply_failures: 1 }, ready), '')
   // CV pas encore lu : on n'accuse pas à tort.
   assert.equal(blockedBy({ apply_failures: 0 }, { isGmailReady: true }), '')
+})
+
+test('matinée manquée : cherchée le jour même, de 7 h à 18 h, et expliquée', () => {
+  const at = (hour) => new Date(`2026-12-29T${hour}:00Z`)
+  const done = (fields) => ({ status: 'done', title: 'Ce matin : 2 offres pour vous', body: '', offers: [], ...fields })
+  // Mêmes titres que le serveur, sinon la matinée ne serait jamais rattrapée.
+  for (const { title } of Object.values(PAUSES)) {
+    assert.ok(missedBecause({ title }), title)
+    assert.equal(needsSearch(done({ title }), at('14:00')), true)
+    assert.match(whyNoSend(done({ title })), /^À 7 h, .+ : douzCv n’a pas pu chercher\.$/)
+  }
+  const paused = done({ body: buildReport({ ...base, apply: { mode: 'live', planned: [], sent: [], pause: 'votre CV a changé.' } }).body })
+  assert.deepEqual([needsSearch(paused, at('14:00')), whyNoSend(paused)], [true, 'À 7 h, vos envois étaient en pause.'])
+  assert.deepEqual([null, done({ status: 'running' }), done()].map((report) => needsSearch(report, at('14:00'))), [true, true, false])
+  assert.deepEqual(['05:59', '06:00', '16:59', '17:00'].map((hour) => needsSearch(null, at(hour))), [false, true, true, false])
+  assert.match(whyNoSend(done({ offers: [{ plan: 'mail' }, { plan: 'mail' }] })), /^2 offres pour vous, mais aucune ne donne l’e-mail/)
+  assert.match(whyNoSend(done({ offers: [{ plan: 'mail' }, { plan: 'score' }] })), /aucune offre à laquelle/)
+  assert.deepEqual([whyNoSend(null), whyNoSend(done())], ['', 'Aucune nouvelle offre pour votre métier aujourd’hui.'])
+  assert.deepEqual(['Ce matin : une offre', 'Aujourd’hui : 2 offres', 'Rien'].map((title) => reportTitle({ title })), ['Une offre', '2 offres', 'Rien'])
 })

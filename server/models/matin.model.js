@@ -98,7 +98,7 @@ function applySection({ mode, planned, review = [], sent, pause }, offers) {
   return [
     sent.length ? `Candidatures parties depuis hier${trial} :\n${sent.map(name).join('\n')}` : '',
     pause ? `Candidatures automatiques en pause : ${pause}`
-      : planned.length ? `Candidatures prévues aujourd’hui, une par heure au plus à partir de 8 h 10${trial} :\n${planned.map(name).join('\n')}`
+      : planned.length ? `Candidatures prévues aujourd’hui, une par heure au plus, entre 8 h 10 et 18 h 10${trial} :\n${planned.map(name).join('\n')}`
         : review.length ? '' : `Aucune candidature ne part toute seule aujourd’hui.${reasons.length ? ` Parmi vos offres : ${reasons.join(' ; ')}.` : ''}`,
     review.length ? `À valider par vous avant l’envoi${trial}, car l’adresse du recruteur est gratuite (Gmail, Yahoo…) :\n${review.map(name).join('\n')}\nLe message est prêt : ouvrez douzCv, onglet « Envoi automatique ».` : ''
   ].filter(Boolean).join('\n\n')
@@ -186,7 +186,7 @@ ${label ? `<div style="margin:12px 0 0"><span style="display:inline-block;paddin
 <tr><td style="padding:20px 16px 8px;background:#FFFFFF"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 ${pause ? box(`<b style="font-size:18px">Vos envois sont en pause</b><br>${escape(pause.charAt(0).toUpperCase() + pause.slice(1))}<br><br>${button('Reprendre les envois', link)}`, '#FDE4E1') : ''}
 ${waiting.length ? box(`<b style="font-size:18px">${waiting.length > 1 ? `${waiting.length} candidatures attendent` : 'Une candidature attend'} votre accord</b><br>${waiting.map(({ title, company }) => `<div style="margin:10px 0 0;padding:10px 0 0;border-top:1px solid #F0D98A"><b>${escape(title)}</b>${company ? `<br>${escape(company)}` : ''}</div>`).join('')}<div style="margin:14px 0 16px">Le recruteur utilise une adresse gratuite (Gmail, Yahoo…). Le message est prêt : lisez-le, puis envoyez-le.</div>${button('Lire et envoyer', link)}`, '#FFFBEA') : ''}
-${section(mode === 'test' ? 'Nous vous envoyons ces essais aujourd’hui' : 'Nous postulons pour vous aujourd’hui', ours, 'Un message par heure, à partir de 8 h 10.')}
+${section(mode === 'test' ? 'Nous vous envoyons ces essais aujourd’hui' : 'Nous postulons pour vous aujourd’hui', ours, 'Un message par heure au plus, entre 8 h 10 et 18 h 10.')}
 ${section(waiting.length || ours.length ? 'Vos autres offres' : 'Vos offres', others.filter((offer) => offer.near !== false))}
 ${section('Ailleurs et dans les pays voisins', others.filter((offer) => offer.near === false))}
 ${offers.length ? '' : box(escape(report.body.split('\n\n')[0]), '#F1F0EB')}

@@ -3,6 +3,7 @@
  * et gardé dans l'espace privé auto-cv. Refait dès que le CV change ; sinon le serveur met les envois en pause.
  */
 import { getSupabase } from '../models/supabaseClient'
+import { useAutoSends } from '../models/autoSendStore'
 import { requireCompleteCv } from './cvCompletenessController'
 import { checkGmail, getMorningSettings, saveMorningSettings } from './matinController'
 import { getSavedCv } from './savedCvController'
@@ -26,9 +27,14 @@ export async function getAutomation(userId) {
   return checkGmail().then(() => saveMorningSettings(userId, { apply_failures: 0 })).catch(() => settings)
 }
 
-/** À l'ouverture de l'application et après l'enregistrement d'un CV : signale la visite et refait le PDF s'il est périmé. */
+/** À l'ouverture de l'application et après l'enregistrement d'un CV : signale la visite, refait le PDF s'il est périmé, puis rattrape la recherche du jour si elle a manqué. */
 export async function refreshAutomation(userId) {
   const settings = await getAutomation(userId)
+  await refreshPdf(userId, settings)
+  if (settings.enabled && settings.apply_failures < 2) await useAutoSends.getState().catchUp().catch((error) => console.warn('[matin]', error.message))
+}
+
+async function refreshPdf(userId, settings) {
   if (settings.apply_mode === 'off') return
   await saveMorningSettings(userId, { last_seen_at: new Date().toISOString() })
   if (!settings.cv_id) return
