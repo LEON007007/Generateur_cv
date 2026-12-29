@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { guideSounds } from '../../models/guideSounds'
 import { useLangue } from '../../models/langue'
 import { readSpeech } from '../../models/tellCv'
 
@@ -26,6 +27,7 @@ export default function useDictation() {
 
   // discard : oublie aussi le dernier mot, encore en route (question passée).
   const stop = ({ discard = false } = {}) => {
+    if (session.current) guideSounds.micOff()
     session.current?.recognition?.[discard ? 'abort' : 'stop']()
     session.current = null
     setListening(false)
@@ -44,6 +46,7 @@ export default function useDictation() {
     const fail = (message) => {
       if (session.current !== current) return
       session.current = null
+      guideSounds.micOff()
       setListening(false)
       setError(message)
     }
@@ -80,6 +83,7 @@ export default function useDictation() {
     setError('')
     setSeconds(0)
     setListening(true)
+    guideSounds.micOn()
     listen()
   }
 

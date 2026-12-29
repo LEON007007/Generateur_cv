@@ -7,6 +7,7 @@
  *  - close   : guide fermé avant la fin (deux notes qui descendent)
  *  - check, uncheck : case cochée ou décochée (voir TickCard)
  *  - press : bouton en relief qui s’enfonce (voir main.jsx)
+ *  - micOn, micOff : le micro s’allume (deux notes qui montent) ou se coupe (deux notes qui descendent), voir useDictation
  * Le son peut être coupé depuis le guide ; le choix est mémorisé dans le navigateur.
  */
 
@@ -63,6 +64,9 @@ function whenAudible(play) {
   if (ac) play(ac)
   else if (!muted && ctx) ctx.resume().then(() => play(ctx), () => {})
 }
+
+// Sans cette attente, la sortie audio mange le début du son, surtout du tout premier (mesuré : 14 dB de moins).
+const soon = (ac) => (ac.currentTime < 0.3 ? 0.12 : 0.02 + (ac.baseLatency || 0))
 
 // Débloque l'audio au premier geste (clic, touche, toucher).
 if (typeof window !== 'undefined') {
@@ -189,13 +193,26 @@ export const guideSounds = {
     whenAudible((ac) => tone(ac, { freq: 392, to: 294, length: 0.16, volume: 0.06, attack: 0.005 }))
   },
   // Bouton en relief : un « toc » de touche, bref et doux. Toujours au-dessus de 700 Hz : plus grave, un haut-parleur
-  // de téléphone ne le rend pas. Sans l'attente, la sortie audio mange le début du son,
-  // surtout du tout premier (mesuré : 14 dB de moins).
+  // de téléphone ne le rend pas.
   press() {
     whenAudible((ac) => {
-      const at = ac.currentTime < 0.3 ? 0.12 : 0.02 + (ac.baseLatency || 0)
+      const at = soon(ac)
       tone(ac, { freq: 1250, to: 760, at, length: 0.12, volume: 0.34, attack: 0.003 })
       tone(ac, { freq: 2500, at, length: 0.05, volume: 0.1, attack: 0.002 })
+    })
+  },
+  micOn() {
+    whenAudible((ac) => {
+      const at = soon(ac)
+      tone(ac, { freq: 783.99, at, length: 0.16, volume: 0.24, attack: 0.005 })
+      bell(ac, { freq: 1318.51, at: at + 0.1, length: 0.45, volume: 0.28 })
+    })
+  },
+  micOff() {
+    whenAudible((ac) => {
+      const at = soon(ac)
+      tone(ac, { freq: 1174.66, at, length: 0.13, volume: 0.24, attack: 0.005 })
+      tone(ac, { freq: 783.99, to: 710, at: at + 0.11, length: 0.26, volume: 0.28, attack: 0.005 })
     })
   },
   // Petit son de confirmation quand on réactive le son.

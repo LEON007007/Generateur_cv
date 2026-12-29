@@ -154,7 +154,7 @@ export default function TellCv() {
       disabled={busy}
       aria-label={listening ? 'Arrêter le micro' : 'Parler'}
     >
-      {listening ? <Square size={className ? 16 : 24} fill="currentColor" aria-hidden="true" /> : <Mic size={className ? 20 : 30} aria-hidden="true" />}
+      {listening ? <Square size={className ? 16 : 26} fill="currentColor" aria-hidden="true" /> : <Mic size={className ? 20 : 36} aria-hidden="true" />}
     </button>
   )
   const problem = (error || micError) && <p className="tell-error" role="alert">{error || micError}</p>
@@ -166,6 +166,7 @@ export default function TellCv() {
         <span className="letters-link-icon" aria-hidden="true"><Mic size={20} /></span>
         <span className="letters-link-text"><strong>Raconte-toi</strong><span>Parlez, l’application écrit votre CV</span></span>
         <ChevronRight size={20} aria-hidden="true" />
+        <span className="tell-sparks" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></span>
       </button>
 
       {isOpen && step === 'story' && (
