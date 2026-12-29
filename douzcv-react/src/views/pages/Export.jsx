@@ -10,12 +10,16 @@ import {
   Info, 
   Save, 
   FileCheck,
-  Check
+  Check,
+  PenLine,
+  AlertCircle
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useCVStore } from '../../models/cvStore'
+import { hasCvData, useCVStore } from '../../models/cvStore'
 import { documentName } from '../../models/documentName'
 import CVPreview from '../components/CVPreview'
+import CvProgress from '../components/CvProgress'
+import { getCvCompleteness } from '../../controllers/cvCompletenessController'
 import { generateNativeDocx, htmlToBlocks } from '../../controllers/docxExportController'
 import { exportPreviewToPdf } from '../../controllers/pdfExportController'
 import { saveAs } from 'file-saver'
@@ -48,6 +52,11 @@ export default function Export() {
   const [downloadSuccess, setDownloadSuccess] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [importStatus, setImportStatus] = useState('')
+  const [exportError, setExportError] = useState('')
+  // Un CV vide ne se télécharge pas ; un CV inachevé, oui, mais on dit ce qu'il y manque.
+  const cv = { personalInfo, experiences, education, skills, languages }
+  const isEmpty = !hasCvData(cv)
+  const isComplete = getCvCompleteness(cv).complete
   const fileInputRef = useRef(null)
 
   // Helper for reliable browser downloads using FileSaver.js (fixes Chrome UUID blob bug)
@@ -79,6 +88,7 @@ export default function Export() {
       setTimeout(() => setDownloadSuccess(false), 3500)
     } catch (error) {
       console.error('Erreur lors de la génération du PDF:', error)
+      setExportError('Le PDF n’a pas pu être préparé. Réessayez.')
     } finally {
       setIsExporting(false)
     }
@@ -234,6 +244,7 @@ export default function Export() {
   }
 
   const handleDownload = () => {
+    setExportError('')
     if (selectedFormat === 'PDF') {
       handleExportPDF()
     } else if (selectedFormat === 'WORD') {
@@ -463,11 +474,20 @@ export default function Export() {
             )}
           </div>
 
+          {!isComplete && (
+            <div className="export-unfinished">
+              {isEmpty
+                ? <p><strong>Votre CV est encore vide.</strong> <span>Remplissez-le dans l’éditeur, puis revenez le télécharger.</span></p>
+                : <><CvProgress cv={cv} /><p>Vous pouvez déjà le télécharger. Pour postuler avec douzCv, il doit être à 100 %.</p></>}
+              <Link to="/editeur" className="app-btn app-btn--yellow"><PenLine size={17} aria-hidden="true" /> {isEmpty ? 'Remplir mon CV' : 'Compléter mon CV'}</Link>
+            </div>
+          )}
+
           {/* Primary Download CTA Button */}
           <button 
             type="button"
             onClick={handleDownload}
-            disabled={isExporting}
+            disabled={isExporting || isEmpty}
             className="btn-primary flex items-center justify-center gap-2.5" 
             style={{ 
               width: '100%', 
@@ -476,8 +496,8 @@ export default function Export() {
               fontWeight: '700',
               borderRadius: 'var(--radius-sm)',
               marginBottom: '16px',
-              cursor: isExporting ? 'not-allowed' : 'pointer',
-              opacity: isExporting ? 0.7 : 1,
+              cursor: isExporting || isEmpty ? 'not-allowed' : 'pointer',
+              opacity: isExporting || isEmpty ? 0.5 : 1,
               boxShadow: '0 8px 24px rgba(255, 225, 77, 0.28)'
             }}
           >
@@ -508,6 +528,8 @@ export default function Export() {
               </>
             )}
           </button>
+
+          {exportError && <p className="app-field-error" role="alert"><AlertCircle size={15} aria-hidden="true" /> {exportError}</p>}
 
           {/* Success Download Toast */}
           {downloadSuccess && (

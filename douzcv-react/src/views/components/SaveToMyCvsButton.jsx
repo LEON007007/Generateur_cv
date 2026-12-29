@@ -5,6 +5,7 @@ import { Check, Loader2, Save } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { refreshAutomation } from '../../controllers/autoCvController'
+import { getCvCompleteness } from '../../controllers/cvCompletenessController'
 import { saveDraftAsCv, suggestCvTitle, validateCvForSaving } from '../../controllers/savedCvController'
 import AppDialog from './AppDialog'
 
@@ -21,7 +22,7 @@ export default function SaveToMyCvsButton() {
   const [title, setTitle] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(null) // { title, updated }
+  const [saved, setSaved] = useState(null) // { title, updated, percent }
 
   useEffect(() => {
     if (!saved) return undefined
@@ -41,7 +42,7 @@ export default function SaveToMyCvsButton() {
       // Vidage seulement après la réponse du serveur : rien n'est perdu en cas d'erreur.
       useCVStore.getState().clearDraftContent()
       setIsDialogOpen(false)
-      setSaved({ title: result.title, updated: Boolean(state.editingSavedCvId) })
+      setSaved({ title: result.title, updated: Boolean(state.editingSavedCvId), percent: getCvCompleteness(result.content).percent })
     } catch (saveError) {
       setError(saveError.message)
     } finally {
@@ -119,7 +120,7 @@ export default function SaveToMyCvsButton() {
         <div className="app-toast" role="status">
           <Check size={18} aria-hidden="true" />
           <span>
-            « {saved.title} » {saved.updated ? 'mis à jour' : 'enregistré'} dans Mes CV. L’éditeur est prêt pour un nouveau CV.
+            « {saved.title} » {saved.updated ? 'mis à jour' : 'enregistré'} {saved.percent < 100 ? `dans Mes CV. Il est rempli à ${saved.percent} % : terminez-le pour pouvoir postuler.` : 'dans Mes CV. L’éditeur est prêt pour un nouveau CV.'}
           </span>
           <Link to="/mes-cv" className="app-toast-link">Voir Mes CV</Link>
         </div>

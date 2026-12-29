@@ -260,6 +260,20 @@ div.mycv-thumb { cursor: default; }
 .mycv-icon-btn--danger:hover:not(:disabled) { color: var(--m-alert); background: #FDECEA; }
 
 .mycv-rows { margin-top: 14px; }
+.mycv-row.is-locked { color: var(--m-ink-soft); font-weight: 600; }
+
+/* CV inachevé : barre, pourcentage et points à remplir (cadenas et Mes CV). */
+/* Page Exporter : CV vide ou inachevé. */
+.export-unfinished { margin-bottom: 18px; color: var(--m-ink); font-size: 15px; line-height: 1.45; }
+.export-unfinished > p { margin: 10px 0 0; color: var(--m-ink-soft); }
+.export-unfinished .app-btn { margin-top: 12px; }
+.cv-progress { margin-top: 14px; }
+.cv-progress-bar { height: 8px; overflow: hidden; border-radius: 999px; background: #ECECE9; }
+.cv-progress-bar span { display: block; height: 100%; border-radius: inherit; background: var(--m-yellow); }
+.cv-progress p { margin: 10px 0 0; color: var(--m-ink-soft); font-size: 15px; line-height: 1.45; }
+.cv-progress strong { color: var(--m-ink); }
+.cv-progress ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.cv-progress li { padding: 4px 11px; border-radius: 14px; color: #7A5200; background: #FFF3C4; font-size: 13.5px; font-weight: 600; line-height: 1.4; }
 .mycv-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 6px 0; border-top: 1px solid var(--m-line); color: var(--m-ink); font-size: 13.5px; font-weight: 600; line-height: 1.25; text-align: left; }
 .mycv-row > span:nth-child(2) { flex: 1; min-width: 0; }
 .mycv-row > svg { flex: none; color: var(--m-ink-soft); transition: transform .15s ease-out; }

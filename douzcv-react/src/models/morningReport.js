@@ -38,6 +38,14 @@ export function readReport({ body = '' }) {
   return { read, sites: read + failed, notes }
 }
 
+/**
+ * Ce qui empêche l'envoi automatique de démarrer ou de tourner : 'gmail', 'cv', 'refused' (Gmail connecté mais refus d'envoyer), ou ''.
+ * Mêmes conditions que le serveur à 7 h. `isCvReady` : CV choisi rempli à 100 % (undefined tant qu'il n'est pas lu).
+ */
+export const blockedBy = ({ apply_failures: failures }, { isGmailReady, isCvReady }) => (
+  !isGmailReady ? 'gmail' : isCvReady === false ? 'cv' : failures >= 2 ? 'refused' : ''
+)
+
 /** Les réglages à l'écran lancent-ils un autre envoi que celui qui tourne ? Un seul marche à la fois : l'ancien doit s'arrêter d'abord. */
 export const replacesRunning = (settings, form) => Boolean(settings.enabled)
   && ['cv_id', 'country', 'city', 'apply_mode'].some((field) => (settings[field] || '').trim() !== (form[field] || '').trim())

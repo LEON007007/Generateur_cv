@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Loader2, PenLine, Send, ShieldAlert, X } from 'lucide-react'
+import { ArrowUpRight, Loader2, Mail, PenLine, Send, ShieldAlert, X } from 'lucide-react'
 import { useAutoSends } from '../../models/autoSendStore'
 import { useCVStore } from '../../models/cvStore'
+import { needsGmail } from '../../controllers/gmailController'
 import { removeQueuedSend, sendReviewedApplication } from '../../controllers/matinController'
+import GmailConnectDialog from './GmailConnectDialog'
 
 const limitFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric' })
 
@@ -13,16 +15,17 @@ function ReviewCard({ send, onSend, onIgnore }) {
   const [text, setText] = useState({ subject: send.subject, body: send.body })
   const [isEditing, setIsEditing] = useState(false)
   const [busy, setBusy] = useState('') // '' | 'send' | 'ignore'
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
+  const [isConnectOpen, setIsConnectOpen] = useState(false)
 
   const set = (field) => (event) => setText({ ...text, [field]: event.target.value })
   const run = async (name, action) => {
     setBusy(name)
-    setError('')
+    setError(null)
     try {
       await action()
     } catch (failure) {
-      setError(failure.message)
+      setError(failure)
     } finally {
       setBusy('')
     }
@@ -49,7 +52,9 @@ function ReviewCard({ send, onSend, onIgnore }) {
           </details>
         )}
         <p className="review-limit">{isTest ? 'Essai : l’e-mail arrivera chez vous, pas chez le recruteur. ' : 'Votre CV est joint. '}À valider avant {limitFormat.format(Date.parse(send.created_at) + 48 * 3600000)}.</p>
-        {error && <p className="app-field-error" role="alert">{error}</p>}
+        {error && <p className="app-field-error" role="alert">{error.message}</p>}
+        {needsGmail(error) && <button type="button" className="app-btn app-btn--yellow" onClick={() => setIsConnectOpen(true)}><Mail size={16} aria-hidden="true" /> Connecter Gmail</button>}
+        {isConnectOpen && <GmailConnectDialog returnPath="/candidatures?onglet=matin" onClose={() => setIsConnectOpen(false)} />}
         <div className="review-actions">
           <button type="button" className="app-btn app-btn--primary" onClick={() => run('send', () => onSend(send, text))} disabled={Boolean(busy) || !text.subject.trim() || !text.body.trim()}>
             {busy === 'send' ? <Loader2 size={16} className="spin-animate" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />} {busy === 'send' ? 'Envoi…' : isTest ? 'Envoyer l’essai' : 'Envoyer'}

@@ -11,9 +11,10 @@ const isInstalled = () => window.matchMedia('(display-mode: standalone)').matche
 const LEAVE_MS = 250
 
 // Ne coupe ni le guide, ni une fenêtre ouverte, ni la carte d'installation, ni une saisie (mêmes règles que pwa-install.js).
+// Ne cache pas non plus ce qu'il faut régler pour que l'envoi automatique marche, ni son « C'est parti ».
 function isBusy() {
   const field = document.activeElement
-  return document.hidden || document.querySelector('[role="dialog"], [role="alertdialog"], .douzcv-install') ||
+  return document.hidden || document.querySelector('[role="dialog"], [role="alertdialog"], .douzcv-install, .run-fix, .morning-ready, .morning-flash') ||
     /^(INPUT|TEXTAREA|SELECT)$/.test(field?.tagName) || field?.isContentEditable
 }
 

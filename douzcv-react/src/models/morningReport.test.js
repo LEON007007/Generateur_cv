@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildReport } from '../../../server/models/matin.model.js'
-import { offerAction, pendingReviews, readReport, replacesRunning, sendingDay } from './morningReport.js'
+import { blockedBy, offerAction, pendingReviews, readReport, replacesRunning, sendingDay } from './morningReport.js'
 
 const base = { settings: { city: 'Douala', remote: true }, cv: {}, sites: 14, appUrl: 'https://x' }
 
@@ -56,4 +56,16 @@ test('sendingDay suit les règles de la base : un message par heure, le maximum 
   assert.deepEqual(planned.map(({ id, at }) => [id, new Date(at).toISOString().slice(0, 16)]), [['d', '2026-12-28T10:10'], ['c', '2026-12-29T07:10']])
   // Après 2 jours, un message prévu ne part plus : il n'est pas annoncé.
   assert.deepEqual(sendingDay([send('vieux', 'queued', 80)], { apply_mode: 'live', apply_max: 3 }, Date.parse('2026-12-30T06:30:00Z')).planned, [])
+})
+
+test('envoi automatique bloqué : Gmail d’abord, puis le CV, puis les refus de Gmail ; sinon rien ne bloque', () => {
+  const ready = { isGmailReady: true, isCvReady: true }
+  assert.equal(blockedBy({ apply_failures: 0 }, ready), '')
+  // Sans Gmail, même le simple rapport du matin est en pause.
+  for (const apply_mode of ['off', 'test', 'live']) assert.equal(blockedBy({ apply_mode, apply_failures: 0 }, { isGmailReady: false, isCvReady: false }), 'gmail')
+  assert.equal(blockedBy({ apply_failures: 2 }, { ...ready, isCvReady: false }), 'cv')
+  assert.equal(blockedBy({ apply_failures: 2 }, ready), 'refused')
+  assert.equal(blockedBy({ apply_failures: 1 }, ready), '')
+  // CV pas encore lu : on n'accuse pas à tort.
+  assert.equal(blockedBy({ apply_failures: 0 }, { isGmailReady: true }), '')
 })

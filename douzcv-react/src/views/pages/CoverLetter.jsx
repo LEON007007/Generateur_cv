@@ -2,7 +2,7 @@ import React, { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Download, Loader2, CheckCircle2, AlertCircle, ChevronRight, Edit3, Eye, FileText, FileType } from 'lucide-react'
 import { saveAs } from 'file-saver'
-import { useCVStore } from '../../models/cvStore'
+import { hasCvData, useCVStore } from '../../models/cvStore'
 import AppDialog from '../components/AppDialog'
 import CoverLetterPreview from '../components/CoverLetterPreview'
 import SignaturePad from '../components/SignaturePad'
@@ -142,6 +142,11 @@ export default function CoverLetter() {
   }
 
   const handleGenerate = async () => {
+    // Sans CV, l'IA inventerait un parcours.
+    if (!hasCvData(useCVStore.getState())) {
+      setError('Remplissez d’abord votre CV dans l’éditeur : l’IA écrit la lettre avec votre parcours.')
+      return
+    }
     const job = meta.jobTitle?.trim() || structuredLetter.jobTitle?.trim()
     const company = meta.companyName?.trim() || structuredLetter.companyName?.trim()
     if (!job && !company) {

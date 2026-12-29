@@ -195,17 +195,39 @@ ${row(button(offers.length ? 'Ouvrir mes offres' : 'Voir toutes les offres', off
 <tr><td style="padding:16px 22px 22px;border-radius:0 0 18px 18px;background:#F1F0EB;color:${SOFT};font-size:14px;line-height:1.55">Vous recevez ce message chaque matin à 7 h. <a href="${escape(link)}" style="color:${INK};font-weight:bold">Régler ou arrêter</a></td></tr></table></div>`
 }
 
-/** Titre et texte du rapport. `cv` absent : la personne a supprimé le CV choisi. */
-export function buildReport({ settings, cv, offers = [], open = 0, matching = offers.length, ai = true, sites, failed = [], appUrl, apply = { mode: 'off' } }) {
+const again = 'Tout repart tout seul le lendemain à 7 h.'
+/**
+ * Ce qui empêche l'envoi automatique de tourner, à dire à la personne. Mêmes conditions que l'écran (blockedBy).
+ * `push` : sur le téléphone ; `title` et `body` : le rapport du jour, gardé dans la cloche.
+ */
+export const PAUSES = {
+  noCv: {
+    title: 'En pause : choisissez un CV',
+    body: `Ce matin, douzCv n’a rien cherché et rien envoyé : le CV choisi n’existe plus. Choisissez-en un autre dans l’onglet « Envoi automatique ». ${again}`,
+    push: 'Le CV choisi n’existe plus. Choisissez-en un autre : tout repart tout seul.'
+  },
+  cv: {
+    title: 'En pause : votre CV n’est pas terminé',
+    body: `Ce matin, douzCv n’a rien cherché et rien envoyé : votre CV n’est pas rempli à 100 %. Terminez-le dans « Mes CV ». ${again}`,
+    push: 'Votre CV n’est pas rempli à 100 %. Terminez-le : tout repart tout seul.'
+  },
+  gmail: {
+    title: 'En pause : connectez votre Gmail',
+    body: `Ce matin, douzCv n’a rien cherché et rien envoyé : votre Gmail n’est pas connecté. C’est là que vos offres arrivent, et c’est de là que partent vos messages. Connectez-le dans l’onglet « Envoi automatique », et cochez bien « Envoyer des e-mails en votre nom ». ${again}`,
+    push: 'Vos offres arrivent dans votre Gmail et vos messages en partent. Connectez-le : tout repart tout seul.'
+  }
+}
+
+/** Titre et texte du rapport. */
+export function buildReport({ settings, offers = [], open = 0, matching = offers.length, ai = true, sites, failed = [], appUrl, apply = { mode: 'off' } }) {
   const place = [settings.city || settings.country, settings.remote ? 'télétravail' : ''].filter(Boolean).join(' et ')
   const read = sites - failed.length
   const foot = [
     failed.length && read ? `${plural(failed.length, 'site')} sans réponse, relu${failed.length > 1 ? 's' : ''} demain.` : '',
     `Régler ou arrêter ce rapport : ${appUrl}/candidatures?onglet=matin`
   ].filter(Boolean).join('\n')
-  const report = (title, ...parts) => ({ title, body: [...parts, cv ? applySection(apply, offers) : '', foot].filter(Boolean).join('\n\n') })
+  const report = (title, ...parts) => ({ title, body: [...parts, applySection(apply, offers), foot].filter(Boolean).join('\n\n') })
 
-  if (!cv) return report('Choisissez un CV pour recevoir vos offres', 'Le CV choisi pour votre rapport du matin n’existe plus. Choisissez-en un autre dans l’onglet « Envoi automatique ».')
   if (!read) return report('Les sites d’emploi n’ont pas répondu ce matin', 'Aucun site n’a pu être lu : il y a peut-être des offres pour vous. Nous recommençons demain à 7 h.')
   if (!offers.length && read < sites / 2) {
     return report('Lecture incomplète des sites ce matin', `Seulement ${plural(read, 'site')} sur ${sites} ${read > 1 ? 'ont' : 'a'} répondu. Rien pour votre métier dans ce que nous avons pu lire. Nous recommençons demain à 7 h.`)

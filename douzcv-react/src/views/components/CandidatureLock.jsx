@@ -2,11 +2,13 @@ import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, Loader2, PencilLine } from 'lucide-react'
 import { getCvCompleteness } from '../../controllers/cvCompletenessController'
+import CvProgress from './CvProgress'
 import CvThumbnail from './CvThumbnail'
+import useEditSavedCv from './useEditSavedCv'
 
 /** Un CV de « Mes CV » : sa feuille, son nom, puis « Utiliser ce CV » ou ce qu'il reste à remplir. */
-function CvChoice({ savedCv, disabled, isBusy, onSelect }) {
-  const { complete, percent, checks } = getCvCompleteness(savedCv.cv)
+function CvChoice({ savedCv, disabled, isBusy, onSelect, onEdit }) {
+  const { complete } = getCvCompleteness(savedCv.cv)
   const { firstName, lastName, title } = savedCv.cv.personalInfo || {}
 
   return (
@@ -17,17 +19,11 @@ function CvChoice({ savedCv, disabled, isBusy, onSelect }) {
         <p translate="no">{[`${firstName || ''} ${lastName || ''}`.trim(), title].filter(Boolean).join(', ')}</p>
         {complete ? (
           <span className="cv-lock-ready"><Check size={14} strokeWidth={3} aria-hidden="true" /> CV complet</span>
-        ) : (
-          <>
-            <div className="cv-lock-level"><span style={{ width: `${percent}%` }} /></div>
-            <p className="cv-lock-missing"><strong>Rempli à {percent} %.</strong> <span>Il manque :</span></p>
-            <ul>{checks.filter((check) => !check.ok).map((check) => <li key={check.id}>{check.label}</li>)}</ul>
-          </>
-        )}
+        ) : <CvProgress cv={savedCv.cv} />}
       </div>
-      {complete
-        ? <button type="button" className="app-btn app-btn--yellow" onClick={() => onSelect(savedCv)} disabled={disabled}>{isBusy ? <><Loader2 size={17} className="spin-animate" aria-hidden="true" /> Un instant…</> : 'Utiliser ce CV'}</button>
-        : <Link to="/mes-cv" className="app-btn"><PencilLine size={16} aria-hidden="true" /> Compléter ce CV</Link>}
+      <button type="button" className="app-btn app-btn--yellow" onClick={() => (complete ? onSelect : onEdit)(savedCv)} disabled={disabled}>
+        {isBusy ? <><Loader2 size={17} className="spin-animate" aria-hidden="true" /> Un instant…</> : complete ? 'Utiliser ce CV' : <><PencilLine size={16} aria-hidden="true" /> Compléter ce CV</>}
+      </button>
     </article>
   )
 }
@@ -63,6 +59,17 @@ export default function CandidatureLock({ savedCvs, error, onSelect }) {
   const [busyId, setBusyId] = useState(null)
   const isReady = (savedCvs || []).some((savedCv) => getCvCompleteness(savedCv.cv).complete)
   const isLocked = savedCvs && !isReady
+  const [editError, setEditError] = useState('')
+  const { edit, dialog } = useEditSavedCv(async (id, action) => {
+    setBusyId(id)
+    setEditError('')
+    try {
+      await action()
+    } catch (failure) {
+      setEditError(failure.message)
+      setBusyId(null)
+    }
+  })
 
   const handleSelect = async (savedCv) => {
     setBusyId(savedCv.id)
@@ -74,11 +81,11 @@ export default function CandidatureLock({ savedCvs, error, onSelect }) {
       <header className="cv-lock-hero">
         <div className="cv-lock-stage">{savedCvs && <Padlock isOpen={isReady} />}</div>
         <h1 id="cv-lock-title" className="mission-display">{isLocked ? <>Il vous faut d’abord <mark>un CV complet</mark></> : <>Choisissez le CV <mark>qui postule</mark></>}</h1>
-        <p>{isLocked ? 'Dès qu’un de vos CV est complet, le cadenas s’ouvre : les offres et vos candidatures sont ici.' : 'Il sera joint à vos candidatures. Vous pourrez en changer quand vous voulez.'}</p>
+        <p>{isLocked ? 'Terminez un de vos CV à 100 % : le cadenas s’ouvre, et vous pouvez postuler.' : 'Il sera joint à vos candidatures. Vous pourrez en changer quand vous voulez.'}</p>
       </header>
 
       <section className="cv-lock-picker" aria-label="Mes CV">
-        {error && <p className="cv-lock-error" role="alert">{error}</p>}
+        {(error || editError) && <p className="cv-lock-error" role="alert">{error || editError}</p>}
         {savedCvs === null ? (
           <p className="cv-lock-empty" role="status"><Loader2 size={18} className="spin-animate" aria-hidden="true" /> Chargement de vos CV…</p>
         ) : savedCvs.length === 0 ? (
@@ -88,10 +95,11 @@ export default function CandidatureLock({ savedCvs, error, onSelect }) {
           </div>
         ) : (
           savedCvs.map((savedCv) => (
-            <CvChoice key={savedCv.id} savedCv={savedCv} disabled={busyId !== null} isBusy={busyId === savedCv.id} onSelect={handleSelect} />
+            <CvChoice key={savedCv.id} savedCv={savedCv} disabled={busyId !== null} isBusy={busyId === savedCv.id} onSelect={handleSelect} onEdit={edit} />
           ))
         )}
       </section>
+      {dialog}
     </main>
   )
 }

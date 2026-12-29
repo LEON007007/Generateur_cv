@@ -7,7 +7,11 @@ import { createClerkClient } from '@clerk/backend'
 
 export const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
 const GMAIL_SEND_URL = 'https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media'
+const TOKEN_INFO_URL = 'https://oauth2.googleapis.com/tokeninfo'
 const REQUEST_TIMEOUT_MS = 20000
+
+/** Codes d'erreur que seule la personne peut régler, en connectant (de nouveau) son Gmail. */
+export const NEEDS_GMAIL = new Set(['GMAIL_NOT_CONNECTED', 'GMAIL_SCOPE_MISSING'])
 
 export function gmailError(code, message, status) {
   return Object.assign(new Error(message), { code, status })
@@ -33,7 +37,11 @@ export function setClerkClientForTests(client) {
 export async function getGoogleSender(userId) {
   const clerk = getClerkClient()
   const [{ data: tokens }, user] = await Promise.all([
-    clerk.users.getUserOauthAccessToken(userId, 'google'),
+    clerk.users.getUserOauthAccessToken(userId, 'google').catch((error) => {
+      // Réponses prévues par Clerk quand Google ne donne plus de jeton (accès retiré ou expiré). Les autres sont des pannes.
+      if ([400, 404, 422].includes(error?.status)) throw gmailError('GMAIL_NOT_CONNECTED', 'Aucun compte Gmail connecté.', 409)
+      throw error
+    }),
     clerk.users.getUser(userId)
   ])
   const tokenInfo = tokens?.[0]
@@ -49,6 +57,21 @@ export async function getGoogleSender(userId) {
   if (!email) throw gmailError('GMAIL_NOT_CONNECTED', 'Adresse Gmail introuvable.', 409)
   const name = [user.firstName, user.lastName].filter(Boolean).join(' ')
   return { token: tokenInfo.token, email, name }
+}
+
+/**
+ * Comme getGoogleSender, mais demande aussi à Google si l'autorisation d'envoi tient vraiment : Clerk garde l'ancienne réponse
+ * quand la personne retire l'accès ou n'a pas coché la case. Google injoignable : on s'en tient à Clerk.
+ */
+export async function getReadySender(userId) {
+  const sender = await getGoogleSender(userId)
+  const response = await fetch(TOKEN_INFO_URL, {
+    method: 'POST', body: new URLSearchParams({ access_token: sender.token }), signal: AbortSignal.timeout(8000)
+  }).catch(() => null)
+  const info = await response?.json().catch(() => null)
+  const isRefused = response?.status === 400 || (response?.ok && typeof info?.scope === 'string' && !info.scope.split(' ').includes(GMAIL_SEND_SCOPE))
+  if (isRefused) throw gmailError('GMAIL_SCOPE_MISSING', 'L’autorisation d’envoi Gmail n’a pas été accordée.', 409)
+  return sender
 }
 
 /** Envoie un message MIME complet. Renvoie { id, threadId }. */

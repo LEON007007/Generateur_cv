@@ -9,9 +9,11 @@
 import { getSupabase } from '../models/supabaseClient'
 import { useCVStore } from '../models/cvStore'
 import { cvToRow, letterToContent, toApplicationCv } from './cloudSyncController'
+import { requireCompleteCv } from './cvCompletenessController'
 import { copyImage, getSignedImageUrl, removeImageIfAny, savedImagePath } from './imageStorageController'
 
 const MAX_TITLE = 80
+const SAVED_COLUMNS = 'id, title, template, content, is_application_cv, application_cv_selected_at'
 
 function throwIfError({ error }, action) {
   if (error) throw new Error(`${action} : ${error.message}`)
@@ -108,7 +110,7 @@ export async function getSavedCv(cvId) {
 
 /**
  * Enregistre le brouillon dans Mes CV : met à jour le CV repris (`state.editingSavedCvId`)
- * ou en crée un nouveau. Renvoie { id, title }.
+ * ou en crée un nouveau. Renvoie la ligne enregistrée (id, title, content…).
  * Les images du brouillon sont ensuite supprimées : l'appelant vide l'éditeur.
  */
 export async function saveDraftAsCv({ state, userId, title }) {
@@ -131,9 +133,11 @@ export async function saveDraftAsCv({ state, userId, title }) {
   const row = cvToRow({ ...state, personalInfo: images.personalInfo })
 
   const cvResult = isUpdate
-    ? await supabase.from('cvs').update(row).eq('id', cvId).select('id, title').single()
-    : await supabase.from('cvs').insert({ id: cvId, kind: 'saved', title: cleanTitle(title) || suggestCvTitle(state.personalInfo), ...row }).select('id, title').single()
+    ? await supabase.from('cvs').update(row).eq('id', cvId).select(SAVED_COLUMNS).single()
+    : await supabase.from('cvs').insert({ id: cvId, kind: 'saved', title: cleanTitle(title) || suggestCvTitle(state.personalInfo), ...row }).select(SAVED_COLUMNS).single()
   throwIfError(cvResult, 'Enregistrement dans Mes CV')
+  // CV des candidatures modifié : l'espace se verrouille s'il n'est plus complet, et s'ouvre dès qu'il l'est.
+  if (cvResult.data.is_application_cv) useCVStore.getState().setApplicationCv(toApplicationCv(cvResult.data))
 
   const letterContent = letterToContent(images.coverLetter)
   const letterResult = existingLetterId
@@ -233,9 +237,12 @@ export async function deleteSavedCv(savedCv) {
   }
 }
 
-/** Choisit le CV des candidatures (un seul par compte). Renvoie le résumé pour le store. */
+/** Choisit le CV des candidatures (un seul par compte), rempli à 100 %. Renvoie le résumé pour le store. */
 export async function setApplicationCvInCloud(cvId) {
   const supabase = getSupabase()
+  const chosen = await supabase.from('cvs').select('content').eq('id', cvId).eq('kind', 'saved').single()
+  throwIfError(chosen, 'Lecture du CV')
+  requireCompleteCv(chosen.data.content)
   // L'index unique impose de retirer l'ancien choix avant d'en poser un nouveau.
   const clear = await supabase.from('cvs').update({ is_application_cv: false }).eq('is_application_cv', true)
   throwIfError(clear, 'Changement de CV')

@@ -1,19 +1,31 @@
-// Vérifie qu'un CV contient le minimum attendu avant de débloquer l'espace Candidatures.
+/**
+ * Un CV ne sert à postuler (ou à être montré aux recruteurs) que s'il est rempli à 100 %.
+ * Règle unique, sans dépendance : l'application et le serveur (matin.controller.js) lisent ce même fichier.
+ */
 
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const stripHtml = (value = '') => String(value).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim()
+const filled = (value) => Boolean(String(value ?? '').trim())
 
 export const MIN_SKILLS = 3
 
-export function getCvCompleteness({ personalInfo = {}, experiences = [], education = [], skills = [] }) {
+export function getCvCompleteness(cv) {
+  const info = cv?.personalInfo || {}
+  const [experiences, education, skills] = [cv?.experiences, cv?.education, cv?.skills].map((list) => (Array.isArray(list) ? list : []))
+  // Une ligne ajoutée mais laissée vide ne compte pas.
+  const hasExperience = experiences.some((item) => filled(item.title) && filled(item.company) && filled(item.startDate) && stripHtml(item.description).length > 20)
+  const hasEducation = education.some((item) => filled(item.degree) && filled(item.school))
+  const hasEmail = EMAIL_RE.test(String(info.email || '').trim())
+  const hasPhone = String(info.phone || '').replace(/\D/g, '').length >= 8
   const checks = [
-    { id: 'name', label: 'Prénom et nom', ok: Boolean(personalInfo.firstName?.trim() && personalInfo.lastName?.trim()) },
-    { id: 'title', label: 'Titre professionnel', ok: Boolean(personalInfo.title?.trim()) },
-    { id: 'email', label: 'Adresse e-mail', ok: Boolean(personalInfo.email?.trim()) },
-    { id: 'phone', label: 'Téléphone', ok: Boolean(personalInfo.phone?.trim()) },
-    { id: 'summary', label: 'Résumé professionnel', ok: stripHtml(personalInfo.summary).length > 0 },
-    { id: 'experience', label: 'Au moins une expérience', ok: experiences.length > 0 },
-    { id: 'education', label: 'Au moins une formation', ok: education.length > 0 },
-    { id: 'skills', label: `Au moins ${MIN_SKILLS} compétences`, ok: skills.length >= MIN_SKILLS }
+    { id: 'name', label: 'Prénom et nom', ok: filled(info.firstName) && filled(info.lastName) },
+    { id: 'title', label: 'Titre professionnel', ok: filled(info.title) },
+    { id: 'email', label: hasEmail || !filled(info.email) ? 'Adresse e-mail' : 'Adresse e-mail valide', ok: hasEmail },
+    { id: 'phone', label: hasPhone || !filled(info.phone) ? 'Téléphone' : 'Numéro de téléphone entier', ok: hasPhone },
+    { id: 'summary', label: 'Résumé professionnel', ok: stripHtml(info.summary).length > 0 },
+    { id: 'experience', label: hasExperience || !experiences.length ? 'Au moins une expérience' : 'Une expérience entière : poste, entreprise, date, missions', ok: hasExperience },
+    { id: 'education', label: hasEducation || !education.length ? 'Au moins une formation' : 'Une formation entière : diplôme et école', ok: hasEducation },
+    { id: 'skills', label: `Au moins ${MIN_SKILLS} compétences`, ok: skills.filter(filled).length >= MIN_SKILLS }
   ]
   const done = checks.filter((check) => check.ok).length
   return {
@@ -23,4 +35,12 @@ export function getCvCompleteness({ personalInfo = {}, experiences = [], educati
     percent: Math.round((done / checks.length) * 100),
     complete: done === checks.length
   }
+}
+
+/** À appeler avant toute action qui envoie ou montre un CV à un recruteur. */
+export function requireCompleteCv(cv) {
+  const { complete, percent, checks } = getCvCompleteness(cv)
+  if (complete) return
+  const missing = checks.filter((check) => !check.ok).map((check) => check.label)
+  throw Object.assign(new Error(`Ce CV est rempli à ${percent} %. Terminez-le d’abord dans l’éditeur. Il manque : ${missing.join(', ')}.`), { code: 'CV_INCOMPLETE' })
 }

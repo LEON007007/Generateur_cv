@@ -12,13 +12,16 @@ export const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
 export const MAX_ATTACHMENTS_BYTES = 3 * 1024 * 1024
 export const GOOGLE_PERMISSIONS_URL = 'https://myaccount.google.com/connections'
 
-const ERROR_MESSAGES = {
+export const ERROR_MESSAGES = {
   GMAIL_NOT_CONNECTED: 'Connectez d’abord votre compte Gmail pour envoyer des e-mails depuis douzCv.',
-  GMAIL_SCOPE_MISSING: 'douzCv n’a pas (ou plus) l’autorisation d’envoyer des e-mails avec votre Gmail. Cliquez sur « Connecter Gmail ».',
+  GMAIL_SCOPE_MISSING: 'Google refuse que douzCv envoie des e-mails avec votre Gmail. Connectez-le de nouveau, et cochez bien « Envoyer des e-mails en votre nom ».',
   GMAIL_QUOTA: 'Votre quota d’envoi Gmail du jour est atteint. Réessayez demain.',
   INVALID_RECIPIENT: 'L’adresse du destinataire est refusée par Gmail. Vérifiez-la.',
   PAYLOAD_TOO_LARGE: 'Les pièces jointes sont trop lourdes (3 Mo au maximum).'
 }
+
+/** Erreur du serveur que la personne règle en connectant (de nouveau) son Gmail. */
+export const needsGmail = (error) => ['GMAIL_NOT_CONNECTED', 'GMAIL_SCOPE_MISSING'].includes(error?.code)
 
 export const getGoogleAccount = (user) => user?.externalAccounts?.find((account) => account.provider === 'google') || null
 

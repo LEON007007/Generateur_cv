@@ -3,15 +3,16 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import { BadgeCheck, ChevronRight, Copy, Eye, EyeOff, FilePlus2, Files, FileText, Loader2, Lock, Mail, PencilLine, Phone, RefreshCw, Send, Trash2, Type, UserRound, Users } from 'lucide-react'
 import { useCVStore } from '../../models/cvStore'
-import { useSyncStatus } from '../../models/syncStatusStore'
 import {
-  clearApplicationCvInCloud, deleteSavedCv, draftHasContent, duplicateSavedCv, listSavedCvs, openSavedCvInDraft,
-  renameSavedCv, setApplicationCvInCloud
+  clearApplicationCvInCloud, deleteSavedCv, duplicateSavedCv, listSavedCvs, renameSavedCv, setApplicationCvInCloud
 } from '../../controllers/savedCvController'
+import { getCvCompleteness } from '../../controllers/cvCompletenessController'
 import { listMySharedCvs, shareCv, unshareCv } from '../../controllers/recruitController'
 import { publicRowToCv } from '../../models/recruit'
 import CvThumbnail from '../components/CvThumbnail'
 import AppDialog from '../components/AppDialog'
+import CvProgress from '../components/CvProgress'
+import useEditSavedCv from '../components/useEditSavedCv'
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -30,6 +31,7 @@ function CvCard({ savedCv, shared, busy, flash, onEdit, onDuplicate, onRename, o
   const [isRenaming, setIsRenaming] = useState(false)
   const [title, setTitle] = useState(savedCv.title)
   const info = savedCv.cv.personalInfo
+  const { complete } = getCvCompleteness(savedCv.cv)
 
   return (
     <article className={`mycv-card${savedCv.isApplicationCv ? ' is-application-cv' : ''}${flash ? ' is-flash' : ''}`} aria-labelledby={`cv-${savedCv.id}`}>
@@ -59,8 +61,8 @@ function CvCard({ savedCv, shared, busy, flash, onEdit, onDuplicate, onRename, o
 
       <div className="mycv-foot">
         <div className="mycv-actions">
-          <button type="button" className="app-btn app-btn--primary" onClick={() => onEdit(savedCv)} disabled={busy}>
-            <PencilLine size={16} aria-hidden="true" /> Modifier
+          <button type="button" className={`app-btn ${complete ? 'app-btn--primary' : 'app-btn--yellow'}`} onClick={() => onEdit(savedCv)} disabled={busy}>
+            <PencilLine size={16} aria-hidden="true" /> {complete ? 'Modifier' : 'Compléter'}
           </button>
           <div className="mycv-actions-secondary">
             <button type="button" className="mycv-icon-btn" onClick={() => onDuplicate(savedCv)} disabled={busy} title="Dupliquer">
@@ -74,12 +76,15 @@ function CvCard({ savedCv, shared, busy, flash, onEdit, onDuplicate, onRename, o
             </button>
           </div>
         </div>
+        {!complete && <CvProgress cv={savedCv.cv} />}
         <div className="mycv-rows">
-          {savedCv.isApplicationCv
+          {!complete
+            ? <CardRow icon={Lock} label="Bloqué pour postuler tant qu’il n’est pas à 100 %" tone="is-locked" />
+            : savedCv.isApplicationCv
             ? <CardRow icon={BadgeCheck} label="Utilisé pour vos candidatures" tone="is-yellow" />
             : <CardRow icon={BadgeCheck} label="Utiliser pour mes candidatures" tone="mycv-use" onClick={() => onUseForApplications(savedCv)} disabled={busy} />}
           {!shared
-            ? <CardRow icon={Send} label="Envoyer vers Recrutement" tone="mycv-share is-yellow" onClick={() => onShare(savedCv)} disabled={busy} />
+            ? complete && <CardRow icon={Send} label="Envoyer vers Recrutement" tone="mycv-share is-yellow" onClick={() => onShare(savedCv)} disabled={busy} />
             : isOutdated(savedCv, shared)
               ? <CardRow icon={RefreshCw} label="Mettre à jour dans Recrutement" tone="mycv-share is-yellow" onClick={() => onUpdateShared(savedCv)} disabled={busy} />
               : <CardRow icon={Eye} label="Visible dans Recrutement" tone="is-green" />}
@@ -123,12 +128,10 @@ function SharedCvCard({ shared, savedCv, busy, onEdit, onUpdateShared, onUnshare
 export default function MyCvs() {
   const navigate = useNavigate()
   const { userId } = useAuth()
-  const flush = useSyncStatus((state) => state.flush)
   const [cvs, setCvs] = useState(null) // null = chargement
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
   const [notice, setNotice] = useState('')
-  const [pendingEdit, setPendingEdit] = useState(null) // CV à ouvrir alors que le brouillon contient des données
   const [pendingDelete, setPendingDelete] = useState(null)
   // Carte mise en valeur après une action réussie (retour visuel)
   const [flashId, setFlashId] = useState('')
@@ -168,21 +171,7 @@ export default function MyCvs() {
     }
   }
 
-  const openInEditor = async (savedCv, { saveDraftFirst = false } = {}) => {
-    await run(savedCv.id, async () => {
-      await flush()
-      await openSavedCvInDraft(savedCv, { userId, saveDraftFirst })
-      await flush()
-      navigate('/editeur')
-    })
-  }
-
-  const handleEdit = (savedCv) => {
-    const state = useCVStore.getState()
-    if (state.editingSavedCvId === savedCv.id) { navigate('/editeur'); return }
-    if (draftHasContent(state)) { setPendingEdit(savedCv); return }
-    openInEditor(savedCv)
-  }
+  const { edit: handleEdit, dialog: editDialog } = useEditSavedCv(run)
 
   const handleDuplicate = (savedCv) => run(savedCv.id, async () => {
     const copyId = await duplicateSavedCv(savedCv, userId)
@@ -330,24 +319,7 @@ export default function MyCvs() {
         </div>
       )}
 
-      {pendingEdit && (
-        <AppDialog
-          title="L’éditeur contient un CV non enregistré"
-          description={`Pour ouvrir « ${pendingEdit.title} », le CV en cours dans l’éditeur va être remplacé.`}
-          onClose={() => setPendingEdit(null)}
-          footer={(
-            <>
-              <button type="button" className="app-btn app-btn--ghost" onClick={() => setPendingEdit(null)}>Annuler</button>
-              <button type="button" className="app-btn app-btn--ghost" onClick={() => { const cv = pendingEdit; setPendingEdit(null); openInEditor(cv) }}>Remplacer</button>
-              <button type="button" className="app-btn app-btn--primary" data-autofocus onClick={() => { const cv = pendingEdit; setPendingEdit(null); openInEditor(cv, { saveDraftFirst: true }) }}>
-                Enregistrer d’abord
-              </button>
-            </>
-          )}
-        >
-          <p className="app-dialog-text">« Enregistrer d’abord » range le CV en cours dans Mes CV avant d’ouvrir celui-ci.</p>
-        </AppDialog>
-      )}
+      {editDialog}
 
       {pendingShare && (
         <AppDialog

@@ -18,12 +18,14 @@ const SECTION_OF = {
 
 /**
  * Checklist « Mon CV est-il prêt ? » en haut de l'éditeur : chaque point manquant ouvre la section
- * concernée. Les points obligatoires sont ceux qui débloquent l'espace Candidatures.
+ * concernée. Le pourcentage est celui des points obligatoires, qui débloquent l'espace Candidatures.
  */
 export function CvChecklist({ cv }) {
   const [open, setOpen] = useState(false)
+  const { percent, complete, total, done: requiredDone, checks } = useMemo(() => getCvCompleteness(cv), [cv])
+  const missing = total - requiredDone
   const items = useMemo(() => {
-    const base = getCvCompleteness(cv).checks.map((check) => ({ ...check, required: true }))
+    const base = checks.map((check) => ({ ...check, required: true }))
     const experiences = cv.experiences || []
     const extra = [
       { id: 'location', label: 'Ville', ok: Boolean(cv.personalInfo?.location?.trim()) },
@@ -32,20 +34,19 @@ export function CvChecklist({ cv }) {
       { id: 'languages', label: 'Au moins une langue', ok: (cv.languages || []).some((item) => item.name?.trim()) }
     ]
     return [...base, ...extra]
-  }, [cv])
+  }, [cv, checks])
   const done = items.filter((item) => item.ok)
   const todo = items.filter((item) => !item.ok)
-  const percent = Math.round((done.length / items.length) * 100)
 
   return (
-    <section className={`cv-checklist${open ? ' is-open' : ''}${todo.length ? '' : ' is-complete'}`} aria-label="Checklist du CV">
+    <section className={`cv-checklist${open ? ' is-open' : ''}${complete ? ' is-complete' : ''}`} aria-label="Checklist du CV">
       <button type="button" className="cv-checklist-head" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
         <span className="cv-checklist-ring" style={{ '--done': percent }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="Avancement du CV">
-          {todo.length ? <b>{done.length}/{items.length}</b> : <Check size={20} strokeWidth={3} aria-hidden="true" />}
+          {!complete ? <b>{percent}%</b> : <Check size={20} strokeWidth={3} aria-hidden="true" />}
         </span>
         <span className="cv-checklist-text">
           <strong>Mon CV est-il prêt ?</strong>
-          <span>{todo.length ? `Il reste ${todo.length} point${todo.length > 1 ? 's' : ''} à compléter` : 'Tout est rempli : votre CV est prêt à être envoyé.'}</span>
+          <span>{missing ? `Il reste ${missing} point${missing > 1 ? 's' : ''} à remplir pour pouvoir postuler` : todo.length ? 'Rempli à 100 % : vous pouvez postuler. Quelques conseils pour l’améliorer.' : 'Tout est rempli : votre CV est prêt à être envoyé.'}</span>
         </span>
         <ChevronDown size={18} aria-hidden="true" />
       </button>

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { useUser } from '@clerk/react'
-import { ChevronsRight, FileText, ListChecks, Loader2, Power, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { ChevronsRight, FileText, ListChecks, Loader2, Mail, PenLine, Power, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { getGmailStatus } from '../../controllers/gmailController'
 import { listMorningReports, saveMorningSettings } from '../../controllers/matinController'
-import { getSavedCv } from '../../controllers/savedCvController'
 import { useAutoSends } from '../../models/autoSendStore'
 import { SEND_STATUS, nextMorning, returnBefore, sendingDay } from '../../models/morningReport'
 import AppDialog from './AppDialog'
+import GmailConnectDialog from './GmailConnectDialog'
+import useEditSavedCv from './useEditSavedCv'
 import '../styles/morning.css'
 
 const MODE_TEXT = { live: 'Il écrit aux recruteurs et joint votre CV', off: 'Il vous envoie les offres, vous postulez', test: 'Un essai : tout arrive chez vous' }
@@ -16,17 +17,24 @@ const dayKey = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Africa/Douala' })
 const isToday = (time) => dayKey.format(time) === dayKey.format(Date.now())
 const spoken = (time) => clock.format(time).replace(/^0/, '').replace(':', ' h ')
 
+// Ce qui la bloque (voir blockedBy) : rien n'est cherché ni envoyé tant que la personne ne l'a pas réglé.
+const PAUSES = {
+  gmail: { title: 'Connectez votre Gmail', text: 'Sans lui, douzCv ne cherche rien et n’envoie rien : vos offres y arrivent et vos messages en partent. Connectez-le, et tout repart.' },
+  noCv: { title: 'Choisissez un CV', text: 'Celui que vous aviez choisi n’existe plus. Choisissez-en un autre, et tout repart.' },
+  cv: { title: 'Votre CV n’est pas terminé', text: 'Remplissez-le à 100 %, ou choisissez-en un autre. Tout repart ensuite.' },
+  refused: { title: 'Gmail refuse d’envoyer', text: 'Connectez-le de nouveau, et cochez bien « Envoyer des e-mails en votre nom ». Tout repart ensuite.' }
+}
+
 /** Ce que l'automatisation fait, ou ce qui la bloque. */
-const stateOf = ({ apply_mode: mode, apply_failures: failures }, gmail) => {
-  if (mode !== 'off' && !gmail.connected) return { label: 'En attente', tone: 'warning', title: 'Il reste une chose : votre Gmail', text: 'Vos messages partent de votre adresse Gmail. Connectez-la, et tout démarre.' }
-  if (mode !== 'off' && failures >= 2) return { label: 'En pause', tone: 'warning', title: 'Gmail a refusé deux messages', text: 'Vérifiez la connexion à Gmail, puis validez de nouveau vos réglages.' }
+const stateOf = ({ apply_mode: mode }, blocked) => {
+  if (blocked) return { label: 'En pause', tone: 'warning', ...PAUSES[blocked] }
   if (mode === 'live') return { label: 'En cours', tone: 'on', title: 'douzCv postule pour vous' }
   if (mode === 'test') return { label: 'Essai en cours', tone: 'trial', title: 'Pour l’instant, c’est un essai', text: 'Les messages arrivent dans votre boîte mail, pas chez les recruteurs.' }
   return { label: 'En cours', tone: 'on', title: 'Vos offres arrivent chaque matin', text: 'À 7 h, dans votre boîte mail et dans la cloche, en haut de l’écran. C’est vous qui postulez.' }
 }
 
 /** Le fil de la journée et les réglages de l'automatisation. */
-function Details({ settings, gmail, cvTitle, place, day, reviews, onClose, onEdit, onStop, onOpen }) {
+function Details({ settings, gmail, blocked, cvTitle, place, day, reviews, onClose, onEdit, onStop, onOpen }) {
   const [report, setReport] = useState(null)
   useEffect(() => {
     listMorningReports(1).then(([last]) => { if (last && isToday(Date.parse(last.created_at))) setReport(last) }, () => {})
@@ -41,7 +49,7 @@ function Details({ settings, gmail, cvTitle, place, day, reviews, onClose, onEdi
     ...(applies ? [
       ['Au maximum', settings.apply_max > 1 ? `${settings.apply_max} messages par jour` : 'Un message par jour'],
       ['Envoyé depuis', gmail.email || 'Gmail pas encore connecté', Boolean(gmail.email)],
-      ['À ne pas oublier', `Ouvrez douzCv avant ${returnBefore()}, sinon il fait une pause`]
+      ...(blocked ? [] : [['À ne pas oublier', `Ouvrez douzCv avant ${returnBefore()}, sinon il fait une pause`]])
     ] : [])
   ]
 
@@ -53,7 +61,7 @@ function Details({ settings, gmail, cvTitle, place, day, reviews, onClose, onEdi
       footer={(
         <>
           <button type="button" className="app-btn morning-stop" onClick={onStop}><Power size={17} aria-hidden="true" /> Arrêter</button>
-          <button type="button" className="app-btn app-btn--yellow" data-autofocus onClick={onEdit}><SlidersHorizontal size={17} aria-hidden="true" /> Modifier</button>
+          {!['gmail', 'refused'].includes(blocked) && <button type="button" className="app-btn app-btn--yellow" data-autofocus onClick={onEdit}><SlidersHorizontal size={17} aria-hidden="true" /> Modifier</button>}
         </>
       )}
     >
@@ -64,7 +72,8 @@ function Details({ settings, gmail, cvTitle, place, day, reviews, onClose, onEdi
       )}
       <h3 className="run-heading">Aujourd’hui</h3>
       <ol className="run-line">
-        {isNight && search}
+        {blocked && <li className="is-failed"><time aria-hidden="true">–</time><p><strong>{PAUSES[blocked].title}</strong> <span>{PAUSES[blocked].text}</span></p><em>En pause</em></li>}
+        {isNight && !blocked && search}
         {report && <li className="is-done"><time translate="no">07:00</time><p><strong>{report.title.replace(/^Ce matin : (.)/, (_, first) => first.toUpperCase())}</strong></p></li>}
         {day.gone.map((send) => (
           <li key={send.id} className={['failed', 'unknown'].includes(send.status) ? 'is-failed' : 'is-done'}>
@@ -78,10 +87,10 @@ function Details({ settings, gmail, cvTitle, place, day, reviews, onClose, onEdi
             <p><strong>{send.offer.title}</strong> <span>{send.offer.company}</span></p><em>{isToday(send.at) ? 'Prévue' : 'Demain'}</em>
           </li>
         ))}
-        {applies && !day.gone.length && !day.planned.length && (
+        {applies && !blocked && !day.gone.length && !day.planned.length && (
           <li><time aria-hidden="true">–</time><p><strong>Aucun message prévu pour l’instant</strong> <span>douzCv écrit seulement si l’offre va avec votre CV et donne l’e-mail du recruteur.</span></p></li>
         )}
-        {!isNight && search}
+        {!isNight && !blocked && search}
       </ol>
       <h3 className="run-heading">Vos réglages</h3>
       <dl className="run-facts">
@@ -93,32 +102,39 @@ function Details({ settings, gmail, cvTitle, place, day, reviews, onClose, onEdi
 
 /**
  * L'automatisation qui tourne : ce qu'elle fait, avec quel CV, où elle en est aujourd'hui, « Détails » et « Arrêter ».
+ * `cv` : le CV envoyé (undefined : en cours de lecture ; null : il n'existe plus). `blocked` : ce qui la met en pause (voir blockedBy).
  * `onChangeCv`, `actions` et `children` : ce que l'onglet « Envoi automatique » y ajoute.
  */
-export default function RunningAutomation({ settings, onChange, onStopped, onEdit, onOpen, onChangeCv, actions, children }) {
+export default function RunningAutomation({ settings, cv, blocked: missing, onChange, onStopped, onEdit, onOpen, onChangeCv, actions, children }) {
   const { user } = useUser()
   const gmail = getGmailStatus(user)
   const { sends, reviews, load } = useAutoSends()
-  const [cvTitle, setCvTitle] = useState('…')
-  const [open, setOpen] = useState('') // '' | 'details' | 'stop'
+  const cvTitle = cv === undefined ? '…' : cv?.title || 'Aucun CV choisi'
+  const [open, setOpen] = useState('') // '' | 'details' | 'stop' | 'gmail'
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const { cv_id: cvId, apply_mode: mode, apply_max: max } = settings
+  const { apply_mode: mode, apply_max: max } = settings
 
   useEffect(() => { load().catch(() => {}) }, [load])
-  useEffect(() => {
-    let cancelled = false
-    ;(cvId ? getSavedCv(cvId) : Promise.resolve(null)).then((cv) => { if (!cancelled) setCvTitle(cv?.title || 'Aucun CV choisi') }, () => {})
-    return () => { cancelled = true }
-  }, [cvId])
 
-  const state = stateOf(settings, gmail)
-  const isWaiting = state.tone === 'warning'
+  const blocked = missing === 'cv' && !cv ? 'noCv' : missing
+  const state = stateOf(settings, blocked)
   const place = [[settings.city, settings.country].filter(Boolean).join(', '), settings.remote ? 'télétravail' : ''].filter(Boolean).join(' et ')
-  const day = sendingDay(sends, settings)
+  const day = { ...sendingDay(sends, settings), ...(blocked && { planned: [] }) } // en pause : rien n'est prévu
   const sent = day.gone.filter((send) => send.status === 'sent').length
   const today = day.planned.filter((send) => isToday(send.at)).length
   const [next] = day.planned
+
+  const { edit: completeCv, dialog: editDialog } = useEditSavedCv(async (id, action) => {
+    setBusy(true)
+    setError('')
+    try {
+      await action()
+    } catch (failure) {
+      setError(failure.message)
+      setBusy(false)
+    }
+  })
 
   const stop = async () => {
     setBusy(true)
@@ -140,9 +156,17 @@ export default function RunningAutomation({ settings, onChange, onStopped, onEdi
         <p className={`morning-status-label is-${state.tone}`}>{state.label}</p>
         <h2 id="run-title">{state.title}</h2>
         {state.text && <p>{state.text}</p>}
+        {blocked === 'noCv' ? (
+          <button type="button" className="app-btn app-btn--yellow run-fix" onClick={onEdit}><FileText size={17} aria-hidden="true" /> Choisir un CV</button>
+        ) : blocked === 'cv' ? (
+          <button type="button" className="app-btn app-btn--yellow run-fix" onClick={() => completeCv(cv)} disabled={busy}>{busy ? <Loader2 size={17} className="spin-animate" aria-hidden="true" /> : <PenLine size={17} aria-hidden="true" />} Compléter ce CV</button>
+        ) : blocked && (
+          <button type="button" className="app-btn app-btn--yellow run-fix" onClick={() => setOpen('gmail')}><Mail size={17} aria-hidden="true" /> Connecter Gmail</button>
+        )}
+        {error && !open && <p className="morning-flash is-error" role="alert"><TriangleAlert size={18} aria-hidden="true" /> <span>{error}</span></p>}
       </div>
 
-      {mode !== 'off' && !isWaiting && (
+      {mode !== 'off' && !blocked && (
         <div className="run-day">
           <p className="run-count"><strong>{sent > 1 ? `${sent} messages envoyés aujourd’hui` : sent ? 'Un message envoyé aujourd’hui' : 'Aucun message envoyé aujourd’hui'}</strong> <span>{`${max} au maximum`}</span></p>
           <div className="run-bar" aria-hidden="true">
@@ -153,7 +177,7 @@ export default function RunningAutomation({ settings, onChange, onStopped, onEdi
       )}
 
       <div className="autopilot-actions run-actions">
-        <button type="button" className={`app-btn ${isWaiting ? 'app-btn--ghost' : 'app-btn--yellow'}`} onClick={() => setOpen('details')}><ListChecks size={18} aria-hidden="true" /> Détails</button>
+        <button type="button" className={`app-btn ${blocked ? 'app-btn--ghost' : 'app-btn--yellow'}`} onClick={() => setOpen('details')}><ListChecks size={18} aria-hidden="true" /> Détails</button>
         <button type="button" className="app-btn morning-stop" onClick={() => setOpen('stop')}><Power size={17} aria-hidden="true" /> Arrêter</button>
         {actions}
       </div>
@@ -167,11 +191,13 @@ export default function RunningAutomation({ settings, onChange, onStopped, onEdi
 
       {open === 'details' && (
         <Details
-          settings={settings} gmail={gmail} cvTitle={cvTitle} place={place} day={day} reviews={reviews.length}
+          settings={settings} gmail={gmail} blocked={blocked} cvTitle={cvTitle} place={place} day={day} reviews={reviews.length}
           onClose={() => setOpen('')} onStop={() => setOpen('stop')}
           onEdit={() => { setOpen(''); onEdit() }} onOpen={() => { setOpen(''); onOpen?.() }}
         />
       )}
+      {open === 'gmail' && <GmailConnectDialog returnPath="/candidatures?onglet=matin" onClose={() => setOpen('')} />}
+      {editDialog}
       {open === 'stop' && (
         <AppDialog
           title="Tout arrêter ?"

@@ -1,10 +1,14 @@
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { useUser } from '@clerk/react'
 import { BriefcaseBusiness, ClipboardList, Loader2, Mail, Search, Send } from 'lucide-react'
 import { useAutoSends } from '../../models/autoSendStore'
+import { blockedBy } from '../../models/morningReport'
 import { useCVStore } from '../../models/cvStore'
 import { clearApplicationCvInCloud, getSavedCv, listSavedCvs, setApplicationCvInCloud } from '../../controllers/savedCvController'
-import { getMorningSettings } from '../../controllers/matinController'
+import { getAutomation } from '../../controllers/autoCvController'
+import { getCvCompleteness } from '../../controllers/cvCompletenessController'
+import { getGmailStatus } from '../../controllers/gmailController'
 import AutopilotCard from '../components/AutopilotCard'
 import CandidatureLock from '../components/CandidatureLock'
 import JobOffersBoard from '../components/JobOffersBoard'
@@ -12,6 +16,7 @@ import ApplicationsTracker from '../components/ApplicationsTracker'
 import EmailComposer from '../components/EmailComposer'
 import EmailHistory from '../components/EmailHistory'
 import DirectEmailDialog from '../components/DirectEmailDialog'
+import GmailConnectDialog from '../components/GmailConnectDialog'
 import MorningReport from '../components/MorningReport'
 import '../styles/applications-space.css'
 
@@ -20,6 +25,9 @@ export default function Applications() {
     applications, addApplication, updateApplication, removeApplication,
     applicationCv, setApplicationCv, clearApplicationCv
   } = useCVStore()
+  const { user } = useUser()
+  const userId = user?.id
+  const isGmailReady = getGmailStatus(user).connected
   // Lien des rapports et de la cloche : /candidatures?onglet=matin
   const location = useLocation()
   const [view, setView] = useState('offers') // 'offers' | 'tracking' | 'emails' | 'morning'
@@ -36,6 +44,9 @@ export default function Applications() {
   // ou { application: null, draft } (envoi direct, après les questions)
   const [composer, setComposer] = useState(null)
   const [isDirectOpen, setIsDirectOpen] = useState(false)
+  // Écrire à un recruteur demande un Gmail connecté : on le dit avant que la personne ne remplisse quoi que ce soit.
+  const [isConnectOpen, setIsConnectOpen] = useState(false)
+  const withGmail = (action) => (...args) => (isGmailReady ? action(...args) : setIsConnectOpen(true))
   const [historyVersion, setHistoryVersion] = useState(0)
 
   const loadSavedCvs = useCallback(async () => {
@@ -50,9 +61,21 @@ export default function Applications() {
 
   const loadMorningSettings = useCallback(() => {
     setMorningError('')
-    getMorningSettings().then(setMorningSettings, (error) => setMorningError(error.message))
-  }, [])
+    if (userId) getAutomation(userId).then(setMorningSettings, (error) => setMorningError(error.message))
+  }, [userId])
   useEffect(loadMorningSettings, [loadMorningSettings])
+  // CV de l'envoi automatique (undefined : en cours de lecture ; null : supprimé) et ce qui met l'envoi en pause.
+  const [automationCv, setAutomationCv] = useState(undefined)
+  const automationCvId = morningSettings?.cv_id
+  useEffect(() => {
+    let cancelled = false
+    setAutomationCv(undefined)
+    ;(automationCvId ? getSavedCv(automationCvId) : Promise.resolve(null)).then((cv) => { if (!cancelled) setAutomationCv(cv) }, () => {})
+    return () => { cancelled = true }
+  }, [automationCvId])
+  const blocked = morningSettings?.enabled
+    ? blockedBy(morningSettings, { isGmailReady, isCvReady: automationCv === undefined ? undefined : Boolean(automationCv) && getCvCompleteness(automationCv.cv).complete })
+    : ''
 
   useEffect(() => {
     if (!applicationCv) loadSavedCvs()
@@ -96,10 +119,11 @@ export default function Applications() {
   }
 
   // ✉ : la fenêtre d'envoi s'ouvre, déjà remplie pour cette offre (elle est suivie au passage).
-  const emailRecruiter = (jobOrApplication) => {
+  const emailRecruiter = withGmail((jobOrApplication) => {
     const application = jobOrApplication.contactEmails ? trackOffer(jobOrApplication) : jobOrApplication
     setComposer({ application })
-  }
+  })
+  const writeDirect = withGmail(() => setIsDirectOpen(true))
 
   const handleSent = (application, sentTo = []) => {
     if (application && application.status === 'interested') {
@@ -153,7 +177,7 @@ export default function Applications() {
 
   const tabs = [
     { id: 'offers', label: 'Offres', icon: Search },
-    { id: 'morning', label: <>Envoi auto<span className="hide-on-mobile">matique</span></>, count: reviews, icon: Send, isOn: morningSettings?.enabled && !reviews },
+    { id: 'morning', label: <>Envoi auto<span className="hide-on-mobile">matique</span></>, count: reviews, icon: Send, isOn: morningSettings?.enabled && !reviews && !blocked },
     { id: 'tracking', label: <>Suivi<span className="hide-on-mobile"> de mes candidatures</span></>, count: applications.length, icon: ClipboardList },
     { id: 'emails', label: 'E-mails', icon: Mail }
   ]
@@ -190,7 +214,7 @@ export default function Applications() {
         ))}
       </div>
 
-      {view === 'offers' && <AutopilotCard settings={morningSettings} onChange={setMorningSettings} onOpen={() => openMorning(false)} onEdit={() => openMorning(true)} onDirect={() => setIsDirectOpen(true)} />}
+      {view === 'offers' && <AutopilotCard settings={morningSettings} cv={automationCv} blocked={blocked} onChange={setMorningSettings} onOpen={() => openMorning(false)} onEdit={() => openMorning(true)} onDirect={writeDirect} />}
       {view === 'offers' && (
         <JobOffersBoard
           applications={applications}
@@ -200,7 +224,7 @@ export default function Applications() {
         />
       )}
       {view === 'morning' && (morningSettings ? (
-        <MorningReport settings={morningSettings} defaultCvId={applicationCv.cvId} startOnForm={isEditingMorning} onChange={setMorningSettings} />
+        <MorningReport settings={morningSettings} automationCv={automationCv} blockedByAccount={blocked} defaultCvId={applicationCv.cvId} startOnForm={isEditingMorning} onChange={setMorningSettings} />
       ) : morningError ? (
         <p className="mycv-error" role="alert">{morningError} <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={loadMorningSettings}>Réessayer</button></p>
       ) : (
@@ -210,11 +234,12 @@ export default function Applications() {
       {view === 'emails' && (
         <EmailHistory
           version={historyVersion}
-          onCompose={() => setComposer({ application: null })}
-          onDirect={() => setIsDirectOpen(true)}
+          onCompose={withGmail(() => setComposer({ application: null }))}
+          onDirect={writeDirect}
         />
       )}
 
+      {isConnectOpen && <GmailConnectDialog reason="Pour écrire à un recruteur, connectez d’abord votre Gmail." returnPath="/candidatures" onClose={() => setIsConnectOpen(false)} />}
       {isDirectOpen && (
         <DirectEmailDialog
           savedCv={applicationSavedCv}

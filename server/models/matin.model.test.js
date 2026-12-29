@@ -55,13 +55,13 @@ test('IA en panne : tri par mots-clés, signalé dans le rapport', async () => {
   const result = await rankForReport({ cv, offers: [job('a'), job('b', { title: 'Maçon' })], generate: async () => { throw new Error('quota') } })
   assert.equal(result.ai, false)
   assert.deepEqual(result.offers.map((offer) => offer.id), ['a'])
-  const report = buildReport({ settings, cv, ...result, sites: 14, appUrl: 'https://x' })
+  const report = buildReport({ settings, ...result, sites: 14, appUrl: 'https://x' })
   assert.match(report.body, /IA était indisponible/)
   assert.doesNotMatch(report.body, /\/100/)
 })
 
-test('rapports : jour vide, sites en panne, tout en panne, CV supprimé', () => {
-  const base = { settings, cv: {}, sites: 14, appUrl: 'https://x' }
+test('rapports : jour vide, sites en panne, tout en panne', () => {
+  const base = { settings, sites: 14, appUrl: 'https://x' }
   const vide = buildReport({ ...base, open: 214, failed: ['MediaCongo'] })
   assert.equal(vide.title, 'Rien de nouveau pour vous aujourd’hui')
   assert.match(vide.body, /13 sites lus et 214 annonces ouvertes.*Douala et télétravail/s)
@@ -72,19 +72,18 @@ test('rapports : jour vide, sites en panne, tout en panne, CV supprimé', () => 
   const panne = buildReport({ ...base, failed: Array(14).fill('fne') })
   assert.match(panne.title, /n’ont pas répondu/)
   assert.doesNotMatch(panne.body, /aucune nouvelle offre/)
-  assert.match(buildReport({ ...base, cv: undefined }).title, /Choisissez un CV/)
   assert.equal(buildReport({ ...base, offers: [job('a', { score: 90 })] }).title, 'Ce matin : une offre pour vous')
 })
 
 test('pas de candidature ce matin : le rapport dit pourquoi, offre par offre', () => {
   const offers = [job('a', { plan: 'mail' }), job('b', { plan: 'mail' }), job('c', { plan: 'score' })]
-  const { body } = buildReport({ settings, cv: {}, offers, sites: 14, appUrl: 'https://x', apply: { mode: 'live', planned: [], review: [], sent: [], pause: '' } })
+  const { body } = buildReport({ settings, offers, sites: 14, appUrl: 'https://x', apply: { mode: 'live', planned: [], review: [], sent: [], pause: '' } })
   assert.match(body, /2 ne donnent pas l’e-mail du recruteur ; 1 est un peu loin de votre CV/)
 })
 
 test('e-mail mis en page : textes des annonces échappés, offre prévue signalée, pays voisins à part, boutons', () => {
   const offers = [job('a', { score: 91, title: 'Chef <script>alert(1)</script>', reason: '<b>même métier</b>', plan: 'auto', near: true, source: 'MinaJobs' }), job('b', { score: 70, plan: 'place', near: false, publishedAt: '2026-12-25' })]
-  const report = buildReport({ settings, cv: {}, offers, sites: 14, failed: ['FNE'], appUrl: 'https://x' })
+  const report = buildReport({ settings, offers, sites: 14, failed: ['FNE'], appUrl: 'https://x' })
   const html = reportHtml({ report, offers, mode: 'live', stats: { read: 13, sites: 14, open: 214 }, today, appUrl: 'https://x' })
   assert.doesNotMatch(html, /<script>|<b>même/)
   assert.match(html, /Nous postulons pour vous aujourd’hui.*Chef &lt;script&gt;/s)

@@ -308,12 +308,6 @@ body:has(.cv-lock-page) { background: #fff; }
 .cv-lock-text h2 { margin: 0; color: var(--m-ink); font-size: 19px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
 .cv-lock-text p { margin: 3px 0 0; color: var(--m-ink-soft); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
 .cv-lock-ready { display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; padding: 4px 12px; border-radius: 999px; color: #14532D; background: #DCFCE7; font-size: 13.5px; font-weight: 700; }
-.cv-lock-level { height: 8px; margin-top: 14px; overflow: hidden; border-radius: 999px; background: #ECECE9; }
-.cv-lock-level span { display: block; height: 100%; border-radius: inherit; background: var(--m-yellow); }
-.cv-lock-text .cv-lock-missing { margin-top: 10px; }
-.cv-lock-missing strong { color: var(--m-ink); }
-.cv-lock-text ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
-.cv-lock-text li { padding: 4px 11px; border-radius: 999px; color: #7A5200; background: #FFF3C4; font-size: 13.5px; font-weight: 600; line-height: 1.4; }
 .cv-lock-card .app-btn { min-height: 50px; margin: 18px 20px 20px; font-size: 15.5px; }
 /* Aucun CV, chargement, erreur : sur toute la largeur. */
 .cv-lock-empty, .cv-lock-error { grid-column: 1 / -1; }

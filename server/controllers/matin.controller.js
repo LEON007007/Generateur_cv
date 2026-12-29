@@ -1,27 +1,31 @@
 import { randomUUID } from 'node:crypto';
 import { createClerkClient } from '@clerk/backend';
+import { getCvCompleteness, requireCompleteCv } from '../../douzcv-react/src/controllers/cvCompletenessController.js';
 import { documentName } from '../../douzcv-react/src/models/documentName.js';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
 import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
 import { clearUserData } from '../models/admin.model.js';
 import { createSupabaseAdmin } from '../models/adminData.model.js';
 import { generateText } from '../models/gemini.model.js';
-import { getGoogleSender, sendGmailMessage } from '../models/gmail.model.js';
+import { getGoogleSender, getReadySender, NEEDS_GMAIL, sendGmailMessage } from '../models/gmail.model.js';
 import { cleanInactive } from '../models/inactifs.model.js';
 import { collectOffers } from '../models/jobOffer.model.js';
 import { buildMimeMessage } from '../models/mimeMessage.model.js';
 import { selectToApply, writeApplication } from '../models/candidature.model.js';
 import { pushTo } from '../models/push.model.js';
-import { applyPause, buildReport, dayBefore, morningPush, pickOffers, rankForReport, reportHtml, SEEN_DAYS, selectOffers } from '../models/matin.model.js';
+import { applyPause, buildReport, dayBefore, morningPush, PAUSES, pickOffers, rankForReport, reportHtml, SEEN_DAYS, selectOffers } from '../models/matin.model.js';
 import { SITE_URL } from '../config/site.js';
 
 const TOKEN_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const BATCH = 4;
+// À partir de 2 refus de Gmail, envoi_claim (base) n'envoie plus rien.
+const STOPPED = 2;
 // Marge avant la limite de Vercel (300 s) : les personnes restantes sont servies au passage suivant, 5 minutes après.
 const WORK_BUDGET_MS = 200 * 1000;
 // Exemple à l'écran : chaque demande lit les sites et appelle l'IA.
 const PREVIEW_RATE = { limit: 15, windowMs: 60 * 60 * 1000 };
 const REVIEW_RATE = { limit: 20, windowMs: 60 * 60 * 1000 };
+const GMAIL_RATE = { limit: 60, windowMs: 60 * 60 * 1000 };
 // Candidatures à valider préparées par matin : chacune demande un message à l'IA.
 const MAX_REVIEW = 3;
 const REVIEW_HOURS = 48;
@@ -56,21 +60,32 @@ async function pastApplications(db, userId, mode) {
 
 const forReport = ({ id, title, company, city, country, url, source, score, near, plan, reason, publishedAt }) => ({ id, title, company, city, country, url, source, score, near, plan, reason, publishedAt });
 
-/** Prépare le rapport d'une personne et ses candidatures du jour, sans rien envoyer ni enregistrer. */
-async function prepareReport(db, settings, collected, today) {
+/** CV choisi pour l'envoi automatique : { content, updated_at }, ou undefined s'il n'existe plus. */
+async function chosenCv(db, settings) {
+  return settings.cv_id ? (await db.rows('cvs', `select=content,updated_at&id=${eq(settings.cv_id)}&user_id=${eq(settings.user_id)}`))[0] : undefined;
+}
+
+/** CV choisi, pour une demande faite à l'écran : absent ou inachevé, la demande est refusée. */
+async function requireChosenCv(db, settings) {
+  const saved = await chosenCv(db, settings);
+  if (!saved) throw httpError(400, 'Choisissez d’abord un CV, puis enregistrez.');
+  if (!getCvCompleteness(saved.content).complete) throw httpError(409, 'Votre CV n’est pas rempli à 100 %. Terminez-le dans l’éditeur, puis réessayez.');
+  return saved;
+}
+
+/** Prépare le rapport d'une personne et ses candidatures du jour, sans rien envoyer ni enregistrer. `saved` : son CV, complet. */
+async function prepareReport(db, settings, { content: cv, updated_at: cvUpdatedAt }, collected, today) {
   const mine = `user_id=${eq(settings.user_id)}`;
   const mode = settings.apply_mode;
-  const [cvRows, past, sent, done] = await Promise.all([
-    settings.cv_id ? db.rows('cvs', `select=content,updated_at&id=${eq(settings.cv_id)}&${mine}`) : [],
+  const [past, sent, done] = await Promise.all([
     db.rows('auto_reports', `select=offers&${mine}&day=gte.${dayBefore(today, SEEN_DAYS)}&day=lt.${today}`),
     mode === 'off' ? [] : db.rows('auto_sends', `select=offer&${mine}&mode=${eq(mode)}&status=eq.sent&sent_at=gte.${dayBefore(today)}T06:00:00Z&order=sent_at`),
     mode === 'off' ? {} : pastApplications(db, settings.user_id, mode)
   ]);
-  const cv = cvRows[0]?.content;
   const seen = new Set(past.flatMap((report) => report.offers.map((offer) => offer.id)));
   const open = selectOffers({ offers: collected.jobs, settings, today });
-  const { offers: ranked, ai } = cv ? await rankForReport({ cv, offers: open, generate }) : { offers: [], ai: true };
-  const pause = mode === 'off' || !cv ? '' : applyPause(settings, cvRows[0].updated_at);
+  const { offers: ranked, ai } = await rankForReport({ cv, offers: open, generate });
+  const pause = mode === 'off' ? '' : applyPause(settings, cvUpdatedAt);
   // Sans note de l'IA, pas de candidature : le tri par mots-clés n'est pas assez sûr.
   const canApply = mode !== 'off' && !pause && ai;
   const planned = canApply ? selectToApply(ranked, { ...done, max: settings.apply_max }) : [];
@@ -78,21 +93,46 @@ async function prepareReport(db, settings, collected, today) {
   const offers = pickOffers({ ranked, seen, planned, review, ...done, canApply });
   const apply = { mode, pause, planned, review, sent: sent.map((row) => row.offer) };
   const { sites, failed } = collected;
-  const report = { ...buildReport({ settings, cv, offers, open: open.length, matching: ranked.length, ai, sites, failed, appUrl: SITE_URL, apply }), offers: offers.map(forReport) };
+  const report = { ...buildReport({ settings, offers, open: open.length, matching: ranked.length, ai, sites, failed, appUrl: SITE_URL, apply }), offers: offers.map(forReport) };
   return {
     report,
     html: reportHtml({ report, offers, sent: apply.sent, mode, pause, stats: { read: sites - failed.length, sites, open: open.length }, today, appUrl: SITE_URL }),
     planned,
     review,
-    push: morningPush({ offers, review, applying: mode !== 'off' && Boolean(cv), pause, settings }),
-    cv
+    push: morningPush({ offers, review, applying: mode !== 'off', pause, settings })
   };
 }
 
 /** Envoie le rapport du Gmail de la personne vers elle-même. */
-async function emailReport(userId, report, html) {
-  const sender = await getGoogleSender(userId);
+async function emailReport(sender, report, html) {
   await sendGmailMessage(sender.token, buildMimeMessage({ from: sender.email, fromName: 'douzCv', to: sender.email, subject: report.title, text: report.body, html }));
+}
+
+const pushSafely = (db, userId, push) => pushTo(db, [userId], { url: '/candidatures?onglet=matin', ...push, tag: 'matin' })
+  .catch((error) => console.warn('[matin] Notification non envoyée :', error.message));
+
+/** Gmail refuse à coup sûr : plus rien ne part tant que la personne ne l'a pas connecté de nouveau. Elle est prévenue tout de suite. */
+async function stopForGmail(db, userId) {
+  await db.update('auto_settings', `user_id=${eq(userId)}`, { apply_failures: STOPPED });
+  await pushSafely(db, userId, { title: PAUSES.gmail.title, body: PAUSES.gmail.push });
+}
+
+/** Il manque une condition : rien n'est cherché ni envoyé, et le rapport du jour dit quoi faire. Téléphone et e-mail : le premier matin seulement. */
+async function reportPause(db, row, kind, sender) {
+  const { title, body, push } = PAUSES[kind];
+  const target = `id=${eq(row.id)}`;
+  const [yesterday] = await db.rows('auto_reports', `select=title&user_id=${eq(row.user_id)}&day=eq.${dayBefore(row.day)}`);
+  const isNew = yesterday?.title !== title;
+  await db.update('auto_reports', target, { title, body, offers: [], email_status: 'sending' });
+  let emailStatus = 'none';
+  if (kind === 'gmail') {
+    await db.update('auto_settings', `user_id=${eq(row.user_id)}`, { apply_failures: STOPPED });
+    emailStatus = 'failed';
+  } else if (isNew) {
+    emailStatus = await emailReport(sender, { title, body: `${body}\n\n${SITE_URL}/candidatures?onglet=matin` }).then(() => 'sent', () => 'failed');
+  }
+  await db.update('auto_reports', target, { status: 'done', email_status: emailStatus });
+  if (isNew) await pushSafely(db, row.user_id, { title, body: push });
 }
 
 /** Sert une personne réservée par matin_claim. L'e-mail est marqué « sending » avant l'envoi : jamais deux fois. */
@@ -102,7 +142,17 @@ async function serve(db, row, collected) {
 
   const [settings] = await db.rows('auto_settings', `select=*&user_id=${eq(row.user_id)}&enabled=is.true`);
   if (!settings) return db.remove('auto_reports', target); // arrêté entre-temps
-  const { report, planned, review, html, push, cv } = await prepareReport(db, settings, collected, row.day);
+  // Conditions d'abord : sans CV complet ni Gmail connecté, on ne cherche rien et on ne prépare rien.
+  const [saved, sender] = await Promise.all([chosenCv(db, settings), getReadySender(row.user_id).catch((error) => error)]);
+  const missing = NEEDS_GMAIL.has(sender.code) ? 'gmail' : !saved ? 'noCv' : !getCvCompleteness(saved.content).complete ? 'cv' : '';
+  if (missing) return reportPause(db, row, missing, sender);
+  // Gmail répond de nouveau : la pause due à ses refus est levée. (Une panne passagère laisse tout en l'état.)
+  if (sender.token && settings.apply_failures) {
+    await db.update('auto_settings', `user_id=${eq(row.user_id)}`, { apply_failures: 0 });
+    settings.apply_failures = 0;
+  }
+  const cv = saved.content;
+  const { report, planned, review, html, push } = await prepareReport(db, settings, saved, collected, row.day);
   const sendRow = ({ to, ...offer }, status, { subject = '', body = '' } = {}) => ({
     user_id: row.user_id, mode: settings.apply_mode, offer_id: offer.id, url: offer.url, to_email: to, score: offer.score, status, subject, body,
     offer: { ...forReport(offer), description: String(offer.description || '').slice(0, 4000), publishedAt: offer.publishedAt }
@@ -116,16 +166,20 @@ async function serve(db, row, collected) {
   await db.update('auto_reports', target, { ...report, email_status: 'sending' });
   let emailStatus = 'sent';
   let body = report.body;
+  let isStopped = false;
   try {
-    await emailReport(row.user_id, report, html);
+    if (!sender.token) throw sender;
+    await emailReport(sender, report, html);
   } catch (error) {
     emailStatus = 'failed';
     console.warn('[matin] E-mail non envoyé :', error.code || error.message);
     body += '\n\nCe rapport n’a pas pu partir par e-mail : vérifiez la connexion à Gmail dans vos Paramètres.';
+    isStopped = NEEDS_GMAIL.has(error.code);
   }
   await db.update('auto_reports', target, { status: 'done', email_status: emailStatus, body });
   // Le rapport est déjà enregistré : un téléphone injoignable ne le fait pas recommencer.
-  if (push) await pushTo(db, [row.user_id], { ...push, tag: 'matin' }).catch((error) => console.warn('[matin] Notification non envoyée :', error.message));
+  if (isStopped) await stopForGmail(db, row.user_id);
+  else if (push) await pushSafely(db, row.user_id, push);
 }
 
 async function runMorning(db) {
@@ -148,7 +202,7 @@ async function runMorning(db) {
   return { served, failed };
 }
 
-const CLEAR_REFUSAL = new Set(['GMAIL_NOT_CONNECTED', 'GMAIL_SCOPE_MISSING', 'GMAIL_QUOTA', 'INVALID_RECIPIENT', 'PAYLOAD_TOO_LARGE']);
+const CLEAR_REFUSAL = new Set(['GMAIL_NOT_CONNECTED', 'GMAIL_SCOPE_MISSING', 'GMAIL_QUOTA', 'INVALID_RECIPIENT', 'PAYLOAD_TOO_LARGE', 'CV_INCOMPLETE']);
 
 /**
  * Envoie une candidature réservée (statut « sending ») par envoi_claim ou par le clic de la personne. En essai, l'e-mail arrive à la personne.
@@ -174,6 +228,7 @@ async function sendOne(db, row) {
     const [settings] = await db.rows('auto_settings', `select=cv_id&${mine}`);
     const [saved] = await db.rows('cvs', `select=content&id=${eq(settings.cv_id)}&${mine}`);
     const cv = saved.content;
+    requireCompleteCv(cv);
     const [pdf, account] = await Promise.all([db.file('auto-cv', `${row.user_id}/cv.pdf`), getGoogleSender(row.user_id)]);
     if (pdf.toString('latin1', 0, 4) !== '%PDF') throw new Error('PDF du CV illisible.');
     sender = account;
@@ -205,7 +260,7 @@ async function sendOne(db, row) {
   return test ? null : recordApplication(db, row, message, sentAt, manual[0]?.id).catch((error) => console.warn('[candidature] Historique non enregistré :', error.message));
 }
 
-/** Échec : jamais relancé tout seul. Deux refus de Gmail de suite mettent les envois en pause (envoi_claim). */
+/** Échec : jamais relancé tout seul. Gmail déconnecté, ou deux refus de suite, mettent les envois en pause (envoi_claim). */
 async function refuse(db, row, error, message = {}) {
   const uncertain = error.code === 'GMAIL_UNAVAILABLE';
   await db.update('auto_sends', `id=${eq(row.id)}`, {
@@ -216,7 +271,7 @@ async function refuse(db, row, error, message = {}) {
   });
   if (/^GMAIL_/.test(error.code || '')) {
     const [settings] = await db.rows('auto_settings', `select=apply_failures&user_id=${eq(row.user_id)}`);
-    await db.update('auto_settings', `user_id=${eq(row.user_id)}`, { apply_failures: (settings?.apply_failures || 0) + 1 });
+    await db.update('auto_settings', `user_id=${eq(row.user_id)}`, { apply_failures: NEEDS_GMAIL.has(error.code) ? STOPPED : (settings?.apply_failures || 0) + 1 });
   }
 }
 
@@ -274,10 +329,10 @@ const SAMPLE_OFFER = {
 
 /** Essai demandé à l'écran : une vraie candidature, envoyée tout de suite à la personne et jamais à un recruteur. */
 async function sendTrial(db, settings) {
-  const cv = settings.cv_id && (await db.rows('cvs', `select=content&id=${eq(settings.cv_id)}&user_id=${eq(settings.user_id)}`))[0]?.content;
-  if (!cv) throw httpError(400, 'Choisissez d’abord un CV, puis enregistrez.');
-  const { planned } = await prepareReport(db, settings, await collectOffers(), new Date().toISOString().slice(0, 10));
-  const { to, ...offer } = planned[0] || { ...SAMPLE_OFFER, title: cv.personalInfo?.title || SAMPLE_OFFER.title, to: 'recruteur@example.com' };
+  const saved = await requireChosenCv(db, settings);
+  await getReadySender(settings.user_id);
+  const { planned } = await prepareReport(db, settings, saved, await collectOffers(), new Date().toISOString().slice(0, 10));
+  const { to, ...offer } = planned[0] || { ...SAMPLE_OFFER, title: saved.content.personalInfo?.title || SAMPLE_OFFER.title, to: 'recruteur@example.com' };
   const row = {
     id: randomUUID(), user_id: settings.user_id, mode: 'test', offer_id: `essai-${randomUUID()}`, url: offer.url, to_email: to, score: offer.score,
     offer: { ...forReport(offer), description: String(offer.description || '').slice(0, 4000) }, status: 'sending', sent_at: new Date().toISOString()
@@ -296,9 +351,12 @@ async function runSends(db) {
   while (Date.now() - startedAt < WORK_BUDGET_MS) {
     const rows = await db.rpc('envoi_claim', { p_limit: BATCH });
     if (!rows.length) break;
-    for (const result of await Promise.allSettled(rows.map((row) => sendOne(db, row)))) {
-      if (result.status === 'fulfilled') sent += 1;
-      else { failed += 1; console.error('[candidature] Envoi en échec :', result.reason?.code || result.reason?.message); }
+    const results = await Promise.allSettled(rows.map((row) => sendOne(db, row)));
+    for (const [index, { status, reason }] of results.entries()) {
+      if (status === 'fulfilled') { sent += 1; continue; }
+      failed += 1;
+      console.error('[candidature] Envoi en échec :', reason?.code || reason?.message);
+      if (NEEDS_GMAIL.has(reason?.code)) await stopForGmail(db, rows[index].user_id);
     }
   }
   return { sent, failed };
@@ -314,6 +372,7 @@ const RUNS = { report: runMorning, send: runSends, clean: runCleaning };
 // POST /api/matin
 //  - { token } : passage de 7 h, envoi de l'heure ou comptes inactifs, appelé par le minuteur Supabase (jeton à usage unique, valable 10 minutes) ;
 //  - personne connectée : exemple de son rapport et d'un message de candidature à l'écran, rien n'est envoyé ;
+//    { action: 'gmail' } : dit si son Gmail peut vraiment envoyer (demandé avant de démarrer l'envoi automatique) ;
 //    { action: 'trial' } : une candidature d'essai, envoyée à elle-même ;
 //    { action: 'validate', id, subject, body } : envoie une candidature à valider.
 export default async function matinController(req, res) {
@@ -339,6 +398,11 @@ export default async function matinController(req, res) {
 
     const userId = await getClerkUserId(req);
     if (!userId) return res.status(401).json({ error: 'Connectez-vous pour voir un exemple de rapport.' });
+    if (req.body?.action === 'gmail') {
+      if (enforceRateLimit(req, res, `matin-gmail:${userId}`, GMAIL_RATE)) return;
+      const { email } = await getReadySender(userId);
+      return res.status(200).json({ email });
+    }
     const db = database();
     const [settings] = await db.rows('auto_settings', `select=*&user_id=${eq(userId)}`);
     if (!settings) return res.status(403).json({ error: 'Le rapport du matin n’est pas encore ouvert à votre compte.' });
@@ -348,12 +412,13 @@ export default async function matinController(req, res) {
     }
     if (enforceRateLimit(req, res, `matin:${userId}`, PREVIEW_RATE)) return;
     if (req.body?.action === 'trial') return res.status(200).json(await sendTrial(db, settings));
-    const { report, planned, review, cv } = await prepareReport(db, settings, await collectOffers(), new Date().toISOString().slice(0, 10));
+    const saved = await requireChosenCv(db, settings);
+    const { report, planned, review } = await prepareReport(db, settings, saved, await collectOffers(), new Date().toISOString().slice(0, 10));
     const [first] = [...planned, ...review];
-    const message = first ? { to: first.to, ...(await writeApplication({ cv, offer: first, generate })) } : null;
+    const message = first ? { to: first.to, ...(await writeApplication({ cv: saved.content, offer: first, generate })) } : null;
     return res.status(200).json({ ...report, message });
   } catch (error) {
     const { status, message } = publicError(error, `${req.body?.action === 'validate' ? 'L’envoi n’a pas abouti' : 'Le rapport n’a pas pu être préparé'}. Réessayez dans un instant.`);
-    return res.status(status).json({ error: message });
+    return res.status(status).json({ error: message, ...(NEEDS_GMAIL.has(error?.code) && { code: error.code }) });
   }
 }

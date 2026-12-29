@@ -3,11 +3,11 @@ import { ArrowRight, CheckCircle2, PenLine } from 'lucide-react'
 import RunningAutomation from './RunningAutomation'
 import '../styles/morning.css'
 
-/** En tête de l'espace Candidatures : l'automatisation qui tourne ou l'invitation à la lancer, puis l'envoi direct. `settings` : null pendant le chargement. */
-export default function AutopilotCard({ settings, onChange, onOpen, onEdit, onDirect }) {
+/** En tête de l'espace Candidatures : l'automatisation qui tourne ou l'invitation à la lancer, puis l'envoi direct. `settings` : null pendant le chargement. `cv` et `blocked` : voir RunningAutomation. */
+export default function AutopilotCard({ settings, cv, blocked, onChange, onOpen, onEdit, onDirect }) {
   const [isStopped, setIsStopped] = useState(false)
   const direct = <button type="button" className="app-btn app-btn--primary" onClick={onDirect}><PenLine size={18} aria-hidden="true" /> Écrire à une entreprise</button>
-  if (settings?.enabled) return <RunningAutomation settings={settings} onChange={onChange} onStopped={() => setIsStopped(true)} onEdit={onEdit} onOpen={onOpen} actions={direct} />
+  if (settings?.enabled) return <RunningAutomation settings={settings} cv={cv} blocked={blocked} onChange={onChange} onStopped={() => setIsStopped(true)} onEdit={onEdit} onOpen={onOpen} actions={direct} />
   return (
     <section className="autopilot" aria-labelledby="autopilot-title">
       <div>

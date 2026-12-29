@@ -78,8 +78,8 @@
 .morning-status h2 { margin: 12px 0 0; color: var(--m-ink); font-size: 22px; font-weight: 800; line-height: 1.25; text-wrap: balance; }
 .morning-status > p:not(.morning-status-label) { margin: 5px 0 0; color: var(--m-ink-soft); font-size: 15.5px; line-height: 1.5; }
 /* Messages : fond blanc, la couleur est sur l'icône. Toutes les icônes ont la taille de la flèche du CV (36 px). */
-.morning-cv, .morning-notice, .morning-alert, .morning-flash { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--m-line); border-radius: 14px; color: var(--m-ink); background: #fff; }
-.morning-arrow, .morning-notice > svg, .morning-alert > svg, .morning-flash > svg, .morning-mode > svg { box-sizing: border-box; flex: none; width: 36px; height: 36px; padding: 8px; border-radius: 50%; color: var(--m-ink); background: var(--m-yellow); }
+.morning-cv, .morning-notice, .morning-flash { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--m-line); border-radius: 14px; color: var(--m-ink); background: #fff; }
+.morning-arrow, .morning-notice > svg, .morning-flash > svg, .morning-mode > svg { box-sizing: border-box; flex: none; width: 36px; height: 36px; padding: 8px; border-radius: 50%; color: var(--m-ink); background: var(--m-yellow); }
 .morning-arrow, .morning-notice.is-green > svg, .morning-flash > svg { color: #15803D; background: #BBF7D0; }
 .morning-notice > svg { color: #9A3412; background: #FED7AA; }
 .morning-flash.is-error > svg { color: #B42318; background: #FBD0CB; }
@@ -99,7 +99,6 @@
 .morning-notice p { flex: 1 1 0; min-width: 0; margin: 0; font-size: 15px; font-weight: 500; line-height: 1.45; }
 .morning-notice p strong { font-weight: 800; }
 .morning-status-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.morning-alert p { flex: 1; margin: 0; font-size: 15px; line-height: 1.45; }
 .morning-flash { position: relative; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
 .morning-kicker, .morning-note { margin: 4px 0 0; color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.5; }
 .morning-text { margin: 0; color: var(--m-ink); font-size: 15.5px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
@@ -127,12 +126,7 @@
 .morning-mode.is-active { border-color: #E3C230; background: #FFFBEA; }
 .is-active .morning-mode-check { border-color: var(--m-yellow); color: var(--m-ink); background: var(--m-yellow); }
 .morning-mode:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--m-yellow); }
-.morning-mode.is-locked { background: #F8F7F3; cursor: not-allowed; }
-.is-locked strong { color: var(--m-ink-soft); }
-.morning-mode.is-locked > svg { color: var(--m-ink-soft); background: #E6E4DD; }
-.morning-mode-text > .morning-lock { display: flex; gap: 6px; margin-top: 4px; color: #9A3412; font-weight: 600; }
-.morning-lock svg { flex: none; margin-top: 3px; }
-@media (hover: hover) and (pointer: fine) { .morning-mode:not(.is-locked):hover { background: #FFFBEA; } }
+@media (hover: hover) and (pointer: fine) { .morning-mode:hover { background: #FFFBEA; } }
 .morning-apply-more { display: grid; gap: 14px; margin-top: 14px; }
 .morning-trial { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 14px; border-radius: 14px; background: #F8F7F3; }
 .morning-trial p { flex: 1 1 240px; margin: 0; color: var(--m-ink); font-size: 15px; line-height: 1.45; }
@@ -158,6 +152,9 @@
 .morning-steps { display: grid; gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
 .morning-steps li { display: flex; align-items: center; gap: 12px; color: var(--m-ink); font-size: 15.5px; line-height: 1.45; }
 .morning-steps svg { box-sizing: border-box; flex: none; width: 36px; height: 36px; padding: 8px; border-radius: 50%; background: var(--m-yellow); }
+/* Avant de démarrer : ce qui est fait en vert, ce qui manque en jaune. */
+.morning-steps .is-done svg { color: #15803D; background: #BBF7D0; }
+.morning-ready .app-btn, .run-fix { margin-top: 14px; }
 /* L'envoi en cours et le nouveau, l'un sous l'autre. */
 .morning-swap { display: grid; gap: 8px; margin: 14px 0; }
 .morning-swap div { padding: 12px 14px; border: 1px solid var(--m-line-strong); border-radius: 14px; background: #fff; }
@@ -270,7 +267,7 @@
   .run-line em { grid-area: 2 / 3; justify-self: start; margin-top: 5px; }
   /* « Détails » et « Arrêter » côte à côte, le reste dessous. */
   .run-actions { display: grid; grid-template-columns: 1fr 1fr; }
-  .applications-page > .run .run-actions .app-btn:nth-child(n + 3), .run-actions .run-first { grid-column: 1 / -1; }
+  .applications-page > .run .run-actions .app-btn:nth-child(n + 3) { grid-column: 1 / -1; }
   .applications-page > .run { margin: 12px 0 0; }
   .autopilot-actions, .morning-status-actions, .review-actions { gap: 8px; }
   .autopilot-actions .app-btn, .morning-status-actions .app-btn, .review-actions .app-btn { flex: 1 1 auto; gap: 6px; padding: 0 12px; font-size: 14.5px; }
@@ -278,11 +275,9 @@
   .morning, .morning-offers, .morning-form { scroll-margin-top: 12px; }
   .morning-card { padding: 18px 16px; border-radius: 16px; }
   .morning-status h2, .run h2 { font-size: 20px; }
-  .morning-alert { flex-wrap: wrap; }
   .morning-cv { flex-wrap: wrap; }
   .morning-cv p { flex-basis: 60%; }
   .morning-cv-change, .morning-notice .app-btn { width: 100%; }
-  .morning-alert p { flex-basis: 70%; }
   .morning-fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .morning-trial .app-btn { width: 100%; }
   /* Au-dessus de la barre d'onglets du bas. */

@@ -3,6 +3,7 @@
  * Un utilisateur a pour l'instant un CV, une lettre de motivation et ses candidatures.
  */
 
+import { getCvCompleteness } from './cvCompletenessController.js'
 import { isDataUrl, signImageOrForget } from './imageStorageController.js'
 
 const APPLICATION_STATUSES = ['interested', 'applied', 'interview', 'offer', 'rejected']
@@ -117,9 +118,9 @@ export async function ensureProfile(supabase, user) {
   throwIfError(result, 'Création du profil')
 }
 
-/** Résumé d'un CV de « Mes CV » pour l'espace Candidatures. */
+/** Résumé d'un CV de « Mes CV » pour l'espace Candidatures, ou null (espace verrouillé) tant que ce CV n'est pas rempli à 100 %. */
 export function toApplicationCv(row) {
-  if (!row) return null
+  if (!row || !getCvCompleteness(row.content).complete) return null
   const info = row.content?.personalInfo || {}
   return {
     cvId: row.id,

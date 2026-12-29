@@ -4,7 +4,8 @@ import { AlertTriangle, CheckCircle2, FileText, Loader2, Mail, Paperclip, Send }
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { buildDefaultEmail } from '../../controllers/applicationEmailController'
-import { getGmailStatus, MAX_ATTACHMENTS_BYTES, sendEmail } from '../../controllers/gmailController'
+import { requireCompleteCv } from '../../controllers/cvCompletenessController'
+import { getGmailStatus, MAX_ATTACHMENTS_BYTES, needsGmail, sendEmail } from '../../controllers/gmailController'
 import { getSavedCv } from '../../controllers/savedCvController'
 import { renderSavedCvPdfs } from '../../controllers/savedCvPdfController'
 import { EMAIL_RE } from '../../controllers/cloudSyncController'
@@ -43,6 +44,9 @@ export default function EmailComposer({ application, applicationCv, draft, onClo
   const [selected, setSelected] = useState({})
   const [state, setState] = useState({ busy: false, error: '', sentTo: '' })
   const [isConnectOpen, setIsConnectOpen] = useState(false)
+  // Le serveur vient de dire que Google refuse : il faut reconnecter ce Gmail avant de renvoyer.
+  const [isRefused, setIsRefused] = useState(false)
+  const isGmailReady = gmail.connected && !isRefused
 
   // CV des candidatures + message proposé + pièces jointes PDF.
   useEffect(() => {
@@ -52,6 +56,7 @@ export default function EmailComposer({ application, applicationCv, draft, onClo
         const cv = await getSavedCv(applicationCv.cvId)
         if (!cv) throw new Error('Le CV des candidatures n’existe plus. Choisissez-en un autre dans Mes CV.')
         if (cancelled) return
+        requireCompleteCv(cv.cv)
         setSavedCv(cv)
         const proposed = draft || defaultDraft(application, cv.cv.personalInfo, cv.coverLetter)
         setForm((current) => ({ ...current, subject: current.subject || proposed.subject, text: current.text || proposed.body }))
@@ -109,6 +114,7 @@ export default function EmailComposer({ application, applicationCv, draft, onClo
       })
       onSent?.(application, sent)
     } catch (error) {
+      if (needsGmail(error)) setIsRefused(true)
       // Envoi partiel : on retire les adresses déjà servies pour ne pas les renvoyer.
       if (sent.length) {
         setForm((current) => ({ ...current, to: recipients.filter((email) => !sent.includes(email)).join(', ') }))
@@ -173,10 +179,10 @@ export default function EmailComposer({ application, applicationCv, draft, onClo
       onClose={onClose}
       busy={state.busy}
       size="md"
-      footer={gmail.connected ? (
+      footer={isGmailReady ? (
         <>
           <button type="button" className="app-btn app-btn--ghost" onClick={onClose} disabled={state.busy}>Annuler</button>
-          <button type="submit" form="email-composer-form" className="app-btn app-btn--primary" disabled={state.busy || files === null || tooHeavy}>
+          <button type="submit" form="email-composer-form" className="app-btn app-btn--primary" disabled={state.busy || !files?.length || tooHeavy}>
             {state.busy ? <Loader2 size={16} className="spin-animate" /> : <Send size={16} />} Envoyer{recipients.length > 1 ? ` (${recipients.length})` : ''}
           </button>
         </>
@@ -191,7 +197,7 @@ export default function EmailComposer({ application, applicationCv, draft, onClo
         )}
         <div className="email-composer-from">
           <span className="email-composer-label">De</span>
-          {gmail.connected ? (
+          {isGmailReady ? (
             <span className="email-composer-sender"><Mail size={15} aria-hidden="true" /> {gmail.email}</span>
           ) : (
             <div className="email-composer-connect">
@@ -242,6 +248,7 @@ export default function EmailComposer({ application, applicationCv, draft, onClo
               </label>
             ))
           )}
+          {files?.length > 0 && !selected.cv && <p className="app-field-error" role="status"><AlertTriangle size={14} aria-hidden="true" /> Votre CV n’est pas joint à ce message.</p>}
           {tooHeavy && (
             <p className="app-field-error" role="alert"><AlertTriangle size={14} aria-hidden="true" /> {formatSize(totalBytes)} : les pièces jointes ne doivent pas dépasser 3 Mo.</p>
           )}

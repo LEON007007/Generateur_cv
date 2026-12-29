@@ -1,6 +1,7 @@
 /** « Chaque matin » : réglages et rapports quotidiens (tables auto_settings et auto_reports, écrites par le serveur pour les rapports). */
 import { getSupabase } from '../models/supabaseClient'
 import { getSessionToken } from './geminiController'
+import { ERROR_MESSAGES } from './gmailController'
 
 const SETTINGS = 'enabled, cv_id, country, city, remote, apply_mode, apply_max, apply_failures, consent_at, pdf_for'
 
@@ -56,12 +57,15 @@ async function askMorning(body) {
     body: JSON.stringify(body)
   }).catch(() => { throw new Error('Impossible de joindre le serveur. Vérifiez votre connexion internet.') })
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.error || 'Le rapport n’a pas pu être préparé. Réessayez dans un instant.')
+  if (!response.ok) throw Object.assign(new Error(ERROR_MESSAGES[data.code] || data.error || 'Le rapport n’a pas pu être préparé. Réessayez dans un instant.'), { code: data.code })
   return data
 }
 
 /** Exemple du rapport avec les réglages enregistrés : lit les sites maintenant, n'envoie rien. */
 export const previewMorningReport = () => askMorning({})
+
+/** Le serveur demande à Google si ce Gmail peut vraiment envoyer. Échoue sinon (voir needsGmail). */
+export const checkGmail = () => askMorning({ action: 'gmail' })
 
 /** Une vraie candidature, envoyée tout de suite à la personne elle-même. Renvoie { title, sample }. */
 export const sendTrialEmail = () => askMorning({ action: 'trial' })

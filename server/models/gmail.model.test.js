@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { GMAIL_SEND_SCOPE, getGoogleSender, sendGmailMessage, setClerkClientForTests } from './gmail.model.js'
+import { GMAIL_SEND_SCOPE, getGoogleSender, getReadySender, sendGmailMessage, setClerkClientForTests } from './gmail.model.js'
 
 const realFetch = globalThis.fetch
 
@@ -27,6 +27,31 @@ test('jeton sans autorisation d’envoi → GMAIL_SCOPE_MISSING', async () => {
 test('jeton valide → expéditeur Gmail', async () => {
   setClerkClientForTests(fakeClerk({ tokens: [{ token: 'ya29', scopes: ['email', GMAIL_SEND_SCOPE] }] }))
   assert.deepEqual(await getGoogleSender('user_1'), { token: 'ya29', email: 'olivier@gmail.com', name: 'Olivier Atangana' })
+})
+
+test('Clerk n’a plus de jeton (accès retiré) → GMAIL_NOT_CONNECTED ; Clerk en panne → l’erreur reste une panne', async () => {
+  const failing = (status) => ({ users: { ...fakeClerk().users, getUserOauthAccessToken: async () => { throw Object.assign(new Error('clerk'), { status }) } } })
+  setClerkClientForTests(failing(400))
+  await assert.rejects(getGoogleSender('user_1'), { code: 'GMAIL_NOT_CONNECTED' })
+  setClerkClientForTests(failing(500))
+  await assert.rejects(getGoogleSender('user_1'), (error) => error.code === undefined && error.status === 500)
+})
+
+test('avant de démarrer, Google confirme : accès retiré ou case non cochée → refus ; Google injoignable → on continue', async () => {
+  setClerkClientForTests(fakeClerk({ tokens: [{ token: 'ya29', scopes: ['email', GMAIL_SEND_SCOPE] }] }))
+  let request
+  const google = (body, status = 200) => { globalThis.fetch = async (url, init) => { request = { url, init }; return new Response(JSON.stringify(body), { status }) } }
+  google({ scope: `openid ${GMAIL_SEND_SCOPE}` })
+  assert.equal((await getReadySender('user_1')).email, 'olivier@gmail.com')
+  assert.doesNotMatch(request.url, /ya29/) // le jeton ne passe jamais dans une adresse
+  google({ scope: 'openid email' })
+  await assert.rejects(getReadySender('user_1'), { code: 'GMAIL_SCOPE_MISSING' })
+  google({ error: 'invalid_token' }, 400)
+  await assert.rejects(getReadySender('user_1'), { code: 'GMAIL_SCOPE_MISSING' })
+  google({}, 503)
+  assert.equal((await getReadySender('user_1')).token, 'ya29')
+  globalThis.fetch = async () => { throw new TypeError('réseau') }
+  assert.equal((await getReadySender('user_1')).token, 'ya29')
 })
 
 test('Gmail 403 → GMAIL_SCOPE_MISSING ; 429 → GMAIL_QUOTA', async () => {

@@ -5,6 +5,7 @@
  */
 import { getSupabase } from '../models/supabaseClient'
 import { toPublicRow } from '../models/recruit'
+import { requireCompleteCv } from './cvCompletenessController'
 import { generateWithGemini } from './geminiController'
 import { notifyMessage } from './pushController'
 
@@ -44,8 +45,9 @@ async function smallPhoto(path) {
 /** Mes CV visibles dans Recrutement. */
 export const listMySharedCvs = async () => unwrap(await getSupabase().from('public_cvs').select('*').order('updated_at', { ascending: false }))
 
-/** Partage un CV privé, ou met à jour la copie déjà partagée. */
+/** Partage un CV privé rempli à 100 %, ou met à jour la copie déjà partagée. */
 export async function shareCv(savedCv) {
+  requireCompleteCv(savedCv.cv)
   const row = toPublicRow(savedCv, await smallPhoto(savedCv.cv.personalInfo.avatarPath))
   return unwrap(await getSupabase().from('public_cvs').upsert(row, { onConflict: 'source_cv_id' }).select().single())
 }

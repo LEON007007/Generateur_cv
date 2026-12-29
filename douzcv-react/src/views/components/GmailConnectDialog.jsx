@@ -7,9 +7,9 @@ import AppDialog from './AppDialog'
 /**
  * Explique la connexion Gmail AVANT la redirection vers Google.
  * Tant que Google n'a pas validé douzCv, il affiche un avertissement « application non validée » :
- * on montre à l'utilisateur les clics à faire pour qu'il ne prenne pas peur.
+ * on montre à l'utilisateur les clics à faire pour qu'il ne prenne pas peur. `reason` : ce qu'il voulait faire et qui le demande.
  */
-export default function GmailConnectDialog({ returnPath, onClose }) {
+export default function GmailConnectDialog({ reason, returnPath, onClose }) {
   const { user } = useUser()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -28,6 +28,7 @@ export default function GmailConnectDialog({ returnPath, onClose }) {
   return (
     <AppDialog
       title="Connecter votre Gmail"
+      description={reason}
       onClose={onClose}
       busy={busy}
       footer={(

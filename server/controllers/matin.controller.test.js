@@ -1,10 +1,16 @@
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
+import * as realPush from '../models/push.model.js'
 
-const state = { runs: [], claims: [], updates: [], inserts: [], removed: [], sent: [], jobs: [], reviews: [], tables: {}, ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) }, gmail: null, refusal: null,
+const fullCv = {
+  personalInfo: { title: 'Comptable', firstName: 'Awa', lastName: 'Ngono', email: 'awa@example.org', phone: '+237600000000', summary: 'Comptable.' },
+  experiences: [{ title: 'Comptable', company: 'Mboa', startDate: '2020', description: 'Clôture mensuelle des comptes' }],
+  education: [{ degree: 'BTS', school: 'Université de Douala' }], skills: ['Excel', 'Sage', 'Fiscalité']
+}
+const state = { pushes: [], searches: 0, runs: [], claims: [], updates: [], inserts: [], removed: [], sent: [], jobs: [], reviews: [], tables: {}, ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) }, gmail: null, refusal: null,
   settings: { user_id: 'u1', enabled: true, cv_id: 'c1', country: 'Cameroun', city: '', remote: false, apply_mode: 'off', apply_max: 5, apply_failures: 0, last_seen_at: new Date().toISOString(), pdf_for: 'v1' } }
 const db = {
-  rows: async (table, query = '') => (query.startsWith('select=status,note') ? [state.updates.filter((item) => item.table === table).at(-1).row] : null) || state.tables[table] || (table === 'auto_settings' ? [state.settings].filter(Boolean) : table === 'cvs' ? [{ updated_at: 'v1', content: { personalInfo: { title: 'Comptable', firstName: 'Awa', lastName: 'Ngono' } } }] : []),
+  rows: async (table, query = '') => (query.startsWith('select=status,note') ? [state.updates.filter((item) => item.table === table).at(-1).row] : null) || state.tables[table] || (table === 'auto_settings' ? [state.settings].filter(Boolean) : table === 'cvs' ? [{ updated_at: 'v1', content: fullCv }] : []),
   insert: async (table, rows) => { state.inserts.push({ table, rows }) },
   file: async () => Buffer.from('%PDF-1.4 test'),
   rpc: async () => state.claims.shift() || [],
@@ -12,12 +18,15 @@ const db = {
   remove: async (table) => { state.removed.push(table) }
 }
 mock.module('../models/adminData.model.js', { namedExports: { createSupabaseAdmin: () => db } })
-mock.module('../models/jobOffer.model.js', { namedExports: { collectOffers: async () => ({ jobs: state.jobs, sites: 14, failed: [] }) } })
+mock.module('../models/jobOffer.model.js', { namedExports: { collectOffers: async () => ({ get jobs() { state.searches += 1; return state.jobs }, sites: 14, failed: [] }) } })
 mock.module('../models/gmail.model.js', { namedExports: {
+  NEEDS_GMAIL: new Set(['GMAIL_NOT_CONNECTED', 'GMAIL_SCOPE_MISSING']),
   getGoogleSender: async () => { if (state.gmail) throw state.gmail; return { token: 't', email: 'moi@example.org' } },
+  getReadySender: async () => { if (state.gmail) throw state.gmail; return { token: 't', email: 'moi@example.org' } },
   sendGmailMessage: async (_token, mime) => { if (state.refusal) throw state.refusal; state.sent.push(mime) }
 } })
 mock.module('../models/gemini.model.js', { namedExports: { generateText: async (options) => ({ text: await state.ai(options) }) } })
+mock.module('../models/push.model.js', { namedExports: { pushTo: async (base, users, push) => { state.pushes.push(push); return realPush.pushTo(base, users, push) } } })
 mock.module('../middlewares/clerkAuth.js', { namedExports: { getClerkUserId: async (req) => req.headers.user || null } })
 const { default: matin } = await import('./matin.controller.js')
 process.env.SUPABASE_URL = 'https://x'
@@ -27,7 +36,7 @@ const token = '11111111-2222-3333-4444-555555555555'
 let calls = 0
 // Une adresse IP par appel : la limite par adresse n'est pas le sujet de ces tests.
 async function call(body, headers = {}) {
-  Object.assign(state, { updates: [], inserts: [], removed: [], sent: [] })
+  Object.assign(state, { updates: [], inserts: [], removed: [], sent: [], pushes: [], searches: 0 })
   const res = { setHeader() {}, status(code) { this.code = code; return this }, json(data) { this.data = data; return this }, end() { return this } }
   await matin({ method: 'POST', headers: { 'x-forwarded-for': `ip${calls += 1}`, ...headers }, body, url: '/api/matin' }, res)
   return res
@@ -39,6 +48,8 @@ const today = new Date().toISOString().slice(0, 10)
 const offer = { id: 'o1', title: 'Comptable', company: 'Wouri Finance', city: 'Douala', country: 'Cameroun', source: 'MinaJobs', url: 'https://cm.minajobs.net/emplois/x-1', publishedAt: today, expiresAt: null, description: 'CV à rh@wourifinance.cm', contactEmails: ['rh@wourifinance.cm'] }
 const send = (fields) => [{ id: 's1', user_id: 'u1', mode: 'live', offer_id: 'o1', url: offer.url, to_email: 'rh@wourifinance.cm', score: 90, status: 'sending', offer, ...fields }]
 const sends = () => state.updates.filter(({ table }) => table === 'auto_sends').map(({ row }) => row)
+const settingsSaved = () => state.updates.filter(({ table }) => table === 'auto_settings').map(({ row }) => row)
+const gmailError = (code) => Object.assign(new Error('Aucun compte Gmail connecté.'), { code, status: 409 })
 const inserted = (table) => state.inserts.filter((item) => item.table === table).flatMap((item) => item.rows)
 
 // Le corps d'un e-mail est en base64, coupé en lignes de 76 caractères.
@@ -78,12 +89,71 @@ test('offre d’un jour creux déjà montrée : elle reçoit quand même sa cand
   Object.assign(state, { jobs: [], tables: {}, settings: { ...state.settings, apply_mode: 'off' }, ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) } })
 })
 
-test('Gmail déconnecté : le rapport reste, avec l’explication', async () => {
-  Object.assign(state, { runs: [{}], claims: [claimed()], gmail: Object.assign(new Error('non'), { code: 'GMAIL_NOT_CONNECTED' }) })
+test('7 h sans Gmail : rien n’est cherché, préparé ni envoyé ; la personne est prévenue, une seule fois', async () => {
+  for (const apply_mode of ['off', 'test', 'live']) {
+    for (const code of ['GMAIL_NOT_CONNECTED', 'GMAIL_SCOPE_MISSING']) {
+      Object.assign(state, { runs: [{}], claims: [claimed()], jobs: [offer], tables: {}, gmail: gmailError(code), settings: { ...state.settings, apply_mode } })
+      assert.deepEqual((await call({ token })).data, { served: 1, failed: 0 })
+      assert.deepEqual([state.searches, inserted('auto_sends').length, state.sent.length], [0, 0, 0], `${apply_mode} ${code}`)
+      assert.match(reports()[0].title, /En pause : connectez votre Gmail/)
+      assert.deepEqual(reports().at(-1), { status: 'done', email_status: 'failed' })
+      assert.deepEqual(settingsSaved(), [{ apply_failures: 2 }]) // plus rien de la file ne part
+      assert.match(state.pushes[0].body, /Connectez-le/)
+      // Le lendemain, toujours sans Gmail : le rapport le redit, le téléphone ne sonne plus.
+      Object.assign(state, { runs: [{}], claims: [claimed()], tables: { auto_reports: [{ title: 'En pause : connectez votre Gmail', offers: [] }] } })
+      await call({ token })
+      assert.deepEqual([reports().length, state.pushes.length], [2, 0])
+    }
+  }
+  Object.assign(state, { gmail: null, jobs: [], tables: {}, settings: { ...state.settings, apply_mode: 'off' } })
+})
+
+test('7 h : Gmail connecté de nouveau, la pause est levée et tout repart', async () => {
+  Object.assign(state, { runs: [{}], claims: [claimed()], jobs: [offer], ai: async () => JSON.stringify({ r: [[0, 90, 'ok']] }), settings: { ...state.settings, apply_mode: 'live', apply_failures: 2 } })
   await call({ token })
+  assert.deepEqual(settingsSaved(), [{ apply_failures: 0 }])
+  assert.deepEqual([inserted('auto_sends').length, state.sent.length], [1, 1])
+  // Panne passagère de Gmail : ce n'est pas à la personne d'agir, l'envoi automatique n'est pas mis en pause.
+  Object.assign(state, { runs: [{}], claims: [claimed()], gmail: Object.assign(new Error('panne'), { code: 'GMAIL_UNAVAILABLE' }), settings: { ...state.settings, apply_failures: 0 } })
+  await call({ token })
+  assert.deepEqual([settingsSaved().length, reports().at(-1).email_status], [0, 'failed'])
+  assert.match(reports().at(-1).body, /vérifiez la connexion à Gmail/)
+  // Google dit non au moment d'envoyer le rapport : pause, et une seule notification, celle qui dit quoi faire.
+  Object.assign(state, { runs: [{}], claims: [claimed()], gmail: null, refusal: gmailError('GMAIL_SCOPE_MISSING') })
+  await call({ token })
+  assert.deepEqual(settingsSaved(), [{ apply_failures: 2 }])
+  assert.deepEqual(state.pushes.map(({ title }) => title), ['En pause : connectez votre Gmail'])
+  Object.assign(state, { refusal: null, jobs: [], ai: async () => { throw Object.assign(new Error('quota'), { status: 429 }) }, settings: { ...state.settings, apply_mode: 'off', apply_failures: 0 } })
+})
+
+test('Gmail coupé en pleine journée : la file s’arrête au premier refus et la personne est prévenue', async () => {
+  Object.assign(state, { runs: [{ kind: 'send' }], claims: [send()], gmail: gmailError('GMAIL_NOT_CONNECTED') })
+  assert.deepEqual((await call({ token })).data, { sent: 0, failed: 1 })
+  assert.equal(state.sent.length, 0)
+  assert.equal(sends().at(-1).status, 'failed')
+  assert.ok(settingsSaved().every((row) => row.apply_failures === 2))
+  assert.deepEqual(state.pushes.map(({ title }) => title), ['En pause : connectez votre Gmail'])
   state.gmail = null
-  assert.equal(reports()[1].email_status, 'failed')
-  assert.match(reports()[1].body, /vérifiez la connexion à Gmail/)
+})
+
+test('avant de démarrer : le serveur dit si Gmail peut vraiment envoyer', async () => {
+  assert.equal((await call({ action: 'gmail' })).code, 401)
+  assert.deepEqual((await call({ action: 'gmail' }, { user: 'u1' })).data, { email: 'moi@example.org' })
+  state.gmail = gmailError('GMAIL_SCOPE_MISSING')
+  const refused = await call({ action: 'gmail' }, { user: 'u1' })
+  assert.deepEqual([refused.code, refused.data.code], [409, 'GMAIL_SCOPE_MISSING'])
+  state.gmail = null
+})
+
+test('CV supprimé ou exemple demandé sans CV complet : refusé clairement', async () => {
+  Object.assign(state, { runs: [{}], claims: [claimed()], settings: { ...state.settings, cv_id: null } })
+  await call({ token })
+  assert.match(reports()[0].title, /En pause : choisissez un CV/)
+  assert.equal((await call({}, { user: 'u1' })).code, 400)
+  Object.assign(state, { settings: { ...state.settings, cv_id: 'c1' }, tables: { cvs: [{ updated_at: 'v1', content: { ...fullCv, skills: ['Excel'] } }] } })
+  assert.equal((await call({}, { user: 'u1' })).code, 409)
+  assert.equal(state.searches, 0)
+  state.tables = {}
 })
 
 test('reprise après une coupure en plein envoi : pas de second e-mail', async () => {
@@ -124,7 +194,7 @@ test('essai immédiat : même sans offre, l’e-mail part à la personne seule ;
   assert.match(state.sent[0], /^To: moi@example\.org/m)
   assert.equal(inserted('auto_sends')[0].mode, 'test')
   assert.equal(sends().at(-1).status, 'sent')
-  state.gmail = Object.assign(new Error('Aucun compte Gmail connecté.'), { code: 'GMAIL_NOT_CONNECTED' })
+  state.gmail = gmailError('GMAIL_NOT_CONNECTED')
   assert.deepEqual([(await call({ action: 'trial' }, { user: 'u1' })).data.error, state.sent.length], ['Aucun compte Gmail connecté.', 0])
   state.gmail = null
   assert.equal((await call({ action: 'trial' })).code, 401)
@@ -137,6 +207,32 @@ test('réel : envoi au recruteur, candidature et e-mail dans l’historique', as
   assert.equal(inserted('applications')[0].status, 'applied')
   assert.equal(inserted('application_emails')[0].application_id, inserted('applications')[0].id)
   assert.equal(sends()[0].status, 'sent')
+})
+
+test('CV pas rempli à 100 % : aucune candidature ne part, même déjà dans la file, et la raison est dite', async () => {
+  const { settings, ai } = state
+  Object.assign(state, { settings: { ...settings, apply_mode: 'live' }, jobs: [offer], ai: async () => JSON.stringify({ r: [[0, 90, 'ok']] }), tables: { cvs: [{ updated_at: 'v1', content: { ...fullCv, education: [] } }] } })
+  try {
+    Object.assign(state, { runs: [{}], claims: [claimed()] })
+    await call({ token })
+    assert.deepEqual([inserted('auto_sends').length, state.searches], [0, 0])
+    assert.match(reports()[0].title, /En pause : votre CV n’est pas terminé/)
+    // Son Gmail marche : elle le lit aussi dans sa boîte mail, jamais chez un recruteur.
+    assert.equal(state.sent.length, 1)
+    assert.match(state.sent[0], /^To: moi@example\.org/m)
+
+    Object.assign(state, { runs: [{ kind: 'send' }], claims: [send()] })
+    await call({ token })
+    assert.equal(state.sent.length, 0)
+    assert.equal(sends().at(-1).status, 'failed')
+    assert.match(sends().at(-1).note, /Au moins une formation/)
+
+    const trial = await call({ action: 'trial' }, { user: 'u1' })
+    assert.equal(trial.code, 409)
+    assert.equal(state.sent.length, 0)
+  } finally {
+    Object.assign(state, { settings, ai, jobs: [], tables: {}, runs: [], claims: [] })
+  }
 })
 
 test('déjà postulé à la main, ou recruteur déjà joint : écarté sans envoi', async () => {
