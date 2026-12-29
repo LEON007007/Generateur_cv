@@ -4,7 +4,7 @@
  */
 import { rankOffers } from '../../douzcv-react/src/controllers/offerRanking.js'
 import { buildMatchProfile, scoreOffer } from '../../douzcv-react/src/controllers/jobMatchController.js'
-import { applyBlock } from './candidature.model.js'
+import { applyBlock, contactEmail } from './candidature.model.js'
 
 const MAX_OFFERS = 10
 const MIN_AI_SCORE = 50 // « métier proche » dans le barème de l'IA
@@ -43,12 +43,17 @@ export function selectOffers({ offers, settings, today }) {
     .map((offer) => ({ ...offer, near: isNear(offer) }))
 }
 
-/** Toutes les offres proches du CV : au bon endroit d'abord, puis les mieux notées. `ai` : false si l'IA n'a pas répondu (tri par mots-clés). */
+/**
+ * Toutes les offres proches du CV : au bon endroit d'abord, puis les mieux notées. L'IA note 90 offres par demande : celles où douzCv
+ * peut écrire ont la leur, sinon une partie n'était jamais lue et la journée d'envois restait vide. `ai` : false si l'IA n'a pas répondu (tri par mots-clés).
+ */
 export async function rankForReport({ cv, offers, generate }) {
   const best = (scored, minimum) => scored.filter(({ score }) => score >= minimum).sort((a, b) => Number(b.near) - Number(a.near) || b.score - a.score)
   if (!offers.length) return { offers: [], ai: true }
+  const canWrite = (offer) => offer.near !== false && Boolean(contactEmail(offer))
   try {
-    const ranking = await rankOffers({ cv, offers, generate })
+    const rankings = await Promise.all([offers.filter(canWrite), offers.filter((offer) => !canWrite(offer))].map((list) => rankOffers({ cv, offers: list, generate })))
+    const ranking = new Map(rankings.flatMap((part) => [...part]))
     return { offers: best(offers.map((offer) => ({ ...offer, score: ranking.get(offer.id)?.score ?? 0, reason: ranking.get(offer.id)?.reason || '' })), MIN_AI_SCORE), ai: true }
   } catch (error) {
     console.warn('[matin] Classement IA indisponible :', error.message)

@@ -118,7 +118,7 @@ async function emailReport(sender, report, html) {
   await sendGmailMessage(sender.token, buildMimeMessage({ from: sender.email, fromName: 'douzCv', to: sender.email, subject: report.title, text: report.body, html }));
 }
 
-const pushSafely = (db, userId, push) => pushTo(db, [userId], { url: '/candidatures?onglet=matin', ...push, tag: 'matin' })
+const pushSafely = (db, userId, push) => pushTo(db, [userId], { url: '/candidatures?onglet=matin', tag: 'matin', ...push })
   .catch((error) => console.warn('[matin] Notification non envoyée :', error.message));
 
 /** Gmail refuse à coup sûr : plus rien ne part tant que la personne ne l'a pas connecté de nouveau. Elle est prévenue tout de suite. */
@@ -238,7 +238,7 @@ const CLEAR_REFUSAL = new Set(['GMAIL_NOT_CONNECTED', 'GMAIL_SCOPE_MISSING', 'GM
 
 /**
  * Envoie une candidature réservée (statut « sending ») par envoi_claim ou par le clic de la personne. En essai, l'e-mail arrive à la personne.
- * Renvoie l'identifiant de la candidature ajoutée au Suivi.
+ * Renvoie l'identifiant de la candidature ajoutée au Suivi, ou false si elle a été écartée.
  */
 async function sendOne(db, row) {
   const target = `id=${eq(row.id)}`;
@@ -249,7 +249,7 @@ async function sendOne(db, row) {
   const emailed = await db.rows('application_emails', `select=id&${mine}&status=eq.sent&to_email=${eq(row.to_email)}&created_at=gte.${encodeURIComponent(new Date(Date.now() - 30 * 86400000).toISOString())}`);
   if (others.length || emailed.length || manual.some((item) => item.status !== 'interested')) {
     await db.update('auto_sends', target, { status: 'skipped', sent_at: null, note: 'Vous aviez déjà postulé ou écrit à ce recruteur.' });
-    return null;
+    return false;
   }
 
   let message;
@@ -386,6 +386,13 @@ async function sendTrial(db, settings) {
   return { sent: true, title: offer.title, sample: !planned.length };
 }
 
+/** Prévient la personne : un message vient de partir. */
+const tellSent = (db, { id, user_id: userId, mode, offer }) => pushSafely(db, userId, {
+  title: mode === 'test' ? 'Essai : un message est dans votre boîte mail' : `Message envoyé à ${offer.company || 'un recruteur'}`,
+  body: `${offer.title}. Votre CV est joint.`,
+  tag: `envoi-${id}`
+});
+
 async function runSends(db) {
   const startedAt = Date.now();
   let sent = 0;
@@ -394,6 +401,7 @@ async function runSends(db) {
     const rows = await db.rpc('envoi_claim', { p_limit: BATCH });
     if (!rows.length) break;
     const results = await Promise.allSettled(rows.map((row) => sendOne(db, row)));
+    await Promise.all(rows.filter((_, index) => results[index].status === 'fulfilled' && results[index].value !== false).map((row) => tellSent(db, row)));
     for (const [index, { status, reason }] of results.entries()) {
       if (status === 'fulfilled') { sent += 1; continue; }
       failed += 1;

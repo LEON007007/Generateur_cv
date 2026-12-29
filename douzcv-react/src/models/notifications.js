@@ -1,6 +1,6 @@
 /**
  * Boîte de notifications : messages de l'Administration (table « notifications »)
- * plus le message de bienvenue, propre à chaque compte, daté de l'inscription.
+ * plus le message de bienvenue, propre à chaque compte, daté de l'inscription, et un message par envoi automatique.
  * « Lu » = envoyé avant la dernière ouverture de la cloche (unsafeMetadata.notificationsVuesLe).
  */
 export const WELCOME_ID = 'bienvenue'
@@ -20,6 +20,16 @@ export function welcomeMessage(createdAt) {
     created_at: new Date(createdAt || 0).toISOString()
   }
 }
+
+const SENT = { sent: 'Message envoyé à', failed: 'Message non envoyé à', unknown: 'Message à vérifier, pour' }
+/** Un message par candidature partie toute seule (table « auto_sends »). */
+export const sendMessages = (sends = []) => sends.filter(({ status, sent_at: sentAt }) => sentAt && SENT[status]).map(({ id, status, mode, offer, note, sent_at: sentAt }) => ({
+  id: `envoi-${id}`,
+  isSend: true,
+  title: mode === 'test' && status === 'sent' ? 'Essai : un message est dans votre boîte mail' : `${SENT[status]} ${offer.company || 'un recruteur'}`,
+  body: [`${offer.title}.`, status === 'sent' ? 'Votre CV est joint.' : note].filter(Boolean).join(' '),
+  created_at: sentAt
+}))
 
 /** Messages à afficher, du plus récent au plus ancien, avec `unread`. */
 export function buildInbox({ rows = [], createdAt, seenAt }) {

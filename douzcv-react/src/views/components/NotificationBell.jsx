@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useUser } from '@clerk/react'
 import { Bell, X } from 'lucide-react'
 import { getSupabase } from '../../models/supabaseClient'
-import { buildInbox } from '../../models/notifications'
+import { buildInbox, sendMessages } from '../../models/notifications'
 import { readReport } from '../../models/morningReport'
 import { useAutoSends } from '../../models/autoSendStore'
 import { useChats, usePolling } from '../../models/chatStore'
@@ -18,14 +18,15 @@ const when = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', h
 /** Cloche : candidatures à valider, messages reçus dans Recrutement (jusqu'à leur ouverture) et messages de l'équipe. */
 export default function NotificationBell() {
   const { isSignedIn, user } = useUser()
-  const [rows, setRows] = useState([])
+  const [news, setNews] = useState([])
   const [open, setOpen] = useState(false)
   // Pendant que le panneau est ouvert, les messages qui étaient non lus restent mis en avant.
   const [shownSeenAt, setShownSeenAt] = useState(null)
   const wrapRef = useRef(null)
   const seenAt = user?.unsafeMetadata?.notificationsVuesLe
 
-  const { reviews, load: loadSends } = useAutoSends()
+  const { sends, reviews, load: loadSends } = useAutoSends()
+  const rows = [...news, ...sendMessages(sends)]
   const load = useCallback(() => {
     const client = getSupabase()
     if (!client) return
@@ -34,13 +35,15 @@ export default function NotificationBell() {
     Promise.all([
       client.from('notifications').select('id,user_id,title,body,created_at').order('created_at', { ascending: false }).limit(50),
       listMorningReports(7).catch(() => [])
-    ]).then(([{ data }, reports]) => { if (data) setRows([...data, ...reports]) }, () => {})
+    ]).then(([{ data }, reports]) => { if (data) setNews([...data, ...reports]) }, () => {})
   }, [loadSends])
 
   // Messages reçus : vérifiés souvent dans l'espace recrutement, chaque minute ailleurs.
   const { pathname, search } = useLocation()
   const inRecruit = pathname.startsWith('/recrutement')
   const { chats, load: loadChats } = useChats()
+  // Un message part chaque heure : la cloche le dit même si la page reste ouverte.
+  usePolling(useCallback(() => { if (user?.id) load() }, [user?.id, load]), 300000)
   const checkChats = useCallback(() => { if (user?.id && getSupabase()) loadChats(user.id) }, [user?.id, loadChats])
   usePolling(checkChats, inRecruit ? 20000 : 60000)
 
@@ -66,7 +69,6 @@ export default function NotificationBell() {
 
   useEffect(() => {
     if (!isSignedIn) return undefined
-    load()
     window.addEventListener('focus', load)
     return () => window.removeEventListener('focus', load)
   }, [isSignedIn, load])
@@ -92,7 +94,7 @@ export default function NotificationBell() {
 
   // Notification d'un message de l'équipe, touchée sur le téléphone (?notifications=1) : la cloche s'ouvre dessus.
   const navigate = useNavigate()
-  const asked = Boolean(user && rows.length) && new URLSearchParams(search).has('notifications')
+  const asked = Boolean(user && news.length) && new URLSearchParams(search).has('notifications')
   useEffect(() => {
     if (!asked) return
     navigate(pathname, { replace: true })
@@ -147,15 +149,15 @@ export default function NotificationBell() {
               <li key={message.id} className={`is-team${message.unread ? ' is-unread' : ''}`}>
                 <BrandStamp size={40} />
                 <div>
-                  <span className="notif-from">{message.day ? 'Rapport du matin' : 'Admin douzCv'}</span>
-                  <strong>{message.title}</strong>
+                  <span className="notif-from">{message.isSend ? 'Envoi automatique' : message.day ? 'Rapport du matin' : 'Admin douzCv'}</span>
+                  <strong>{message.isSend ? <Link to="/candidatures?onglet=matin" onClick={() => setOpen(false)}>{message.title}</Link> : message.title}</strong>
                   <p>{message.day ? readReport(message).notes.join('\n\n') : message.body}</p>
                   <time dateTime={message.created_at}>{when.format(new Date(message.created_at))}</time>
                 </div>
               </li>
             ))}
           </ul>
-          <p className="notif-foot">Candidatures à valider, messages reçus dans Recrutement, messages de l’admin douzCv et rapports du matin.</p>
+          <p className="notif-foot">Messages envoyés pour vous, candidatures à valider, messages reçus dans Recrutement, messages de l’admin douzCv et rapports du matin.</p>
         </div>
       )}
     </div>

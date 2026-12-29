@@ -50,6 +50,15 @@ test('classement : note de l’IA, 50 au moins, l’offre la plus proche d’ici
   assert.deepEqual([result.offers[0].score, result.offers[0].reason, result.offers.at(-1).score], [62, 'ok', 63])
 })
 
+test('classement : une offre où douzCv peut écrire est toujours notée, même derrière 100 offres plus proches par mots-clés', async () => {
+  const direct = job('direct', { title: 'Gestion financière', near: true, description: 'CV à rh@wourifinance.cm', contactEmails: ['rh@wourifinance.cm'] })
+  const offers = [...Array.from({ length: 100 }, (_, i) => job(`o${i}`, { near: true })), direct]
+  const generate = async ({ prompt }) => JSON.stringify({ r: JSON.parse(prompt.split('OFFRES:\n')[1]).map(({ n }) => [n, 80, 'ok']) })
+  const result = await rankForReport({ cv: { personalInfo: { title: 'Comptable' } }, offers, generate })
+  assert.ok(result.offers.some(({ id }) => id === 'direct'))
+  assert.equal(result.offers.length, 91)
+})
+
 test('IA en panne : tri par mots-clés, signalé dans le rapport', async () => {
   const cv = { personalInfo: { title: 'Comptable' }, skills: [] }
   const result = await rankForReport({ cv, offers: [job('a'), job('b', { title: 'Maçon' })], generate: async () => { throw new Error('quota') } })

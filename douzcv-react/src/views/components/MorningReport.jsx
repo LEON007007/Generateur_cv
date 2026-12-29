@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useUser } from '@clerk/react'
-import { BellRing, Check, CheckCircle2, ChevronDown, Clock, FileText, FlaskConical, Laptop, Loader2, Mail, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { ArrowRight, BellRing, Check, CheckCircle2, ChevronDown, Clock, FlaskConical, Laptop, Loader2, Mail, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { getGmailStatus, needsGmail } from '../../controllers/gmailController'
 import { uploadAutoCv } from '../../controllers/autoCvController'
 import { checkGmail, listMorningReports, previewMorningReport, removeQueuedSend, saveMorningSettings, sendTrialEmail } from '../../controllers/matinController'
@@ -30,9 +30,9 @@ const APPLY_MODES = [
 ]
 // Pour la personne qui découvre : ce qui va se passer, dans l'ordre.
 const STEPS = [
-  { icon: FileText, text: 'Vous choisissez votre CV et votre ville.' },
-  { icon: Search, text: 'Chaque matin à 7 h, douzCv cherche les offres qui vous vont.' },
-  { icon: Send, text: 'Il vous les montre, ou il postule à votre place. C’est vous qui décidez.' }
+  { icon: Search, title: 'À 7 h, il cherche', text: 'douzCv lit plus de 50 sites et garde les offres qui vont avec votre CV.' },
+  { icon: Send, title: 'Dès 8 h, il postule', text: 'Un message par heure part chez un recruteur, avec votre CV.' },
+  { icon: BellRing, title: 'À chaque envoi, vous le savez', text: 'Une notification vous dit à quelle entreprise il a écrit.' }
 ]
 const MODE_TEXT = { live: 'douzCv postule pour vous', off: 'vous recevez les offres', test: 'essai, rien ne part aux recruteurs' }
 const hourFormat = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Douala' })
@@ -212,26 +212,28 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
   const shown = preview || (todayReport && !missedBecause(todayReport) ? todayReport : null)
   const history = reports.filter((report) => report !== shown)
   const refresh = (
-    <button type="button" className={`app-btn ${isStopped && isGmailReady ? 'app-btn--yellow' : 'app-btn--ghost'}`} onClick={showOffers} disabled={Boolean(busy) || !chosenCv}>
+    <button type="button" className="app-btn app-btn--ghost" onClick={showOffers} disabled={Boolean(busy) || !chosenCv}>
       {busy === 'preview' ? <Loader2 size={17} className="spin-animate" aria-hidden="true" /> : <RefreshCw size={17} aria-hidden="true" />}
       {busy === 'preview' ? 'Recherche (40 s)…' : shown ? 'Actualiser' : 'Voir mes offres'}
     </button>
   )
-  const edit = isGmailReady && <button type="button" className="app-btn app-btn--ghost" onClick={openSettings}><SlidersHorizontal size={17} aria-hidden="true" /> {isStopped ? 'Choisir mes réglages' : 'Modifier'}</button>
   return (
     <section className="morning" aria-label="Envoi automatique" ref={topRef}>
       {isStopped ? (
         <div className="morning-card morning-status">
           <p className="morning-status-label">Éteint</p>
-          <h2 id="morning-title">Laissez douzCv chercher pour vous</h2>
-          <p>Voici comment ça marche :</p>
-          <ol className="morning-steps">{STEPS.map(({ icon: Icon, text }) => <li key={text}><Icon size={20} aria-hidden="true" /> <span>{text}</span></li>)}</ol>
-          <div className="morning-status-actions">{refresh}{edit}</div>
+          <h2 id="morning-title">Vivez votre journée. douzCv postule pour vous.</h2>
+          <ol className="morning-steps">{STEPS.map(({ icon: Icon, title, text }) => <li key={title}><Icon size={20} aria-hidden="true" /> <span className="morning-step"><strong>{title}</strong> <span>{text}</span></span></li>)}</ol>
+          <div className="morning-status-actions">
+            {isGmailReady && <button type="button" className="app-btn app-btn--yellow" onClick={openSettings}>Commencer <ArrowRight size={18} aria-hidden="true" /></button>}
+            {!shown && refresh}
+          </div>
         </div>
       ) : (
         <RunningAutomation
           settings={settings} cv={automationCv} blocked={blocked} onChange={onChange} onStopped={() => finish('C’est arrêté. douzCv n’envoie plus rien.')} onEdit={openSettings} onChangeCv={isGmailReady ? changeCv : undefined}
-          actions={<>{edit}{refresh}</>}
+          isFull onShowOffers={() => show(offersRef)}
+          actions={<>{isGmailReady && <button type="button" className="app-btn app-btn--ghost" onClick={openSettings}><SlidersHorizontal size={17} aria-hidden="true" /> Modifier</button>}{!shown && refresh}</>}
         >
           {isTrial && (
             <div className="morning-notice is-green">
@@ -265,7 +267,7 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
 
       {shown && (
         <article className="morning-card morning-offers" ref={offersRef}>
-          <h3>{reportTitle(shown)}</h3>
+          <div className="morning-offers-head"><h3>{reportTitle(shown)}</h3>{refresh}</div>
           <p className="morning-kicker">{preview ? 'Trouvées à l’instant. Rien n’a été envoyé.' : shown.offers.length ? `Trouvées aujourd’hui à ${hourOf(shown.created_at)}` : `Aujourd’hui à ${hourOf(shown.created_at)}`}</p>
           <MorningReportCard report={shown} sends={reportSends} cv={automationCv} />
           {shown.message && (
@@ -380,20 +382,30 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
         </form>
       )}
 
-      {(settings.apply_mode !== 'off' || sends.length > 0) && <AutoSends sends={sends} onRemove={removeSend} />}
-
-      <div className="morning-card">
-        <h3>{shown && !preview ? 'Les matins d’avant' : 'Vos offres de chaque matin'}</h3>
-        {history.length ? history.map((report) => (
-          <details key={report.id} className="morning-report">
-            <summary>
-              <span className="morning-row"><strong>{report.title}</strong><time dateTime={report.day}>{dayFormat.format(new Date(report.day))}</time></span>
-              <ChevronDown size={18} aria-hidden="true" />
-            </summary>
-            <MorningReportCard report={report} sends={reportSends} cv={automationCv} />
-          </details>
-        )) : <p className="morning-note">Rien pour l’instant. Chaque matin à 7 h, la liste de vos offres arrive ici.</p>}
-      </div>
+      {sends.length + history.length > 0 && (
+        <div className="morning-card morning-past">
+          {sends.length > 0 && (
+            <details>
+              <summary><h3>Lire les messages</h3> <span>{sends.length}</span> <ChevronDown size={20} aria-hidden="true" /></summary>
+              <AutoSends sends={sends} onRemove={removeSend} />
+            </details>
+          )}
+          {history.length > 0 && (
+            <details>
+              <summary><h3>Les offres des autres jours</h3> <span>{history.length}</span> <ChevronDown size={20} aria-hidden="true" /></summary>
+              {history.map((report) => (
+                <details key={report.id} className="morning-report">
+                  <summary>
+                    <span className="morning-row"><strong>{report.title}</strong><time dateTime={report.day}>{dayFormat.format(new Date(report.day))}</time></span>
+                    <ChevronDown size={18} aria-hidden="true" />
+                  </summary>
+                  <MorningReportCard report={report} sends={reportSends} cv={automationCv} />
+                </details>
+              ))}
+            </details>
+          )}
+        </div>
+      )}
 
       {isReplacing && (
         <AppDialog

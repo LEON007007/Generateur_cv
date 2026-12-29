@@ -25,12 +25,15 @@ function writtenEmail(offer, free) {
 /** Adresse sûre d'une offre : celle d'une entreprise. */
 export const recruiterEmail = (offer) => writtenEmail(offer, false)
 
+/** Adresse où douzCv peut écrire, avec l'accord de la personne si elle est gratuite. */
+export const contactEmail = (offer) => recruiterEmail(offer) || writtenEmail(offer, true)
+
 /**
  * Pourquoi douzCv ne postule pas à cette offre : 'done' (déjà candidatée, ou recruteur déjà joint), 'scam', 'place' (hors du lieu
  * choisi), 'mail' (pas d'adresse), 'score' (trop loin du CV). '' : il peut.
  */
 export function applyBlock(offer, { applied = new Set(), contacted = new Set() } = {}) {
-  const to = recruiterEmail(offer) || writtenEmail(offer, true)
+  const to = contactEmail(offer)
   if (applied.has(offer.url) || contacted.has(to.toLowerCase())) return 'done'
   if (SCAM.test(`${offer.title} ${offer.description}`)) return 'scam'
   if (offer.near === false) return 'place'

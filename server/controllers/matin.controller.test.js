@@ -207,6 +207,7 @@ test('réel : envoi au recruteur, candidature et e-mail dans l’historique', as
   assert.equal(inserted('applications')[0].status, 'applied')
   assert.equal(inserted('application_emails')[0].application_id, inserted('applications')[0].id)
   assert.equal(sends()[0].status, 'sent')
+  assert.deepEqual(state.pushes.map(({ title, tag }) => [title, tag]), [['Message envoyé à Wouri Finance', 'envoi-s1']])
 })
 
 test('CV pas rempli à 100 % : aucune candidature ne part, même déjà dans la file, et la raison est dite', async () => {
@@ -241,6 +242,7 @@ test('déjà postulé à la main, ou recruteur déjà joint : écarté sans envo
     await call({ token })
     assert.equal(state.sent.length, 0)
     assert.equal(sends()[0].status, 'skipped')
+    assert.equal(state.pushes.length, 0, 'rien n’est parti : rien à annoncer')
   }
   state.tables = {}
 })
@@ -250,6 +252,7 @@ test('Gmail refuse ou ne confirme pas : jamais relancé, compté pour la pause',
     Object.assign(state, { runs: [{ kind: 'send' }], claims: [send()], refusal: Object.assign(new Error('x'), { code }) })
     assert.deepEqual((await call({ token })).data, { sent: 0, failed: 1 })
     assert.equal(sends()[0].status, status)
+    assert.ok(!state.pushes.some(({ title }) => /envoyé/.test(title)))
     assert.equal(state.updates.at(-1).row.apply_failures, 1)
     assert.equal(state.inserts.length, 0)
   }

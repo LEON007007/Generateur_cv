@@ -114,7 +114,7 @@ export function whyNoSend(report) {
   const { offers = [] } = report
   if (!offers.length) return 'Aucune nouvelle offre pour votre métier aujourd’hui.'
   if (!offers.every(({ plan }) => plan === 'mail')) return 'douzCv n’a trouvé aucune offre à laquelle il peut répondre seul aujourd’hui.'
-  return offers.length > 1 ? `${offers.length} offres pour vous, mais aucune ne donne l’e-mail du recruteur. Touchez « Préparer ma candidature », plus bas : tout est prêt.` : 'Une offre pour vous, mais sans l’e-mail du recruteur. Touchez « Préparer ma candidature », plus bas : tout est prêt.'
+  return offers.length > 1 ? `${offers.length} offres pour vous, mais aucune ne donne l’e-mail du recruteur. Postulez vous-même : douzCv prépare tout.` : 'Une offre pour vous, mais sans l’e-mail du recruteur. Postulez vous-même : douzCv prépare tout.'
 }
 
 /** Le rapport part à 7 h, heure de Douala. */
