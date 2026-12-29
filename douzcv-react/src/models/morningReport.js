@@ -3,9 +3,9 @@ export const SEND_STATUS = {
 }
 
 // `plan` d'une offre, calculé par le serveur (pickOffers) : ce que douzCv en fait.
+// 'review' n'y est pas : sans candidature enregistrée (offres regardées à l'instant, message ignoré ou expiré), il n'y a rien à valider à l'écran.
 const PLANS = {
   auto: { label: 'Nous postulons', tone: 'queued' },
-  review: { label: 'À valider par vous', tone: 'review' },
   same: { label: 'Même recruteur : un seul message', tone: 'manual' },
   later: { label: 'Un prochain matin', tone: 'later' },
   done: { label: 'Recruteur déjà contacté', tone: 'later' },
@@ -15,7 +15,7 @@ const PLANS = {
 
 /**
  * Étiquette d'une offre du rapport. La candidature réelle (`send`), si elle existe, l'emporte sur la prévision ; puis celle que la personne a faite elle-même.
- * `canPrepare` : douzCv ne peut pas écrire au recruteur, il prépare le message et la personne postule sur le site.
+ * `canPrepare` : douzCv n'écrira pas lui-même au recruteur, il prépare le message et la personne postule.
  */
 export const offerAction = ({ plan }, send, isApplied) => (send
   ? { label: `${SEND_STATUS[send.status]}${send.mode === 'test' ? ' (essai)' : ''}`, tone: send.status }

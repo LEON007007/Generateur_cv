@@ -117,7 +117,8 @@ export default function RunningAutomation({ settings, cv, blocked: missing, onCh
   const why = isFull || next || day.gone.length || reviews.length ? '' : whyNoSend(report)
   const applied = appliedOffers({ applications })
   const byUrl = new Map(sends.map((send) => [send.url, send]))
-  const todo = (report?.offers || []).filter((offer) => offerAction(offer, byUrl.get(offer.url), applied.has(offer.url)).canPrepare).length
+  // 'review' : ces offres ont leur carte « à valider » ; ignorées, on n'y revient pas.
+  const todo = (report?.offers || []).filter((offer) => offer.plan !== 'review' && offerAction(offer, byUrl.get(offer.url), applied.has(offer.url)).canPrepare).length
 
   const { edit: completeCv, dialog: editDialog } = useEditSavedCv(async (id, action) => {
     setBusy(true)

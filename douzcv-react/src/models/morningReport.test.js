@@ -89,9 +89,11 @@ test('matinée manquée : cherchée le jour même, de 7 h à 18 h, et expliquée
   assert.deepEqual(['Ce matin : une offre', 'Aujourd’hui : 2 offres', 'Rien'].map((title) => reportTitle({ title })), ['Une offre', '2 offres', 'Rien'])
 })
 
-test('offre sans e-mail : à préparer, sauf si une candidature existe déjà ou si l’annonce est à éviter', () => {
+test('offre que douzCv n’envoie pas seul : à préparer, sauf si une candidature existe déjà ou si l’annonce est à éviter', () => {
   const can = (plan, ...rest) => Boolean(offerAction({ plan }, ...rest).canPrepare)
-  assert.deepEqual(['mail', '', 'score', 'place', 'auto', 'review', 'same', 'later', 'done', 'scam'].map((plan) => can(plan)), [true, true, true, true, false, false, false, false, false, false])
+  assert.deepEqual(['mail', '', 'score', 'place', 'auto', 'review', 'same', 'later', 'done', 'scam'].map((plan) => can(plan)), [true, true, true, true, false, true, false, false, false, false])
+  // Message déjà écrit : il a sa carte « à valider », pas un deuxième bouton.
+  assert.deepEqual(offerAction({ plan: 'review' }, { status: 'review', mode: 'live' }), { label: 'À valider', tone: 'review' })
   assert.equal(can('mail', { status: 'sent', mode: 'live' }), false)
   assert.deepEqual(offerAction({ plan: 'mail' }, undefined, true), { label: 'Vous avez postulé', tone: 'sent' })
 })
