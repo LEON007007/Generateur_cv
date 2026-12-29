@@ -108,7 +108,7 @@ const Navigation = () => {
 const MOBILE_TABS = [
   { to: '/modeles', label: 'Modèles', icon: LayoutGrid, paths: ['/', '/modeles', '/templates'] },
   { to: '/editeur', label: 'Éditeur', icon: PencilLine, paths: ['/editeur', '/exporter'] },
-  { to: '/candidatures', label: 'Candidatures', icon: BriefcaseBusiness, paths: ['/candidatures'], lockable: true },
+  { to: '/candidatures', label: 'Candidatures', icon: BriefcaseBusiness, paths: ['/candidatures'], lockable: true, isMain: true },
   { to: '/lettre-motivation', label: 'Lettre', icon: FileText, paths: ['/lettre-motivation'] },
   { to: '/mes-cv', label: 'Mes CV', icon: Files, paths: ['/mes-cv'] }
 ]
@@ -119,18 +119,18 @@ const MobileTabBar = () => {
 
   return (
     <nav className="mobile-tabbar" aria-label="Navigation principale">
-      {MOBILE_TABS.map(({ to, label, icon: Icon, paths, lockable }) => {
+      {MOBILE_TABS.map(({ to, label, icon: Icon, paths, lockable, isMain }) => {
         const isCurrent = paths.includes(location.pathname)
         const isLocked = lockable && isApplicationsLocked
         return (
           <Link
             key={to}
             to={to}
-            className={`mobile-tabbar-link${isCurrent ? ' is-active' : ''}`}
+            className={`mobile-tabbar-link${isCurrent ? ' is-active' : ''}${isMain ? ' is-main' : ''}`}
             aria-current={isCurrent ? 'page' : undefined}
           >
-            <span className="mobile-tabbar-icon" aria-hidden="true">
-              <Icon size={20} strokeWidth={2.2} />
+            <span className={`mobile-tabbar-icon relief${isCurrent ? ' relief--yellow' : ''}`} aria-hidden="true">
+              <Icon size={isMain ? 25 : 20} strokeWidth={2.2} />
               {isLocked && <Lock size={11} strokeWidth={3} className="mobile-tabbar-lock" />}
             </span>
             <span className="mobile-tabbar-label">{label}</span>

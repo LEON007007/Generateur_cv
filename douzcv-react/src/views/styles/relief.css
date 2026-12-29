@@ -13,8 +13,8 @@
 .app-shell .relief--green { --bas: #E3F8EA; --bord: #86EFAC; --tranche: #6BCB8C; }
 /* L'onglet affiché : même face blanche, cerclée d'encre. */
 .app-shell .relief--ring { --bord: var(--m-ink); --tranche: var(--m-ink); }
-/* Menu du haut : petits boutons, relief plus fin. */
-.app-shell .app-header .relief { --hauteur: 2px; }
+/* Menus du haut et du bas : petits boutons, relief plus fin. */
+.app-shell :is(.app-header, .mobile-tabbar) .relief { --hauteur: 2px; }
 
 @media (hover: hover) and (pointer: fine) {
   .app-shell .relief:hover:not(:disabled) { --bas: #FFF6D2; --hauteur: 4px; translate: 0 -1px; }
@@ -23,7 +23,7 @@
   .app-shell .relief--ink:hover:not(:disabled) { --haut: #384A65; --bas: #142033; }
   .app-shell .relief--green:hover:not(:disabled) { --bas: #CFF3DB; }
 }
-.app-shell .relief:active:not(:disabled) { --hauteur: 1px; translate: 0 2px; }
+.app-shell :is(.relief:active:not(:disabled), .mobile-tabbar-link:active .relief) { --hauteur: 1px; translate: 0 2px; }
 html:not([data-pointer]) .app-shell .relief:focus-visible { outline: 3px solid var(--m-ink); outline-offset: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .app-shell .relief { translate: none !important; transition: none; }

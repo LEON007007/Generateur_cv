@@ -52,7 +52,8 @@ function audio() {
     limiter.ratio.value = 6
     master.connect(limiter).connect(ctx.destination)
   }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+  // « interrupted » : iPhone, au retour d'un appel ou d'une autre application.
+  if (ctx.state !== 'running') ctx.resume().catch(() => {})
   return ctx.state === 'running' ? ctx : null
 }
 
@@ -187,11 +188,14 @@ export const guideSounds = {
   uncheck() {
     whenAudible((ac) => tone(ac, { freq: 392, to: 294, length: 0.16, volume: 0.06, attack: 0.005 }))
   },
-  // Bouton en relief : un « toc » de touche, bref et doux.
+  // Bouton en relief : un « toc » de touche, bref et doux. Toujours au-dessus de 700 Hz : plus grave, un haut-parleur
+  // de téléphone ne le rend pas. Sans l'attente, la sortie audio mange le début du son,
+  // surtout du tout premier (mesuré : 14 dB de moins).
   press() {
     whenAudible((ac) => {
-      tone(ac, { freq: 340, to: 190, length: 0.09, volume: 0.16, attack: 0.003 })
-      tone(ac, { freq: 1500, length: 0.035, volume: 0.025, attack: 0.002 })
+      const at = ac.currentTime < 0.3 ? 0.12 : 0.02 + (ac.baseLatency || 0)
+      tone(ac, { freq: 1250, to: 760, at, length: 0.12, volume: 0.34, attack: 0.003 })
+      tone(ac, { freq: 2500, at, length: 0.05, volume: 0.1, attack: 0.002 })
     })
   },
   // Petit son de confirmation quand on réactive le son.

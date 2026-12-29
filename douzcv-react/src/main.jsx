@@ -85,7 +85,7 @@ if (typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion
 }
 
 // Tous les boutons 3D font un petit « toc » (muet si le son du guide est coupé).
-const RELIEF = '.relief, .category-list-button, .template-card-preview, .cv-checklist-head, .cv-checklist-next'
+const RELIEF = '.relief, .mobile-tabbar-link, .category-list-button, .template-card-preview, .cv-checklist-head, .cv-checklist-next'
 document.addEventListener('click', (event) => { if (event.target.closest?.(RELIEF)) guideSounds.press() }, true)
 
 createRoot(document.getElementById('root')).render(

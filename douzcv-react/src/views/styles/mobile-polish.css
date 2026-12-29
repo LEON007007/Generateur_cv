@@ -74,8 +74,8 @@
     min-height: 56px;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 3px;
+    justify-content: flex-end;
+    gap: 5px;
     border-radius: 12px;
     color: var(--m-ink-soft);
     text-decoration: none;
@@ -88,10 +88,10 @@
     width: 46px;
     height: 30px;
     place-items: center;
-    border: 2px solid transparent;
     border-radius: 999px;
-    transition: background-color .18s ease, border-color .18s ease;
   }
+  /* Candidatures est le cœur de l'application : une touche plus grande que les autres. */
+  .is-main .mobile-tabbar-icon { width: 60px; height: 38px; }
 
   .mobile-tabbar-lock {
     position: absolute;
@@ -116,10 +116,6 @@
 
   .mobile-tabbar-link.is-active {
     color: var(--m-ink);
-  }
-
-  .mobile-tabbar-link.is-active .mobile-tabbar-icon {
-    background: var(--m-yellow);
   }
 
   .mobile-tabbar-link.is-active .mobile-tabbar-label {
@@ -553,12 +549,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .mobile-tabbar-icon {
-    transition: none;
-  }
-}
-
 /* Boutons de l'éditeur (Importer, Enregistrer, Exporter) et de la lettre (Modifier, Aperçu, Exporter) :
    même hauteur, même bordure, même largeur minimale, en desktop comme en mobile */
 .app-shell :is(.editor-subheader-actions, .cover-letter-mobile-tabs, .cover-letter-top) .btn-subheader-action {
@@ -577,10 +567,6 @@
   border-radius: 999px !important;
   white-space: nowrap;
 }
-
-/* Lettre : la vue affichée est en jaune, l'autre en blanc, comme Enregistrer et Importer. */
-.app-shell .cover-letter-tab { border: 1px solid var(--m-line-strong); color: var(--m-ink); background: #fff; }
-.app-shell .cover-letter-tab[aria-pressed="true"] { border-color: transparent; background: var(--m-yellow); }
 
 @media (max-width: 900px) {
   .app-shell .cover-letter-mobile-tabs .btn-subheader-action { flex: 1 1 0; }

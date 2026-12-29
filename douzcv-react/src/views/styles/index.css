@@ -894,12 +894,6 @@ input, textarea, select {
   transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
 }
 
-.cover-letter-back:hover {
-  border-color: var(--color-coral);
-  background: rgba(255, 225, 77, 0.05);
-  color: var(--color-primary);
-}
-
 .cover-letter-page-title {
   font-size: clamp(20px, 2.5vw, 24px);
   font-weight: 800;

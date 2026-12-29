@@ -211,7 +211,7 @@ export default function CoverLetter() {
         <button
           type="button"
           onClick={() => setMobileTab('edit')}
-          className="btn-subheader-action cover-letter-tab"
+          className={`btn-subheader-action relief${mobileTab === 'edit' ? ' relief--yellow' : ''}`}
           aria-pressed={mobileTab === 'edit'}
         >
           <Edit3 size={15} aria-hidden="true" />
@@ -220,24 +220,24 @@ export default function CoverLetter() {
         <button
           type="button"
           onClick={() => setMobileTab('preview')}
-          className="btn-subheader-action cover-letter-tab"
+          className={`btn-subheader-action relief${mobileTab === 'preview' ? ' relief--yellow' : ''}`}
           aria-pressed={mobileTab === 'preview'}
         >
           <Eye size={15} aria-hidden="true" />
           Aperçu
         </button>
-        <button type="button" className="btn-subheader-action btn-primary" onClick={() => setIsDownloadOpen(true)}>
+        <button type="button" className="btn-subheader-action btn-primary relief relief--ink" onClick={() => setIsDownloadOpen(true)}>
           <Download size={15} aria-hidden="true" /> Exporter
         </button>
       </div>
 
       <aside className="editor-left-panel cover-letter-tools">
         <div className="cover-letter-top">
-          <Link to="/editeur" className="cover-letter-back">
+          <Link to="/editeur" className="cover-letter-back relief">
             <ArrowLeft size={16} />
             Éditeur CV
           </Link>
-          <button type="button" className="btn-subheader-action btn-primary" onClick={() => setIsDownloadOpen(true)}>
+          <button type="button" className="btn-subheader-action btn-primary relief relief--ink" onClick={() => setIsDownloadOpen(true)}>
             <Download size={15} aria-hidden="true" /> Exporter
           </button>
         </div>
