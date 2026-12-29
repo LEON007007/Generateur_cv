@@ -6,7 +6,8 @@ import { useSyncStatus } from '../../models/syncStatusStore'
 import { deleteAllMyData } from '../../controllers/accountDataController'
 import { avatarToBlob } from '../../controllers/imageStorageController'
 import { pushState, pushSupported, stopPush } from '../../controllers/pushController'
-import { getGmailStatus, GOOGLE_PERMISSIONS_URL } from '../../controllers/gmailController'
+import { getGmailStatus, GOOGLE_PERMISSIONS_URL, needsGmail } from '../../controllers/gmailController'
+import { checkGmail } from '../../controllers/matinController'
 import AppDialog from '../components/AppDialog'
 import GmailConnectDialog from '../components/GmailConnectDialog'
 import { useLangue } from '../../models/langue'
@@ -177,16 +178,38 @@ function PasswordSection({ user }) {
 }
 
 function GmailSection({ user }) {
-  const status = getGmailStatus(user)
+  const { connected: isLinked, email } = getGmailStatus(user)
+  // Clerk peut croire ce Gmail connecté alors que l'envoi n'est plus accordé : seule la réponse de Google compte.
+  const [check, setCheck] = useState({ state: 'checking' }) // 'checking' | 'ok' | 'refused' | 'unknown'
+  const [attempt, setAttempt] = useState(0)
   // Explication de l'avertissement Google avant la redirection
   const [isConnectOpen, setIsConnectOpen] = useState(false)
+
+  useEffect(() => {
+    if (!isLinked) return undefined
+    let alive = true
+    checkGmail().then(
+      () => { if (alive) setCheck({ state: 'ok' }) },
+      (error) => { if (alive) setCheck({ state: needsGmail(error) ? 'refused' : 'unknown', message: error.message }) }
+    )
+    return () => { alive = false }
+  }, [isLinked, attempt])
+
+  const state = isLinked ? check.state : 'none'
 
   return (
     <section className="settings-card settings-gmail" aria-labelledby="settings-gmail">
       <h2 id="settings-gmail"><Mail size={18} aria-hidden="true" /> Envoi d’e-mails (Gmail)</h2>
-      {status.connected ? (
+      {state === 'checking' && <p className="settings-help" role="status"><Loader2 size={15} className="spin-animate" aria-hidden="true" /> Vérification auprès de Google…</p>}
+      {state === 'unknown' && (
         <>
-          <p className="settings-success"><CheckCircle2 size={16} aria-hidden="true" /> <span>Connecté : vos candidatures partent de <strong translate="no">{status.email}</strong>.</span></p>
+          <p className="settings-help" role="alert">Impossible de vérifier votre Gmail pour l’instant. Regardez votre connexion internet, puis réessayez.</p>
+          <button type="button" className="app-btn app-btn--ghost" onClick={() => { setCheck({ state: 'checking' }); setAttempt(attempt + 1) }}>Réessayer</button>
+        </>
+      )}
+      {state === 'ok' && (
+        <>
+          <p className="settings-success"><CheckCircle2 size={16} aria-hidden="true" /> <span>Connecté : vos candidatures partent de <strong translate="no">{email}</strong>.</span></p>
           <p className="settings-help">
             Pour retirer l’autorisation, rendez-vous dans les connexions de votre compte Google et supprimez douzCv.
           </p>
@@ -194,11 +217,14 @@ function GmailSection({ user }) {
             Gérer dans mon compte Google <ExternalLink size={15} aria-hidden="true" />
           </a>
         </>
-      ) : (
+      )}
+      {(state === 'none' || state === 'refused') && (
         <>
-          <p className="settings-help">
-            Connectez votre Gmail pour envoyer vos candidatures directement depuis douzCv : elles partent de votre adresse et apparaissent dans vos « Envoyés ».
-          </p>
+          {state === 'refused' ? <p className="app-field-error" role="alert">{check.message}</p> : (
+            <p className="settings-help">
+              Connectez votre Gmail pour envoyer vos candidatures directement depuis douzCv : elles partent de votre adresse et apparaissent dans vos « Envoyés ».
+            </p>
+          )}
           <button type="button" className="app-btn app-btn--yellow" onClick={() => setIsConnectOpen(true)}>
             <Mail size={16} aria-hidden="true" /> Connecter Gmail
           </button>
