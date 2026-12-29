@@ -37,7 +37,7 @@ self.addEventListener('notificationclick', (event) => {
   const { url = '/candidatures' } = event.notification.data || {}
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((tabs) => {
     // douzCv est ouvert : il change de page sans recharger, un CV en cours d'écriture n'est pas perdu (NotificationAsk).
-    const tab = tabs.find((item) => /^\/(modeles|templates|editeur|exporter|lettre-motivation|candidatures|mes-cv|recrutement|parametres)(\/|$)/.test(new URL(item.url).pathname))
+    const tab = tabs.find((item) => /^\/(modeles|templates|editeur|exporter|lettre-motivation|mes-lettres|candidatures|mes-cv|recrutement|parametres)(\/|$)/.test(new URL(item.url).pathname))
     return tab ? tab.focus().then((opened) => opened.postMessage({ open: url })) : self.clients.openWindow(url)
   }))
 })

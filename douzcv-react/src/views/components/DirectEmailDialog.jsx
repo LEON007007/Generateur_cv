@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { ArrowLeft, ArrowRight, AtSign, Loader2 } from 'lucide-react'
 import { buildCandidateProfile, companyFromEmail, draftApplicationEmail, parseEmails } from '../../controllers/applicationController'
 import { buildDefaultEmail } from '../../controllers/applicationEmailController'
-import { hasLetterContent } from '../../controllers/savedCvPdfController'
+import { hasLetterText } from '../../models/savedLetters'
 import { EMAIL_RE } from '../../controllers/cloudSyncController'
 import AppDialog from './AppDialog'
 import AiLogo from './AiLogo'
@@ -50,7 +50,7 @@ export default function DirectEmailDialog({ savedCv, onClose, onReady }) {
         application,
         profile: buildCandidateProfile(savedCv?.cv || {}),
         personalInfo,
-        withCoverLetter: hasLetterContent(savedCv?.coverLetter)
+        withCoverLetter: hasLetterText(savedCv?.coverLetter)
       })
     } catch (error) {
       // L'IA est indisponible : modèle de secours, que l'utilisateur relit dans l'aperçu.

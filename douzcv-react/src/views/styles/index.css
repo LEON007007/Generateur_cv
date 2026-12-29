@@ -1014,9 +1014,16 @@ input, textarea, select {
   gap: 8px;
 }
 
-.cover-letter-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
-.cover-letter-top .cover-letter-back { margin-bottom: 0 !important; }
-.cover-letter-download { width: 100%; min-height: 50px; margin-top: 8px; font-size: 15px; }
+.cover-letter-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; margin-bottom: 18px; }
+.cover-letter-top .cover-letter-back { grid-column: 1 / -1; justify-self: start; margin-bottom: 0 !important; }
+.cover-letter-download { width: 100%; min-height: 50px; margin-top: 12px; font-size: 15px; }
+
+/* Accès à Mes lettres, en haut de la page Lettre (l'icône sert aussi aux cartes de Mes lettres). */
+.letters-link { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 10px 14px 10px 10px; border-radius: 16px; color: var(--m-ink); text-decoration: none; }
+.letters-link > svg { flex: none; color: var(--m-ink-soft); }
+.letters-link-icon { display: grid; flex: none; width: 42px; height: 42px; place-items: center; border-radius: 12px; color: var(--m-ink); background: var(--m-yellow); }
+.letters-link-text { flex: 1; min-width: 0; color: var(--m-ink-soft); font-size: 13px; line-height: 1.35; }
+.letters-link-text strong { display: block; color: var(--m-ink); font-size: 15.5px; font-weight: 700; }
 
 /* Choix du format : PDF ou Word. */
 .letter-formats { display: grid; gap: 10px; }

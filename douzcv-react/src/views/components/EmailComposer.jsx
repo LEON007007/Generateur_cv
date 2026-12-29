@@ -7,11 +7,14 @@ import { buildDefaultEmail } from '../../controllers/applicationEmailController'
 import { requireCompleteCv } from '../../controllers/cvCompletenessController'
 import { getGmailStatus, MAX_ATTACHMENTS_BYTES, needsGmail, sendEmail } from '../../controllers/gmailController'
 import { getSavedCv } from '../../controllers/savedCvController'
-import { renderSavedCvPdfs } from '../../controllers/savedCvPdfController'
+import { renderLetterPdf, renderSavedCvPdfs } from '../../controllers/savedCvPdfController'
+import { withSignature } from '../../controllers/savedLetterController'
+import { adaptLetter } from '../../models/savedLetters'
 import { EMAIL_RE } from '../../controllers/cloudSyncController'
 import AppDialog from './AppDialog'
 import { parseEmails } from '../../controllers/applicationController'
 import GmailConnectDialog from './GmailConnectDialog'
+import LetterPicker from './LetterPicker'
 import AiLogo from './AiLogo'
 
 const formatSize = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`)
@@ -43,6 +46,7 @@ export default function EmailComposer({ application, applicationCv, draft, onClo
   const [files, setFiles] = useState(null) // null = préparation en cours
   const [selected, setSelected] = useState({})
   const [state, setState] = useState({ busy: false, error: '', sentTo: '' })
+  const [picked, setPicked] = useState(null) // lettre choisie : { title, before } ; before = de quoi annuler
   const [isConnectOpen, setIsConnectOpen] = useState(false)
   // Le serveur vient de dire que Google refuse : il faut reconnecter ce Gmail avant de renvoyer.
   const [isRefused, setIsRefused] = useState(false)
@@ -74,6 +78,27 @@ export default function EmailComposer({ application, applicationCv, draft, onClo
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Une lettre de Mes lettres remplace le message et la lettre jointe, au nom de cette entreprise.
+  const pickLetter = async (letter) => {
+    const target = application || draft || {}
+    const coverLetter = await withSignature(adaptLetter(letter.coverLetter, { company: target.company, title: target.title }))
+    const { personalInfo, selectedTemplate } = savedCv.cv
+    const pdf = await renderLetterPdf(coverLetter, personalInfo, { guestUser, template: selectedTemplate })
+    const { body } = buildDefaultEmail({ application: { title: coverLetter.jobTitle, company: coverLetter.companyName }, personalInfo, coverLetter })
+    setPicked({ title: letter.title, before: { text: form.text, files, selected } })
+    setForm((current) => ({ ...current, text: body }))
+    setFiles([...files.filter((file) => file.kind !== 'letter'), pdf])
+    setSelected((current) => ({ ...current, letter: true }))
+  }
+
+  const undoLetter = () => {
+    const { text, files: previousFiles, selected: previousSelected } = picked.before
+    setForm((current) => ({ ...current, text }))
+    setFiles(previousFiles)
+    setSelected(previousSelected)
+    setPicked(null)
+  }
 
   const attachments = useMemo(() => (files || []).filter((file) => selected[file.kind]), [files, selected])
   const totalBytes = attachments.reduce((sum, file) => sum + file.blob.size, 0)
@@ -189,7 +214,7 @@ export default function EmailComposer({ application, applicationCv, draft, onClo
       ) : null}
     >
       <form id="email-composer-form" className="email-composer" onSubmit={submit}>
-        {draft && (
+        {draft && !picked && (
           <p className={`email-composer-draft-note${draft.aiFailed ? ' is-fallback' : ''}`}>
             <AiLogo size={22} />
             {draft.aiFailed ? 'IA indisponible : voici un modèle simple. Relisez-le avant l’envoi.' : 'Texte rédigé par l’IA. Relisez-le et modifiez-le si besoin.'}
@@ -227,6 +252,12 @@ export default function EmailComposer({ application, applicationCv, draft, onClo
           <span>Objet</span>
           <input value={form.subject} maxLength={200} onChange={(event) => setForm({ ...form, subject: event.target.value })} required />
         </label>
+        {picked ? (
+          <p className="mycv-notice letter-picked" role="status">
+            <span>{`« ${picked.title} » utilisée. Relisez le message avant l’envoi.`}</span>
+            <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={undoLetter} disabled={state.busy}>Annuler</button>
+          </p>
+        ) : <LetterPicker onPick={pickLetter} disabled={!savedCv || !files?.length || state.busy} />}
         <label className="app-field">
           <span>Message</span>
           <textarea value={form.text} rows={9} onChange={(event) => setForm({ ...form, text: event.target.value })} required />

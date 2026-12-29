@@ -6,6 +6,7 @@ import CoverLetterPreview from '../views/components/CoverLetterPreview'
 import { renderPreviewToPdfBlob } from './pdfExportController'
 import { ensureLetterStructure } from './coverLetterController'
 import { documentName } from '../models/documentName'
+import { hasLetterText } from '../models/savedLetters'
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -33,7 +34,20 @@ async function renderOffscreen(element, selector) {
   }
 }
 
-const hasLetterContent = (letter = {}) => Boolean((letter.body || '').replace(/<[^>]*>/g, '').trim())
+/** PDF d'une lettre, sans l'ouvrir dans la page Lettre. template : style utilisé si la lettre n'en a pas. */
+export async function renderLetterPdf(coverLetter, personalInfo, { guestUser, template } = {}) {
+  const letter = ensureLetterStructure(coverLetter, personalInfo)
+  const blob = await renderOffscreen(
+    React.createElement(CoverLetterPreview, {
+      letter,
+      suggestions: letter,
+      personalInfo,
+      letterTemplateId: coverLetter.letterTemplateId || template || "L'Exécutif"
+    }),
+    '.cover-letter-preview-container'
+  )
+  return { kind: 'letter', filename: `${documentName('Lettre', { guestUser, personalInfo })}.pdf`, blob }
+}
 
 /**
  * PDF d'un CV de Mes CV (et de sa lettre si elle est rédigée), pour les pièces jointes.
@@ -49,21 +63,9 @@ export async function renderSavedCvPdfs(savedCv, { includeLetter = true, guestUs
   )
   files.push({ kind: 'cv', filename: `${documentName('CV', { guestUser, personalInfo })}.pdf`, blob: cvBlob })
 
-  if (includeLetter && hasLetterContent(savedCv.coverLetter)) {
-    const letter = ensureLetterStructure(savedCv.coverLetter, personalInfo)
-    const letterBlob = await renderOffscreen(
-      React.createElement(CoverLetterPreview, {
-        letter,
-        suggestions: letter,
-        personalInfo,
-        letterTemplateId: savedCv.coverLetter.letterTemplateId || savedCv.cv.selectedTemplate || "L'Exécutif"
-      }),
-      '.cover-letter-preview-container'
-    )
-    files.push({ kind: 'letter', filename: `${documentName('Lettre', { guestUser, personalInfo })}.pdf`, blob: letterBlob })
+  if (includeLetter && hasLetterText(savedCv.coverLetter)) {
+    files.push(await renderLetterPdf(savedCv.coverLetter, personalInfo, { guestUser, template: savedCv.cv.selectedTemplate }))
   }
 
   return files
 }
-
-export { hasLetterContent }

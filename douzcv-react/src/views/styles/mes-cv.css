@@ -303,6 +303,29 @@ button.mycv-row:disabled { opacity: .55; cursor: default; }
   .app-toast { bottom: 84px; font-size: 13px; }
 }
 
+/* ── Mes lettres : même carte que Mes CV, sans aperçu : le début du texte à la place. ── */
+.mycv-card.letter-card { display: flex; }
+.letter-card-head { display: flex; gap: 12px; padding: 18px 18px 0; }
+.letter-card-head > div { min-width: 0; }
+.letter-card-text { display: -webkit-box; flex: 1; overflow: hidden; margin: 12px 18px 0; -webkit-box-orient: vertical; -webkit-line-clamp: 3; color: var(--m-ink-soft); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.mycv-header .cover-letter-back { width: max-content; margin-bottom: 14px !important; }
+
+/* ── Listes à choisir : « Mes CV » dans l'éditeur, « Mes lettres » dans un e-mail ── */
+.pick-list { margin: 0; padding: 0; list-style: none; }
+.pick-list li + li { border-top: 1px solid var(--m-line); }
+.pick-row { display: flex; width: 100%; min-height: 64px; align-items: center; gap: 12px; padding: 10px 2px; border: 0; color: var(--m-ink); background: none; font: inherit; text-align: left; cursor: pointer; }
+.pick-row > svg { flex: none; color: var(--m-ink-soft); }
+.pick-row:disabled { opacity: .55; cursor: progress; }
+.pick-row:focus-visible { outline: 3px solid var(--m-yellow); outline-offset: 2px; border-radius: 10px; }
+@media (hover: hover) { .pick-row:hover:not(:disabled) strong { text-decoration: underline; } }
+.pick-text { flex: 1; min-width: 0; color: var(--m-ink-soft); font-size: 13.5px; line-height: 1.4; }
+.pick-text strong { display: block; margin-bottom: 2px; color: var(--m-ink); font-size: 15px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.pick-text .is-complete { color: #15803D; font-weight: 600; }
+.pick-row small { flex: none; padding: 3px 10px; border-radius: 999px; background: #F1F0EB; font-size: 12.5px; font-weight: 600; }
+.pick-ring { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: radial-gradient(circle closest-side, #fff 80%, transparent 82%), conic-gradient(#F5C400 calc(var(--done) * 1%), #ECEAE3 0); }
+.pick-ring b { font-size: 12px; font-weight: 800; }
+.pick-ring.is-complete { color: #fff; background: linear-gradient(#2FC168, #16A34A); }
+
 /* ── Fenêtre d'envoi d'e-mail ────────────────────────────────── */
 .app-success { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: #1F5135; }
 .app-success svg { flex: none; color: #2E7D4F; }
@@ -313,6 +336,10 @@ button.mycv-row:disabled { opacity: .55; cursor: default; }
 .email-composer-sender { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 14px; font-weight: 600; background: #FFFFFF; border: 1.5px solid rgba(11, 19, 32, 0.2); border-radius: 999px; }
 .email-composer-connect { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; background: #FFF8D6; border: 1.5px solid var(--m-ink); border-radius: 12px; }
 .email-composer-connect p { font-size: 13.5px; line-height: 1.45; color: var(--m-ink-soft); }
+.letter-picker .pick-list { margin-top: 10px; padding: 0 12px; border: 1px solid var(--m-line); border-radius: 14px; background: #fff; }
+.letter-picker .app-dialog-text { margin-top: 10px; }
+.letter-picked { margin: 0; }
+.letter-picked span { flex: 1; min-width: 180px; }
 .email-composer-files { display: flex; flex-direction: column; gap: 8px; border: 0; }
 .email-composer-files legend { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 0; font-size: 13px; font-weight: 700; }
 .email-composer-files legend span { font-weight: 500; color: var(--m-ink-soft); }

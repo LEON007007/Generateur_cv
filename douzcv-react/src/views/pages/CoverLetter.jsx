@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Download, Loader2, CheckCircle2, AlertCircle, ChevronRight, Edit3, Eye, FileText, FileType } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, ChevronRight, Download, Files, Loader2, AlertCircle, Edit3, Eye, Save } from 'lucide-react'
 import { saveAs } from 'file-saver'
 import { hasCvData, useCVStore } from '../../models/cvStore'
-import AppDialog from '../components/AppDialog'
+import LetterDownloadDialog from '../components/LetterDownloadDialog'
+import SaveLetterDialog from '../components/SaveLetterDialog'
 import CoverLetterPreview from '../components/CoverLetterPreview'
 import SignaturePad from '../components/SignaturePad'
 import AiLogo from '../components/AiLogo'
@@ -19,60 +20,7 @@ import { exportPreviewToPdf } from '../../controllers/pdfExportController'
 import { generateLetterDocx } from '../../controllers/letterDocxController'
 import { COVER_LETTER_TEMPLATES, getCoverLetterTemplate } from '../../models/coverLetterTemplates'
 import { documentName } from '../../models/documentName'
-
-const FORMATS = [
-  { id: 'pdf', name: 'PDF', help: 'Pour envoyer : la mise en page ne bouge pas.', icon: FileText },
-  { id: 'docx', name: 'Word', help: 'Pour changer le texte plus tard.', icon: FileType }
-]
-
-/** Choix du format, puis téléchargement. `onDownload(format)` échoue avec un message lisible. */
-function DownloadDialog({ isEmpty, onDownload, onWrite, onClose }) {
-  const [busy, setBusy] = React.useState('')
-  const [done, setDone] = React.useState('')
-  const [error, setError] = React.useState('')
-
-  const download = async (format) => {
-    setBusy(format)
-    setDone('')
-    setError('')
-    try {
-      await onDownload(format)
-      setDone(format)
-    } catch (failure) {
-      setError(failure.message || 'Le téléchargement a échoué. Réessayez.')
-    } finally {
-      setBusy('')
-    }
-  }
-
-  if (isEmpty) {
-    return (
-      <AppDialog
-        title="Votre lettre est encore vide"
-        description="Écrivez-la, ou laissez l’IA la rédiger, puis revenez la télécharger."
-        onClose={onClose}
-        footer={<button type="button" className="app-btn app-btn--yellow" data-autofocus onClick={onWrite}>Écrire ma lettre</button>}
-      />
-    )
-  }
-  return (
-    <AppDialog title="Exporter la lettre" description="Dans quel format la voulez-vous ?" onClose={onClose} busy={Boolean(busy)}>
-      <div className="letter-formats">
-        {FORMATS.map(({ id, name, help, icon: Icon }) => (
-          <button key={id} type="button" className={`letter-format letter-format--${id}`} onClick={() => download(id)} disabled={Boolean(busy)}>
-            <span className="letter-format-icon" aria-hidden="true"><Icon size={22} /></span>
-            <span className="letter-format-text"><strong translate="no">{name}</strong><span>{help}</span></span>
-            {busy === id
-              ? <Loader2 size={20} className="spin-animate" aria-hidden="true" />
-              : done === id ? <CheckCircle2 size={20} className="letter-format-done" aria-hidden="true" /> : <ChevronRight size={20} aria-hidden="true" />}
-          </button>
-        ))}
-      </div>
-      <p className="letter-formats-status" role="status">{busy ? 'Préparation du fichier…' : done && 'C’est fait : la lettre est dans vos téléchargements.'}</p>
-      {error && <p className="app-field-error" role="alert">{error}</p>}
-    </AppDialog>
-  )
-}
+import { letterSender } from '../../models/savedLetters'
 
 const defaultMeta = {
   letterTemplateId: '',
@@ -93,7 +41,7 @@ const defaultMeta = {
 
 export default function CoverLetter() {
   const {
-    personalInfo,
+    personalInfo: cvInfo,
     guestUser,
     selectedTemplate,
     coverLetter,
@@ -103,6 +51,7 @@ export default function CoverLetter() {
   } = useCVStore()
 
   const meta = useMemo(() => ({ ...defaultMeta, ...coverLetter }), [coverLetter])
+  const personalInfo = useMemo(() => letterSender(cvInfo, coverLetter), [cvInfo, coverLetter])
   const letterTemplateId = meta.letterTemplateId || selectedTemplate || "L'Exécutif"
   const activeTemplate = getCoverLetterTemplate(letterTemplateId)
 
@@ -110,6 +59,8 @@ export default function CoverLetter() {
   const [isExporting, setIsExporting] = React.useState(false)
   const [error, setError] = React.useState('')
   const [isDownloadOpen, setIsDownloadOpen] = React.useState(false)
+  const [isSaveOpen, setIsSaveOpen] = React.useState(false)
+  const [savedTitle, setSavedTitle] = React.useState('')
   const [mobileTab, setMobileTab] = React.useState('edit')
   const [isClosingBusy, setIsClosingBusy] = React.useState(false)
 
@@ -118,6 +69,12 @@ export default function CoverLetter() {
       updateCoverLetter('letterTemplateId', selectedTemplate)
     }
   }, [coverLetter?.letterTemplateId, selectedTemplate, updateCoverLetter])
+
+  useEffect(() => {
+    if (!savedTitle) return undefined
+    const timer = window.setTimeout(() => setSavedTitle(''), 7000)
+    return () => window.clearTimeout(timer)
+  }, [savedTitle])
 
   const structuredLetter = useMemo(
     () => ensureLetterStructure(meta, personalInfo),
@@ -226,6 +183,9 @@ export default function CoverLetter() {
           <Eye size={15} aria-hidden="true" />
           Aperçu
         </button>
+        <button type="button" className="btn-subheader-action relief" onClick={() => setIsSaveOpen(true)}>
+          <Save size={15} aria-hidden="true" /> Enregistrer
+        </button>
         <button type="button" className="btn-subheader-action btn-primary relief relief--ink" onClick={() => setIsDownloadOpen(true)}>
           <Download size={15} aria-hidden="true" /> Exporter
         </button>
@@ -237,10 +197,19 @@ export default function CoverLetter() {
             <ArrowLeft size={16} />
             Éditeur CV
           </Link>
+          <button type="button" className="btn-subheader-action relief relief--yellow" onClick={() => setIsSaveOpen(true)}>
+            <Save size={15} aria-hidden="true" /> Enregistrer
+          </button>
           <button type="button" className="btn-subheader-action btn-primary relief relief--ink" onClick={() => setIsDownloadOpen(true)}>
             <Download size={15} aria-hidden="true" /> Exporter
           </button>
         </div>
+
+        <Link to="/mes-lettres" className="letters-link relief">
+          <span className="letters-link-icon" aria-hidden="true"><Files size={20} /></span>
+          <span className="letters-link-text"><strong>Mes lettres</strong><span>Vos lettres enregistrées, à reprendre ou à copier</span></span>
+          <ChevronRight size={20} aria-hidden="true" />
+        </Link>
 
         <h1 className="cover-letter-page-title">Lettre de motivation</h1>
         <p className="cover-letter-page-sub">
@@ -444,7 +413,10 @@ export default function CoverLetter() {
           </div>
         )}
 
-        <button type="button" className="app-btn app-btn--yellow cover-letter-download" onClick={() => setIsDownloadOpen(true)}>
+        <button type="button" className="app-btn cover-letter-download relief" onClick={() => setIsSaveOpen(true)}>
+          <Save size={18} aria-hidden="true" /> Enregistrer dans Mes lettres
+        </button>
+        <button type="button" className="app-btn app-btn--yellow cover-letter-download relief relief--yellow" onClick={() => setIsDownloadOpen(true)}>
           <Download size={18} aria-hidden="true" /> Exporter la lettre
         </button>
       </aside>
@@ -461,12 +433,28 @@ export default function CoverLetter() {
       </div>
 
       {isDownloadOpen && (
-        <DownloadDialog
+        <LetterDownloadDialog
           isEmpty={!structuredLetter.body?.trim()}
           onDownload={downloadLetter}
           onWrite={() => { setIsDownloadOpen(false); setMobileTab('edit') }}
           onClose={() => setIsDownloadOpen(false)}
         />
+      )}
+
+      {isSaveOpen && (
+        <SaveLetterDialog
+          onSaved={(title) => { setIsSaveOpen(false); setSavedTitle(title) }}
+          onWrite={() => { setIsSaveOpen(false); setMobileTab('edit') }}
+          onClose={() => setIsSaveOpen(false)}
+        />
+      )}
+
+      {savedTitle && (
+        <div className="app-toast" role="status">
+          <CheckCircle2 size={18} aria-hidden="true" />
+          <span>{`« ${savedTitle} » est dans Mes lettres.`}</span>
+          <Link to="/mes-lettres" className="app-toast-link">Voir</Link>
+        </div>
       )}
     </div>
   )

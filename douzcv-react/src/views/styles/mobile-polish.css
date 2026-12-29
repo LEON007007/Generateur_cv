@@ -549,7 +549,7 @@
   }
 }
 
-/* Boutons de l'éditeur (Importer, Enregistrer, Exporter) et de la lettre (Modifier, Aperçu, Exporter) :
+/* Boutons de l'éditeur (Mes CV, Importer, Enregistrer, Exporter) et de la lettre (Modifier, Aperçu, Enregistrer, Exporter) :
    même hauteur, même bordure, même largeur minimale, en desktop comme en mobile */
 .app-shell :is(.editor-subheader-actions, .cover-letter-mobile-tabs, .cover-letter-top) .btn-subheader-action {
   box-sizing: border-box;
@@ -579,9 +579,12 @@
     height: 58px;
     flex-direction: column;
     padding: 0 4px !important;
+    font-size: clamp(11px, 3.1vw, 13px) !important;
+    line-height: 1.1 !important;
+    white-space: normal;
     border-radius: 16px !important;
   }
-  /* Trois tuiles égales : l'icône au-dessus du mot, « Mettre à jour » ne touche plus les bords. */
+  /* Quatre tuiles égales : l'icône au-dessus du mot, « Mettre à jour » passe sur deux lignes. */
   .app-shell :is(.editor-subheader-actions, .cover-letter-mobile-tabs) .btn-subheader-action svg { width: 19px; height: 19px; }
 }
 

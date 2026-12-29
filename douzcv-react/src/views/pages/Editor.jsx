@@ -31,6 +31,7 @@ import AiLogo from '../components/AiLogo'
 import { CvChecklist, SkillSuggestions } from '../components/EditorChecklists'
 import SuggestInput from '../components/SuggestInput'
 import { CITIES, DEGREES, JOB_TITLES, LANGUAGE_LEVELS, LANGUAGES } from '../../models/cvSuggestions'
+import MyCvsButton from '../components/MyCvsButton'
 import SaveToMyCvsButton from '../components/SaveToMyCvsButton'
 import EraseCvButton from '../components/EraseCvButton'
 import RichTextEditor from '../components/RichTextEditor'
@@ -266,6 +267,8 @@ export default function Editor() {
             style={{ display: 'none' }}
             aria-label="Sélectionner un CV à importer"
           />
+
+          <MyCvsButton />
 
           <button
             type="button"

@@ -25,6 +25,7 @@ import CoverLetter from './pages/CoverLetter'
 import Login from './pages/Login'
 import Applications from './pages/Applications'
 import MyCvs from './pages/MyCvs'
+import MyLetters from './pages/MyLetters'
 import Settings from './pages/Settings'
 import Recrutement from './pages/Recrutement'
 
@@ -93,7 +94,7 @@ const Navigation = () => {
           </Link>
           <Link 
             to="/lettre-motivation" 
-            className={`header-nav-link relief${isActive('/lettre-motivation') ? ' is-active relief--yellow' : ''}`}
+            className={`header-nav-link relief${isActive('/lettre-motivation') || isActive('/mes-lettres') ? ' is-active relief--yellow' : ''}`}
             aria-current={isActive('/lettre-motivation') ? 'page' : undefined}
           >
             Lettre
@@ -109,7 +110,7 @@ const MOBILE_TABS = [
   { to: '/modeles', label: 'Modèles', icon: LayoutGrid, paths: ['/', '/modeles', '/templates'] },
   { to: '/editeur', label: 'Éditeur', icon: PencilLine, paths: ['/editeur', '/exporter'] },
   { to: '/candidatures', label: 'Candidatures', icon: BriefcaseBusiness, paths: ['/candidatures'], lockable: true, isMain: true },
-  { to: '/lettre-motivation', label: 'Lettre', icon: FileText, paths: ['/lettre-motivation'] },
+  { to: '/lettre-motivation', label: 'Lettre', icon: FileText, paths: ['/lettre-motivation', '/mes-lettres'] },
   { to: '/mes-cv', label: 'Mes CV', icon: Files, paths: ['/mes-cv'] }
 ]
 
@@ -475,6 +476,7 @@ const AppContent = () => {
           <Route path="/editeur" element={protect(<Editor />)} />
           <Route path="/exporter" element={protect(<Export />)} />
           <Route path="/lettre-motivation" element={protect(<CoverLetter />)} />
+          <Route path="/mes-lettres" element={protect(<MyLetters />)} />
           <Route path="/connexion/*" element={<Login mode="sign-in" />} />
           <Route path="/inscription/*" element={<Login mode="sign-up" />} />
           <Route path="/login" element={<Navigate to="/connexion" replace />} />

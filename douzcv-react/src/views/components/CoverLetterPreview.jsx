@@ -72,7 +72,7 @@ function LetterBody({
             style={{ width: 'auto' }}
           />
           <span>, le </span>
-          <span>{formatLetterDateDisplay(letter.letterDate) || '19 septembre 2026'}</span>
+          <span>{formatLetterDateDisplay(letter.letterDate || suggestions.letterDate)}</span>
         </div>
 
         <div className="letter-subject-block">
