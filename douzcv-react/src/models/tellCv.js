@@ -1,0 +1,94 @@
+/**
+ * « Raconte-toi » : du récit parlé vers un CV.
+ *  - readSpeech : ce que la dictée du navigateur a entendu
+ *  - buildTellPrompt : la consigne pour l'IA (réponse lue par normalizeImportedCv, comme un CV importé)
+ *  - mergeTold / nextQuestion : le CV obtenu, puis la question sur ce qui manque
+ */
+import { getCvCompleteness, MIN_SKILLS } from '../controllers/cvCompletenessController.js'
+import { CV_JSON, MAX_IMPORT_TEXT, normalizeKey, strip } from './cvImportParser.js'
+import { LANGUAGE_LEVELS } from './cvSuggestions.js'
+import { CV_STYLE } from './redaction.js'
+
+/** Chrome sur Android renvoie chaque morceau avec tout ce qui précède : le plus long remplace alors le précédent. */
+export function readSpeech(results) {
+  const parts = []
+  for (const result of Array.from(results)) {
+    const text = strip(result[0]?.transcript)
+    if (!text) continue
+    if (parts.length && text.toLowerCase().startsWith(parts.at(-1).toLowerCase())) parts.pop()
+    parts.push(text)
+  }
+  return parts.join(' ')
+}
+
+export const TELL_SYSTEM_INSTRUCTION = `Tu écris le CV d'une personne qui vient de raconter son parcours à voix haute.
+Tu réponds uniquement avec un objet JSON valide.
+
+${CV_STYLE}`
+
+/** answers : [{ question, answer }], les réponses données ensuite. Le CV est réécrit en entier à chaque fois. */
+export function buildTellPrompt(story, answers = [], now = new Date()) {
+  const text = [story, ...answers.map(({ question, answer }) => `(Question : ${question})\n${answer}`)].join('\n\n').slice(0, MAX_IMPORT_TEXT)
+  return `Nous sommes en ${now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}.
+Voici ce que la personne a dit, transcrit par son téléphone : la ponctuation manque et des mots ont pu être mal entendus.
+Range chaque information dans le bon champ et réponds avec ce JSON exact :
+${CV_JSON}
+Règles :
+- Seulement ce que la personne a dit. Laisse "" ou [] si elle n'en parle pas : l'application lui posera la question.
+- Corrige un mot mal entendu seulement si le sens est sûr. Si elle se reprend, garde sa dernière version. Garde les noms propres tels qu'ils sont écrits.
+- firstName et lastName : son nom à elle, jamais celui d'un employeur ou d'un proche.
+- title : le métier qu'elle dit chercher ou exercer. Sinon son dernier poste, nommé simplement d'après ce qu'elle y fait (« Vendeuse », « Aide-maçon »). location : la ville où elle habite.
+- summary : 2 ou 3 phrases tirées de son récit, sans « je ». "" si elle a dit trop peu de choses.
+- experiences : de la plus récente à la plus ancienne. Un stage, un petit travail ou l'aide dans un commerce familial comptent.
+  company = le nom de l'employeur, ou les mots qu'elle emploie (« Boutique familiale »). bullets : une ligne par tâche racontée, 4 au plus, chacune avec son objet (« Rangé la boutique », pas « Rangé »).
+- Dates : "Janv. 2022" (mois abrégés : Janv., Févr., Mars, Avr., Mai, Juin, Juil., Août, Sept., Oct., Nov., Déc.), ou seulement "2019".
+  N'écris un mois que si elle l'a dit. Si elle y travaille encore : endDate = "Présent".
+  Elle dit « depuis deux ans » ou « ça fait deux ans » et y travaille encore : startDate = ${now.getFullYear() - 2}, l'année seule.
+  Elle parle au passé et donne une durée sans date (« j'ai été vendeur pendant trois ans ») : startDate = "" et endDate = "". N'en déduis aucune année.
+- education : degree = le diplôme ou la formation, school = l'école, le lycée ou le centre.
+- skills : 8 savoir-faire ou outils au plus, de 1 à 4 mots. Chacun répète une chose qu'elle a dite : « je note les ventes dans un cahier » donne « Suivi des ventes », jamais « Tenue de caisse ».
+- languages : seulement celles qu'elle dit parler. level parmi ${LANGUAGE_LEVELS.map((level) => `"${level}"`).join(', ')}, ou "" si elle ne le dit pas.
+- Écris en français. Si elle a parlé dans une autre langue, écris dans cette langue.
+
+Ce que la personne a dit :
+"""
+${text}
+"""`
+}
+
+/** Le CV tel qu'il sera dans l'éditeur : ce qui a été dit, puis ce que l'éditeur sait déjà (nom, e-mail, téléphone). */
+export function mergeTold(current, told, typed = {}) {
+  const { summary, ...info } = told.personalInfo
+  const personalInfo = { ...current, summary }
+  for (const [key, value] of Object.entries({ ...info, ...typed })) if (value) personalInfo[key] = value
+  // La dictée écrit « Léon » pour « Leon » : même nom, l'orthographe de l'éditeur est la bonne.
+  for (const key of ['firstName', 'lastName']) if (normalizeKey(current[key]) === normalizeKey(personalInfo[key])) personalInfo[key] = current[key]
+  return { ...told, personalInfo }
+}
+
+const missingOf = (item, parts) => parts.filter(([key]) => !strip(String(item[key] || '').replace(/<[^>]*>/g, ' '))).map(([, label]) => label)
+
+/**
+ * La question suivante, ou null si tout est dit. skipped : questions passées.
+ * parts : ce qui manque à une ligne déjà commencée. field : la réponse se tape (la dictée écrit mal un e-mail ou un numéro).
+ */
+export function nextQuestion(cv, skipped = []) {
+  const ok = Object.fromEntries(getCvCompleteness(cv).checks.map((check) => [check.id, check.ok]))
+  const [job] = cv.experiences
+  const [study] = cv.education
+  const more = (item, name, parts) => ({ text: `Pour « ${name} », dites aussi :`, parts: missingOf(item, parts) })
+  const jobParts = job && more(job, job.title || job.company, [['title', 'votre poste'], ['company', 'chez qui vous étiez'], ['startDate', 'depuis quelle année'], ['description', 'ce que vous y faisiez']])
+  const studyParts = study && more(study, study.degree || study.school, [['degree', 'le diplôme ou la formation'], ['school', 'le nom de l’école']])
+  return [
+    { id: 'name', ok: ok.name, text: 'Comment vous appelez-vous ? Dites votre prénom, puis votre nom.' },
+    { id: 'title', ok: ok.title, text: 'Quel métier faites-vous, ou lequel cherchez-vous ?' },
+    { id: 'experience', ok: ok.experience, ...(jobParts?.parts.length ? jobParts : { text: 'Où avez-vous déjà travaillé ? Dites le poste, chez qui, depuis quand et ce que vous y faisiez. Un stage ou un petit travail compte aussi.' }) },
+    { id: 'education', ok: ok.education, ...(studyParts?.parts.length ? studyParts : { text: 'Quelles études ou formations avez-vous faites, et dans quelle école ?' }) },
+    { id: 'skills', ok: ok.skills, text: `Que savez-vous bien faire ? Citez au moins ${MIN_SKILLS} choses : un savoir-faire, un outil, un logiciel.` },
+    { id: 'languages', ok: cv.languages.length > 0, text: 'Quelles langues parlez-vous, et à quel niveau ?' },
+    { id: 'location', ok: Boolean(cv.personalInfo.location), text: 'Dans quelle ville habitez-vous ?' },
+    { id: 'phone', ok: ok.phone, field: 'phone', text: 'Quel est votre numéro de téléphone ?' },
+    { id: 'email', ok: ok.email, field: 'email', text: 'Quelle est votre adresse e-mail ?' },
+    { id: 'summary', ok: ok.summary, text: 'Qu’est-ce qui vous plaît le plus dans votre travail ?' }
+  ].find((question) => !question.ok && !skipped.includes(question.id)) || null
+}

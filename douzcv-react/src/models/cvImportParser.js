@@ -14,9 +14,9 @@ const MONTH_PATTERNS = [
 const PRESENT = 'Présent'
 export const MAX_IMPORT_TEXT = 30000
 
-const strip = (value) => String(value ?? '').replace(/\s+/g, ' ').trim()
+export const strip = (value) => String(value ?? '').replace(/\s+/g, ' ').trim()
 const escapeHtml = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-const normalizeKey = (value) => String(value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+export const normalizeKey = (value) => String(value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 let idSeed = 0
 const newId = () => Date.now() * 1000 + (idSeed++ % 1000)
@@ -76,17 +76,20 @@ export const IMPORT_SYSTEM_INSTRUCTION = `Tu es un assistant qui recopie fidèle
 Tu ne réécris rien, tu n'inventes rien, tu ne corriges que les espaces et les coupures de mots dues à l'extraction.
 Tu réponds uniquement avec un objet JSON valide.`
 
-export function buildImportPrompt(rawText) {
-  const text = String(rawText || '').slice(0, MAX_IMPORT_TEXT)
-  return `Voici le texte brut extrait d'un CV (l'ordre des blocs peut être mélangé : colonnes, barre latérale).
-Range chaque information dans le bon champ et réponds avec ce JSON exact :
-{
+/** Forme de la réponse attendue de l'IA, lue par normalizeImportedCv. */
+export const CV_JSON = `{
   "personalInfo": { "firstName": "", "lastName": "", "title": "", "email": "", "phone": "", "location": "", "summary": "" },
   "experiences": [ { "title": "", "company": "", "location": "", "startDate": "", "endDate": "", "bullets": [""] } ],
   "education": [ { "degree": "", "school": "", "startDate": "", "endDate": "", "details": "" } ],
   "skills": [""],
   "languages": [ { "name": "", "level": "" } ]
-}
+}`
+
+export function buildImportPrompt(rawText) {
+  const text = String(rawText || '').slice(0, MAX_IMPORT_TEXT)
+  return `Voici le texte brut extrait d'un CV (l'ordre des blocs peut être mélangé : colonnes, barre latérale).
+Range chaque information dans le bon champ et réponds avec ce JSON exact :
+${CV_JSON}
 Règles :
 - Recopie les textes mot pour mot, dans la langue du CV. N'invente aucune information : laisse "" ou [] si elle est absente.
 - title : l'intitulé du poste ou du métier affiché sous le nom. location : ville (et pays) de la personne.

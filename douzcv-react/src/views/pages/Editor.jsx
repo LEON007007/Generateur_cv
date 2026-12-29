@@ -33,6 +33,7 @@ import SuggestInput from '../components/SuggestInput'
 import { CITIES, DEGREES, JOB_TITLES, LANGUAGE_LEVELS, LANGUAGES } from '../../models/cvSuggestions'
 import MyCvsButton from '../components/MyCvsButton'
 import SaveToMyCvsButton from '../components/SaveToMyCvsButton'
+import TellCv from '../components/TellCv'
 import EraseCvButton from '../components/EraseCvButton'
 import RichTextEditor from '../components/RichTextEditor'
 import { generateWithGemini } from '../../controllers/geminiController'
@@ -338,6 +339,7 @@ export default function Editor() {
             Édition du contenu
           </h1>
           <CvChecklist cv={{ personalInfo, experiences, education, skills, languages }} />
+          <TellCv />
           
           {/* SECTION 0: Personnalisation */}
           <Accordion title="Personnalisation visuelle" icon={Palette} defaultOpen={false}>

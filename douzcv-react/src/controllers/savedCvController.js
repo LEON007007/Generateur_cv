@@ -259,6 +259,15 @@ export async function clearApplicationCvInCloud() {
   throwIfError(result, 'Changement de CV')
 }
 
+/** Range le CV en cours dans Mes CV, avant qu'un autre prenne sa place dans l'éditeur. */
+export async function keepDraftInMyCvs(userId) {
+  const state = useCVStore.getState()
+  validateCvForSaving(state.personalInfo)
+  const saved = await saveDraftAsCv({ state, userId, title: suggestCvTitle(state.personalInfo) })
+  // Déjà rangé : un nouvel essai mettra ce CV à jour au lieu d'en créer un second.
+  useCVStore.setState({ editingSavedCvId: saved.id })
+}
+
 /** Le brouillon de l'éditeur contient-il des données saisies ? */
 export function draftHasContent(state) {
   const info = state.personalInfo || {}
@@ -273,13 +282,9 @@ export function draftHasContent(state) {
  * (lève l'erreur de validation ou d'enregistrement : rien n'est alors remplacé).
  */
 export async function openSavedCvInDraft(savedCv, { userId, saveDraftFirst = false }) {
-  const state = useCVStore.getState()
   if (saveDraftFirst) {
     try {
-      validateCvForSaving(state.personalInfo)
-      const saved = await saveDraftAsCv({ state, userId, title: suggestCvTitle(state.personalInfo) })
-      // Déjà rangé : un nouvel essai mettra ce CV à jour au lieu d'en créer un second.
-      useCVStore.setState({ editingSavedCvId: saved.id })
+      await keepDraftInMyCvs(userId)
     } catch (error) {
       // Seul cet échec signifie « le CV en cours n'est pas dans Mes CV ».
       throw Object.assign(error, { step: 'save' })
