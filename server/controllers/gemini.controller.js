@@ -1,6 +1,6 @@
 import { generateText } from '../models/gemini.model.js';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
-import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
+import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, IP_RATE, publicError, securityLog } from '../middlewares/security.js';
 
 // Limites : protègent le quota Gemini et le serveur contre des requêtes démesurées.
 const MAX_PROMPT = 40000;
@@ -17,7 +17,7 @@ export default async function geminiController(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Méthode non autorisée' });
   }
-  if (enforceRateLimit(req, res, `gemini-ip:${clientIp(req)}`, { limit: 80, windowMs: 60 * 1000 })) return;
+  if (enforceRateLimit(req, res, `gemini-ip:${clientIp(req)}`, IP_RATE)) return;
 
   const { prompt, systemInstruction, maxOutputTokens, json, audio } = req.body || {};
   if (!prompt || typeof prompt !== 'string') {

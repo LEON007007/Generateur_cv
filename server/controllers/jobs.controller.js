@@ -1,8 +1,8 @@
 import { searchJobOffers } from '../models/jobOffer.model.js';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
-import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
+import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, IP_RATE, publicError, securityLog } from '../middlewares/security.js';
 
-// La recherche lit des sites externes : 20 recherches par minute et par adresse IP.
+// La recherche lit des sites externes : 20 recherches par minute et par compte.
 const RATE = { limit: 20, windowMs: 60 * 1000 };
 
 const cleanText = (value, max = 100) => String(value || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, max);
@@ -14,7 +14,7 @@ export default async function jobsController(req, res) {
   if (req.method !== 'GET' && req.method !== 'POST') {
     return res.status(405).json({ success: false, error: 'Méthode non autorisée', jobs: [] });
   }
-  if (enforceRateLimit(req, res, `jobs:${clientIp(req)}`, RATE)) return;
+  if (enforceRateLimit(req, res, `jobs-ip:${clientIp(req)}`, IP_RATE)) return;
 
   try {
     // Réservé aux comptes connectés : sinon n'importe qui ferait lire les sites d'emploi par le serveur.
@@ -23,6 +23,7 @@ export default async function jobsController(req, res) {
       securityLog('auth_refused', { path: '/api/jobs', ip: clientIp(req) });
       return res.status(401).json({ success: false, error: 'Connectez-vous pour rechercher des offres.', jobs: [] });
     }
+    if (enforceRateLimit(req, res, `jobs:${userId}`, RATE)) return;
 
     const params = req.method === 'POST' ? (req.body || {}) : (req.query || {});
     const query = cleanText(params.query);

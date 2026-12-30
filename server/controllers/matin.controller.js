@@ -4,7 +4,7 @@ import { getCvCompleteness, requireCompleteCv } from '../../douzcv-react/src/con
 import { documentName } from '../../douzcv-react/src/models/documentName.js';
 import { isMorning, isSearchTime } from '../../douzcv-react/src/models/morningReport.js';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
-import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, publicError, securityLog } from '../middlewares/security.js';
+import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, IP_RATE, publicError, securityLog } from '../middlewares/security.js';
 import { clearUserData } from '../models/admin.model.js';
 import { createSupabaseAdmin } from '../models/adminData.model.js';
 import { generateText } from '../models/gemini.model.js';
@@ -457,7 +457,7 @@ export default async function matinController(req, res) {
   applySecurityHeaders(res);
   if (applyCors(req, res, 'POST, OPTIONS')) return;
   if (req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée' });
-  if (enforceRateLimit(req, res, `matin-ip:${clientIp(req)}`, { limit: 20, windowMs: 60 * 1000 })) return;
+  if (enforceRateLimit(req, res, `matin-ip:${clientIp(req)}`, IP_RATE)) return;
 
   try {
     const token = req.body?.token;

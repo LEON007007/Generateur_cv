@@ -129,6 +129,13 @@ describe('Attaque simulée : assistant IA', () => {
 })
 
 describe('Attaque simulée : CORS et offres', () => {
+  it('limite les recherches par compte : une adresse partagée (opérateur mobile, Cloudflare) ne bloque pas les autres', async () => {
+    const search = (user) => call(jobsController, { method: 'GET', headers: { ...auth(user), 'x-forwarded-for': '10.9.9.9' } })
+    for (let i = 0; i < 20; i += 1) assert.equal((await search('presse')).status, 200)
+    assert.equal((await search('presse')).status, 429)
+    assert.equal((await search('voisin')).status, 200)
+  })
+
   it('refuse la recherche d’offres à un visiteur non connecté', async () => {
     const result = await call(jobsController, { method: 'GET', query: { query: 'comptable' } })
     assert.equal(result.status, 401)

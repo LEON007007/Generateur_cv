@@ -42,6 +42,12 @@ export function enforceRateLimit(req, res, key, options) {
   return true
 }
 
+/**
+ * Limite par adresse, large : un opérateur mobile met des centaines de personnes derrière la même, et tout ce qui passe
+ * par Cloudflare arrive chez Vercel avec quelques adresses seulement. La vraie limite se compte par compte.
+ */
+export const IP_RATE = { limit: 300, windowMs: 60 * 1000 }
+
 export function clientIp(req) {
   const forwarded = String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim()
   return forwarded || req.headers?.['x-real-ip'] || req.socket?.remoteAddress || 'inconnue'
