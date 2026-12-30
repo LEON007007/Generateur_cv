@@ -1,6 +1,6 @@
 import { test, mock, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { callOpenAiCompatible, generateText, resetAiStateForTests } from './gemini.model.js'
+import { callOpenAiCompatible, createVoiceToken, generateText, resetAiStateForTests } from './gemini.model.js'
 
 const reply = (status, body) => ({ status, json: async () => body })
 const KEYS = ['GEMINI_API_KEY', 'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'GROQ_MODEL', 'OPENROUTER_MODEL']
@@ -86,6 +86,7 @@ test('une voix : le modèle léger d’abord, l’autre s’il est surchargé', 
   setup({ GEMINI_API_KEY: 'g' })
   mock.method(globalThis, 'fetch', async (url) => {
     if (url.includes('?pageSize=')) return reply(200, models)
+    if (url.endsWith('/interactions')) return reply(503, {}) // le modèle spécialisé est en panne
     tried.push(names.find((name) => url.includes(`${name}:`)))
     return tried.length === 1 ? reply(503, {}) : reply(200, { candidates: [{ content: { parts: [{ text: 'Bonjour' }] } }] })
   })
@@ -167,4 +168,33 @@ test('callOpenAiCompatible : erreur réseau → 502, délai → 504', async () =
   mock.restoreAll()
   mock.method(globalThis, 'fetch', async () => { throw Object.assign(new Error('aborted'), { name: 'AbortError' }) })
   assert.deepEqual(await callOpenAiCompatible(provider, { model: 'm', prompt: 'P' }), { status: 504, text: '' })
+})
+
+test('voix enregistrée : le modèle spécialisé d’abord, les autres s’il est en panne', async () => {
+  const calls = setup({ GEMINI_API_KEY: 'k' })
+  let answer = [200, { status: 'completed', steps: [{ content: [{ text: 'Je suis à New-Bell.' }] }] }]
+  const others = globalThis.fetch
+  mock.method(globalThis, 'fetch', async (url, init) => (url.endsWith('/interactions') ? (calls.push({ url, body: JSON.parse(init.body) }), reply(...answer)) : others(url, init)))
+  mock.method(console, 'warn', () => {})
+  const audio = { mimeType: 'audio/webm', data: 'AAAA' }
+  assert.equal((await generateText({ prompt: 'P', audio, vocabulary: ['New-Bell'] })).text, 'Je suis à New-Bell.')
+  assert.deepEqual(calls.at(-1).body.generation_config.transcription_config.custom_vocabulary, ['New-Bell'])
+  answer = [200, { status: 'completed', steps: [] }]
+  assert.equal((await generateText({ prompt: 'P', audio })).text, '[rien]')
+  answer = [429, {}]
+  assert.equal((await generateText({ prompt: 'P', audio })).text, 'de Gemini')
+})
+
+test('écoute en direct : jeton à usage unique, limité à ces réglages, sans notre clé', async () => {
+  process.env.GEMINI_API_KEY = 'secret'
+  let sent
+  mock.method(globalThis, 'fetch', async (url, init) => { sent = JSON.parse(init.body); return { ok: true, status: 200, json: async () => ({ name: 'auth_tokens/x' }) } })
+  const given = await createVoiceToken(['Camtel'], Date.parse('2026-12-30T10:00:00Z'))
+  assert.equal(given.token, 'auth_tokens/x')
+  assert.doesNotMatch(JSON.stringify(given), /secret/)
+  assert.deepEqual([sent.uses, sent.newSessionExpireTime, sent.expireTime], [1, '2026-12-30T10:01:00.000Z', '2026-12-30T10:07:00.000Z'])
+  assert.deepEqual(sent.bidiGenerateContentSetup, given.setup)
+  mock.method(console, 'warn', () => {})
+  mock.method(globalThis, 'fetch', async () => { throw new Error('réseau') })
+  await assert.rejects(createVoiceToken([]), (error) => error.status === 502)
 })

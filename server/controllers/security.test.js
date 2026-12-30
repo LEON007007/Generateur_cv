@@ -19,7 +19,7 @@ mock.module('../models/gmail.model.js', {
   }
 })
 mock.module('../models/gemini.model.js', {
-  namedExports: { generateText: async () => ({ text: 'ok', model: 'faux' }) }
+  namedExports: { generateText: async () => ({ text: 'ok', model: 'faux' }), createVoiceToken: async (words) => ({ token: 'jeton', words }) }
 })
 mock.module('../models/jobOffer.model.js', {
   namedExports: { searchJobOffers: async () => [] }
@@ -116,6 +116,14 @@ describe('Attaque simulée : assistant IA', () => {
   })
 
   it('refuse une voix démesurée ou un faux fichier son', async () => {
+    const live = (headers, name) => call(geminiController, { body: { live: true, name }, headers })
+    assert.equal((await live({})).status, 401)
+    const { body } = await live(auth('micro'), 'Leon <b>Atangana</b> ' + 'x'.repeat(500))
+    assert.deepEqual([body.token, body.words.slice(0, 2)], ['jeton', ['Leon', 'b']])
+    assert.ok(body.words.every((word) => word.length <= 80 && !/[<>]/.test(word)))
+    assert.equal((await live(auth('micro'), { a: 1 })).status, 200)
+    for (let i = 0; i < 28; i += 1) await live(auth('micro'))
+    assert.equal((await live(auth('micro'))).status, 429)
     const send = async (audio) => (await call(geminiController, { body: { prompt: 'p', audio }, headers: auth('voix') })).status
     assert.equal(await send({ mimeType: 'audio/webm', data: 'x'.repeat(4_000_001) }), 413)
     for (const audio of [null, 'x', { mimeType: 'text/html', data: 'x' }, { mimeType: 'audio/webm', data: 5 }, { mimeType: ['audio/webm'], data: '' }]) assert.equal(await send(audio), 400)

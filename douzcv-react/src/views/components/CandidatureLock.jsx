@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Loader2, PencilLine } from 'lucide-react'
+import { ArrowLeft, Check, Loader2, PencilLine } from 'lucide-react'
 import { getCvCompleteness } from '../../controllers/cvCompletenessController'
 import CvProgress from './CvProgress'
 import CvThumbnail from './CvThumbnail'
@@ -53,9 +53,9 @@ function Padlock({ isOpen }) {
 
 /**
  * Écran d'entrée de l'espace Candidatures, tant qu'aucun CV de Mes CV n'est choisi.
- * savedCvs : liste de Mes CV (null pendant le chargement).
+ * savedCvs : liste de Mes CV (null pendant le chargement). onBack : un CV est déjà choisi, on peut revenir sans en changer.
  */
-export default function CandidatureLock({ savedCvs, error, onSelect }) {
+export default function CandidatureLock({ savedCvs, error, onSelect, onBack }) {
   const [busyId, setBusyId] = useState(null)
   const isReady = (savedCvs || []).some((savedCv) => getCvCompleteness(savedCv.cv).complete)
   const isLocked = savedCvs && !isReady
@@ -79,6 +79,7 @@ export default function CandidatureLock({ savedCvs, error, onSelect }) {
   return (
     <main className="cv-lock-page" aria-labelledby="cv-lock-title">
       <header className="cv-lock-hero">
+        {onBack && <button type="button" className="cover-letter-back relief" onClick={onBack} disabled={busyId !== null}><ArrowLeft size={16} aria-hidden="true" /> Retour</button>}
         <div className="cv-lock-stage">{savedCvs && <Padlock isOpen={isReady} />}</div>
         <h1 id="cv-lock-title" className="mission-display">{isLocked ? <>Il vous faut d’abord <mark>un CV complet</mark></> : <>Choisissez le CV <mark>qui postule</mark></>}</h1>
         <p>{isLocked ? 'Terminez un de vos CV à 100 % : le cadenas s’ouvre, et vous pouvez postuler.' : 'Il sera joint à vos candidatures. Vous pourrez en changer quand vous voulez.'}</p>

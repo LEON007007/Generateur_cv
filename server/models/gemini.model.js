@@ -28,6 +28,13 @@ const PREFERRED_MODELS = [
 const LISTENING_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.8-flash']
 const LISTENING_TIMEOUT_MS = 12000
 
+// Écoute en direct (« Raconte-toi ») : écrit pendant que la personne parle. 10 minutes au plus par session, l'écran s'arrête à 5.
+const LIVE_MODEL = 'gemini-transcribe-live-1'
+const LIVE_SESSION_MS = 7 * 60 * 1000
+// Le même, pour un enregistrement (300 demandes gratuites par jour) ; ensuite, LISTENING_MODELS.
+const TRANSCRIBE_MODEL = 'gemini-transcribe-1'
+const LANGUAGES = ['fr-FR', 'en-US']
+
 const DEFAULT_SYSTEM_INSTRUCTION = `Tu écris des CV. Réponds seulement avec le texte à insérer dans le CV, sans introduction ni conclusion.
 
 ${CV_STYLE}`
@@ -169,15 +176,65 @@ async function tryOpenAiCompatible(provider, options) {
   return { failure }
 }
 
+/** Écrit un enregistrement avec le modèle spécialisé. '[rien]' si personne ne parle, '' s'il est en panne ou à bout de quota. */
+async function transcribe(apiKey, audio, vocabulary) {
+  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      model: TRANSCRIBE_MODEL,
+      input: [{ type: 'audio', data: audio.data, mime_type: audio.mimeType }],
+      generation_config: { transcription_config: { language_codes: LANGUAGES, custom_vocabulary: vocabulary } }
+    }),
+    signal: AbortSignal.timeout(LISTENING_TIMEOUT_MS)
+  }).catch(() => null)
+  const data = await response?.json().catch(() => null)
+  if (response?.status !== 200 || data?.status !== 'completed') {
+    console.warn(`[gemini] ${TRANSCRIBE_MODEL} : ${response?.status || 'pas de réponse'}`)
+    return ''
+  }
+  return (data.steps || []).flatMap((step) => step.content || []).map((part) => part.text || '').join(' ').trim() || '[rien]'
+}
+
+/**
+ * Jeton à usage unique pour que le navigateur envoie la voix à Google sans connaître notre clé. Il ne sert qu'à écrire
+ * de la voix avec ces réglages. vocabulary : mots à reconnaître. Le navigateur renvoie `setup` tel quel en ouvrant la session.
+ */
+export async function createVoiceToken(vocabulary, now = Date.now()) {
+  if (!process.env.GEMINI_API_KEY) throw httpError(503, 'Écoute en direct non configurée.')
+  const setup = {
+    model: `models/${LIVE_MODEL}`,
+    generationConfig: { responseModalities: ['TEXT'] },
+    inputAudioTranscription: { languageCodes: LANGUAGES, customVocabulary: vocabulary }
+  }
+  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      uses: 1,
+      expireTime: new Date(now + LIVE_SESSION_MS).toISOString(),
+      newSessionExpireTime: new Date(now + 60 * 1000).toISOString(),
+      bidiGenerateContentSetup: setup
+    }),
+    signal: AbortSignal.timeout(6000)
+  }).catch(() => null)
+  const data = await response?.json().catch(() => null)
+  if (!response?.ok || !data?.name) {
+    console.warn('[gemini] Jeton d’écoute en direct refusé :', response?.status)
+    throw httpError(502, 'Écoute en direct indisponible.')
+  }
+  return { token: data.name, setup }
+}
+
 /**
  * Génère un texte avec Gemini, puis, s'il échoue, avec Groq et OpenRouter (s'ils ont une clé).
  * @param {{ prompt: string, systemInstruction?: string, maxOutputTokens?: number, json?: boolean, audio?: { mimeType: string, data: string } }} options
  *   maxOutputTokens : longueur maximale de la réponse (256 à 8192) ; json : réponse JSON stricte ;
- *   audio : enregistrement en base64, que seul Gemini sait écouter (pas de relais).
+ *   audio : enregistrement en base64, que seul Gemini sait écouter (pas de relais) ; vocabulary : mots à y reconnaître.
  * @returns {Promise<{ text: string, model: string, provider: 'gemini' | 'groq' | 'openrouter' }>}
  * @throws {Error} avec une propriété `status` HTTP
  */
-export async function generateText({ prompt, systemInstruction, maxOutputTokens = 1200, json = false, audio }) {
+export async function generateText({ prompt, systemInstruction, maxOutputTokens = 1200, json = false, audio, vocabulary = [] }) {
   const options = { prompt, systemInstruction, maxOutputTokens, json, audio }
   const geminiKey = process.env.GEMINI_API_KEY
   const relays = (audio ? [] : FALLBACK_PROVIDERS)
@@ -193,6 +250,8 @@ export async function generateText({ prompt, systemInstruction, maxOutputTokens 
 
   let previous = { name: 'gemini', failure: 'no_key' }
   if (geminiKey) {
+    const written = audio && await transcribe(geminiKey, audio, vocabulary)
+    if (written) return { text: written, model: TRANSCRIBE_MODEL, provider: 'gemini' }
     const result = await tryGemini(geminiKey, options)
     if (result.text) return { ...result, provider: 'gemini' }
     previous.failure = result.failure

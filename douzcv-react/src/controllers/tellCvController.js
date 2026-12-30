@@ -15,6 +15,7 @@ export async function writeDownVoice(voice, context) {
     prompt: buildTranscribePrompt(context),
     systemInstruction: TRANSCRIBE_SYSTEM_INSTRUCTION,
     maxOutputTokens: 4096,
+    name: context?.name,
     audio: { mimeType: voice.type, data: await toBase64(voice) }
   }))
 }

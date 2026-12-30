@@ -50,15 +50,16 @@ function DayLine({ settings, blocked, searching, report, day, todo, free, onFill
           <p><strong>{missed ? 'Recherche manquée' : 'Recherche faite'}</strong> <span>{missed ? whyNoSend(report) : reportTitle(report)}</span></p>
         </li>
       )}
-      {searching && !blocked && <li className="is-next"><time aria-hidden="true">–</time><p><strong>Recherche d’offres</strong> <span>Une minute environ.</span></p><em>En cours</em></li>}
-      {day.gone.map((send) => (
-        <li key={send.id} className={['failed', 'unknown'].includes(send.status) ? 'is-failed' : 'is-done'}>
+      {searching && !blocked && <li className="is-next"><span className="tell-sparks run-sparks" aria-hidden="true"><i /><i /><i /><i /></span><time aria-hidden="true">–</time><p><strong>Recherche d’offres</strong> <span>Une minute environ.</span></p><em>En cours</em></li>}
+      {day.gone.map((send, index) => (
+        <li key={send.id} className={['failed', 'unknown'].includes(send.status) ? 'is-failed' : 'is-done'} style={{ '--rang': index + 1 }}>
           <time translate="no" dateTime={send.sent_at}>{spoken(send.at)}</time>
           <p><strong>{send.offer.title}</strong> <span>{send.offer.company}</span></p><em>{SEND_STATUS[send.status]}</em>
         </li>
       ))}
       {day.planned.map((send, index) => (
         <li key={send.id} className={index ? undefined : 'is-next'}>
+          {!index && <span className="tell-sparks run-sparks" aria-hidden="true"><i /><i /><i /><i /></span>}
           <time translate="no">{spoken(send.at)}</time>
           <p><strong>{send.offer.title}</strong> <span>{send.offer.company}</span></p><em>{!isToday(send.at) ? 'Demain' : index ? 'Prévue' : 'La prochaine'}</em>
         </li>

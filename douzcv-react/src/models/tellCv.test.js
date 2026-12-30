@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { normalizeImportedCv } from './cvImportParser.js'
 import { isPieceOver } from '../controllers/voiceRecorder.js'
-import { buildTellPrompt, buildTranscribePrompt, followedBy, mergeTold, nextQuestion, readSpeech, readTranscript, TELL_SYSTEM_INSTRUCTION, TRANSCRIBE_SYSTEM_INSTRUCTION } from './tellCv.js'
+import { buildTellPrompt, buildTranscribePrompt, followedBy, mergeTold, newSentence, nextQuestion, readSpeech, readTranscript, SPOKEN_WORDS, TELL_SYSTEM_INSTRUCTION, TRANSCRIBE_SYSTEM_INSTRUCTION, writeLive } from './tellCv.js'
 
 const heard = (...texts) => texts.map((transcript) => [{ transcript }])
 const EMPTY = { firstName: '', lastName: '', title: '', email: '', phone: '', location: '', summary: '' }
@@ -54,6 +54,40 @@ test('voix écoutée par l’IA : consigne acceptée par le serveur, silence rec
   assert.match(next, /x fin »/)
   assert.doesNotMatch(next, /début/)
   assert.match(buildTranscribePrompt({ name: 'Leon Atangana', question: 'Dans quelle ville ?' }), /« Dans quelle ville \? »[\s\S]*« Leon Atangana »/)
+})
+
+test('écoute en direct : la phrase se réécrit à chaque mot, sans « euh »', () => {
+  const sentence = newSentence()
+  let text = 'J’habite à Douala.'
+  for (const said of ['Euh', 'Euh, j’ai', 'Euh, j’ai vendu des', 'j’ai vendu des chaussures. ensuite']) text = writeLive(text, sentence, said)
+  assert.equal(text, 'J’habite à Douala. j’ai vendu des chaussures. Ensuite')
+  assert.equal(writeLive('', newSentence(), 'heu… je suis caissier, hum, à Akwa'), 'Je suis caissier, à Akwa')
+  assert.equal(writeLive('Je suis', newSentence(), 'heureux'), 'Je suis heureux')
+})
+
+test('écoute en direct : ce que la personne corrige pendant qu’elle parle ne bouge plus', () => {
+  // Correction plus haut dans le texte : la phrase en cours continue.
+  let sentence = newSentence()
+  let text = writeLive('Je suis à Noubel.', sentence, 'J’ai vendu')
+  text = writeLive(text.replace('Noubel', 'New-Bell'), sentence, 'J’ai vendu des chaussures')
+  assert.equal(text, 'Je suis à New-Bell. J’ai vendu des chaussures')
+  // Correction dans la phrase en cours : seule la suite s'ajoute, même si l'IA retouche le début.
+  sentence = newSentence()
+  text = writeLive('', sentence, 'J’ai travaillé trois ans chez Anéo')
+  text = writeLive(text.replace('Anéo', 'Eneo'), sentence, 'J’ai travaillé 3 ans chez Anéo comme')
+  text = writeLive(text, sentence, 'Moi j’ai travaillé 3 ans chez Anéo comme caissier.')
+  assert.equal(text, 'J’ai travaillé trois ans chez Eneo comme caissier.')
+  // Le direct s'arrête : la phrase entière revient, écrite autrement, sans rien perdre ni répéter.
+  text = writeLive(text, sentence, 'Bon, moi c’est Leon, j’ai travaillé 3 ans chez Anéo comme caissier. Avant, j’étais à Akwa')
+  assert.equal(text, 'J’ai travaillé trois ans chez Eneo comme caissier. Avant, j’étais à Akwa')
+  assert.equal(sentence.before, '')
+  // Tout effacé : seul ce qui est dit ensuite revient.
+  assert.equal(writeLive('', sentence, 'Bon, moi c’est Leon, j’ai travaillé 3 ans chez Anéo comme caissier. Avant, j’étais à Akwa. Et puis'), 'Et puis')
+})
+
+test('mots d’ici : reconnus par l’IA, dans les limites du service', () => {
+  assert.ok(SPOKEN_WORDS.length <= 150)
+  for (const word of ['Probatoire', 'Ewondo', 'Douala', 'Chinois', 'New-Bell']) assert.ok(SPOKEN_WORDS.includes(word), word)
 })
 
 test('la voix est coupée aux silences, jamais trop tôt ni trop tard', () => {

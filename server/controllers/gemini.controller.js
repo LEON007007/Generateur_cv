@@ -1,4 +1,5 @@
-import { generateText } from '../models/gemini.model.js';
+import { SPOKEN_WORDS } from '../../douzcv-react/src/models/tellCv.js';
+import { createVoiceToken, generateText } from '../models/gemini.model.js';
 import { getClerkUserId } from '../middlewares/clerkAuth.js';
 import { applyCors, applySecurityHeaders, clientIp, enforceRateLimit, IP_RATE, publicError, securityLog } from '../middlewares/security.js';
 
@@ -9,6 +10,26 @@ const MAX_SYSTEM = 4000;
 const MAX_AUDIO = 4_000_000;
 const AUDIO_TYPE = /^audio\/(webm|mp4|ogg)$/;
 const RATE = { limit: 40, windowMs: 60 * 1000 };
+const LIVE_RATE = { limit: 30, windowMs: 10 * 60 * 1000 };
+
+// Mots à reconnaître dans la voix : le nom de la personne, puis ceux d'ici.
+const vocabularyFor = (name) => [
+  ...(typeof name === 'string' ? name.replace(/[^\p{L}\s'’-]/gu, ' ').slice(0, 80).split(/\s+/).filter(Boolean) : []),
+  ...SPOKEN_WORDS
+];
+
+/** { live: true, name } : jeton pour l'écoute en direct de la voix (voir createVoiceToken). */
+async function openVoice(req, res) {
+  try {
+    const userId = await getClerkUserId(req);
+    if (!userId) return res.status(401).json({ error: 'Connectez-vous pour utiliser le micro.' });
+    if (enforceRateLimit(req, res, `voix:${userId}`, LIVE_RATE)) return;
+    return res.status(200).json(await createVoiceToken(vocabularyFor(req.body.name)));
+  } catch (error) {
+    const { status, message } = publicError(error, 'Écoute en direct indisponible.');
+    return res.status(status).json({ error: message });
+  }
+}
 
 // Compatible Express et fonctions serverless Vercel (même API req/res).
 export default async function geminiController(req, res) {
@@ -18,6 +39,8 @@ export default async function geminiController(req, res) {
     return res.status(405).json({ error: 'Méthode non autorisée' });
   }
   if (enforceRateLimit(req, res, `gemini-ip:${clientIp(req)}`, IP_RATE)) return;
+
+  if (req.body?.live === true) return openVoice(req, res);
 
   const { prompt, systemInstruction, maxOutputTokens, json, audio } = req.body || {};
   if (!prompt || typeof prompt !== 'string') {
@@ -53,7 +76,8 @@ export default async function geminiController(req, res) {
       systemInstruction,
       maxOutputTokens: maxOutputTokens === undefined ? undefined : Number(maxOutputTokens),
       json: json === true,
-      audio: audio && { mimeType: audio.mimeType, data: audio.data }
+      audio: audio && { mimeType: audio.mimeType, data: audio.data },
+      vocabulary: audio && vocabularyFor(req.body.name)
     });
     return res.status(200).json(result);
   } catch (error) {

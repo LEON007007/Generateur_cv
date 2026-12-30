@@ -1,9 +1,10 @@
-// Enregistre la voix au micro, en petits morceaux coupés aux silences : l'IA les écrit pendant que la personne parle.
+// Ouvre le micro. La voix part en direct (onSound, voir liveVoice.js) et s'enregistre aussi en morceaux coupés aux silences,
+// pour ne rien perdre si l'écoute en direct s'arrête.
 // Environ 180 Ko la minute : la connexion est souvent lente.
 const TYPES = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'] // Android et ordinateur, iPhone, Firefox
 const BITS_PER_SECOND = 24000
 const METER_MS = 80
-const VOICE = 0.08 // en dessous, personne n'a parlé
+export const VOICE = 0.08 // en dessous, personne n'a parlé
 
 const recordingType = () => window.MediaRecorder && TYPES.find((type) => window.MediaRecorder.isTypeSupported(type))
 
@@ -18,13 +19,22 @@ export function isPieceOver(elapsed, quiet) {
   return quiet >= (elapsed < 14000 ? 480 : elapsed < 20000 ? 160 : 0)
 }
 
-// Force de la voix, de 0 à 1 : le micro à l'écran réagit, la personne voit qu'on l'entend.
-function openMeter(stream) {
+// Force de la voix, de 0 à 1 : le micro à l'écran réagit, la personne voit qu'on l'entend. Avec onSound, le son part aussi en paquets PCM.
+function openMeter(stream, rate, onSound) {
   try {
-    const context = new (window.AudioContext || window.webkitAudioContext)()
+    const context = new (window.AudioContext || window.webkitAudioContext)(onSound && { sampleRate: rate })
     const analyser = context.createAnalyser()
+    analyser.fftSize = 1024
     const wave = new Uint8Array(analyser.fftSize)
-    context.createMediaStreamSource(stream).connect(analyser)
+    const source = context.createMediaStreamSource(stream) // Firefox refuse un autre débit que celui du micro
+    source.connect(analyser)
+    if (onSound) {
+      context.audioWorklet.addModule('/voix-direct.js').then(() => {
+        const tap = new AudioWorkletNode(context, 'voix-direct')
+        tap.port.onmessage = ({ data }) => onSound(data)
+        source.connect(tap).connect(context.destination) // muet : sans sortie, certains navigateurs ne le font pas tourner
+      }).catch((error) => console.warn('[voix]', error.message))
+    }
     return {
       read: () => {
         analyser.getByteTimeDomainData(wave)
@@ -34,6 +44,7 @@ function openMeter(stream) {
       close: () => context.close().catch(() => {})
     }
   } catch {
+    if (onSound) return openMeter(stream)
     return { read: () => 0, close: () => {} } // l'enregistrement marche sans : il est coupé à la durée
   }
 }
@@ -42,13 +53,14 @@ function openMeter(stream) {
  * Ouvre le micro (le navigateur demande l'autorisation) et enregistre jusqu'à stop().
  * onPiece : un morceau de voix est prêt, dans l'ordre ; le dernier arrive avant la fin de stop().
  * onEnd : l'enregistrement s'arrête de lui-même (appel reçu, micro débranché).
- * @returns {Promise<{ stop: () => Promise<void> }>}
+ * restart() : le morceau en cours est déjà écrit, on l'oublie et on repart d'ici.
+ * @returns {Promise<{ stop: () => Promise<void>, restart: () => void }>}
  */
-export async function recordVoice({ onLevel, onPiece, onEnd }) {
+export async function recordVoice({ onLevel, onPiece, onEnd, rate, onSound }) {
   // Sans echoCancellation : avec, Android passe en « mode appel » et le son de l'application devient très faible.
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } })
   const mimeType = recordingType()
-  const meter = openMeter(stream)
+  const meter = openMeter(stream, rate, onSound)
   let piece = null // morceau en cours : { recorder, done, startedAt, spoke }
   let everSpoke = false
   let peak = 0
@@ -62,7 +74,7 @@ export async function recordVoice({ onLevel, onPiece, onEnd }) {
     current.done = new Promise((resolve) => {
       recorder.onstop = () => {
         // Un morceau sans voix ne part pas, sauf si l'on n'a jamais rien mesuré : la mesure peut être en panne.
-        if (current.spoke || !everSpoke) onPiece(new Blob(data, { type: mimeType.split(';')[0] }))
+        if (!current.isWritten && (current.spoke || !everSpoke)) onPiece(new Blob(data, { type: mimeType.split(';')[0] }))
         resolve()
         if (piece === current) onEnd()
       }
@@ -85,6 +97,12 @@ export async function recordVoice({ onLevel, onPiece, onEnd }) {
   }, METER_MS)
 
   return {
+    restart: () => {
+      if (!piece || piece.recorder.state === 'inactive') return
+      piece.isWritten = true
+      piece.recorder.stop()
+      record()
+    },
     stop: () => {
       window.clearInterval(timer)
       const last = piece

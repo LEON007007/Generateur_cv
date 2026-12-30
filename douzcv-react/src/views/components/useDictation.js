@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { liveRate, openLiveVoice } from '../../controllers/liveVoice'
 import { writeDownVoice } from '../../controllers/tellCvController'
 import { canRecord, recordVoice } from '../../controllers/voiceRecorder'
 import { guideSounds } from '../../models/guideSounds'
 import { useLangue } from '../../models/langue'
-import { followedBy, readSpeech } from '../../models/tellCv'
+import { followedBy, newSentence, readSpeech, writeLive } from '../../models/tellCv'
 
 const Recognition = typeof window === 'undefined' ? null : window.SpeechRecognition || window.webkitSpeechRecognition
 const TYPE_INSTEAD = 'écrivez, ou touchez le micro de votre clavier.'
@@ -20,12 +21,11 @@ const MAX_SILENCES = 3
 const LAST_WORD_MS = 800
 const TYPING_MS = 1000 // la personne corrige : on n'écrit pas sous ses doigts
 
-const wait = (ms) => new Promise((resolve) => { window.setTimeout(resolve, ms) })
-
 /**
  * La voix devient du texte, au fur et à mesure, dans un champ que la personne peut corriger en même temps.
  * start(setText, context) : ce qui est dit s'ajoute à la fin du champ qui porte `field` ({...field} sur l'input ou le textarea).
- *  - records : la voix est enregistrée par morceaux, que l'IA écoute et écrit (context : voir buildTranscribePrompt).
+ *  - records : l'IA écrit pendant qu'on parle (liveVoice.js). Si l'écoute en direct s'arrête, elle écrit les morceaux
+ *    enregistrés pendant ce temps (context : voir buildTranscribePrompt).
  *  - sinon, ou si l'IA est en panne : la dictée du navigateur, moins juste.
  * stop() rend le texte complet, ou null (rien entendu, panne, discard). quiet : un texte déjà là suffit, même sans voix.
  * retry : renvoie la voix gardée après une panne.
@@ -87,20 +87,56 @@ export default function useDictation() {
   }
 
   const listenWithAi = (setText, context) => {
-    const pieces = [] // morceaux pas encore écrits : aucun n'est perdu si la connexion coupe
+    const pieces = [] // enregistré, pas encore écrit : rien n'est perdu si la connexion coupe
     let heard = false
     let cancelled = false
     let sending = null
+    let sentence = newSentence()
+    let spoken = '' // la même phrase, écrite à partir des morceaux enregistrés
+    const said = [] // pas encore à l'écran : { text, isEnd }
+    let showing = 0
+
+    // Écrit ce qui est entendu, dès que la personne ne tape plus.
+    const show = () => {
+      window.clearTimeout(showing)
+      if (cancelled) return
+      if (Date.now() - typedAt.current < TYPING_MS) { showing = window.setTimeout(show, 200); return }
+      for (const { text, isEnd } of said.splice(0)) {
+        write(setText, (value) => writeLive(value, sentence, text))
+        if (sentence.words.length) heard = true
+        if (isEnd) sentence = newSentence()
+      }
+    }
+    const live = openLiveVoice({
+      name: context.name,
+      onWords: (text) => {
+        setWriting(true)
+        if (said.length && !said.at(-1).isEnd) said.pop() // seule la dernière version compte
+        said.push({ text })
+        show()
+      },
+      onSentence: (text) => {
+        setWriting(false)
+        said.push({ text: text || sentence.words.join(' '), isEnd: true })
+        show()
+        // Cette phrase est écrite : son enregistrement ne sert plus.
+        pieces.length = 0
+        recording.then((recorder) => recorder.restart(), () => {})
+      },
+      onFail: () => { isLive = false; setWriting(false); send().catch(() => {}) }
+    })
+    let isLive = true
 
     const writePieces = async () => {
       setWriting(true)
       try {
         while (pieces.length) {
-          const said = await writeDownVoice(pieces[0], { ...context, before: input.current?.value })
-          while (Date.now() - typedAt.current < TYPING_MS) await wait(200)
+          const text = await writeDownVoice(pieces[0], { ...context, before: followedBy(sentence.before ?? input.current?.value ?? '', spoken) })
           if (cancelled) return
           pieces.shift()
-          if (said) { heard = true; write(setText, (text) => followedBy(text, said)) }
+          spoken = followedBy(spoken, text)
+          // Le direct en avait déjà écrit plus : on attend d'avoir rattrapé, rien ne disparaît de l'écran.
+          if (spoken && (!pieces.length || spoken.length > sentence.shown.length)) { said.push({ text: spoken }); show() }
         }
       } finally {
         setWriting(false)
@@ -117,6 +153,12 @@ export default function useDictation() {
       setRetry(null)
       setTranscribing(true)
       try {
+        if (isLive) {
+          await live.finish()
+          typedAt.current = 0
+          show()
+          if (isLive && heard) pieces.length = 0
+        }
         await send().catch(send)
         setBrowserOnly(false)
       } catch (sendError) {
@@ -134,20 +176,22 @@ export default function useDictation() {
     }
 
     const recording = recordVoice({
-      onLevel: (level) => meter.current?.style.setProperty('--voix', level.toFixed(2)),
+      rate: liveRate(),
+      onSound: live.send,
+      onLevel: (level) => { meter.current?.style.setProperty('--voix', level.toFixed(2)); live.listen(level) },
       onPiece: (piece) => {
         if (cancelled || piece.size < MIN_BYTES) return
         pieces.push(piece)
-        send().catch(() => {})
+        if (!isLive) send().catch(() => {})
       },
       onEnd: () => { if (session.current === current) stop() }
     })
     const current = {
-      cancel: () => { cancelled = true; recording.then((recorder) => recorder.stop(), () => {}) },
+      cancel: () => { cancelled = true; live.close(); recording.then((recorder) => recorder.stop(), () => {}) },
       // Micro coupé avant même d'être autorisé : l'enregistrement s'arrête dès qu'il s'ouvre.
       finish: (quiet) => recording.then((recorder) => recorder.stop()).then(() => finish(quiet), () => null)
     }
-    recording.catch((recordError) => fail(current, ERRORS[recordError.name] || BROKEN))
+    recording.catch((recordError) => { live.close(); fail(current, ERRORS[recordError.name] || BROKEN) })
     return current
   }
 

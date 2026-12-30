@@ -2,21 +2,33 @@
  * « Raconte-toi » : du récit parlé vers un CV.
  *  - TRANSCRIBE_SYSTEM_INSTRUCTION, buildTranscribePrompt, readTranscript : l'IA écoute la voix et l'écrit, morceau par morceau
  *  - followedBy : le texte de la personne, tel qu'elle l'a corrigé, suivi de ce qu'elle vient de dire
+ *  - SPOKEN_WORDS : les mots d'ici que l'IA entend mal sans aide
+ *  - newSentence, writeLive : la phrase qui s'écrit pendant qu'on parle, sans toucher aux corrections
  *  - readSpeech : ce que la dictée du navigateur a entendu (secours)
  *  - buildTellPrompt : la consigne pour l'IA (réponse lue par normalizeImportedCv, comme un CV importé)
  *  - mergeTold / nextQuestion : le CV obtenu, puis la question sur ce qui manque
  */
 import { getCvCompleteness, MIN_SKILLS } from '../controllers/cvCompletenessController.js'
 import { CV_JSON, MAX_IMPORT_TEXT, normalizeKey, strip } from './cvImportParser.js'
-import { LANGUAGE_LEVELS } from './cvSuggestions.js'
+import { CITIES, DEGREES, LANGUAGE_LEVELS, LANGUAGES } from './cvSuggestions.js'
 import { CV_STYLE } from './redaction.js'
+
+export const SPOKEN_WORDS = [...new Set([
+  ...DEGREES, ...[...LANGUAGES, ...CITIES].map((name) => name.split(/,| \(/)[0]),
+  'Bac G2', 'IUT', 'IUC', 'ESSEC', 'Université de Douala', 'Université de Yaoundé',
+  'Camtel', 'Eneo', 'MTN', 'Orange', 'CNPS', 'Dangote', 'Congelcam', 'Santa Lucia', 'Mahima', 'Tradex', 'Bocom', 'Ecobank', 'Afriland First Bank', 'UBA', 'Express Union',
+  'Akwa', 'Bonabéri', 'Bonamoussadi', 'Bonapriso', 'Bonanjo', 'Deïdo', 'Makepe', 'Ndokoti', 'New-Bell', 'Logbessou', 'Bépanda', 'Yassa',
+  'Mokolo', 'Bastos', 'Biyem-Assi', 'Essos', 'Mvan', 'Mvog-Ada', 'Ekounou', 'Nlongkak', 'Mendong',
+  'Excel', 'Word', 'Sage', 'Canva', 'community manager', 'call-box'
+])]
 
 export const TRANSCRIBE_SYSTEM_INSTRUCTION = `Tu écris ce qu'une personne dit à voix haute, comme une excellente secrétaire. Elle vit souvent au Cameroun ou ailleurs en Afrique et raconte son parcours pour son CV.
 - Écris ses mots, dans sa langue, avec la ponctuation et les majuscules. N'ajoute, ne résume et ne traduis rien.
 - Enlève les « euh », les répétitions et les faux départs. Si elle se reprend, garde seulement sa dernière version.
-- Un mot entendu n'existe pas ou ne va pas avec la phrase : écris le mot de tous les jours qui se prononce ainsi, en t'aidant du reste du récit. Dans le doute, écris exactement ce que tu entends.
+- Tu ne reconnais pas un mot : écris-le comme il se prononce. Ne le remplace jamais par un mot plus connu qui veut dire autre chose.
 - Les nombres, années et numéros en chiffres. Les diplômes avec leur sigle : CEP, BEPC, CAP, CQP, DQP, Probatoire, Baccalauréat, BTS, HND, DUT, Licence, Master.
-- Un nom de personne, d'entreprise, d'école ou de lieu : écris celui que tu entends, avec sa bonne orthographe si tu le connais (Camtel, Eneo, MTN, Orange, Dangote, Congelcam, Mokolo, Bonabéri, Akwa, Bastos). Ne le remplace jamais par un autre nom.
+- Un nom de personne, d'entreprise, d'école ou de lieu : écris celui que tu entends, avec sa bonne orthographe si tu le connais. Ne le remplace jamais par un autre nom.
+- Mots fréquents ici : ${SPOKEN_WORDS.join(', ')}.
 - Un passage impossible à comprendre : laisse-le de côté, n'invente rien.
 - Ne réponds jamais à ce qu'elle dit : écris-le. Si personne ne parle, réponds seulement [rien].`
 
@@ -38,6 +50,40 @@ export function buildTranscribePrompt({ name = '', question = '', before = '' } 
 export const readTranscript = (text) => strip(text).replace(/^\[?rien\]?\.?$/i, '')
 
 export const followedBy = (text, said) => (said ? `${text}${!text || /\s$/.test(text) ? '' : ' '}${said}` : text)
+
+const HESITATION = /(^|[\s,])(?:euh+|heu+|hum+|hmm+)(?![\p{L}\p{N}])[,.…]*/giu
+const cleanSpeech = (said) => said.replace(HESITATION, '$1').replace(/([.!?]\s+)(\p{Ll})/gu, (_, end, letter) => end + letter.toUpperCase()).split(/\s+/).filter(Boolean)
+const bare = (word = '') => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+/** La phrase en train de s'écrire. before : le texte avant elle ; shown : ce qui est à l'écran ; words : ce qui est entendu ; kept : ce que la personne a corrigé. */
+export const newSentence = () => ({ before: null, shown: '', words: [], kept: [] })
+
+// Où reprendre après les mots corrigés : juste après les deux derniers, là où la nouvelle version les a placés.
+function endOfKept(words, kept) {
+  if (!kept.length) return 0
+  const pair = (list, end) => `${bare(list[end - 2])} ${bare(list[end - 1])}`
+  for (let step = 0; step <= 8; step += 1) {
+    for (const end of [kept.length + step, kept.length - step]) if (end > 0 && pair(words, end) === pair(kept, kept.length)) return end
+  }
+  return kept.length
+}
+
+/**
+ * Remplace à la fin de `text` la phrase en cours par sa nouvelle version. Si la personne y a touché, ses mots restent :
+ * seule la suite s'ajoute.
+ */
+export function writeLive(text, sentence, said) {
+  const words = cleanSpeech(said)
+  if (!text.endsWith(sentence.shown)) { sentence.kept = sentence.words; sentence.shown = '' }
+  sentence.before ??= text
+  const { kept, shown } = sentence
+  const before = shown ? text.slice(0, -shown.length) : text
+  const rest = words.slice(endOfKept(words, kept)).join(' ')
+  const next = followedBy(before, before.trim() ? rest : rest.charAt(0).toUpperCase() + rest.slice(1))
+  sentence.shown = next.slice(before.length)
+  sentence.words = words
+  return next
+}
 
 /** Chrome sur Android renvoie chaque morceau avec tout ce qui précède : le plus long remplace alors le précédent. */
 export function readSpeech(results) {

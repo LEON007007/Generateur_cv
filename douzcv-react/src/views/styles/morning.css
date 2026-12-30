@@ -53,7 +53,24 @@
 .run-line li::before { grid-area: 1 / 2; width: 14px; height: 14px; margin-top: 4px; box-sizing: border-box; border: 3px solid #D5D2C8; border-radius: 50%; background: #fff; content: ''; }
 .run-line li:not(:last-child)::after { position: absolute; top: 22px; bottom: 0; left: 84px; width: 2px; background: #ECECE9; content: ''; }
 .run-line .is-done::before { border-color: #16A34A; background: #16A34A; }
-.run-line .is-next::before { border-color: var(--m-ink); background: var(--m-yellow); }
+/* Le chemin parcouru est vert, jusqu'à la boule du moment : il se remplit à l'ouverture, de haut en bas (--rang : son tour). */
+.run-line :is(.is-done, .is-failed):not(:last-child)::after { left: 83px; width: 4px; border-radius: 2px; background: #22C55E; transform-origin: top; animation: run-fill .3s linear calc(var(--rang, 0) * .3s) backwards; }
+@keyframes run-fill { from { transform: scaleY(0); } }
+.run-line .is-next::before { border-color: var(--m-ink); background: var(--m-yellow); animation: run-bounce 1.15s infinite; }
+/* La boule du moment rebondit et scintille. */
+@keyframes run-bounce {
+  0%, 100% { transform: translateY(1px) scale(1.2, .78); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  14% { transform: none; animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  50% { transform: translateY(-11px) scale(.95, 1.06); animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
+  88% { transform: none; }
+}
+.run-line .run-sparks { position: relative; inset: auto; grid-area: 1 / 2; width: 14px; height: 14px; margin-top: 4px; }
+.run-line .run-sparks i { animation-duration: 1.5s; }
+@media (prefers-reduced-motion: reduce) { .run-line .is-next::before, .run-line li::after { animation: none !important; } }
+.run-line .run-sparks i:nth-child(1) { --x: -7px; --y: -5px; --t: 13px; --d: 0s; }
+.run-line .run-sparks i:nth-child(2) { --x: 20px; --y: 0px; --t: 11px; --d: -.5s; }
+.run-line .run-sparks i:nth-child(3) { --x: 17px; --y: 18px; --t: 9px; --d: -1s; }
+.run-line .run-sparks i:nth-child(4) { --x: -6px; --y: 14px; --t: 10px; --d: -.75s; }
 .run-line .is-failed::before { border-color: var(--m-alert); background: var(--m-alert); }
 .run-line li:last-child { padding-bottom: 0; }
 .run-line time { grid-area: 1 / 1; font-variant-numeric: tabular-nums; }

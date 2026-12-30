@@ -5,7 +5,7 @@ import { BriefcaseBusiness, ClipboardList, Loader2, Mail, Search, Send } from 'l
 import { useAutoSends } from '../../models/autoSendStore'
 import { blockedBy } from '../../models/morningReport'
 import { useCVStore } from '../../models/cvStore'
-import { clearApplicationCvInCloud, getSavedCv, listSavedCvs, setApplicationCvInCloud } from '../../controllers/savedCvController'
+import { getSavedCv, listSavedCvs, setApplicationCvInCloud } from '../../controllers/savedCvController'
 import { getAutomation } from '../../controllers/autoCvController'
 import { getCvCompleteness } from '../../controllers/cvCompletenessController'
 import { getGmailStatus } from '../../controllers/gmailController'
@@ -23,7 +23,7 @@ import '../styles/applications-space.css'
 export default function Applications() {
   const {
     applications, addApplication, updateApplication, removeApplication,
-    applicationCv, setApplicationCv, clearApplicationCv
+    applicationCv, setApplicationCv
   } = useCVStore()
   const { user } = useUser()
   const userId = user?.id
@@ -40,6 +40,7 @@ export default function Applications() {
   const openMorning = (edit) => { setIsEditingMorning(edit); setView('morning') }
   const [savedCvs, setSavedCvs] = useState(null)
   const [lockError, setLockError] = useState('')
+  const [isChangingCv, setIsChangingCv] = useState(false) // « Changer » : le CV en cours reste choisi tant qu'un autre ne l'est pas
   // Fenêtre d'envoi : { application } (✉ d'une offre ou d'une candidature), { application: null } (nouvel e-mail)
   // ou { application: null, draft } (envoi direct, après les questions)
   const [composer, setComposer] = useState(null)
@@ -78,8 +79,8 @@ export default function Applications() {
     : ''
 
   useEffect(() => {
-    if (!applicationCv) loadSavedCvs()
-  }, [applicationCv, loadSavedCvs])
+    if (!applicationCv || isChangingCv) loadSavedCvs()
+  }, [applicationCv, isChangingCv, loadSavedCvs])
 
   // CV complet des candidatures : il sert au classement IA des offres et au test de compatibilité.
   // undefined : en cours de chargement ; null : introuvable.
@@ -155,6 +156,7 @@ export default function Applications() {
   const selectCv = async (savedCv) => {
     try {
       setApplicationCv(await setApplicationCvInCloud(savedCv.id))
+      setIsChangingCv(false)
       return true
     } catch (error) {
       setLockError(error.message)
@@ -162,17 +164,8 @@ export default function Applications() {
     }
   }
 
-  const changeCv = async () => {
-    try {
-      await clearApplicationCvInCloud()
-      clearApplicationCv()
-    } catch (error) {
-      setLockError(error.message)
-    }
-  }
-
-  if (!applicationCv) {
-    return <CandidatureLock savedCvs={savedCvs} error={lockError} onSelect={selectCv} />
+  if (!applicationCv || isChangingCv) {
+    return <CandidatureLock savedCvs={savedCvs} error={lockError} onSelect={selectCv} onBack={applicationCv && (() => setIsChangingCv(false))} />
   }
 
   const tabs = [
@@ -193,7 +186,7 @@ export default function Applications() {
           <span className="applications-cv-chip-dot" aria-hidden="true" />
           <span className="applications-cv-chip-label">CV utilisé</span>
           <strong translate="no">{applicationCv.cvTitle || applicationCv.name || 'Mon CV'}</strong>
-          <button type="button" className="relief relief--yellow" onClick={changeCv}>Changer<span className="hide-on-mobile"> de CV</span></button>
+          <button type="button" className="relief relief--yellow" onClick={() => setIsChangingCv(true)}>Changer<span className="hide-on-mobile"> de CV</span></button>
         </p>
       </header>
 

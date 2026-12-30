@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { useAuth } from '@clerk/react'
+import { useUser } from '@clerk/react'
 import { ArrowRight, CheckCircle2, ChevronRight, Loader2, Mic, Square } from 'lucide-react'
 import { getCvCompleteness } from '../../controllers/cvCompletenessController'
 import { keepDraftInMyCvs } from '../../controllers/savedCvController'
@@ -41,7 +41,7 @@ function ToldCv({ cv }) {
 
 /** « Raconte-toi » (éditeur) : on parle, l'IA écrit le CV, demande ce qui manque, puis on relit avant de le garder. */
 export default function TellCv() {
-  const { userId } = useAuth()
+  const { user } = useUser()
   const flush = useSyncStatus((state) => state.flush)
   const personalInfo = useCVStore((state) => state.personalInfo)
   const { supported, records, meter, field, listening, writing, transcribing, seconds, error: micError, retry, start, stop } = useDictation()
@@ -133,7 +133,7 @@ export default function TellCv() {
   const apply = (saveFirst) => run(async () => {
     if (saveFirst) {
       await flush()
-      await keepDraftInMyCvs(userId)
+      await keepDraftInMyCvs(user.id)
     }
     // Un nouveau CV : « Enregistrer » ne doit pas écraser celui de Mes CV qui était ouvert.
     useCVStore.setState({ editingSavedCvId: null })
@@ -160,7 +160,7 @@ export default function TellCv() {
       type="button"
       ref={meter}
       className={`tell-mic${listening ? ' is-on' : ''}${records ? ' follows-voice' : ''}${className}`}
-      onClick={() => { setError(''); if (listening) stop(); else start(setText, { name: `${personalInfo.firstName} ${personalInfo.lastName}`, question: asked }) }}
+      onClick={() => { setError(''); if (listening) stop(); else start(setText, { name: `${personalInfo.firstName} ${personalInfo.lastName}`.trim() || user?.fullName || '', question: asked }) }}
       disabled={locked}
       aria-label={listening ? 'Arrêter le micro' : 'Parler'}
     >
@@ -215,7 +215,7 @@ export default function TellCv() {
             value={story}
             onChange={(event) => setStory(event.target.value)}
             readOnly={busy}
-            placeholder={listening ? 'Parlez tranquillement : votre texte s’écrit ici, phrase après phrase.' : 'Ex. : Je m’appelle Leon Atangana, j’habite à Douala. Je suis caissier depuis deux ans au supermarché…'}
+            placeholder={listening ? 'Parlez : vos mots s’écrivent ici en même temps.' : 'Ex. : Je m’appelle Leon Atangana, j’habite à Douala. Je suis caissier depuis deux ans au supermarché…'}
           />
           {listening && story && <p className="tell-hint">Une erreur ? Touchez le texte et corrigez : je continue de vous écouter.</p>}
           {problem}

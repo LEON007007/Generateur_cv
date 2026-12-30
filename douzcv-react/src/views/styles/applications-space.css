@@ -297,6 +297,7 @@
 body:has(.cv-lock-page) { background: #fff; }
 .cv-lock-page { display: grid; width: min(1180px, 100%); margin: 0 auto; padding: 28px 16px 40px; }
 .cv-lock-hero { text-align: center; }
+.cv-lock-hero .cover-letter-back { display: flex; width: max-content; margin: 0 auto 8px 0 !important; }
 .cv-lock-stage { display: grid; height: 176px; margin-bottom: 16px; place-items: end center; background: radial-gradient(closest-side, #FFF6C9, #FFFBE9 58%, #fff) center / 300px 200px no-repeat; }
 .cv-lock-icon { display: block; width: auto; height: 156px; overflow: visible; }
 .cv-lock-hero h1 { margin: 0; font-size: clamp(34px, 10vw, 44px); line-height: 1.12 !important; text-wrap: balance; }
