@@ -9,7 +9,7 @@ export default function AutoSends({ sends, onRemove }) {
   return (
     <>
       {sends.map((send) => (
-        <details key={send.id} className="morning-report">
+        <details key={send.id} id={`envoi-${send.id}`} className="morning-report">
           <summary>
             <span className="morning-row">
               <strong>{send.offer.title}</strong>

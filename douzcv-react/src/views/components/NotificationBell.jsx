@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useUser } from '@clerk/react'
-import { Bell, X } from 'lucide-react'
+import { ArrowRight, Bell, Trash2, X } from 'lucide-react'
 import { getSupabase } from '../../models/supabaseClient'
-import { buildInbox, sendMessages } from '../../models/notifications'
+import { buildInbox, isRemoved, removeAll, removeOne, reportMessages, sendMessages, splitLinks } from '../../models/notifications'
 import { readReport } from '../../models/morningReport'
 import { useAutoSends } from '../../models/autoSendStore'
 import { useChats, usePolling } from '../../models/chatStore'
@@ -15,17 +15,40 @@ import '../styles/notifications.css'
 
 const when = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
+// Message de l'équipe : les adresses web se touchent ; celles de douzCv s'ouvrent dans l'application.
+function LinkedText({ text, onOpen }) {
+  return splitLinks(text).map((part, index) => {
+    if (!part.url) return part.text
+    const { origin } = window.location
+    return part.url.startsWith(`${origin}/`)
+      ? <Link key={index} to={part.url.slice(origin.length)} onClick={onOpen}>{part.text}</Link>
+      : <a key={index} href={part.url} target="_blank" rel="noopener noreferrer">{part.text}</a>
+  })
+}
+
 /** Cloche : candidatures à valider, messages reçus dans Recrutement (jusqu'à leur ouverture) et messages de l'équipe. */
 export default function NotificationBell() {
-  const { isSignedIn, user } = useUser()
+  const { user } = useUser()
+  return user ? <AccountBell key={user.id} user={user} /> : null
+}
+
+function AccountBell({ user }) {
   const [news, setNews] = useState([])
   const [open, setOpen] = useState(false)
   // Pendant que le panneau est ouvert, les messages qui étaient non lus restent mis en avant.
   const [shownSeenAt, setShownSeenAt] = useState(null)
   const wrapRef = useRef(null)
-  const seenAt = user?.unsafeMetadata?.notificationsVuesLe
+  const [confirming, setConfirming] = useState(false) // « Tout vider » demande confirmation
+  const [failed, setFailed] = useState(false)
+  // Ce qui est enregistré dans le compte, avec les changements faits ici, affichés sans attendre la réponse.
+  const [changes, setChanges] = useState({})
+  const { notificationsVuesLe: seenAt, notificationsRetirees: removed } = { ...user.unsafeMetadata, ...changes }
+  const save = (values) => {
+    setChanges((current) => ({ ...current, ...values }))
+    return user.update({ unsafeMetadata: { ...user.unsafeMetadata, ...changes, ...values } })
+  }
 
-  const { sends, reviews, load: loadSends } = useAutoSends()
+  const { sends, reviews: allReviews, load: loadSends } = useAutoSends()
   const rows = [...news, ...sendMessages(sends)]
   const load = useCallback(() => {
     const client = getSupabase()
@@ -35,7 +58,7 @@ export default function NotificationBell() {
     Promise.all([
       client.from('notifications').select('id,user_id,title,body,created_at').order('created_at', { ascending: false }).limit(50),
       listMorningReports(7).catch(() => [])
-    ]).then(([{ data }, reports]) => { if (data) setNews([...data, ...reports]) }, () => {})
+    ]).then(([{ data }, reports]) => { if (data) setNews([...data, ...reportMessages(reports)]) }, () => {})
   }, [loadSends])
 
   // Messages reçus : vérifiés souvent dans l'espace recrutement, chaque minute ailleurs.
@@ -43,15 +66,15 @@ export default function NotificationBell() {
   const inRecruit = pathname.startsWith('/recrutement')
   const { chats, load: loadChats } = useChats()
   // Un message part chaque heure : la cloche le dit même si la page reste ouverte.
-  usePolling(useCallback(() => { if (user?.id) load() }, [user?.id, load]), 300000)
-  const checkChats = useCallback(() => { if (user?.id && getSupabase()) loadChats(user.id) }, [user?.id, loadChats])
+  usePolling(load, 300000)
+  const userId = user.id
+  const checkChats = useCallback(() => { if (getSupabase()) loadChats(userId) }, [userId, loadChats])
   usePolling(checkChats, inRecruit ? 20000 : 60000)
 
   // À l'ouverture et à chaque retour dans l'application (une fois par heure au plus) : la visite est notée,
   // car les candidatures automatiques s'arrêtent après 48 h sans visite (voir autoCvController).
-  const userId = user?.id
   useEffect(() => {
-    if (!userId || !getSupabase()) return undefined
+    if (!getSupabase()) return undefined
     let noted = 0
     const visit = () => {
       if (document.hidden || Date.now() - noted < 3600000) return
@@ -68,10 +91,9 @@ export default function NotificationBell() {
   }, [userId])
 
   useEffect(() => {
-    if (!isSignedIn) return undefined
     window.addEventListener('focus', load)
     return () => window.removeEventListener('focus', load)
-  }, [isSignedIn, load])
+  }, [load])
 
   useEffect(() => {
     if (!open) return undefined
@@ -86,15 +108,17 @@ export default function NotificationBell() {
   const show = () => {
     setShownSeenAt(seenAt)
     setOpen(true)
-    if (buildInbox({ rows, createdAt: user.createdAt, seenAt }).some((message) => message.unread)) {
-      user.update({ unsafeMetadata: { ...user.unsafeMetadata, notificationsVuesLe: new Date().toISOString() } })
+    setConfirming(false)
+    setFailed(false)
+    if (buildInbox({ rows, createdAt: user.createdAt, seenAt, removed }).some((message) => message.unread)) {
+      save({ notificationsVuesLe: new Date().toISOString() })
         .catch((error) => console.warn('[notifications] Enregistrement de la lecture impossible :', error?.message))
     }
   }
 
   // Notification d'un message de l'équipe, touchée sur le téléphone (?notifications=1) : la cloche s'ouvre dessus.
   const navigate = useNavigate()
-  const asked = Boolean(user && news.length) && new URLSearchParams(search).has('notifications')
+  const asked = Boolean(news.length) && new URLSearchParams(search).has('notifications')
   useEffect(() => {
     if (!asked) return
     navigate(pathname, { replace: true })
@@ -102,12 +126,36 @@ export default function NotificationBell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- une ouverture par notification touchée
   }, [asked])
 
-  if (!isSignedIn || !user) return null
-
-  const inbox = buildInbox({ rows, createdAt: user.createdAt, seenAt: open ? shownSeenAt : seenAt })
-  const unreadChats = chats?.filter((chat) => chat.unread) || []
-  const unreadInbox = buildInbox({ rows, createdAt: user.createdAt, seenAt }).filter((message) => message.unread).length
+  const inbox = buildInbox({ rows, createdAt: user.createdAt, seenAt: open ? shownSeenAt : seenAt, removed })
+  // Retirer l'une de celles-ci ne touche que la cloche : le message reste non lu dans Recrutement, la candidature reste à valider.
+  const reviews = allReviews.map((send) => ({ ...send, notice: { id: `accord-${send.id}`, created_at: send.created_at } })).filter(({ notice }) => !isRemoved(notice, removed))
+  const unreadChats = (chats || []).filter((chat) => chat.unread)
+    .map((chat) => ({ ...chat, notice: { id: `chat-${chat.id}-${Date.parse(chat.at)}`, created_at: chat.at } })).filter(({ notice }) => !isRemoved(notice, removed))
+  const shown = [...[...reviews, ...unreadChats].map(({ notice }) => notice), ...inbox]
+  const unreadInbox = buildInbox({ rows, createdAt: user.createdAt, seenAt, removed }).filter((message) => message.unread).length
   const unread = unreadInbox + unreadChats.length + reviews.length
+
+  // Une notification de plus : la cloche sonne fort (une nouvelle clé relance l'animation), puis se calme.
+  const [rings, setRings] = useState(0)
+  const before = useRef(0)
+  useEffect(() => {
+    if (unread > before.current) setRings((count) => count + 1)
+    before.current = unread
+  }, [unread])
+
+  const remove = (next) => {
+    setConfirming(false)
+    setFailed(false)
+    save({ notificationsRetirees: next }).catch((error) => {
+      console.warn('[notifications] Suppression impossible :', error?.message)
+      setChanges(({ notificationsVuesLe }) => (notificationsVuesLe ? { notificationsVuesLe } : {}))
+      setFailed(true)
+    })
+  }
+  const close = () => setOpen(false)
+  const removeButton = (notice) => (
+    <button type="button" className="notif-remove" onClick={() => remove(removeOne(removed, notice))} aria-label="Supprimer cette notification" title="Supprimer"><Trash2 size={16} aria-hidden="true" /></button>
+  )
 
   return (
     <div className="notif" ref={wrapRef}>
@@ -120,7 +168,7 @@ export default function NotificationBell() {
         aria-label={unread ? `Notifications : ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications'}
         title="Notifications"
       >
-        <Bell size={17} aria-hidden="true" />
+        <span key={rings} className="notif-ring"><Bell size={17} aria-hidden="true" /></span>
         {unread > 0 && <span className="notif-count" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>}
       </button>
 
@@ -128,21 +176,33 @@ export default function NotificationBell() {
         <div className="notif-panel" role="dialog" aria-label="Notifications">
           <div className="notif-head">
             <strong>Notifications</strong>
-            <button type="button" className="notif-close" onClick={() => setOpen(false)} aria-label="Fermer les notifications"><X size={18} /></button>
+            {shown.length > 0 && !confirming && <button type="button" className="notif-clear" onClick={() => setConfirming(true)}><Trash2 size={15} aria-hidden="true" /> Tout vider</button>}
+            <button type="button" className="notif-close" onClick={close} aria-label="Fermer les notifications"><X size={18} /></button>
           </div>
+          {confirming && (
+            <div className="notif-confirm" role="group" aria-label="Vider toutes les notifications ?">
+              <p>Vider toutes les notifications ?</p>
+              <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={() => setConfirming(false)}>Annuler</button>
+              <button type="button" className="app-btn app-btn--danger app-btn--sm" autoFocus onClick={() => remove(removeAll(removed, shown))}>Vider</button>
+            </div>
+          )}
+          {failed && <p className="notif-failed" role="alert">La suppression n’a pas marché. Vérifiez votre connexion et réessayez.</p>}
+          {!shown.length && <p className="notif-empty">Aucune notification. Les prochaines arriveront ici.</p>}
           <ul className="notif-list">
             {reviews.map((send) => (
               <li key={send.id} className="is-unread is-chat">
-                <strong><Link to="/candidatures?onglet=matin" onClick={() => setOpen(false)}>Une candidature attend votre accord</Link></strong>
+                <strong><Link to="/candidatures?onglet=matin" onClick={close}>Une candidature attend votre accord</Link></strong>
                 <p>{[send.offer.title, send.offer.company].filter(Boolean).join(', ')}. Le message est prêt.</p>
                 <time dateTime={send.created_at}>{ago(send.created_at)}. Touchez pour valider</time>
+                {removeButton(send.notice)}
               </li>
             ))}
             {unreadChats.map((chat) => (
               <li key={chat.id} className="is-unread is-chat">
-                <strong><Link to={`/recrutement/messages/${chat.id}`} onClick={() => setOpen(false)}>{chat.name} vous a écrit</Link></strong>
+                <strong><Link to={`/recrutement/messages/${chat.id}`} onClick={close}>{chat.name} vous a écrit</Link></strong>
                 <p>Pour : {chat.subject}{'\n'}« {chat.preview}{chat.preview.length >= 160 ? '…' : ''} »</p>
                 <time dateTime={chat.at}>{ago(chat.at)}. Touchez pour répondre</time>
+                {removeButton(chat.notice)}
               </li>
             ))}
             {inbox.map((message) => (
@@ -150,10 +210,16 @@ export default function NotificationBell() {
                 <BrandStamp size={40} />
                 <div>
                   <span className="notif-from">{message.isSend ? 'Envoi automatique' : message.day ? 'Rapport du matin' : 'Admin douzCv'}</span>
-                  <strong>{message.isSend ? <Link to="/candidatures?onglet=matin" onClick={() => setOpen(false)}>{message.title}</Link> : message.title}</strong>
-                  <p>{message.day ? readReport(message).notes.join('\n\n') : message.body}</p>
+                  <strong>{message.title}</strong>
+                  <p>{message.day ? readReport(message).notes.join('\n\n') : message.links ? message.body : <LinkedText text={message.body} onOpen={close} />}</p>
+                  {message.links && (
+                    <div className="notif-links">
+                      {message.links.map(({ to, label }) => <Link key={to} to={to} onClick={close}>{label} <ArrowRight size={15} aria-hidden="true" /></Link>)}
+                    </div>
+                  )}
                   <time dateTime={message.created_at}>{when.format(new Date(message.created_at))}</time>
                 </div>
+                {removeButton(message)}
               </li>
             ))}
           </ul>

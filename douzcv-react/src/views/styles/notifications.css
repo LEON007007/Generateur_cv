@@ -16,8 +16,20 @@
 }
 .notif-bell:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 2px; }
 .notif-bell:active { transform: scale(.92); }
-/* Message non lu : la cloche vibre par petites salves, puis se repose. */
-.notif-bell.has-unread svg { transform-origin: 50% 2px; animation: notif-ring 2.6s ease-in-out infinite; }
+/* Une notification arrive : la cloche se secoue fort et lance des ondes, trois fois. Tant qu'elle n'est pas lue, un rappel plus calme revient. */
+.notif-ring, .notif-ring svg { display: block; }
+.notif-bell.has-unread .notif-ring svg { transform-origin: 50% 2px; animation: notif-shake 1s ease-in-out 3, notif-ring 4.5s ease-in-out 3.6s infinite; }
+.has-unread .notif-ring::before, .has-unread .notif-ring::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 2px solid #E0B400;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: notif-wave 1s ease-out 3, notif-wave-calm 4.5s ease-out 3.6s infinite;
+}
+.has-unread .notif-ring::after { animation-delay: .28s, 3.88s; }
 
 .notif-count {
   position: absolute;
@@ -34,15 +46,25 @@
   text-align: center;
 }
 
-@keyframes notif-ring {
-  0%, 46%, 100% { transform: rotate(0); }
-  4% { transform: rotate(16deg); }
-  10% { transform: rotate(-14deg); }
-  16% { transform: rotate(11deg); }
-  22% { transform: rotate(-8deg); }
-  28% { transform: rotate(5deg); }
-  34% { transform: rotate(-2deg); }
+@keyframes notif-shake {
+  0%, 100% { transform: rotate(0); }
+  10% { transform: rotate(34deg) scale(1.16); }
+  24% { transform: rotate(-32deg) scale(1.16); }
+  38% { transform: rotate(27deg) scale(1.12); }
+  52% { transform: rotate(-21deg) scale(1.08); }
+  66% { transform: rotate(14deg); }
+  80% { transform: rotate(-7deg); }
 }
+@keyframes notif-ring {
+  0%, 26%, 100% { transform: rotate(0); }
+  3% { transform: rotate(20deg); }
+  7% { transform: rotate(-18deg); }
+  11% { transform: rotate(14deg); }
+  15% { transform: rotate(-9deg); }
+  20% { transform: rotate(4deg); }
+}
+@keyframes notif-wave { from { opacity: .95; transform: scale(1); } to { opacity: 0; transform: scale(2); } }
+@keyframes notif-wave-calm { 0% { opacity: .6; transform: scale(1); } 24%, 100% { opacity: 0; transform: scale(1.65); } }
 
 .notif-panel {
   position: absolute;
@@ -65,6 +87,13 @@
 
 .notif-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 10px 16px; border-bottom: 1px solid #E4E1D6; }
 .notif-head strong { font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 20px; font-weight: 400; letter-spacing: .2px; }
+.notif-clear { display: inline-flex; min-height: 32px; align-items: center; gap: 6px; margin-left: auto; padding: 0 10px; border: 0; border-radius: 99px; background: none; color: #8A1C12; font: 700 13px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+.notif-clear:hover { background: #FDE4E1; }
+.notif-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid #E4E1D6; background: #FFF; }
+.notif-confirm p { flex: 1 1 100%; margin: 0; font-size: 14px; font-weight: 700; }
+.notif-confirm button { flex: 1; }
+.notif-failed { margin: 0; padding: 10px 16px; background: #FDE4E1; color: #8A1C12; font-size: 14px; font-weight: 600; }
+.notif-empty { margin: 0; padding: 34px 20px; color: #3B4757; font-size: 14.5px; text-align: center; }
 .notif-close { display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
 .notif-close:hover { background: #F1EEE3; }
 
@@ -73,7 +102,17 @@
 .notif-list li:last-child { border-bottom: 0; }
 .notif-list li.is-unread { background: #FFF8D6; }
 .notif-list li.is-unread::before { content: ''; position: absolute; top: 20px; left: 8px; width: 7px; height: 7px; border-radius: 50%; background: #B42318; }
-.notif-list strong { font-size: 14.5px; line-height: 1.3; }
+.notif-list strong { padding-right: 30px; font-size: 14.5px; line-height: 1.3; }
+/* Une seule destination : toute la notification se touche. La corbeille reste au-dessus. */
+.notif-list li.is-chat a { color: inherit; text-decoration: none; }
+.notif-list li.is-chat a::after, .notif-links a:only-child::after { content: ''; position: absolute; inset: 0; }
+.notif-list li.is-chat:hover, .notif-list li:has(.notif-links a:only-child):hover { background: #FFF1B0; }
+.notif-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.notif-links a { display: inline-flex; min-height: 28px; align-items: center; gap: 5px; color: var(--m-ink, #0B1320); font-size: 14px; font-weight: 700; text-decoration: underline; text-decoration-color: #E0B400; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.notif-list p a { color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: #E0B400; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.notif-remove { position: absolute; top: 8px; right: 8px; z-index: 1; display: grid; width: 36px; height: 36px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: #6B7480; cursor: pointer; }
+.notif-remove:hover { background: rgba(11, 19, 32, .08); color: #8A1C12; }
+:is(.notif-clear, .notif-close, .notif-remove, .notif-list a):focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 1px; }
 .notif-list p { margin: 0; color: #3B4757; font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .notif-list time { color: #6B7480; font-size: 12px; }
 /* Message de douzCv : le logo « D » à gauche, comme la photo de l'expéditeur dans une messagerie. */
@@ -88,7 +127,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .notif-bell.has-unread svg, .notif-panel { animation: none; }
+  .notif-bell.has-unread .notif-ring svg, .has-unread .notif-ring::before, .has-unread .notif-ring::after, .notif-panel { animation: none; }
 }
 
 /* Demande d'accès aux notifications : petite carte posée en bas, au-dessus de la barre d'onglets. */

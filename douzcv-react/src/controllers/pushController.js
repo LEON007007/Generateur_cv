@@ -27,7 +27,7 @@ export async function alreadyNotified(userId) {
 /** La carte revient 3 minutes après, ou seulement à la prochaine visite. */
 export const askPushLater = (nextVisit) => sessionStorage.setItem(LATER_KEY, String(nextVisit ? Infinity : Date.now() + EVERY_MS))
 
-async function callPush(body) {
+async function callPush(body, failure = 'Les notifications n’ont pas pu être activées. Réessayez dans un instant.') {
   const token = await getSessionToken()
   if (!token) throw new Error('Votre session a expiré. Reconnectez-vous.')
   const response = await fetch('/api/push', {
@@ -36,7 +36,7 @@ async function callPush(body) {
     body: JSON.stringify(body)
   }).catch(() => { throw new Error('Impossible de joindre le serveur. Vérifiez votre connexion internet.') })
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.error || 'Les notifications n’ont pas pu être activées. Réessayez dans un instant.')
+  if (!response.ok) throw new Error(response.status < 500 && data.error ? data.error : failure)
   return data
 }
 
@@ -88,6 +88,9 @@ export async function stopPush({ forget } = {}) {
   }
   await Promise.race([stop(), new Promise((resolve) => { window.setTimeout(resolve, 3000) })]).catch((error) => console.warn('[notifications]', error.message))
 }
+
+/** Efface un de ses propres messages dans Recrutement, pour les deux personnes. */
+export const unsendMessage = (conversationId, messageId) => callPush({ action: 'unsend', conversationId, messageId }, 'Le message n’a pas pu être supprimé. Réessayez dans un instant.')
 
 /** Un message vient de partir dans Recrutement : prévient l'autre personne, sans faire attendre ni échouer l'envoi. */
 export function notifyMessage(conversationId) {

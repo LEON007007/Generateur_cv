@@ -9,7 +9,8 @@ const db = {
   count: async () => state.devices,
   insert: async (table, rows, conflict) => { state.calls.push(['insert', table, conflict]); state.tables[table] ||= rows },
   upsert: async (table, row) => { state.calls.push(['upsert', table, row]) },
-  remove: async (table, query) => { state.calls.push(['remove', table, query]) }
+  remove: async (table, query) => { state.calls.push(['remove', table, query]); state.removed?.() },
+  update: async (table, query, row) => { state.calls.push(['update', table, query, row]); return [] }
 }
 mock.module('../models/adminData.model.js', { namedExports: { createSupabaseAdmin: () => db } })
 mock.module('../middlewares/clerkAuth.js', { namedExports: { getClerkUserId: async (req) => req.headers.user || null } })
@@ -128,4 +129,32 @@ test('message de Recrutement : seul un message tout juste envoyé prévient l’
   t.mock.method(globalThis, 'fetch', async () => { throw new Error('panne') })
   state.tables.push_subscriptions = [{ endpoint: good.endpoint, user_id: 'user_b', ...good.keys }]
   assert.equal((await call({ action: 'message', conversationId })).code, 200)
+})
+
+test('effacer un message : le sien seulement, et la discussion montre le précédent', async () => {
+  const conversationId = '11111111-2222-4333-8444-555555555555'
+  const at = '2026-12-30T08:00:00.123456+00:00'
+  state.tables = {}
+  assert.equal((await call({ action: 'unsend', conversationId, messageId: 7 }, null)).code, 401)
+  for (const body of [{ messageId: 7 }, { conversationId: 'x', messageId: 7 }, { conversationId, messageId: '7&sender_id=neq.x' }, { conversationId }]) {
+    assert.equal((await call({ action: 'unsend', ...body })).code, 400)
+    assert.deepEqual(state.calls, [])
+  }
+  // Message d'une autre personne ou déjà effacé : rien n'est supprimé.
+  assert.equal((await call({ action: 'unsend', conversationId, messageId: 7 })).code, 404)
+  assert.ok(!state.calls.some(([kind]) => kind === 'remove'))
+
+  const mine = `id=eq.7&conversation_id=eq.${conversationId}&sender_id=eq.user_a`
+  const target = `id=eq.${conversationId}&last_message_at=eq.${encodeURIComponent(at)}`
+  for (const [left, expected] of [
+    [[{ sender_id: 'user_b', body: 'x'.repeat(200), created_at: '2026-12-30T07:00:00+00:00' }], { last_body: 'x'.repeat(160), last_sender: 'user_b', last_message_at: '2026-12-30T07:00:00+00:00' }],
+    [[], { last_body: '', last_sender: null }]
+  ]) {
+    state.tables = { messages: [{ created_at: at }] }
+    state.removed = () => { state.tables.messages = left }
+    assert.equal((await call({ action: 'unsend', conversationId, messageId: 7 })).code, 200)
+    assert.deepEqual(state.calls[1], ['remove', 'messages', mine])
+    assert.deepEqual(state.calls.at(-1), ['update', 'conversations', target, expected])
+  }
+  state.removed = undefined
 })

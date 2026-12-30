@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Download, GraduationCap, Info, Loader2, Mail, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react'
 import { extractInternship } from '../../controllers/jobDetailsController'
 import { buildMatchProfile, normalizeText, scoreOffer } from '../../controllers/jobMatchController'
 import { relativeDay } from '../../models/applicationStatuses'
 import { appliedOffers } from '../../models/appliedOffers'
 import { useAutoSends } from '../../models/autoSendStore'
+import { useLangue } from '../../models/langue'
 import { useOffers } from '../../models/offersStore'
 import AiLogo from './AiLogo'
 import JobDetailsDialog from './JobDetailsDialog'
@@ -54,6 +55,26 @@ const readAt = (at) => {
   return `${relativeDay(date.toISOString()).toLowerCase()} à ${date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
 }
 
+const FILTER_HINT = 'Filtrer : poste, ville, pays…'
+/** « Filtrer : » reste en place ; « poste... », « ville... », « pays... » s'écrivent puis s'effacent. Écrit droit dans le champ : la liste d'offres n'est pas redessinée à chaque lettre. */
+function typeHint(input) {
+  const hint = window.langue?.t(FILTER_HINT) ?? FILTER_HINT
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { input.placeholder = hint; return undefined }
+  const cut = hint.indexOf(':') + 1
+  const words = hint.slice(cut).replace('…', '').split(',').map((word) => `${word.trim()}...`)
+  let [word, size, step, timer] = [0, 0, 1, 0]
+  const tick = () => {
+    size += step
+    input.placeholder = `${hint.slice(0, cut)} ${words[word].slice(0, size)}`
+    let wait = step > 0 ? 110 : 45
+    if (size === words[word].length) { step = -1; wait = 1500 }
+    else if (size === 0) { step = 1; word = (word + 1) % words.length; wait = 350 }
+    timer = window.setTimeout(tick, wait)
+  }
+  tick()
+  return () => window.clearTimeout(timer)
+}
+
 const EMPTY_CV = { personalInfo: {}, skills: [], experiences: [], education: [], languages: [] }
 
 /**
@@ -70,6 +91,9 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
   // Offre ouverte dans la fenêtre « Voir les détails »
   const [detailsJob, setDetailsJob] = useState(null)
 
+  const filterRef = useRef(null)
+  const langue = useLangue()
+  useEffect(() => typeHint(filterRef.current), [langue])
   useEffect(() => { open() }, [open])
   useEffect(() => { if (savedCv && !loading) rank(savedCv) }, [savedCv, jobs, loading, rank])
 
@@ -121,7 +145,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
           <label className="offers-search-field">
             <Search size={19} aria-hidden="true" />
             <span className="sr-only">Filtrer par mot-clé</span>
-            <input value={keyword} onChange={(event) => set({ keyword: event.target.value })} placeholder="Filtrer : poste, ville, pays…" />
+            <input ref={filterRef} value={keyword} onChange={(event) => set({ keyword: event.target.value })} placeholder={FILTER_HINT} />
             {keyword && (
               <button type="button" className="offers-clear" onClick={() => set({ keyword: '' })} aria-label="Effacer le mot-clé"><X size={16} /></button>
             )}

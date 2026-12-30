@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useUser } from '@clerk/react'
 import { ArrowRight, BellRing, Building2, Check, CheckCircle2, ChevronDown, Clock, FlaskConical, Laptop, Loader2, Mail, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { getGmailStatus, needsGmail } from '../../controllers/gmailController'
@@ -214,6 +215,18 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
   // Une recherche manquée est déjà expliquée dans la carte du haut.
   const shown = preview || (todayReport && !missedBecause(todayReport) ? todayReport : null)
   const history = reports.filter((report) => report !== shown)
+
+  // Notification touchée (?voir=envoi-… ou rapport-…) : la ligne s'ouvre et vient à l'écran, une fois.
+  const { search, key: visit } = useLocation()
+  const asked = new URLSearchParams(search).get('voir')
+  const shownVisit = useRef('')
+  useEffect(() => {
+    const row = asked && shownVisit.current !== visit && document.getElementById(asked)
+    if (!row) return
+    shownVisit.current = visit
+    for (let box = row.closest('details'); box; box = box.parentElement.closest('details')) box.open = true
+    row.scrollIntoView({ block: 'center' })
+  }, [asked, visit, sends.length, reports.length])
   const refresh = (
     <button type="button" className="app-btn relief" onClick={showOffers} disabled={Boolean(busy) || !chosenCv}>
       {busy === 'preview' ? <Loader2 size={17} className="spin-animate" aria-hidden="true" /> : <RefreshCw size={17} aria-hidden="true" />}
@@ -271,7 +284,7 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
 
       {shown && (
         <article className="morning-card morning-offers" ref={offersRef}>
-          <div className="morning-offers-head"><h3>{reportTitle(shown)}</h3>{refresh}</div>
+          <div className="morning-offers-head" id={`rapport-${shown.id}`}><h3>{reportTitle(shown)}</h3>{refresh}</div>
           <p className="morning-kicker">{preview ? 'Trouvées à l’instant. Rien n’a été envoyé.' : shown.offers.length ? `Trouvées aujourd’hui à ${hourOf(shown.created_at)}` : `Aujourd’hui à ${hourOf(shown.created_at)}`}</p>
           <MorningReportCard report={shown} sends={reportSends} cv={automationCv} />
           {shown.message && (
@@ -401,7 +414,7 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
             <details>
               <summary><h3>Les offres des autres jours</h3> <span>{history.length}</span> <ChevronDown size={20} aria-hidden="true" /></summary>
               {history.map((report) => (
-                <details key={report.id} className="morning-report">
+                <details key={report.id} id={`rapport-${report.id}`} className="morning-report">
                   <summary>
                     <span className="morning-row"><strong>{report.title}</strong><time dateTime={report.day}>{dayFormat.format(new Date(report.day))}</time></span>
                     <ChevronDown size={18} aria-hidden="true" />

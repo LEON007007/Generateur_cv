@@ -90,7 +90,7 @@ export function toChat(row, me) {
     mine: row.last_sender === me,
     at: row.last_message_at,
     // « -infinity » (jamais ouverte) n'est pas une date : la comparaison est fausse, donc non lu.
-    unread: row.last_sender !== me && !(Date.parse(row.last_message_at) <= readAt)
+    unread: Boolean(row.last_sender) && row.last_sender !== me && !(Date.parse(row.last_message_at) <= readAt)
   }
 }
 

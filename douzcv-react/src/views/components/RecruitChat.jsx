@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Ban, Flag, Loader2, Lock, Send } from 'lucide-react'
+import { ArrowLeft, Ban, Flag, Loader2, Lock, Send, Trash2 } from 'lucide-react'
 import { blockChat, listBlocked, listMessages, markChatRead, reportChat, sendMessage, unblock } from '../../controllers/recruitController'
+import { unsendMessage } from '../../controllers/pushController'
 import { useChats, usePolling } from '../../models/chatStore'
 import AppDialog from './AppDialog'
 import { Avatar } from './RecruitProfile'
@@ -21,6 +22,8 @@ export default function RecruitChat({ chat, me }) {
   const [blocked, setBlocked] = useState(false)
   const [dialog, setDialog] = useState('') // '' | 'block' | 'report'
   const [reason, setReason] = useState('')
+  const [leaving, setLeaving] = useState(null) // message que la personne veut supprimer
+  const [removing, setRemoving] = useState(false)
   const lastSeen = useRef(0)
   const listRef = useRef(null)
 
@@ -63,6 +66,21 @@ export default function RecruitChat({ chat, me }) {
     }
   }
 
+  const remove = async () => {
+    setRemoving(true)
+    setError('')
+    try {
+      await unsendMessage(id, leaving.id)
+      setMessages((rows) => rows.filter((row) => row.id !== leaving.id))
+      await loadChats(me)
+    } catch (removeError) {
+      setError(removeError.message)
+    } finally {
+      setRemoving(false)
+      setLeaving(null)
+    }
+  }
+
   const act = async (action, isBlocked, message) => {
     setDialog('')
     setError('')
@@ -94,6 +112,7 @@ export default function RecruitChat({ chat, me }) {
             <span className="sr-only">{message.sender_id === me ? 'Vous' : name} : </span>
             <span translate="no">{message.body}</span>
             <time dateTime={message.created_at}>{time.format(new Date(message.created_at))}</time>
+            {message.sender_id === me && <button type="button" onClick={() => setLeaving(message)} aria-label="Supprimer ce message" title="Supprimer"><Trash2 size={15} aria-hidden="true" /></button>}
           </div>
         ))}
       </div>
@@ -128,6 +147,23 @@ export default function RecruitChat({ chat, me }) {
         </form>
       )}
 
+      {leaving && (
+        <AppDialog
+          size="sheet"
+          title="Supprimer ce message ?"
+          description={`Il disparaîtra pour vous et pour ${name}.`}
+          onClose={() => setLeaving(null)}
+          busy={removing}
+          footer={(
+            <>
+              <button type="button" className="app-btn app-btn--ghost" data-autofocus onClick={() => setLeaving(null)} disabled={removing}>Annuler</button>
+              <button type="button" className="app-btn app-btn--danger" onClick={remove} disabled={removing}>{removing ? <Loader2 size={16} className="spin-animate" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />} Supprimer</button>
+            </>
+          )}
+        >
+          <p className="rec-bubble is-mine" translate="no">{leaving.body}</p>
+        </AppDialog>
+      )}
       {dialog === 'block' && (
         <AppDialog
           size="sheet"

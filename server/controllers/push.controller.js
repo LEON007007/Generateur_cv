@@ -41,13 +41,29 @@ const actions = {
     const [to, name] = chat.seeker_id === userId ? [chat.candidate_id, chat.seeker_name] : [chat.seeker_id, chat.candidate_name];
     await pushTo(db, [to], { title: `${name} vous a écrit`, body: `Au sujet de : ${chat.subject}. Touchez pour lire et répondre.`, url: `/recrutement/messages/${conversationId}`, tag: `message-${conversationId}` });
     return {};
+  },
+
+  /** Efface un de ses propres messages, pour les deux personnes. Si c'était le dernier, la liste des discussions montre le précédent. */
+  async unsend(db, userId, { conversationId, messageId }) {
+    if (!UUID.test(String(conversationId)) || !Number.isSafeInteger(messageId)) throw httpError(400, 'Message invalide.');
+    const mine = `id=${eq(messageId)}&conversation_id=${eq(conversationId)}&sender_id=${eq(userId)}`;
+    const [message] = await db.rows('messages', `select=created_at&${mine}`);
+    if (!message) throw httpError(404, 'Ce message n’existe plus.');
+    await db.remove('messages', mine);
+    const [last] = await db.rows('messages', `select=sender_id,body,created_at&conversation_id=${eq(conversationId)}&order=id.desc&limit=1`);
+    // Même heure que la discussion : c'était le dernier message. Un message arrivé entre-temps n'est donc jamais caché.
+    await db.update('conversations', `id=${eq(conversationId)}&last_message_at=${eq(message.created_at)}`, last
+      ? { last_body: last.body.slice(0, 160), last_sender: last.sender_id, last_message_at: last.created_at }
+      : { last_body: '', last_sender: null });
+    return {};
   }
 };
 
 // POST /api/push, personne connectée :
 //  - { action: 'key' } ;
 //  - { action: 'subscribe', subscription, device } : accord donné sur cet appareil ;
-//  - { action: 'message', conversationId } : prévient l'autre personne d'une discussion.
+//  - { action: 'message', conversationId } : prévient l'autre personne d'une discussion ;
+//  - { action: 'unsend', conversationId, messageId } : efface un de ses propres messages.
 export default async function pushController(req, res) {
   applySecurityHeaders(res);
   if (applyCors(req, res, 'POST, OPTIONS')) return;

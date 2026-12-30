@@ -44,7 +44,7 @@ function ChatList({ activeId }) {
             <Avatar name={chat.name} small />
             <span className="rec-chats-text">
               <strong>{chat.name}</strong>
-              <span>{chat.mine ? 'Vous : ' : ''}{chat.preview}</span>
+              <span>{chat.mine ? 'Vous : ' : ''}{chat.preview || 'Aucun message'}</span>
               <small>{ago(chat.at)}</small>
             </span>
             {chat.unread && <span className="rec-dot"><span className="sr-only">Non lu</span></span>}
