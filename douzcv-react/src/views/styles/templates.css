@@ -33,7 +33,7 @@ body:has(.templates-page) { background: #fff; }
 
 /* Une fiche = une chemise en carton : l'onglet porte le nom, un trombone tient le CV, le sceau est posé au coin. */
 .template-card { --kraft: #D8B88C url(/images/kraft.webp) 0 0 / 460px auto; position: relative; display: flex; min-width: 0; flex-direction: column; margin-top: 31px; padding: 34px 16px 20px; border-radius: 4px 18px 18px 18px; background: var(--kraft); box-shadow: inset 0 1.5px 0 rgba(255, 246, 224, .9), inset 0 -16px 22px -14px rgba(95, 64, 24, .4), 0 2px 0 #C3A06F, 5px 6px 0 #E2C79C, 6px 8px 0 #B08C5A, 0 32px 32px -14px rgba(11, 19, 32, .45); transition: translate .16s cubic-bezier(.23, 1, .32, 1); }
-.template-card:has(.template-card-preview:active) { translate: 0 3px; }
+@media (hover: hover) { .template-card:has(.template-card-preview:active) { translate: 0 3px; } }
 .template-card-tab { position: absolute; top: -31px; left: 0; display: flex; box-sizing: border-box; max-width: calc(100% - 28px); height: 32px; align-items: center; gap: 8px; margin: 0; padding: 0 15px 0 12px; border-radius: 10px 14px 0 0; color: var(--m-ink); background: var(--kraft); box-shadow: inset 0 1.5px 0 rgba(255, 246, 224, .9), 0 -3px 6px -2px rgba(11, 19, 32, .18); font-family: inherit; font-size: 15px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
 .template-card-tab::before { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--template-accent); content: ''; }
 .template-card-tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

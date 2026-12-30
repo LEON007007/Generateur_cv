@@ -1,0 +1,24 @@
+/* Fête du nouvel inscrit : deux canons à confettis avant le guide. Tout bouge en transform ou en opacité. */
+.party-layer { position: fixed; z-index: 3999; inset: 0; overflow: hidden; outline: 0; touch-action: none; }
+.party-layer::before { position: absolute; inset: 0; background: rgba(255, 255, 255, .95); content: ''; transition: opacity .35s ease-out; }
+.party-layer:not(.is-waiting)::before { opacity: 0; }
+.party-layer.is-over { pointer-events: none; }
+.party-canvas { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.party-cannon { position: absolute; z-index: 3; bottom: 6px; width: 138px; height: 155px; animation: party-arrive .55s cubic-bezier(.2, 1.5, .4, 1); transition: translate .5s cubic-bezier(.3, 0, .8, .3); }
+.party-cannon.is-left { left: -8px; }
+.party-cannon.is-right { right: -8px; transform: scaleX(-1); }
+.party-barrel { transform-box: fill-box; transform-origin: 0 50%; animation: party-ready .5s ease-in-out .55s 10 alternate; }
+.is-firing .party-cannon { animation: party-recoil .55s cubic-bezier(.2, .8, .3, 1); }
+.is-firing .party-cannon.is-right { animation-delay: .15s; }
+.is-firing .party-barrel { animation: none; }
+.is-over .party-cannon { translate: 0 200px; }
+@keyframes party-arrive { from { translate: 0 190px; } }
+@keyframes party-ready { to { scale: 1.05 .96; } }
+@keyframes party-recoil { 12% { translate: 0 24px; scale: 1.08 .86; } 45% { translate: 0 -7px; scale: .98 1.03; } }
+
+.party-invite { position: absolute; z-index: 4; inset: 0 20px 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.party-invite h2 { max-width: 6em; margin: 0; color: var(--m-ink); font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: clamp(34px, 11.5vw, 46px); font-weight: 400; line-height: 1.12; text-transform: none; }
+.party-invite p { margin: 12px 0 0; color: var(--m-ink); font-size: 18px; font-weight: 500; }
+.party-invite .relief { min-height: 60px; margin-top: 34px; padding: 0 30px; border-radius: 999px; color: var(--m-ink); font-size: 19px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+@media (max-height: 480px) { .party-invite { bottom: 0; } }

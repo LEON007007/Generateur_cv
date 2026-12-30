@@ -71,10 +71,12 @@ function ClerkWithRouter({ children }) {
   )
 }
 
-// Retour visuel au toucher : chaque bouton touché fait un léger « rebond » (sauf mouvements réduits).
+// Retour visuel à la souris : chaque bouton cliqué fait un léger « rebond » (sauf mouvements réduits).
+// Pas au doigt : poser le doigt pour faire défiler animait toute la fiche touchée et saccadait la page.
 const TAPPABLE = 'button:not(:disabled), a.app-btn, a.offers-link, a.mobile-tabbar-link'
 if (typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'mouse') return
     const target = event.target.closest?.(TAPPABLE)
     if (!target) return
     target.classList.remove('tap-pop')

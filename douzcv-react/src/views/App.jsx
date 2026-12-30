@@ -16,7 +16,7 @@ import InstallBar from './components/InstallBar'
 import ConfirmDialog from './components/ConfirmDialog'
 import NotificationAsk from './components/NotificationAsk'
 import NotificationBell from './components/NotificationBell'
-import { hasSeenTour, syncSeenToursToAccount, useGuide } from '../models/guideStore'
+import { hasSeenTour, markTourSeen, syncSeenToursToAccount, useGuide } from '../models/guideStore'
 import { getTour, POSES, tourForPath, WELCOME_TOUR_ID } from '../models/guideTours'
 import { loadGuideVoices, warmUpGuide } from '../models/guideSounds'
 
@@ -384,6 +384,9 @@ const NEW_ACCOUNT_MS = 3 * 24 * 60 * 60 * 1000
 // Comptes créés avant la mise en service du guide mémorisé dans le compte : ce sont des comptes
 // existants, déjà accompagnés ; le guide ne s'ouvre plus tout seul pour eux, sur aucun navigateur.
 const GUIDE_ACCOUNT_MEMORY_SINCE = Date.parse('2026-12-01T16:30:00Z')
+// La fête du nouvel inscrit est retenue comme un guide déjà vu : une seule fois par compte.
+const PARTY_ID = 'fete'
+const wantsCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const GuideAutoStart = () => {
   const location = useLocation()
   const { isLoaded, isSignedIn, user } = useUser()
@@ -391,6 +394,7 @@ const GuideAutoStart = () => {
   const applicationsLocked = useCVStore(selectApplicationsLocked)
   const tourId = useGuide((state) => state.tourId)
   const startGuide = useGuide((state) => state.start)
+  const [WelcomeParty, setWelcomeParty] = React.useState(null)
   // Une page déjà traitée ne relance pas de guide (ex. : après la fermeture d'un guide).
   const handled = React.useRef('')
 
@@ -425,7 +429,9 @@ const GuideAutoStart = () => {
       const createdAt = user.createdAt ? new Date(user.createdAt).getTime() : 0
       if (createdAt < GUIDE_ACCOUNT_MEMORY_SINCE || Date.now() - createdAt > NEW_ACCOUNT_MS) return
       if (!hasSeenTour(user, WELCOME_TOUR_ID)) {
-        openTourWhenReady(startGuide, WELCOME_TOUR_ID, { user })
+        const openWelcome = () => openTourWhenReady(startGuide, WELCOME_TOUR_ID, { user })
+        if (wantsCalm() || hasSeenTour(user, PARTY_ID)) openWelcome()
+        else import('./components/WelcomeParty').then((module) => setWelcomeParty(() => module.default), openWelcome)
         return
       }
       const pageTour = tourForPath(location.pathname, { applicationsLocked })
@@ -436,7 +442,13 @@ const GuideAutoStart = () => {
     return () => window.clearTimeout(timer)
   }, [isLoaded, isSignedIn, user, hydrated, tourId, location.pathname, applicationsLocked, startGuide])
 
-  return null
+  return WelcomeParty && (
+    <WelcomeParty
+      onFire={() => markTourSeen(user, PARTY_ID)}
+      onGuide={() => openTourWhenReady(startGuide, WELCOME_TOUR_ID, { user })}
+      onEnd={() => setWelcomeParty(null)}
+    />
+  )
 }
 
 // Chaque nouvelle page s'ouvre en haut, sauf si l'adresse vise une ancre (#…).
