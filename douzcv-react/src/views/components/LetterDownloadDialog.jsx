@@ -1,10 +1,10 @@
 import React from 'react'
-import { CheckCircle2, ChevronRight, FileText, FileType, Loader2 } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Loader2 } from 'lucide-react'
 import AppDialog from './AppDialog'
 
 const FORMATS = [
-  { id: 'pdf', name: 'PDF', help: 'Pour envoyer : la mise en page ne bouge pas.', icon: FileText },
-  { id: 'docx', name: 'Word', help: 'Pour changer le texte plus tard.', icon: FileType }
+  { id: 'pdf', name: 'PDF', help: 'Pour envoyer : la mise en page ne bouge pas.', logo: '/images/formats/pdf.svg' },
+  { id: 'docx', name: 'Word', help: 'Pour changer le texte plus tard.', logo: '/images/formats/word.svg' }
 ]
 
 /** Choix du format, puis téléchargement. `onDownload(format)` échoue avec un message lisible. */
@@ -40,9 +40,9 @@ export default function LetterDownloadDialog({ isEmpty, onDownload, onWrite, onC
   return (
     <AppDialog title="Exporter la lettre" description="Dans quel format la voulez-vous ?" onClose={onClose} busy={Boolean(busy)}>
       <div className="letter-formats">
-        {FORMATS.map(({ id, name, help, icon: Icon }) => (
-          <button key={id} type="button" className={`letter-format letter-format--${id}`} onClick={() => download(id)} disabled={Boolean(busy)}>
-            <span className="letter-format-icon" aria-hidden="true"><Icon size={22} /></span>
+        {FORMATS.map(({ id, name, help, logo }) => (
+          <button key={id} type="button" className="letter-format" onClick={() => download(id)} disabled={Boolean(busy)}>
+            <img className="letter-format-icon" src={logo} alt="" width="48" height="48" />
             <span className="letter-format-text"><strong translate="no">{name}</strong><span>{help}</span></span>
             {busy === id
               ? <Loader2 size={20} className="spin-animate" aria-hidden="true" />

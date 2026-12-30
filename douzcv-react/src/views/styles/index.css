@@ -1032,9 +1032,7 @@ input, textarea, select {
 .letter-format { display: flex; width: 100%; min-height: 72px; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--m-line-strong); border-radius: 14px; color: var(--m-ink); background: #fff; text-align: left; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
 .letter-format > svg { flex: none; color: var(--m-ink-soft); }
 .letter-format > svg.letter-format-done { color: #15803D; }
-.letter-format-icon { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 12px; }
-.letter-format--pdf .letter-format-icon { color: #B42318; background: #FDECEA; }
-.letter-format--docx .letter-format-icon { color: #1D4ED8; background: #E8EFFE; }
+.letter-format-icon { flex: none; width: 48px; height: 48px; object-fit: contain; }
 .letter-format-text { flex: 1; min-width: 0; color: var(--m-ink-soft); font-size: 14px; line-height: 1.4; }
 .letter-format-text strong { display: block; color: var(--m-ink); font-size: 16px; font-weight: 700; }
 .letter-format:disabled { cursor: progress; }
