@@ -22,6 +22,9 @@ const readKept = async () => {
 const EMPTY = { days: 7, jobs: [], at: 0, loading: false, error: '', ranking: null, rankedFor: '', aiStatus: 'idle', keyword: '', showAll: false, only: '', onlyWithEmail: false }
 let request = 0
 
+const join = (known, read) => [...new Map([...known, ...read].map((job) => [job.id, job])).values()]
+const isWithin = (job, days) => (job.publishedAt ? new Date(job.publishedAt) >= Date.now() - (days + 1) * 86400000 : days >= 30)
+
 /**
  * Résultats de l'onglet « Offres » : ils restent là quand on change de page, et ne sont relus que si la personne le demande
  * (« Actualiser », autre période). `ranking` : Map id → { score, reason } ; `aiStatus` : 'idle' | 'loading' | 'done' | 'error'.
@@ -42,12 +45,19 @@ export const useOffers = create((set, get) => ({
     const id = request += 1
     set({ days, loading: true, error: '' })
     try {
-      const jobs = await fetchJobOffers({ days })
+      // Les offres déjà gardées s'affichent tout de suite ; la lecture des sites continue et ajoute les nouvelles.
+      const saved = await fetchJobOffers({ days, part: 'saved' })
       if (id !== request) return // une autre recherche a été lancée depuis
-      set({ jobs, at: Date.now(), ranking: null, rankedFor: '', aiStatus: 'idle', loading: false })
+      if (saved.length) set({ jobs: join(get().jobs.filter((job) => isWithin(job, days)), saved), at: get().at || Date.now() }) // `at` d'avant : un classement en cours reste valable
+      const read = await fetchJobOffers({ days, part: saved.length ? 'new' : '' })
+      if (id !== request) return
+      set({ jobs: join(saved, read), at: Date.now(), ranking: null, rankedFor: '', aiStatus: 'idle', loading: false })
       await keep(get())
     } catch (error) {
-      if (id === request) set({ loading: false, error: error.message || 'Recherche indisponible pour le moment.' })
+      if (id !== request) return
+      // Délai dépassé, ou réseau coupé (« Failed to fetch »).
+      const isOffline = error.name === 'TimeoutError' || error.name === 'TypeError'
+      set({ loading: false, error: isOffline ? 'Connexion trop lente ou coupée : les sites n’ont pas pu être lus.' : error.message || 'Recherche indisponible pour le moment.' })
     }
   },
 

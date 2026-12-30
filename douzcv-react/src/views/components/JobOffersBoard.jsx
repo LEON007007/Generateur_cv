@@ -185,7 +185,8 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
               <RefreshCw className={loading ? 'spin-animate' : undefined} aria-hidden="true" /> {loading ? 'Recherche…' : 'Actualiser'}
             </button>
           )}
-          {!isPreparing && (aiStatus !== 'idle' || !hasProfile) && (
+          {!isPreparing && loading && <p className="offers-result-note" role="status">Voici les offres déjà trouvées. Nous relisons les sites, 30 secondes au plus…</p>}
+          {!isPreparing && !loading && (aiStatus !== 'idle' || !hasProfile) && (
             <p className={`offers-result-note${aiStatus === 'error' ? ' is-warning' : ''}`} role="status">
               {!hasProfile && savedCv !== undefined ? 'Complétez votre CV pour voir les offres qui vous correspondent.'
                 : <><AiLogo size={20} /> <span>{aiStatus === 'loading' ? 'L’IA compare chaque annonce à votre CV…' : aiStatus === 'error' ? 'L’IA ne répond pas : tri par mots-clés, moins précis.' : 'Triées par l’IA : les plus proches de votre métier sont en haut.'}</span></>}

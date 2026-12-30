@@ -30,6 +30,7 @@ const LIST_TIMEOUT_MS = 22000
 const DETAIL_TIMEOUT_MS = 12000 // Educarriere met 8 à 10 s : coupée avant, sa page serait redemandée à chaque recherche
 const DETAILS_BUDGET_MS = 15000
 const DETAIL_CONCURRENCY = 4
+const MAX_WAIT_MS = 30000 // une personne attend la réponse : au-delà, les sites lents seront dans la prochaine recherche
 
 const resultsCache = new Map()
 const detailsCache = new Map()
@@ -175,6 +176,8 @@ async function withDetails(list, parseDetail, concurrency = DETAIL_CONCURRENCY) 
   for (const [id, item] of known) remember(detailsCache, id, { at: now, offer: item }, MAX_DETAILS)
 
   const toFetch = missing.filter((item) => !known.has(item.id))
+  // Gardées avant de lire leurs pages : une lecture arrêtée en route ne les perd pas.
+  await saveOffers(toFetch, { onlyNew: true })
   const deadline = now + DETAILS_BUDGET_MS
   const fetched = []
   let next = 0
@@ -193,9 +196,6 @@ async function withDetails(list, parseDetail, concurrency = DETAIL_CONCURRENCY) 
   }
   await Promise.all(Array.from({ length: concurrency }, worker))
   await saveOffers(fetched)
-  // Page pas encore lue : l'offre est gardée quand même, sa page sera demandée à la prochaine lecture.
-  const done = new Set(fetched.map((item) => item.id))
-  await saveOffers(toFetch.filter((item) => !done.has(item.id)), { onlyNew: true })
   return offers.map((item) => detailsCache.get(item.id)?.offer || item)
 }
 
@@ -399,20 +399,44 @@ function readShared(name) {
 
 const normalize = (value = '') => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
+// Taf4All recopie aussi les autres sites : l'annonce d'origine l'emporte, le recruteur y est joignable directement.
+function withoutCopies(offers) {
+  const originals = new Set(offers.filter((item) => item.source !== 'Taf4All').map((item) => normalize(item.title)))
+  return offers.filter((item) => item.source !== 'Taf4All' || !originals.has(normalize(item.title)))
+}
+
+/** Rejette après `ms` ; la lecture en cours continue pour la prochaine recherche. */
+function within(promise, ms) {
+  if (ms === Infinity) return promise
+  let timer
+  const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`pas de réponse en ${ms / 1000} s`)), ms) })
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer))
+}
+
+const running = new Map()
+
 /**
- * Lit tous les sites. Liste brute mise en cache par mot-clé : changer de période ne relit pas les sites.
- * @returns {Promise<{ at: number, jobs: object[], sites: number, failed: string[] }>} failed : noms des sites qui n'ont pas répondu
+ * Lit tous les sites. Liste brute mise en cache par mot-clé : changer de période ne relit pas les sites, même pendant la lecture.
+ * @returns {Promise<{ at: number, jobs: object[], fresh: object[], sites: number, failed: string[] }>}
+ *   fresh : offres que le catalogue n'avait pas ; failed : noms des sites qui n'ont pas répondu
  */
-export async function collectOffers(keyword = '', names = ALL_SITES) {
+export async function collectOffers(keyword = '', names = ALL_SITES, maxWait = Infinity) {
   const cacheKey = `${normalize(keyword)}|${names.length}`
   const cached = resultsCache.get(cacheKey)
   if (cached && Date.now() - cached.at < RESULTS_TTL_MS) return cached
+  const runKey = `${cacheKey}|${maxWait}`
+  if (!running.has(runKey)) running.set(runKey, readSites(keyword, names, maxWait, cacheKey).finally(() => running.delete(runKey)))
+  return running.get(runKey)
+}
 
+async function readSites(keyword, names, maxWait, cacheKey) {
+  // Les offres déjà gardées complètent la lecture : site en panne, ou offre récente passée en deuxième page (celle lue à l'instant l'emporte).
+  const saved = keyword ? [] : getRecentOffers()
   const failed = []
   const fail = (name) => failed.push(...Array(sitesOf(name)).fill(name))
   const results = await Promise.all(names.map(async (name) => {
     try {
-      const offers = await (SEARCHED[name] ? SEARCHED[name](keyword) : readShared(name))
+      const offers = await within(SEARCHED[name] ? SEARCHED[name](keyword) : readShared(name), maxWait)
       // Sans mot-clé, un site qui ne liste rien est en panne ou a changé ses pages.
       if (!offers.length && !(keyword && SEARCHED[name])) fail(name)
       return offers
@@ -422,13 +446,10 @@ export async function collectOffers(keyword = '', names = ALL_SITES) {
       return []
     }
   }))
-  // Les offres déjà gardées complètent la lecture : site en panne, ou offre récente passée en deuxième page (celle lue à l'instant l'emporte).
-  const known = keyword ? [] : await getRecentOffers()
-  const read = [...new Map([...known, ...results.flat()].map((item) => [item.url, item])).values()]
-  // Taf4All recopie aussi les autres sites : l'annonce d'origine l'emporte, le recruteur y est joignable directement.
-  const originals = new Set(read.filter((item) => item.source !== 'Taf4All').map((item) => normalize(item.title)))
-  const jobs = read.filter((item) => item.source !== 'Taf4All' || !originals.has(normalize(item.title)))
-  const all = { at: Date.now(), jobs, sites: SITE_COUNT, failed }
+  const known = new Map((await saved).map((item) => [item.url, item]))
+  const jobs = withoutCopies([...new Map([...known, ...results.flat().map((item) => [item.url, item])]).values()])
+  const fresh = jobs.filter((item) => !known.has(item.url) || (item.detailsFetched && !known.get(item.url).detailsFetched))
+  const all = { at: Date.now(), jobs, fresh, sites: SITE_COUNT, failed }
   // Lecture ratée pour la plupart des sites : pas gardée, la prochaine demande réessaie.
   if (failed.length < SITE_COUNT / 2) remember(resultsCache, cacheKey, all, MAX_SEARCHES)
   return all
@@ -439,7 +460,7 @@ const CAMEROON_SITES = [...Object.keys(SEARCHED), 'FNE', 'CameroonJobs.net', 'Ca
 
 /** Offres du Cameroun dont le poste ou l'entreprise contient ces mots, publiées depuis 30 jours et encore ouvertes. */
 export async function searchCameroon(query) {
-  const { jobs } = await collectOffers(query, CAMEROON_SITES)
+  const { jobs } = await collectOffers(query, CAMEROON_SITES, MAX_WAIT_MS)
   const today = new Date().toISOString().slice(0, 10)
   return findOffers(jobs.filter((item) => item.country === 'Cameroun' && item.publishedAt && daysAgo(item.publishedAt) <= 30 && (!item.expiresAt || item.expiresAt >= today)), query)
 }
@@ -449,16 +470,22 @@ export async function searchCameroon(query) {
  * @param {string} [params.query] mot-clé (ex. titre du CV)
  * @param {string} [params.city] ville ("" pour toutes)
  * @param {number} [params.days] 1 (24 h), 7, 21 ou 30 jours
+ * @param {'saved'|'new'} [params.part] 'saved' : le catalogue seul, tout de suite ; 'new' : ce que les sites y ajoutent ; sinon les deux
  */
-export async function searchJobOffers({ query = '', city = '', days = 30 } = {}) {
+export async function searchJobOffers({ query = '', city = '', days = 30, part } = {}) {
   const maxDays = [1, 7, 21, 30].includes(Number(days)) ? Number(days) : 30
   const keyword = query.trim()
   const cityFilter = normalize(city)
 
-  const all = await collectOffers(keyword)
+  const read = async () => {
+    if (part === 'saved') return withoutCopies(await getRecentOffers())
+    const all = await collectOffers(keyword, ALL_SITES, MAX_WAIT_MS)
+    return part === 'new' ? all.fresh : all.jobs
+  }
+  const jobs = await read()
 
   const today = new Date().toISOString().slice(0, 10)
-  return all.jobs
+  return jobs
     .map((item) => ({ ...item, daysAgo: daysAgo(item.publishedAt) }))
     .filter((item) => !item.expiresAt || item.expiresAt >= today)
     // Date inconnue : affichée seulement sur 30 jours.

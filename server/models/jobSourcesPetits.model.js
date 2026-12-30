@@ -12,6 +12,7 @@ import { loadPage } from './jobPage.model.js'
 import { contractFromText, detectCity, fetchText, offer, parseFrenchDate, parseJobPosting, splitRecruitTitle } from './jobSourcesAfrica.model.js'
 
 const RECENT_DAYS = 30
+const TURN_MS = 7 * 60 * 1000
 const clean = (text = '') => String(text).replace(/\s+/g, ' ').trim()
 const daysBefore = (days, now = Date.now()) => new Date(now - days * 86400000).toISOString().slice(0, 10)
 const keep = (offers) => offers.filter((item) => isSmallJob(item.title) && item.publishedAt >= daysBefore(RECENT_DAYS))
@@ -58,12 +59,13 @@ export function parseTaf4allDetail(html) {
 }
 
 /**
- * Le site répond « 503 » à quatre lectures simultanées : le Cameroun à chaque fois, un pays voisin à tour de rôle (toutes les 10 minutes).
+ * Le site répond « 503 » à quatre lectures simultanées : le Cameroun à chaque fois, un pays voisin à tour de rôle.
+ * Toutes les 7 minutes : la lecture quotidienne de 7 h ne tombe pas toujours sur le même pays.
  * Le catalogue garde les offres des autres pays entre deux tours.
  */
 export function taf4allPages(now = Date.now()) {
   const [home, ...neighbours] = TAF4ALL_COUNTRIES
-  return [home, neighbours[Math.floor(now / 600000) % neighbours.length]].map(([slug, country]) => [`${TAF4ALL}/emploi/${slug}`, country])
+  return [home, neighbours[Math.floor(now / TURN_MS) % neighbours.length]].map(([slug, country]) => [`${TAF4ALL}/emploi/${slug}`, country])
 }
 
 export const listTaf4all = () => readPages(taf4allPages(), parseTaf4all)

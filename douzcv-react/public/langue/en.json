@@ -1655,6 +1655,8 @@
 "Stage non rémunéré":"Unpaid internship",
 "Stage rémunéré":"Paid internship",
 "Stages":"Internships",
+"Connexion trop lente ou coupée : les sites n’ont pas pu être lus.":"Slow or lost connection: the sites could not be read.",
+"Voici les offres déjà trouvées. Nous relisons les sites, 30 secondes au plus…":"Here are the offers already found. We are reading the sites again, 30 seconds at most…",
 "Petits boulots":"Casual jobs",
 "petits boulots pour « {} »":"casual jobs for “{}”",
 "petit boulot pour « {} »":"casual job for “{}”",

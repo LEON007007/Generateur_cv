@@ -16,7 +16,8 @@ test('Taf4All : liste, employeur caché, fausse date limite et consigne du site 
 })
 
 test('Taf4All : deux pages par lecture, tous les pays voisins à tour de rôle', () => {
-  const rounds = [0, 1, 2, 3].map((turn) => taf4allPages(turn * 600000).map(([, country]) => country))
+  // Même heure chaque jour, comme la lecture automatique du matin.
+  const rounds = [0, 1, 2, 3, 4, 5, 6, 7].map((day) => taf4allPages(day * 86400000).map(([, country]) => country))
   assert.ok(rounds.every(([home, ...others]) => home === 'Cameroun' && others.length === 1))
   assert.equal(new Set(rounds.flat()).size, TAF4ALL_COUNTRIES.length)
 })

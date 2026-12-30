@@ -7,6 +7,7 @@
 import { placeOf } from './jobSourcesAfrica.model.js'
 
 const REQUEST_TIMEOUT_MS = 5000
+const RECENT_TIMEOUT_MS = 30000 // toutes les offres récentes : 2 Mo
 
 function config() {
   const url = process.env.SUPABASE_URL
@@ -16,10 +17,10 @@ function config() {
 
 export const isCatalogEnabled = () => Boolean(config())
 
-async function rest(path, { method = 'GET', body, prefer } = {}) {
+async function rest(path, { method = 'GET', body, prefer, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
   const { url, secretKey } = config()
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const response = await fetch(`${url}/rest/v1/${path}`, {
       method,
@@ -34,7 +35,8 @@ async function rest(path, { method = 'GET', body, prefer } = {}) {
     if (!response.ok) {
       throw new Error(`Supabase ${response.status} : ${(await response.text()).slice(0, 200)}`)
     }
-    return method === 'GET' ? response.json() : null
+    // `await` : sinon la minuterie s'arrête avant l'arrivée des données, et une connexion bloquée attend sans fin.
+    return method === 'GET' ? await response.json() : null
   } finally {
     clearTimeout(timeout)
   }
@@ -104,7 +106,7 @@ export async function getRecentOffers() {
   try {
     const since = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10)
     // Supabase rend 1 000 lignes au plus par demande. shortcut: 2 000 offres, paginer au-delà ou garder moins de jours.
-    const pages = await Promise.all([0, 1000].map((offset) => rest(`job_offers?select=*&published_at=gte.${since}&order=published_at.desc,id&limit=1000&offset=${offset}`)))
+    const pages = await Promise.all([0, 1000].map((offset) => rest(`job_offers?select=*&published_at=gte.${since}&order=published_at.desc,id&limit=1000&offset=${offset}`, { timeoutMs: RECENT_TIMEOUT_MS })))
     return pages.flat().map(fromRow)
   } catch (error) {
     console.warn('[jobCatalog] Lecture impossible :', error.message)
