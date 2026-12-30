@@ -57,7 +57,7 @@ function NotificationsSection({ userId }) {
   }, [])
   if (!pushSupported()) return null
   return (
-    <section className="settings-card" aria-labelledby="settings-notifications">
+    <section className="settings-card settings-notifications" aria-labelledby="settings-notifications">
       <h2 id="settings-notifications"><BellRing size={18} aria-hidden="true" /> Notifications</h2>
       {pushState(userId) === 'on'
         ? <p className="settings-help">Les notifications sont activées sur cet appareil.</p>

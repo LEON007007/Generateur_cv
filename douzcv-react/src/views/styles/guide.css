@@ -18,6 +18,10 @@
   transition: left .3s cubic-bezier(.5, 0, .2, 1), top .3s cubic-bezier(.5, 0, .2, 1),
     width .3s cubic-bezier(.5, 0, .2, 1), height .3s cubic-bezier(.5, 0, .2, 1), border-color .3s ease, box-shadow .3s ease;
 }
+/* À toucher : le cadre bat doucement. */
+.guide-spot.is-touch { cursor: pointer; pointer-events: auto; }
+.guide-spot.is-touch::after { content: ''; position: absolute; inset: 0; border-radius: inherit; animation: guide-touch 1.3s ease-out infinite; }
+@keyframes guide-touch { from { box-shadow: 0 0 0 0 rgba(255, 225, 77, .9); } to { box-shadow: 0 0 0 18px rgba(255, 225, 77, 0); } }
 .guide-spot.is-empty { border-width: 0; border-color: transparent; box-shadow: 0 0 0 9999px rgba(11, 19, 32, 0.62); }
 
 /* Le fil jaune entre deux notes. */
@@ -96,6 +100,8 @@
 .guide-btn:active { transform: scale(.96); }
 .guide-btn--primary { margin-left: auto; color: var(--g-ink); background: var(--g-yellow); border: 0; }
 .guide-btn--primary:hover { background: #FFD21A; }
+.guide-btn:disabled { cursor: progress; opacity: .7; }
+.settings-notifications { scroll-margin-top: 84px; } /* sous l'en-tête */
 .guide-btn--ghost { color: var(--g-ink); background: transparent; border: 1px solid rgba(11, 19, 32, 0.22); }
 .guide-btn:focus-visible, .guide-tools button:focus-visible, .guide-tour-link:focus-visible { outline: 3px solid var(--g-ink); outline-offset: 2px; }
 .guide-tour-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 0; font-size: 13px; font-weight: 700; color: var(--g-ink); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -121,6 +127,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .guide-spot { transition: none; }
+  .guide-spot.is-touch::after { animation: none; }
   .guide-card.is-entering, .guide-card.is-entering .guide-pin, .guide-card.is-entering .guide-avatar img, .guide-avatar.is-speaking { animation: none; }
 }
 

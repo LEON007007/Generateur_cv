@@ -1,10 +1,14 @@
 /**
  * Scénarios du guide animé (avatar de Léon).
  *
- * Chaque étape : { pose, title, text, target?, cta? }
+ * Chaque étape : { pose, title, text, target?, cta?, path?, next?, push? }
  *  - pose   : image de /public/guide (voir POSES)
  *  - target : sélecteurs CSS de l'élément à mettre en lumière (le premier visible est retenu)
  *  - cta    : { label, to } bouton qui mène à une page et ferme le guide
+ *  - path   : page où l'étape se passe ; sans elle, l'étape se passe sur la page où le guide a commencé
+ *  - next   : texte du bouton « Suivant » ; l'élément mis en lumière se touche aussi
+ *  - push   : activation des notifications ; le guide n'avance pas tant qu'elle n'est pas faite (voir Guide.jsx)
+ * steps({ needsPush }) : `needsPush` si cet appareil ne reçoit pas encore les notifications.
  */
 
 // Avatar de la note de bienvenue intégré à l'application (≈ 12 Ko chacun) : il s'affiche même
@@ -31,18 +35,36 @@ const nav = (path) => [`.header-nav a[href="${path}"]`, `.mobile-tabbar a[href="
 const WELCOME = {
   id: 'bienvenue',
   label: 'Visite complète',
-  steps: () => [
+  steps: ({ needsPush } = {}) => [
     {
       // Texte lu par la voix enregistrée (public/guide/voix) : à garder mot pour mot.
       pose: 'salut',
       title: 'Bienvenue sur DouzCV !',
       text: 'Salut, moi c’est Léon, fondateur de DouzCV. En quelques étapes, je te montre comment créer un CV qui décroche des entretiens et trouver les offres faites pour toi.'
     },
+    // Les notifications d'abord. Déjà activées sur cet appareil : on n'en parle pas.
+    ...(needsPush ? [
+      {
+        pose: 'pointe',
+        title: 'Avant de commencer',
+        text: 'Tout d’abord, active ta cloche : tu ne rateras aucune offre d’emploi ni aucune réponse. Ça se passe dans tes paramètres, juste ici. Viens, je t’y emmène.',
+        target: ['.user-account-badge'],
+        next: 'Paramètres'
+      },
+      {
+        pose: 'astuce',
+        title: 'Active ta cloche',
+        text: 'Touche « Activer », puis « Autoriser » quand ton appareil te le demande. Après, on reprend la visite là où on était.',
+        path: '/parametres',
+        target: ['.settings-notifications'],
+        push: true
+      }
+    ] : []),
     // Une étape par partie de l'application.
     {
       pose: 'presente',
       title: 'Crée ton CV',
-      text: 'Choisis un des 12 modèles, puis remplis-le. Tu as déjà un CV ? Importe-le en PDF ou en Word, tu n’auras plus qu’à vérifier.',
+      text: 'Choisis un des 12 modèles. Ensuite, écris, ou touche « Raconte-toi » : tu parles, et l’IA écrit ton CV. Tu en as déjà un ? Importe-le en PDF ou en Word.',
       target: nav('/modeles')
     },
     {
@@ -60,7 +82,7 @@ const WELCOME = {
     {
       pose: 'astuce',
       title: 'Écris ta lettre',
-      text: 'Donne le poste et colle l’annonce : l’IA écrit la lettre à partir de ton CV. Tu relis, tu signes, tu télécharges.',
+      text: 'Donne le poste et colle l’annonce : l’IA écrit la lettre à partir de ton CV. Tu relis, tu signes, et elle reste rangée dans « Mes lettres ».',
       target: nav('/lettre-motivation')
     },
     {
@@ -72,7 +94,7 @@ const WELCOME = {
     {
       pose: 'pointe',
       title: 'Surveille la cloche',
-      text: 'Les messages que tu reçois, ton rapport du matin et les nouvelles de l’équipe arrivent ici.',
+      text: 'Quand elle sonne, il y a du nouveau : un recruteur t’a écrit, une candidature est partie, tes offres du matin sont là. Touche la ligne, tu arrives au bon endroit.',
       target: ['.notif-bell']
     },
     {
@@ -165,6 +187,12 @@ const EDITOR = {
   steps: () => [
     {
       pose: 'presente',
+      title: 'Parle, l’IA écrit',
+      text: 'Avec « Raconte-toi », dis ta ville, ton métier, où tu as travaillé. Le texte s’écrit pendant que tu parles, et tu peux le corriger sans couper le micro.',
+      target: ['.tell-open']
+    },
+    {
+      pose: 'presente',
       title: 'Tu as déjà un CV ?',
       text: 'Importe-le en PDF, Word ou texte : les champs se remplissent, tu vérifies.',
       target: ['.btn-import-cv']
@@ -184,7 +212,7 @@ const EDITOR = {
     {
       pose: 'astuce',
       title: 'Enregistre',
-      text: 'Ton CV rejoint « Mes CV », prêt pour tes candidatures. Pour en faire un autre, touche ensuite « Vider le CV ».',
+      text: 'Ton CV rejoint « Mes CV », prêt pour tes candidatures. Le bouton « Mes CV », à côté, rouvre un CV déjà fait.',
       target: ['.btn-save-cv']
     },
     {
@@ -247,6 +275,26 @@ const COVER_LETTER = {
   ]
 }
 
+const MY_LETTERS = {
+  id: 'mes-lettres',
+  label: 'Guide de Mes lettres',
+  paths: ['/mes-lettres'],
+  steps: () => [
+    {
+      pose: 'presente',
+      title: 'Toutes tes lettres',
+      text: 'Une lettre par entreprise. Touche « Modifier » pour la rouvrir, ou télécharge-la en PDF ou en Word.',
+      target: ['.letter-card', '.mycv-empty']
+    },
+    {
+      pose: 'astuce',
+      title: 'Gagne du temps',
+      text: '« Copier pour une autre entreprise » reprend ta lettre : tu changes le nom et le poste, le reste est prêt.',
+      target: ['.letter-card .mycv-row']
+    }
+  ]
+}
+
 const TEMPLATES = {
   id: 'modeles',
   label: 'Guide des modèles',
@@ -278,6 +326,12 @@ const SETTINGS = {
   label: 'Guide des paramètres',
   paths: ['/parametres'],
   steps: () => [
+    {
+      pose: 'presente',
+      title: 'Ta cloche',
+      text: 'Active les notifications sur chaque appareil que tu utilises : ton téléphone et ton ordinateur se règlent chacun à part.',
+      target: ['.settings-notifications']
+    },
     {
       pose: 'pointe',
       title: 'Connecte ton Gmail',
@@ -337,6 +391,12 @@ const RECRUIT_CHAT = {
       target: ['.rec-side', '.rec-chat']
     },
     {
+      pose: 'astuce',
+      title: 'Un message de trop ?',
+      text: 'Touche la petite corbeille sur ton message : il disparaît pour toi et pour l’autre personne.',
+      target: ['.rec-bubble.is-mine', '.rec-chat']
+    },
+    {
       pose: 'reflechit',
       title: 'Reste prudent',
       text: 'On ne paie jamais pour avoir un emploi. Dans la discussion, « Bloquer » arrête les messages et « Signaler » prévient l’équipe douzCv.',
@@ -365,7 +425,7 @@ const RECRUIT_PROFILE = {
   ]
 }
 
-export const TOURS = [WELCOME, APPLICATIONS_LOCKED, APPLICATIONS, EDITOR, MY_CVS, COVER_LETTER, TEMPLATES, SETTINGS, RECRUIT, RECRUIT_CHAT, RECRUIT_PROFILE]
+export const TOURS = [WELCOME, APPLICATIONS_LOCKED, APPLICATIONS, EDITOR, MY_CVS, COVER_LETTER, MY_LETTERS, TEMPLATES, SETTINGS, RECRUIT, RECRUIT_CHAT, RECRUIT_PROFILE]
 export const WELCOME_TOUR_ID = WELCOME.id
 
 export const getTour = (id) => TOURS.find((tour) => tour.id === id) || null

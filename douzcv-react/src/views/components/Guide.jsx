@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, Compass, Volume2, VolumeX, X } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useUser } from '@clerk/react'
+import { ArrowLeft, ArrowRight, BellRing, Check, Compass, Loader2, Volume2, VolumeX, X } from 'lucide-react'
+import { canEnablePush, enablePush } from '../../controllers/pushController'
 import { useGuide } from '../../models/guideStore'
 import { getTour, POSES, WELCOME_TOUR_ID } from '../../models/guideTours'
 import { guideSounds, hasGuideVoice, isGuideSoundMuted, loadGuideVoices, onGuideSoundChange, playGuideVoice, preloadGuideVoice, setGuideSoundMuted, stopGuideVoice } from '../../models/guideSounds'
@@ -16,6 +18,17 @@ import '../styles/guide.css'
 const THREAD_MS = 380
 const MARGIN = 12
 const GAP = 18
+
+// Activation des notifications : ce que Léon dit selon la réponse de l'appareil (`push`), à la place du texte de l'étape.
+const PUSH_STEP = {
+  slow: { title: 'Autorise sur ton écran', text: 'Ton appareil attend ta réponse : touche « Autoriser ». Tu ne vois rien ? Regarde la petite cloche ou le cadenas, en haut, à côté de l’adresse.' },
+  granted: { pose: 'bravo', title: 'C’est activé !', text: 'Regarde, un premier message vient d’arriver sur ton appareil. On reprend la visite.' },
+  default: { pose: 'reflechit', title: 'Pas encore activé', text: 'La question s’est fermée sans réponse. Touche « Réessayer », puis « Autoriser ».' },
+  denied: { pose: 'reflechit', title: 'Ton appareil dit non', text: 'Les notifications de douzCv sont bloquées. Ouvre les réglages de ton appareil ou de ton navigateur, puis Notifications, puis douzCv, et autorise. Reviens ensuite toucher « Réessayer ».' },
+  error: { pose: 'reflechit', title: 'Ça n’a pas marché', text: 'Vérifie ta connexion internet, puis touche « Réessayer ».' }
+}
+const PUSH_SLOW_MS = 9000 // certains navigateurs posent la question dans un coin, sans rien afficher au milieu
+const PAGE_MAX_MS = 5000 // temps laissé à une page pour s'afficher avant de poser la note
 
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2)
@@ -131,10 +144,10 @@ function useGuideSound() {
 // Durée d'écriture du texte quand Léon n'a pas de voix enregistrée.
 const DEFAULT_TYPING_MS = 850
 
-function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, voiceDelay = 0, onPrev, onNext, onGoTo, onClose, onFinish, onCta, onWelcome }) {
+function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, voiceDelay = 0, push, onPush, onPrev, onNext, onGoTo, onClose, onFinish, onCta, onWelcome }) {
   const pose = POSES[step.pose] || POSES.neutre
   // Espaces insécables : ni guillemet ni ponctuation seuls en début ou fin de ligne.
-  const text = step.text.replace(/« | (?=[»:;!?])/g, (match) => match.replace(' ', '\u00a0'))
+  const text = (window.langue?.t(step.text) ?? step.text).replace(/« | (?=[»:;!?])/g, (match) => match.replace(' ', '\u00a0'))
   const reduced = prefersReducedMotion()
   const [muted, toggleSound] = useGuideSound()
   const primaryRef = useRef(null)
@@ -216,7 +229,7 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
         </div>
         <p className="guide-kicker">{pad2(index + 1)} / {pad2(total)} · {tour.label}</p>
         <h2 className="guide-title" id={pending ? undefined : 'guide-title'}>{step.title}</h2>
-        <p className="guide-text" onClick={finishTyping}>
+        <p className="guide-text" onClick={finishTyping} aria-live={step.push ? 'polite' : undefined}>
           <span className="sr-only">{text}</span>
           <span aria-hidden="true">
             {text.slice(0, typed)}
@@ -238,8 +251,15 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
         </div>
 
         <div className="guide-actions">
-          {index > 0 && <button type="button" className="guide-btn guide-btn--ghost" onClick={onPrev} tabIndex={pending ? -1 : 0}><ArrowLeft size={15} aria-hidden="true" /> Précédent</button>}
-          {step.cta ? (
+          {/* L'appareil refuse ou ne répond pas : la visite peut continuer, personne ne reste bloqué ici. */}
+          {step.push && push && !['busy', 'granted'].includes(push)
+            ? <button type="button" className="guide-btn guide-btn--ghost" onClick={onNext}>Continuer sans</button>
+            : index > 0 && <button type="button" className="guide-btn guide-btn--ghost" onClick={onPrev} tabIndex={pending ? -1 : 0}><ArrowLeft size={15} aria-hidden="true" /> Précédent</button>}
+          {step.push && push !== 'granted' ? (
+            <button ref={primaryRef} type="button" className="guide-btn guide-btn--primary" onClick={onPush} disabled={push === 'busy' || push === 'slow'} tabIndex={pending ? -1 : 0}>
+              {push === 'busy' || push === 'slow' ? <><Loader2 size={15} className="spin-animate" aria-hidden="true" /> J’attends…</> : <><BellRing size={15} aria-hidden="true" /> {push ? 'Réessayer' : 'Activer'}</>}
+            </button>
+          ) : step.cta ? (
             <button ref={primaryRef} type="button" className="guide-btn guide-btn--primary" onClick={() => onCta(step.cta)} tabIndex={pending ? -1 : 0}>
               {step.cta.label} <ArrowRight size={15} aria-hidden="true" />
             </button>
@@ -249,7 +269,7 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
             </button>
           ) : (
             <button ref={primaryRef} type="button" className="guide-btn guide-btn--primary" onClick={onNext} tabIndex={pending ? -1 : 0}>
-              Suivant <ArrowRight size={15} aria-hidden="true" />
+              {step.next || 'Suivant'} <ArrowRight size={15} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -264,8 +284,12 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
   )
 }
 
-function GuideTour({ tour, steps, onClose, onStart }) {
+function GuideTour({ tour, steps, userId, onClose, onStart }) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [home] = useState(location.pathname + location.search + location.hash) // page où le guide a commencé : on y revient
+  const [push, setPush] = useState('') // '' | 'busy' | 'slow' | 'granted' | 'default' | 'denied' | 'error' (voir PUSH_STEP)
+  const pageTimer = useRef(0)
   const [active, setActive] = useState({ index: 0, pos: null })
   const [pending, setPending] = useState(null) // { index, pos, spot }
   const [spot, setSpot] = useState(null)
@@ -306,7 +330,8 @@ function GuideTour({ tour, steps, onClose, onStart }) {
   // Prépare une étape : élément cible amené à l'écran, mise en lumière et place de la note.
   const layoutStep = useCallback((index, card) => {
     const target = findTarget(steps[index].target)
-    target?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+    // Bouton à toucher : en haut, pour que la note tienne dessous sans le cacher.
+    target?.scrollIntoView({ block: steps[index].push ? 'start' : 'center', inline: 'nearest', behavior: 'instant' })
     const rect = spotRect(target)
     const size = { width: card.offsetWidth, height: card.offsetHeight }
     return { spot: rect, pos: placeCard(size, rect, index) }
@@ -374,11 +399,45 @@ function GuideTour({ tour, steps, onClose, onStart }) {
     return () => cancelAnimationFrame(frame.current)
   }, [pending])
 
-  const goTo = useCallback((index) => {
+  // Tant que l'appareil n'a pas répondu, ni les points ni les flèches ne sautent l'activation des notifications.
+  const gate = push && push !== 'busy' ? -1 : steps.findIndex((step) => step.push)
+  const goTo = useCallback((wanted) => {
+    const index = gate >= 0 ? Math.min(wanted, gate) : wanted
     if (busy.current || index < 0 || index >= steps.length || index === active.index) return
     busy.current = true
-    setPending({ index, pos: null, spot: null })
-  }, [active.index, steps.length])
+    const show = () => setPending({ index, pos: null, spot: null })
+    const page = steps[index].path || home
+    if (page.split(/[?#]/)[0] === location.pathname) { show(); return }
+    // L'étape se passe sur une autre page : on y va, et la note se pose quand ce qu'elle montre est là.
+    navigate(page)
+    const limit = Date.now() + PAGE_MAX_MS
+    const wait = () => { if (findTarget(steps[index].target) || Date.now() > limit) show(); else pageTimer.current = window.setTimeout(wait, 80) }
+    pageTimer.current = window.setTimeout(wait, 200)
+  }, [active.index, steps, gate, home, location.pathname, navigate])
+  useEffect(() => () => window.clearTimeout(pageTimer.current), [])
+
+  // Le texte change avec la réponse de l'appareil : la note se replace.
+  const answerPush = useCallback((state) => { setPush(state); setActive((current) => ({ ...current, pos: null, entering: false })) }, [])
+  const activatePush = async () => {
+    setPush('busy')
+    const slow = window.setTimeout(answerPush, PUSH_SLOW_MS, 'slow')
+    try {
+      const answer = await enablePush(userId) // appelé dans le geste de la personne : l'iPhone l'exige
+      if (answer === 'granted') { guideSounds.success(); window.dispatchEvent(new Event('push-change')) } // Paramètres se met à jour
+      window.clearTimeout(slow)
+      answerPush(answer)
+    } catch (error) {
+      console.warn('[guide] notifications :', error.message)
+      window.clearTimeout(slow)
+      answerPush('error')
+    }
+  }
+  // Activé : on laisse lire « C'est activé ! », puis la visite reprend toute seule.
+  useEffect(() => {
+    if (push !== 'granted' || !steps[active.index].push) return undefined
+    const timer = window.setTimeout(goTo, 3200, active.index + 1)
+    return () => window.clearTimeout(timer)
+  }, [push, active.index, steps, goTo])
 
   // Redimensionnement : la note et la mise en lumière se replacent.
   useEffect(() => {
@@ -405,15 +464,19 @@ function GuideTour({ tour, steps, onClose, onStart }) {
   const finish = () => { guideSounds.success(); onClose({ completed: true }) }
   const dismiss = () => { guideSounds.close(); onClose() }
   const handleCta = (cta) => { finish(); navigate(cta.to) }
+  const step = steps[active.index]
+  // Deux étapes où l'élément éclairé se touche, comme le bouton de la note.
+  const touchSpot = step.next ? () => goTo(active.index + 1) : step.push && !['busy', 'slow', 'granted'].includes(push) ? activatePush : undefined
   const common = {
-    total: steps.length, tour, onClose: dismiss, onFinish: finish, onGoTo: goTo, onCta: handleCta,
+    total: steps.length, push, onPush: activatePush, tour, onClose: dismiss, onFinish: finish, onGoTo: goTo, onCta: handleCta,
     onWelcome: () => { finish(); onStart(WELCOME_TOUR_ID) }
   }
 
   return (
     <div className="guide-layer" role="dialog" aria-modal="true" aria-labelledby="guide-title">
       <div
-        className={`guide-spot${spot ? '' : ' is-empty'}`}
+        className={`guide-spot${spot ? '' : ' is-empty'}${touchSpot && !pending ? ' is-touch' : ''}`}
+        onClick={touchSpot}
         style={spot
           ? { left: spot.left, top: spot.top, width: spot.width, height: spot.height }
           : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 }}
@@ -428,7 +491,7 @@ function GuideTour({ tour, steps, onClose, onStart }) {
       <GuideCard
         key={`card-${active.index}`}
         cardRef={activeRef}
-        step={steps[active.index]}
+        step={step.push && PUSH_STEP[push] ? { ...step, ...PUSH_STEP[push] } : step}
         index={active.index}
         pos={active.pos}
         entering={active.entering !== false}
@@ -460,9 +523,10 @@ export default function Guide() {
   const run = useGuide((state) => state.run)
   const close = useGuide((state) => state.close)
   const start = useGuide((state) => state.start)
+  const userId = useUser().user?.id
   const tour = getTour(tourId)
   // Étapes figées à l'ouverture du guide.
-  const steps = useMemo(() => (tour ? tour.steps() : []), [tour, run]) // eslint-disable-line react-hooks/exhaustive-deps
+  const steps = useMemo(() => (tour ? tour.steps({ needsPush: canEnablePush(userId) }) : []), [tour, run]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!tour || !steps.length) return null
-  return <GuideTour key={run} tour={tour} steps={steps} onClose={close} onStart={start} />
+  return <GuideTour key={run} tour={tour} steps={steps} userId={userId} onClose={close} onStart={start} />
 }

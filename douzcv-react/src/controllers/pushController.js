@@ -10,6 +10,9 @@ const SAVED_KEY = 'push-saved' // (session) déjà vérifié depuis l'ouverture
 
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
+/** Cet appareil peut-il encore être activé ? Non s'il reçoit déjà les notifications, ou si le navigateur ne les connaît pas (Safari sur iPhone, hors application installée). */
+export const canEnablePush = (userId) => Boolean(userId) && pushSupported() && !(Notification.permission === 'granted' && hasConsent(userId))
+
 /** 'on' : accord donné ; 'ask' : à demander ; 'blocked' : refusé, seuls les réglages peuvent le changer ; 'none' : navigateur sans notifications, ou carte fermée il y a moins de 3 minutes. */
 export function pushState(userId) {
   if (!userId || !pushSupported()) return 'none'
