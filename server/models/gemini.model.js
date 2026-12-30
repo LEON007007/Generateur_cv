@@ -22,9 +22,10 @@ const PREFERRED_MODELS = [
   'gemini-3.5-flash'
 ]
 
-// Pour écouter une voix, un modèle « Flash » comprend mieux les mots et les noms ; souvent surchargé, il laisse alors la
-// place au « Flash-Lite ». Il a moins de temps pour répondre : la personne attend devant son écran.
-const LISTENING_MODELS = ['gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite']
+// La voix arrive par petits morceaux, plusieurs par minute. Les « Flash-Lite » répondent vite et ont le plus de quota ;
+// « Flash » comprend un peu mieux, mais n'a que 20 demandes gratuites par jour pour toute l'application : il passe en dernier.
+// Le premier a moins de temps pour répondre : la personne attend devant son écran.
+const LISTENING_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.8-flash']
 const LISTENING_TIMEOUT_MS = 12000
 
 const DEFAULT_SYSTEM_INSTRUCTION = `Tu écris des CV. Réponds seulement avec le texte à insérer dans le CV, sans introduction ni conclusion.

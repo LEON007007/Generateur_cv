@@ -3,7 +3,7 @@ import { writeDownVoice } from '../../controllers/tellCvController'
 import { canRecord, recordVoice } from '../../controllers/voiceRecorder'
 import { guideSounds } from '../../models/guideSounds'
 import { useLangue } from '../../models/langue'
-import { readSpeech } from '../../models/tellCv'
+import { followedBy, readSpeech } from '../../models/tellCv'
 
 const Recognition = typeof window === 'undefined' ? null : window.SpeechRecognition || window.webkitSpeechRecognition
 const TYPE_INSTEAD = 'écrivez, ou touchez le micro de votre clavier.'
@@ -18,21 +18,27 @@ const MIN_BYTES = 1500 // micro touché deux fois de suite : rien à écouter
 // Dictée du navigateur : elle coupe à chaque silence, on la relance, sauf après trois silences de suite.
 const MAX_SILENCES = 3
 const LAST_WORD_MS = 800
+const TYPING_MS = 1000 // la personne corrige : on n'écrit pas sous ses doigts
 
-const join = (...texts) => texts.map((text) => text.trim()).filter(Boolean).join(' ')
+const wait = (ms) => new Promise((resolve) => { window.setTimeout(resolve, ms) })
 
 /**
- * La voix devient du texte. start(base, onText, context) : onText reçoit `base` suivi de ce qui a été dit.
- *  - records : la voix est enregistrée, puis l'IA l'écoute et l'écrit quand on coupe (context : voir buildTranscribePrompt).
+ * La voix devient du texte, au fur et à mesure, dans un champ que la personne peut corriger en même temps.
+ * start(setText, context) : ce qui est dit s'ajoute à la fin du champ qui porte `field` ({...field} sur l'input ou le textarea).
+ *  - records : la voix est enregistrée par morceaux, que l'IA écoute et écrit (context : voir buildTranscribePrompt).
  *  - sinon, ou si l'IA est en panne : la dictée du navigateur, moins juste.
- * stop() rend le texte complet, ou null (rien entendu, panne, discard). retry : renvoie la voix gardée après une panne.
+ * stop() rend le texte complet, ou null (rien entendu, panne, discard). quiet : un texte déjà là suffit, même sans voix.
+ * retry : renvoie la voix gardée après une panne.
  */
 export default function useDictation() {
   const langue = useLangue()
   const session = useRef(null) // écoute en cours : { finish, cancel } ; null = arrêtée
   const meter = useRef(null) // bouton du micro : --voix y suit la force de la voix
+  const input = useRef(null)
+  const typedAt = useRef(0)
   const [listening, setListening] = useState(false)
-  const [transcribing, setTranscribing] = useState(false)
+  const [writing, setWriting] = useState(false) // un morceau de voix est en train de s'écrire
+  const [transcribing, setTranscribing] = useState(false) // micro coupé, la fin s'écrit
   const [browserOnly, setBrowserOnly] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [error, setError] = useState('')
@@ -40,13 +46,13 @@ export default function useDictation() {
   const records = canRecord() && !browserOnly
 
   // discard : oublie ce qui vient d'être dit (question passée).
-  const stop = async ({ discard = false } = {}) => {
+  const stop = async ({ discard = false, quiet = false } = {}) => {
     const current = session.current
     if (!current) return null
     session.current = null
     setListening(false)
     guideSounds.micOff()
-    if (!discard) return current.finish()
+    if (!discard) return current.finish(quiet)
     current.cancel()
     return null
   }
@@ -67,75 +73,129 @@ export default function useDictation() {
     return () => window.clearInterval(timer)
   }, [listening])
 
-  const transcribe = async (voice, base, onText, context) => {
-    setError('')
-    setRetry(null)
-    if (voice.size < MIN_BYTES) { setError(NOTHING); return null }
-    setTranscribing(true)
-    try {
-      const said = await writeDownVoice(voice, context)
-      if (!said) { setError(NOTHING); return null }
-      const text = join(base, said)
-      onText(text)
-      setBrowserOnly(false)
-      return text
-    } catch (transcribeError) {
-      setError(transcribeError.message)
-      setRetry(() => () => transcribe(voice, base, onText, context))
-      setBrowserOnly(Boolean(Recognition)) // la prochaine fois, sans l'IA
-      return null
-    } finally {
-      setTranscribing(false)
-    }
+  // Change le texte sans déplacer le curseur : la personne corrige peut-être plus haut.
+  const write = (setText, update) => {
+    const element = input.current
+    if (!element) { setText(update); return } // fenêtre fermée : le texte, lui, est gardé
+    const { selectionStart, selectionEnd, scrollTop } = element
+    element.value = update(element.value)
+    if (document.activeElement === element) {
+      element.setSelectionRange(selectionStart, selectionEnd)
+      element.scrollTop = scrollTop
+    } else element.scrollTop = element.scrollHeight
+    setText(element.value)
   }
 
-  const listenWithAi = (base, onText, context) => {
+  const listenWithAi = (setText, context) => {
+    const pieces = [] // morceaux pas encore écrits : aucun n'est perdu si la connexion coupe
+    let heard = false
+    let cancelled = false
+    let sending = null
+
+    const writePieces = async () => {
+      setWriting(true)
+      try {
+        while (pieces.length) {
+          const said = await writeDownVoice(pieces[0], { ...context, before: input.current?.value })
+          while (Date.now() - typedAt.current < TYPING_MS) await wait(200)
+          if (cancelled) return
+          pieces.shift()
+          if (said) { heard = true; write(setText, (text) => followedBy(text, said)) }
+        }
+      } finally {
+        setWriting(false)
+      }
+    }
+    // Un envoi à la fois, dans l'ordre. Pendant l'écoute, un échec est retenté avec le morceau suivant.
+    const send = () => {
+      sending ??= writePieces().finally(() => { sending = null })
+      return sending
+    }
+
+    const finish = async (quiet) => {
+      setError('')
+      setRetry(null)
+      setTranscribing(true)
+      try {
+        await send().catch(send)
+        setBrowserOnly(false)
+      } catch (sendError) {
+        setError(sendError.message)
+        setRetry(() => () => finish())
+        setBrowserOnly(Boolean(Recognition)) // la prochaine fois, sans l'IA
+        return null
+      } finally {
+        setTranscribing(false)
+      }
+      const text = input.current?.value.trim() || ''
+      if (heard || (quiet && text)) return text
+      setError(NOTHING)
+      return null
+    }
+
     const recording = recordVoice({
       onLevel: (level) => meter.current?.style.setProperty('--voix', level.toFixed(2)),
+      onPiece: (piece) => {
+        if (cancelled || piece.size < MIN_BYTES) return
+        pieces.push(piece)
+        send().catch(() => {})
+      },
       onEnd: () => { if (session.current === current) stop() }
     })
     const current = {
-      cancel: () => { recording.then((recorder) => recorder.stop(), () => {}) },
+      cancel: () => { cancelled = true; recording.then((recorder) => recorder.stop(), () => {}) },
       // Micro coupé avant même d'être autorisé : l'enregistrement s'arrête dès qu'il s'ouvre.
-      finish: () => recording.then((recorder) => recorder.stop()).then((voice) => transcribe(voice, base, onText, context), () => null)
+      finish: (quiet) => recording.then((recorder) => recorder.stop()).then(() => finish(quiet), () => null)
     }
     recording.catch((recordError) => fail(current, ERRORS[recordError.name] || BROKEN))
     return current
   }
 
-  const listenWithBrowser = (base, onText) => {
-    let text = base.trim()
+  const listenWithBrowser = (setText) => {
+    let spoke = false
     let silences = 0
+    let typing = 0
     let recognition = null
+    const text = () => input.current?.value.trim() || ''
     const current = {
-      cancel: () => recognition.abort(),
+      cancel: () => { window.clearTimeout(typing); recognition.abort() },
       finish: () => new Promise((resolve) => {
+        window.clearTimeout(typing)
         // Le dernier mot arrive souvent juste après l'arrêt.
-        recognition.onend = () => resolve(text)
-        window.setTimeout(() => resolve(text), LAST_WORD_MS)
+        recognition.onend = () => resolve(text())
+        window.setTimeout(() => resolve(text()), LAST_WORD_MS)
         recognition.stop()
-      })
+      }),
+      // Cette dictée réécrit sa phrase à chaque mot : elle s'arrête le temps d'une correction, puis repart du texte corrigé.
+      onTyping: () => {
+        if (typing) window.clearTimeout(typing)
+        else recognition.abort()
+        typing = window.setTimeout(() => {
+          typing = 0
+          if (session.current === current) listen()
+        }, TYPING_MS)
+      }
     }
     const listen = () => {
-      const before = text
+      const before = input.current?.value || ''
       let heard = false
       recognition = new Recognition()
       recognition.lang = langue === 'en' ? 'en-US' : 'fr-FR'
       recognition.continuous = true
       recognition.interimResults = true
       recognition.onresult = (event) => {
-        if (session.current && session.current !== current) return
+        if (typing || (session.current && session.current !== current)) return
         heard = true
-        text = join(before, readSpeech(event.results))
-        onText(text)
+        spoke = true
+        write(setText, () => followedBy(before, readSpeech(event.results)))
       }
       recognition.onerror = (event) => {
         if (event.error === 'no-speech' || event.error === 'aborted') return
         // Il marchait il y a un instant : c'est la relance qui est refusée (iPhone), pas le micro.
-        fail(current, text !== base.trim() ? SILENT : ERRORS[event.error] || BROKEN)
+        fail(current, spoke ? SILENT : ERRORS[event.error] || BROKEN)
       }
       recognition.onend = () => {
-        if (session.current !== current) return
+        if (typing || session.current !== current) return
         silences = heard ? 0 : silences + 1
         if (silences >= MAX_SILENCES) fail(current, SILENT)
         else listen()
@@ -146,18 +206,20 @@ export default function useDictation() {
     return current
   }
 
-  const start = (base, onText, context) => {
+  const start = (setText, context) => {
     session.current?.cancel()
     setError('')
     setRetry(null)
     setSeconds(0)
     setListening(true)
     guideSounds.micOn()
-    session.current = records ? listenWithAi(base, onText, context) : listenWithBrowser(base, onText)
+    session.current = records ? listenWithAi(setText, context) : listenWithBrowser(setText)
   }
 
   // Cinq minutes suffisent à raconter un parcours : au-delà, le micro a sans doute été oublié.
   useEffect(() => { if (seconds >= MAX_SECONDS) stop() })
 
-  return { supported: records || Boolean(Recognition), records, meter, listening, transcribing, seconds, error, retry, start, stop }
+  const field = { ref: input, onInput: () => { typedAt.current = Date.now(); session.current?.onTyping?.() } }
+
+  return { supported: records || Boolean(Recognition), records, meter, field, listening, writing, transcribing, seconds, error, retry, start, stop }
 }

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { normalizeImportedCv } from './cvImportParser.js'
-import { buildTellPrompt, buildTranscribePrompt, mergeTold, nextQuestion, readSpeech, readTranscript, TELL_SYSTEM_INSTRUCTION, TRANSCRIBE_SYSTEM_INSTRUCTION } from './tellCv.js'
+import { isPieceOver } from '../controllers/voiceRecorder.js'
+import { buildTellPrompt, buildTranscribePrompt, followedBy, mergeTold, nextQuestion, readSpeech, readTranscript, TELL_SYSTEM_INSTRUCTION, TRANSCRIBE_SYSTEM_INSTRUCTION } from './tellCv.js'
 
 const heard = (...texts) => texts.map((transcript) => [{ transcript }])
 const EMPTY = { firstName: '', lastName: '', title: '', email: '', phone: '', location: '', summary: '' }
@@ -48,6 +49,24 @@ test('voix écoutée par l’IA : consigne acceptée par le serveur, silence rec
   assert.equal(readTranscript(' [rien]. '), '')
   assert.equal(readTranscript('Rien'), '')
   assert.equal(readTranscript('Rien ne me fait peur.\n\nJe suis maçon.'), 'Rien ne me fait peur. Je suis maçon.')
-  assert.equal(buildTranscribePrompt({ name: ' ' }), 'Écris ce que dit cette personne.')
+  assert.doesNotMatch(buildTranscribePrompt({ name: ' ' }), /\n/)
+  const next = buildTranscribePrompt({ before: `début ${'x'.repeat(400)} fin` })
+  assert.match(next, /x fin »/)
+  assert.doesNotMatch(next, /début/)
   assert.match(buildTranscribePrompt({ name: 'Leon Atangana', question: 'Dans quelle ville ?' }), /« Dans quelle ville \? »[\s\S]*« Leon Atangana »/)
+})
+
+test('la voix est coupée aux silences, jamais trop tôt ni trop tard', () => {
+  assert.equal(isPieceOver(3000, 2000), false)
+  assert.equal(isPieceOver(8000, 160), false)
+  assert.equal(isPieceOver(8000, 480), true)
+  assert.equal(isPieceOver(15000, 160), true)
+  assert.equal(isPieceOver(20000, 0), true)
+})
+
+test('ce qui vient d’être dit s’ajoute au texte sans toucher aux corrections', () => {
+  assert.equal(followedBy('', 'Bonjour.'), 'Bonjour.')
+  assert.equal(followedBy('Je suis caissier.', 'J’habite à Douala.'), 'Je suis caissier. J’habite à Douala.')
+  assert.equal(followedBy(' Caissier\n', 'à Douala'), ' Caissier\nà Douala')
+  assert.equal(followedBy('Caissier ', ''), 'Caissier ')
 })

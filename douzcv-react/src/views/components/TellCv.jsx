@@ -44,7 +44,7 @@ export default function TellCv() {
   const { userId } = useAuth()
   const flush = useSyncStatus((state) => state.flush)
   const personalInfo = useCVStore((state) => state.personalInfo)
-  const { supported, records, meter, listening, transcribing, seconds, error: micError, retry, start, stop } = useDictation()
+  const { supported, records, meter, field, listening, writing, transcribing, seconds, error: micError, retry, start, stop } = useDictation()
   // Tout reste ici tant que l'éditeur est ouvert : fermer la fenêtre par erreur ne perd pas le récit.
   const [isOpen, setIsOpen] = useState(false)
   const [step, setStep] = useState('story') // 'story' | 'review' | 'replace'
@@ -86,7 +86,7 @@ export default function TellCv() {
 
   const writeCv = async () => {
     setError('')
-    const text = listening ? await stop() : story
+    const text = listening ? await stop({ quiet: true }) : story
     if (text === null) return // la voix n'a pas pu être écrite : le message est affiché
     if (text.trim().split(/\s+/).length < MIN_WORDS) {
       setError('Dites-en un peu plus : votre métier, où vous avez travaillé, vos études.')
@@ -102,7 +102,7 @@ export default function TellCv() {
   const sendAnswer = async (event) => {
     event.preventDefault()
     setError('')
-    const said = listening ? await stop() : answer
+    const said = listening ? await stop({ quiet: true }) : answer
     if (said === null) return
     const text = said.trim()
     if (!text) { setError('Répondez, ou touchez « Passer ».'); return }
@@ -155,12 +155,12 @@ export default function TellCv() {
     else apply(false)
   }
 
-  const mic = (value, onText, className = '', asked = '') => supported && (
+  const mic = (setText, className = '', asked = '') => supported && (
     <button
       type="button"
       ref={meter}
       className={`tell-mic${listening ? ' is-on' : ''}${records ? ' follows-voice' : ''}${className}`}
-      onClick={() => { setError(''); if (listening) stop(); else start(value, onText, { name: `${personalInfo.firstName} ${personalInfo.lastName}`, question: asked }) }}
+      onClick={() => { setError(''); if (listening) stop(); else start(setText, { name: `${personalInfo.firstName} ${personalInfo.lastName}`, question: asked }) }}
       disabled={locked}
       aria-label={listening ? 'Arrêter le micro' : 'Parler'}
     >
@@ -199,20 +199,25 @@ export default function TellCv() {
           )}
         >
           <div className="tell-talk">
-            {mic(story, setStory)}
-            <p role="status">{transcribing ? 'J’écris ce que vous avez dit…' : listening ? 'Je vous écoute…' : supported ? 'Touchez le micro et parlez' : 'Écrivez, ou touchez le micro de votre clavier.'}</p>
+            {mic(setStory)}
+            <p role="status">{transcribing ? 'J’écris vos derniers mots…' : listening ? 'Je vous écoute…' : supported ? 'Touchez le micro et parlez' : 'Écrivez, ou touchez le micro de votre clavier.'}</p>
             {listening && <time>{clock(seconds)}</time>}
           </div>
-          <label className="label" htmlFor="tell-story">Ce que vous avez dit</label>
+          <div className="tell-label">
+            <label className="label" htmlFor="tell-story">Ce que vous avez dit</label>
+            {writing && <span className="tell-writing" aria-hidden="true">J’écris<i /><i /><i /></span>}
+          </div>
           <textarea
             id="tell-story"
-            className="input-field"
-            rows={5}
+            {...field}
+            className={`input-field${listening ? ' is-live' : ''}`}
+            rows={6}
             value={story}
             onChange={(event) => setStory(event.target.value)}
-            readOnly={listening || locked}
-            placeholder={listening ? 'Parlez tranquillement. Quand vous avez fini, touchez le carré : votre texte s’écrit ici.' : 'Ex. : Je m’appelle Leon Atangana, j’habite à Douala. Je suis caissier depuis deux ans au supermarché…'}
+            readOnly={busy}
+            placeholder={listening ? 'Parlez tranquillement : votre texte s’écrit ici, phrase après phrase.' : 'Ex. : Je m’appelle Leon Atangana, j’habite à Douala. Je suis caissier depuis deux ans au supermarché…'}
           />
+          {listening && story && <p className="tell-hint">Une erreur ? Touchez le texte et corrigez : je continue de vous écouter.</p>}
           {problem}
           {supported && <p className="tell-privacy">{records ? 'Votre voix est envoyée à l’IA de Google, qui l’écrit. douzCv ne garde pas le son.' : 'Votre navigateur transforme votre voix en texte (service de Google ou d’Apple). douzCv ne garde pas le son.'}</p>}
         </AppDialog>
@@ -248,14 +253,15 @@ export default function TellCv() {
                 <input
                   id="tell-answer"
                   key={question.id}
+                  {...field}
                   className="input-field"
                   value={answer}
                   onChange={(event) => setAnswer(event.target.value)}
-                  readOnly={listening || locked}
-                  placeholder={transcribing ? 'J’écris ce que vous avez dit…' : listening ? 'Je vous écoute…' : 'Votre réponse'}
+                  readOnly={busy}
+                  placeholder={transcribing ? 'J’écris vos derniers mots…' : listening ? 'Je vous écoute…' : 'Votre réponse'}
                   {...FIELDS[question.field]}
                 />
-                {!question.field && mic(answer, setAnswer, ' tell-mic--small', question.text)}
+                {!question.field && mic(setAnswer, ' tell-mic--small', question.text)}
               </div>
               {problem}
               <p>

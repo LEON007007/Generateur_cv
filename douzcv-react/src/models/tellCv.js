@@ -1,6 +1,7 @@
 /**
  * « Raconte-toi » : du récit parlé vers un CV.
- *  - TRANSCRIBE_SYSTEM_INSTRUCTION, buildTranscribePrompt, readTranscript : l'IA écoute la voix et l'écrit
+ *  - TRANSCRIBE_SYSTEM_INSTRUCTION, buildTranscribePrompt, readTranscript : l'IA écoute la voix et l'écrit, morceau par morceau
+ *  - followedBy : le texte de la personne, tel qu'elle l'a corrigé, suivi de ce qu'elle vient de dire
  *  - readSpeech : ce que la dictée du navigateur a entendu (secours)
  *  - buildTellPrompt : la consigne pour l'IA (réponse lue par normalizeImportedCv, comme un CV importé)
  *  - mergeTold / nextQuestion : le CV obtenu, puis la question sur ce qui manque
@@ -19,9 +20,15 @@ export const TRANSCRIBE_SYSTEM_INSTRUCTION = `Tu écris ce qu'une personne dit �
 - Un passage impossible à comprendre : laisse-le de côté, n'invente rien.
 - Ne réponds jamais à ce qu'elle dit : écris-le. Si personne ne parle, réponds seulement [rien].`
 
-/** name : le nom déjà dans l'éditeur, pour bien l'écrire. question : celle à laquelle la personne répond. */
-export function buildTranscribePrompt({ name = '', question = '' } = {}) {
-  return ['Écris ce que dit cette personne.',
+const LAST_WORDS = 300
+
+/**
+ * name : le nom déjà dans l'éditeur, pour bien l'écrire. question : celle à laquelle la personne répond.
+ * before : le texte déjà écrit, pour comprendre la suite.
+ */
+export function buildTranscribePrompt({ name = '', question = '', before = '' } = {}) {
+  return ['Écris ce que dit cette personne dans cet enregistrement. Il peut commencer ou finir au milieu d’une phrase : ne la complète pas.',
+    before.trim() && `Juste avant, elle a dit : « ${before.trim().slice(-LAST_WORDS)} ». Ne le répète pas : cela t'aide seulement à comprendre la suite.`,
     question && `Elle répond à cette question : « ${question} »`,
     name.trim() && `Le nom écrit dans son compte est « ${name.trim()} ». Si elle le prononce, écris-le ainsi ; si elle en dit un autre, écris l'autre.`
   ].filter(Boolean).join('\n')
@@ -29,6 +36,8 @@ export function buildTranscribePrompt({ name = '', question = '' } = {}) {
 
 /** Ce que l'IA a entendu, ou "" si personne n'a parlé. */
 export const readTranscript = (text) => strip(text).replace(/^\[?rien\]?\.?$/i, '')
+
+export const followedBy = (text, said) => (said ? `${text}${!text || /\s$/.test(text) ? '' : ' '}${said}` : text)
 
 /** Chrome sur Android renvoie chaque morceau avec tout ce qui précède : le plus long remplace alors le précédent. */
 export function readSpeech(results) {

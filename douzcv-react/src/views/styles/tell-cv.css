@@ -48,6 +48,15 @@ body:has(.app-dialog) :is(.tell-sparks i, .tell-open .letters-link-icon) { anima
 @keyframes tell-wave { from { opacity: 1; transform: scale(.94); } to { opacity: 0; transform: scale(1.18); } }
 
 .app-dialog #tell-story { width: 100%; resize: vertical; font-size: 16px; line-height: 1.5; }
+/* Le texte s'écrit pendant qu'on parle, et se corrige en même temps : le cadre jaune dit qu'il est vivant. */
+.app-dialog #tell-story.is-live { border-color: #D9B100; background: #FFFDF2; }
+.tell-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.tell-writing { color: var(--m-ink-soft); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.tell-writing i { display: inline-block; width: 4px; height: 4px; margin-left: 3px; border-radius: 50%; background: currentColor; animation: tell-dot 1s ease-in-out infinite; }
+.tell-writing i:nth-child(2) { animation-delay: .15s; }
+.tell-writing i:nth-child(3) { animation-delay: .3s; }
+@keyframes tell-dot { 0%, 70%, 100% { opacity: .35; transform: none; } 35% { opacity: 1; transform: translateY(-3px); } }
+.tell-hint { margin-top: 8px; color: var(--m-ink); font-size: 14px; line-height: 1.4; }
 .tell-error { margin-top: 10px; color: var(--m-alert); font-size: 14px; font-weight: 600; line-height: 1.4; }
 .tell-error .app-btn { display: flex; min-height: 40px; margin-top: 8px; }
 .tell-privacy { margin-top: 10px; color: var(--m-ink-soft); font-size: 12.5px; line-height: 1.45; }
@@ -77,5 +86,5 @@ body:has(.app-dialog) :is(.tell-sparks i, .tell-open .letters-link-icon) { anima
 
 @media (prefers-reduced-motion: reduce) {
   .tell-mic, .tell-progress i { transition: none; }
-  .tell-mic.is-on::after, .tell-sparks i, .tell-open .letters-link-icon { animation: none; }
+  .tell-mic.is-on::after, .tell-sparks i, .tell-open .letters-link-icon, .tell-writing i { animation: none; }
 }

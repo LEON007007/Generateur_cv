@@ -79,8 +79,8 @@ test('une voix : envoyée à Gemini avec la consigne, jamais aux relais', async 
   assert.ok(failed.every(({ url }) => url.includes('googleapis')))
 })
 
-test('une voix : le modèle qui écoute le mieux d’abord, puis le plus rapide s’il est surchargé', async () => {
-  const names = ['gemini-flash-lite-latest', 'gemini-3.8-flash']
+test('une voix : le modèle léger d’abord, l’autre s’il est surchargé', async () => {
+  const names = ['gemini-3.8-flash', 'gemini-flash-lite-latest']
   const models = { models: names.map((name) => ({ name: `models/${name}`, supportedGenerationMethods: ['generateContent'] })) }
   const tried = []
   setup({ GEMINI_API_KEY: 'g' })
@@ -89,8 +89,8 @@ test('une voix : le modèle qui écoute le mieux d’abord, puis le plus rapide 
     tried.push(names.find((name) => url.includes(`${name}:`)))
     return tried.length === 1 ? reply(503, {}) : reply(200, { candidates: [{ content: { parts: [{ text: 'Bonjour' }] } }] })
   })
-  assert.equal((await generateText({ prompt: 'P', audio: { mimeType: 'audio/mp4', data: 'AAAA' } })).model, 'gemini-flash-lite-latest')
-  assert.deepEqual(tried, ['gemini-3.8-flash', 'gemini-flash-lite-latest'])
+  assert.equal((await generateText({ prompt: 'P', audio: { mimeType: 'audio/mp4', data: 'AAAA' } })).model, 'gemini-3.8-flash')
+  assert.deepEqual(tried, ['gemini-flash-lite-latest', 'gemini-3.8-flash'])
 })
 
 test('Gemini 200 vide → relais', async () => {
