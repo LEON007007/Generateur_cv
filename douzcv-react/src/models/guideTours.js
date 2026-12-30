@@ -341,7 +341,7 @@ const TEMPLATES = {
     ...installNext(install),
     {
       pose: 'pointe',
-      title: 'Touche « Utiliser ce modèle »',
+      title: 'Touche « Utiliser »',
       text: 'Tu arrives dans l’éditeur. Tu pourras changer de modèle plus tard sans rien perdre.',
       target: ['.templates-grid']
     },

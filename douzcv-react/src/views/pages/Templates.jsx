@@ -131,6 +131,7 @@ const previewOf = (id) => TEMPLATE_PREVIEWS[id] || TEMPLATE_PREVIEWS['Le Polyval
 
 const TemplateCard = ({ template: { id, title, description, badge, accentColor = '#1B3041' }, isSelected, onOpen, onUse }) => (
   <article className="template-card" style={{ '--template-accent': accentColor }}>
+    <span className="template-card-clip" aria-hidden="true" />
     <button type="button" className="template-card-preview" onClick={onOpen}>
       <span className="template-card-sheet">
         <img
@@ -149,14 +150,12 @@ const TemplateCard = ({ template: { id, title, description, badge, accentColor =
         </span>
       </span>
       {isSelected && <span className="template-card-chosen"><Check size={16} strokeWidth={3} aria-hidden="true" /> Votre modèle</span>}
-      <span className="template-card-zoom"><Maximize2 size={14} strokeWidth={2.4} aria-hidden="true" /> Voir en grand</span>
     </button>
-    <div className="template-card-info">
-      <div className="template-card-text">
-        <h2 className="template-card-title">{title}{badge && <span className="template-card-badge">{badge}</span>}</h2>
-        <p className="template-card-description">{description}</p>
-      </div>
-      <button type="button" className={`app-btn template-card-action relief${isSelected ? ' relief--yellow' : ''}`} onClick={onUse}>{isSelected ? 'Continuer' : 'Utiliser ce modèle'}</button>
+    <h2 className="template-card-title">{title}{badge && <span className="template-card-badge">{badge}</span>}</h2>
+    <p className="template-card-description">{description}</p>
+    <div className="template-card-actions">
+      <button type="button" className="app-btn relief" onClick={onOpen}><Maximize2 size={16} strokeWidth={2.4} aria-hidden="true" /> Voir en grand</button>
+      <button type="button" className="app-btn relief relief--yellow" onClick={onUse}>{isSelected ? 'Continuer' : 'Utiliser'}</button>
     </div>
   </article>
 )
