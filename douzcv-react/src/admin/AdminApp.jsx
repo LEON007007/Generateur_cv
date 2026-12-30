@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { SignIn, useAuth, useClerk, useUser } from '@clerk/react'
-import { BriefcaseBusiness, ExternalLink, Flag, LayoutDashboard, LayoutTemplate, LogOut, MessageSquare, Send, Users as UsersIcon } from 'lucide-react'
+import { BriefcaseBusiness, ExternalLink, Flag, LayoutDashboard, LayoutTemplate, LogOut, Menu, MessageSquare, Send, Users as UsersIcon, X } from 'lucide-react'
 import BrandLogo from '../views/components/BrandLogo'
 import { getAdminData } from '../controllers/adminController'
 import { keepGoogleGrantOnSignIn } from '../models/googleGrant'
@@ -28,24 +28,39 @@ const NAV = [
 function Shell() {
   const { user } = useUser()
   const { signOut } = useClerk()
-  const { pathname } = useLocation()
-  // Sur téléphone, le menu du bas défile : la rubrique ouverte reste visible.
-  useEffect(() => { document.querySelector('.adm-nav .is-active')?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [pathname])
+  // Sur téléphone : le menu s'ouvre depuis la barre du haut, et se referme quand on choisit une rubrique, à côté, ou avec Échap.
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  useEffect(() => {
+    if (!isMenuOpen) return undefined
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return
+      setIsMenuOpen(false)
+      document.querySelector('.adm-menu-btn').focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isMenuOpen])
   return (
     <div className="adm">
       <aside className="adm-side">
         <a href="#/" className="adm-brand" aria-label="Administration douzCv, vue d’ensemble"><BrandLogo size={34} variant="dark" /></a>
-        <nav className="adm-nav" aria-label="Rubriques">
-          {NAV.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => `adm-nav-link${isActive ? ' is-active' : ''}`}>
-              <Icon size={18} aria-hidden="true" /><span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
-        <div className="adm-side-foot">
-          <a href={SITE_URL} target="_blank" rel="noopener noreferrer" className="adm-side-link"><ExternalLink size={15} aria-hidden="true" /> Ouvrir le site</a>
-          <button type="button" className="adm-side-link" onClick={() => signOut()}><LogOut size={15} aria-hidden="true" /> Se déconnecter</button>
-          {user && <p className="adm-side-user">{user.primaryEmailAddress?.emailAddress}</p>}
+        <button type="button" className="adm-menu-btn" aria-expanded={isMenuOpen} aria-controls="adm-menu" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+          {isMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />} Menu
+        </button>
+        {isMenuOpen && <div className="adm-menu-veil" onClick={() => setIsMenuOpen(false)} />}
+        <div id="adm-menu" className={`adm-menu${isMenuOpen ? ' is-open' : ''}`}>
+          <nav className="adm-nav" aria-label="Rubriques">
+            {NAV.map(({ to, label, icon: Icon, end }) => (
+              <NavLink key={to} to={to} end={end} onClick={() => { setIsMenuOpen(false); window.scrollTo(0, 0) }} className={({ isActive }) => `adm-nav-link${isActive ? ' is-active' : ''}`}>
+                <Icon size={18} aria-hidden="true" /><span>{label}</span>
+              </NavLink>
+            ))}
+          </nav>
+          <div className="adm-side-foot">
+            <a href={SITE_URL} target="_blank" rel="noopener noreferrer" className="adm-side-link"><ExternalLink size={15} aria-hidden="true" /> Ouvrir le site</a>
+            <button type="button" className="adm-side-link" onClick={() => signOut()}><LogOut size={15} aria-hidden="true" /> Se déconnecter</button>
+            {user && <p className="adm-side-user">{user.primaryEmailAddress?.emailAddress}</p>}
+          </div>
         </div>
       </aside>
       <main className="adm-main">
