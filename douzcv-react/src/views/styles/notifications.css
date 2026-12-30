@@ -16,7 +16,7 @@
 }
 .notif-bell:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 2px; }
 .notif-bell:active { transform: scale(.92); }
-/* Une notification arrive : la cloche se secoue fort et lance des ondes, trois fois. Tant qu'elle n'est pas lue, un rappel plus calme revient. */
+/* Une notification arrive : la cloche se secoue fort trois fois, puis un rappel plus calme revient. Tant qu'elle n'est pas lue, les ondes partent sans arrêt. */
 .notif-ring, .notif-ring svg { display: block; }
 .notif-bell.has-unread .notif-ring svg { transform-origin: 50% 2px; animation: notif-shake 1s ease-in-out 3, notif-ring 4.5s ease-in-out 3.6s infinite; }
 .has-unread .notif-ring::before, .has-unread .notif-ring::after {
@@ -27,9 +27,9 @@
   border-radius: 50%;
   opacity: 0;
   pointer-events: none;
-  animation: notif-wave 1s ease-out 3, notif-wave-calm 4.5s ease-out 3.6s infinite;
+  animation: notif-wave 1.5s ease-out infinite;
 }
-.has-unread .notif-ring::after { animation-delay: .28s, 3.88s; }
+.has-unread .notif-ring::after { animation-delay: -.75s; }
 
 .notif-count {
   position: absolute;
@@ -64,7 +64,6 @@
   20% { transform: rotate(4deg); }
 }
 @keyframes notif-wave { from { opacity: .95; transform: scale(1); } to { opacity: 0; transform: scale(2); } }
-@keyframes notif-wave-calm { 0% { opacity: .6; transform: scale(1); } 24%, 100% { opacity: 0; transform: scale(1.65); } }
 
 .notif-panel {
   position: absolute;

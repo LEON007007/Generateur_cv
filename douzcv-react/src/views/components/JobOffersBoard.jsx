@@ -66,9 +66,11 @@ function typeHint(input) {
   const tick = () => {
     size += step
     input.placeholder = `${hint.slice(0, cut)} ${words[word].slice(0, size)}`
-    let wait = step > 0 ? 110 : 45
-    if (size === words[word].length) { step = -1; wait = 1500 }
-    else if (size === 0) { step = 1; word = (word + 1) % words.length; wait = 350 }
+    // Un mot en 1,4 s : écrit en 0,4 s, lu 0,7 s, effacé en 0,2 s, puis 0,1 s de blanc.
+    const { length } = words[word]
+    let wait = (step > 0 ? 400 : 200) / length
+    if (size === length) { step = -1; wait = 700 }
+    else if (size === 0) { step = 1; word = (word + 1) % words.length; wait = 100 }
     timer = window.setTimeout(tick, wait)
   }
   tick()
