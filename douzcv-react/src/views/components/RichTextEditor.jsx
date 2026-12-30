@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react'
-import ReactQuill from 'react-quill-new'
+import React, { Suspense, lazy, useEffect, useState } from 'react'
 import 'react-quill-new/dist/quill.snow.css'
 import './RichTextEditor.css'
+
+// L'éditeur de texte pèse lourd : il n'arrive que sur la page qui s'en sert.
+const ReactQuill = lazy(() => import('react-quill-new'))
 
 const modules = {
   toolbar: [
@@ -45,14 +47,16 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
 
   return (
     <div className="rich-text-container">
-      <ReactQuill 
-        theme="snow"
-        value={editorValue}
-        onChange={handleChange}
-        modules={modules}
-        formats={formats}
-        placeholder={placeholder}
-      />
+      <Suspense fallback={<div className="rich-text-loading" />}>
+        <ReactQuill
+          theme="snow"
+          value={editorValue}
+          onChange={handleChange}
+          modules={modules}
+          formats={formats}
+          placeholder={placeholder}
+        />
+      </Suspense>
     </div>
   )
 }

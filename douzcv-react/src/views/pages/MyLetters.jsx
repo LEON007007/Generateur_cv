@@ -8,7 +8,6 @@ import { useSyncStatus } from '../../models/syncStatusStore'
 import { documentName } from '../../models/documentName'
 import { adaptLetter, hasLetterText, isLetterSaved, letterSender, saveProposal, suggestLetterTitle } from '../../models/savedLetters'
 import { ensureLetterStructure } from '../../controllers/coverLetterController'
-import { generateLetterDocx } from '../../controllers/letterDocxController'
 import { renderLetterPdf } from '../../controllers/savedCvPdfController'
 import { deleteSavedLetter, listSavedLetters, openSavedLetter, saveLetter, withSignature } from '../../controllers/savedLetterController'
 import AppDialog from '../components/AppDialog'
@@ -158,6 +157,7 @@ export default function MyLetters() {
       return saveAs(blob, filename)
     }
     const letter = ensureLetterStructure(coverLetter, personalInfo)
+    const { generateLetterDocx } = await import('../../controllers/letterDocxController')
     const blob = await generateLetterDocx({ letter, personalInfo, letterTemplateId: coverLetter.letterTemplateId || "L'Exécutif" })
     return saveAs(blob, `${documentName('Lettre', { guestUser, personalInfo })}.docx`)
   }

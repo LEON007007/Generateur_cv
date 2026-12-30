@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import CVPreview from '../views/components/CVPreview'
 import CoverLetterPreview from '../views/components/CoverLetterPreview'
-import { renderPreviewToPdfBlob } from './pdfExportController'
 import { ensureLetterStructure } from './coverLetterController'
 import { documentName } from '../models/documentName'
 import { hasLetterText } from '../models/savedLetters'
@@ -27,6 +26,7 @@ async function renderOffscreen(element, selector) {
     await wait(250)
     const node = host.querySelector(selector)
     if (!node) throw new Error('Aperçu introuvable pour le PDF.')
+    const { renderPreviewToPdfBlob } = await import('./pdfExportController')
     return await renderPreviewToPdfBlob(node)
   } finally {
     root.unmount()

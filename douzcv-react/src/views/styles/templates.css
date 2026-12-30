@@ -51,11 +51,10 @@ body:has(.templates-page) { background: #fff; }
 .template-card-actions .app-btn { min-height: 46px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 700; white-space: nowrap; }
 .template-card-preview:focus-visible { outline: 3px solid var(--m-ink); outline-offset: 3px; }
 
-/* La feuille ; son coin au vent est dessiné par WindyPaper.jsx, qui donne aussi la place du canvas (VIEW). */
-.paper, .paper-face { position: absolute; inset: 0; }
-.paper-face { overflow: hidden; border-radius: 2px; background: #fff; }
-.paper-face img { position: absolute; top: 5.3%; left: 0; display: block; width: 100%; max-width: none; }
-.paper-corner { position: absolute; top: 45.23%; left: 0; width: 108%; height: 59.36%; }
+/* La feuille au coin relevé, dessinée d'avance : l'image dépasse un peu de la page pour l'ombre et le coin. */
+.template-card-page { position: absolute; top: 0; left: 0; display: block; width: 108%; max-width: none; height: auto; }
+/* Connexion lente : une page blanche aux lignes grises attend l'image. */
+.template-card-page:not(.is-loaded) { color: transparent; background: linear-gradient(#fff, #fff) 0 0 / 92.6% 9% no-repeat, linear-gradient(90deg, #fff 9.5%, transparent 9.5% 83%, #fff 83% 92.6%, transparent 92.6%) 0 0 / 100% 95.6% no-repeat, repeating-linear-gradient(#fff 0 13px, #E4E7EC 13px 18px) 0 0 / 92.6% 95.6% no-repeat; }
 
 .paper-clip { position: absolute; z-index: 2; top: -52px; right: 58px; width: 42px; height: 110px; overflow: visible; pointer-events: none; /* s'arrête au bord de la chemise : jamais sur le nom de l'onglet */ scale: .84; transform-origin: 50% 100%; }
 .paper-clip-edge { stroke: color-mix(in srgb, var(--template-accent) 70%, #04070C); }
@@ -82,42 +81,6 @@ body:has(.templates-page) { background: #fff; }
 }
 @keyframes seal-check { from { stroke-dashoffset: 32; } to { stroke-dashoffset: 0; } }
 @keyframes seal-shine { to { transform: translateX(150px) rotate(18deg); } }
-
-/* Défilement : la fiche se redresse en arrivant. Lié au doigt, sans JavaScript. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .template-card { view-timeline: --modele block; animation: modele-passe linear both; animation-timeline: view(); }
-    /* Téléphone : même arrivée, puis une vraie roue. La fiche monte à plat, suit la courbe d'un cylindre vu du milieu de
-       l'écran, s'assombrit en se couchant et passe derrière. En haut de l'écran, une brume la rend de plus en plus floue. */
-    @media (max-width: 640px) {
-      .template-card { --course: (100svh + 100%); --profondeur: (100svh + 95vw); animation-name: modele-roue; backface-visibility: hidden; }
-      .template-card::after, .template-card-tab::after { position: absolute; z-index: 4; inset: 0; border-radius: inherit; background: linear-gradient(rgba(11, 19, 32, .5), rgba(11, 19, 32, .14)); content: ''; opacity: 0; pointer-events: none; animation: modele-ombre linear both; animation-timeline: --modele; }
-      .templates-page::before, .templates-page::after { position: fixed; z-index: 4; top: 0; right: 0; left: 0; height: 132px; content: ''; pointer-events: none; animation: modele-brume linear both; animation-timeline: scroll(root); animation-range: 60px 260px; }
-      .templates-page::before { background: linear-gradient(rgba(255, 255, 255, .72), transparent); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); }
-      .templates-page::after { -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); -webkit-mask: linear-gradient(#000 20%, transparent 78%); mask: linear-gradient(#000 20%, transparent 78%); }
-    }
-  }
-}
-@keyframes modele-passe {
-  0% { transform: perspective(1100px) translateY(60px) rotateX(-24deg) scale(.88); animation-timing-function: ease-out; }
-  34%, 100% { transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1); }
-}
-/* --course : le chemin de la fiche dans l'écran. Rayon du cylindre : 0,2966 course ; la fiche y tourne de 0 à 85 degrés. */
-@keyframes modele-roue {
-  0% { transform: perspective(1100px) translateY(60px) rotateX(-24deg) scale(.88); animation-timing-function: ease-out; }
-  34% { transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1); }
-  56.0% { transform: translateY(calc(0.06 * var(--course))) perspective(1600px) translateY(calc(-0.06 * var(--course))) translateZ(calc(-0 * var(--profondeur))) rotateX(0.0deg); }
-  61.5% { transform: translateY(calc(0.115 * var(--course))) perspective(1600px) translateY(calc(-0.1147 * var(--course))) translateZ(calc(-0.0051 * var(--profondeur))) rotateX(10.6deg); }
-  67.0% { transform: translateY(calc(0.17 * var(--course))) perspective(1600px) translateY(calc(-0.1675 * var(--course))) translateZ(calc(-0.0202 * var(--profondeur))) rotateX(21.2deg); }
-  72.5% { transform: translateY(calc(0.225 * var(--course))) perspective(1600px) translateY(calc(-0.2166 * var(--course))) translateZ(calc(-0.0447 * var(--profondeur))) rotateX(31.9deg); }
-  78.0% { transform: translateY(calc(0.28 * var(--course))) perspective(1600px) translateY(calc(-0.2604 * var(--course))) translateZ(calc(-0.0779 * var(--profondeur))) rotateX(42.5deg); }
-  83.5% { transform: translateY(calc(0.335 * var(--course))) perspective(1600px) translateY(calc(-0.2973 * var(--course))) translateZ(calc(-0.1186 * var(--profondeur))) rotateX(53.1deg); }
-  89.0% { transform: translateY(calc(0.39 * var(--course))) perspective(1600px) translateY(calc(-0.326 * var(--course))) translateZ(calc(-0.1654 * var(--profondeur))) rotateX(63.8deg); }
-  94.5% { transform: translateY(calc(0.445 * var(--course))) perspective(1600px) translateY(calc(-0.3456 * var(--course))) translateZ(calc(-0.2167 * var(--profondeur))) rotateX(74.4deg); }
-  100.0% { transform: translateY(calc(0.5 * var(--course))) perspective(1600px) translateY(calc(-0.3555 * var(--course))) translateZ(calc(-0.2707 * var(--profondeur))) rotateX(85.0deg); }
-}
-@keyframes modele-ombre { 0%, 56% { opacity: 0; } 78% { opacity: .3; } 94%, 100% { opacity: 1; } }
-@keyframes modele-brume { from { opacity: 0; } to { opacity: 1; } }
 
 /* ── Le CV en plein écran : on passe d'un modèle à l'autre du doigt ───────── */
 .app-dialog-backdrop:has(> .app-dialog--viewer) { padding: 0; background: #fff; backdrop-filter: none; }

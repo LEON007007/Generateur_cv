@@ -16,8 +16,6 @@ import {
   extractBodyFromAiResponse,
   generateClosingFormula
 } from '../../controllers/coverLetterController'
-import { exportPreviewToPdf } from '../../controllers/pdfExportController'
-import { generateLetterDocx } from '../../controllers/letterDocxController'
 import { COVER_LETTER_TEMPLATES, getCoverLetterTemplate } from '../../models/coverLetterTemplates'
 import { documentName } from '../../models/documentName'
 import { letterSender } from '../../models/savedLetters'
@@ -147,6 +145,7 @@ export default function CoverLetter() {
   const downloadLetter = async (format) => {
     const filename = `${documentName('Lettre', { guestUser, personalInfo })}.${format}`
     if (format === 'docx') {
+      const { generateLetterDocx } = await import('../../controllers/letterDocxController')
       saveAs(await generateLetterDocx({ letter: structuredLetter, personalInfo, letterTemplateId }), filename)
       return
     }
@@ -154,6 +153,7 @@ export default function CoverLetter() {
     try {
       // Laisse React afficher la version complète (suggestions appliquées) avant la capture.
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const { exportPreviewToPdf } = await import('../../controllers/pdfExportController')
       await exportPreviewToPdf(document.querySelector('.cover-letter-preview-container'), filename)
     } finally {
       setIsExporting(false)

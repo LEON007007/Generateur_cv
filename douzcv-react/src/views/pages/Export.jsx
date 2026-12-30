@@ -6,8 +6,7 @@ import { documentName } from '../../models/documentName'
 import CVPreview from '../components/CVPreview'
 import CvProgress from '../components/CvProgress'
 import { getCvCompleteness } from '../../controllers/cvCompletenessController'
-import { generateNativeDocx, htmlToBlocks } from '../../controllers/docxExportController'
-import { exportPreviewToPdf } from '../../controllers/pdfExportController'
+import { htmlToBlocks } from '../../models/htmlToBlocks'
 import { saveAs } from 'file-saver'
 import { safeHtml } from '../../models/safeHtml'
 import AiLogo from '../components/AiLogo'
@@ -77,6 +76,7 @@ export default function Export() {
     }
 
     try {
+      const { exportPreviewToPdf } = await import('../../controllers/pdfExportController')
       await exportPreviewToPdf(sourceElement, filename)
       setDownloadSuccess(true)
       setTimeout(() => setDownloadSuccess(false), 3500)
@@ -94,6 +94,7 @@ export default function Export() {
     const filename = getExportFilename('docx')
 
     try {
+      const { generateNativeDocx } = await import('../../controllers/docxExportController')
       const blob = await generateNativeDocx({
         personalInfo,
         experiences,

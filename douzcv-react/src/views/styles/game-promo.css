@@ -8,15 +8,16 @@
   font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 19px; letter-spacing: .06em;
   color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D);
   border: 2px solid var(--m-ink, #0B1320); border-radius: 999px; box-shadow: 3px 3px 0 var(--m-ink, #0B1320);
-  cursor: pointer; transition: transform .15s ease, box-shadow .15s ease;
-  animation: promo-pulse 2.4s ease-in-out infinite;
+  position: relative; isolation: isolate; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease;
 }
 .game-promo-button:hover { transform: translateY(-2px) rotate(-2deg); box-shadow: 4px 5px 0 var(--m-ink, #0B1320); }
 .game-promo-button:active { transform: scale(.94); box-shadow: 1px 1px 0 var(--m-ink, #0B1320); }
 .game-promo-button:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 3px; }
 
 @keyframes promo-arrow { 0%, 100% { transform: translateX(-10px); opacity: .55; } 50% { transform: translateX(6px); opacity: 1; } }
-@keyframes promo-pulse { 0%, 82%, 100% { box-shadow: 3px 3px 0 var(--m-ink, #0B1320), 0 0 0 0 rgba(255, 225, 77, .7); } 90% { box-shadow: 3px 3px 0 var(--m-ink, #0B1320), 0 0 0 10px rgba(255, 225, 77, 0); } }
+/* L'onde est un calque à part, qui grandit et s'efface : animer l'ombre du bouton le redessinait sans arrêt. */
+.game-promo-button::after, .is-ready .game-dialog-play::after { position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: #FFE14D; content: ''; opacity: 0; pointer-events: none; animation: promo-pulse 2.4s ease-out infinite; }
+@keyframes promo-pulse { 0%, 74% { opacity: 0; transform: none; } 76% { opacity: .6; transform: none; } 100% { opacity: 0; transform: scale(1.14, 1.4); } }
 
 /* ─── Fenêtre : Léon et sa bulle ───────────────────────────────────────── */
 .game-dialog-layer { position: fixed; inset: 0; z-index: 3500; display: grid; place-items: center; padding: 20px; background: rgba(11, 19, 32, .72); animation: promo-fade .2s ease both; }
@@ -41,7 +42,7 @@
   color: var(--m-ink, #0B1320); background: var(--m-yellow, #FFE14D); border: 3px solid var(--m-ink, #0B1320); border-radius: 999px; box-shadow: 4px 4px 0 var(--m-ink, #0B1320);
   transition: transform .15s ease;
 }
-.game-dialog-actions.is-ready .game-dialog-play { animation: promo-pulse 1.6s ease-in-out infinite; }
+.game-dialog-play { position: relative; isolation: isolate; }
 .game-dialog-play:hover { transform: translateY(-2px); background: #FFD21A; }
 .game-dialog-play:focus-visible, .game-dialog-later:focus-visible, .game-dialog-close:focus-visible { outline: 3px solid var(--m-ink, #0B1320); outline-offset: 3px; }
 .game-dialog-later { min-height: 44px; padding: 0 10px; font-weight: 700; font-size: 15px; color: var(--m-ink-soft, #3B4757); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -68,5 +69,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .game-promo-arrow, .game-promo-button, .game-dialog-avatar, .game-dialog-bubble, .game-dialog-actions.is-ready .game-dialog-play { animation: none; }
+  .game-promo-arrow, .game-promo-button::after, .game-dialog-avatar, .game-dialog-bubble, .is-ready .game-dialog-play::after { animation: none; }
 }

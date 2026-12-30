@@ -6,6 +6,9 @@
   transition: border-color 0.2s ease;
 }
 
+/* Même hauteur que l'éditeur vide : rien ne saute quand il arrive. */
+.rich-text-loading { height: 163px; }
+
 .rich-text-container:focus-within {
   border-color: var(--color-primary);
 }

@@ -4,7 +4,7 @@ import { useCVStore } from '../../models/cvStore'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react'
 import AppDialog from '../components/AppDialog'
 import GamePromo from '../components/GamePromo'
-import WindyPaper, { AtsSeal, LetterBehind, PaperClip } from '../components/WindyPaper'
+import { AtsSeal, LetterBehind, PaperClip } from '../components/FolderParts'
 import { useTemplateCatalog } from '../../controllers/templateSettingsController'
 import { TEMPLATE_PREVIEWS } from '../../models/templateCatalog'
 import '../styles/templates.css'
@@ -130,20 +130,21 @@ const TemplateThumbnail = ({ id, accentColor }) => {
 
 const previewOf = (id) => TEMPLATE_PREVIEWS[id] || TEMPLATE_PREVIEWS['Le Polyvalent Pro-Afrique']
 
-/** Une chemise en carton : le CV est tenu par un trombone, son coin se soulève au vent, le sceau tombe quand la fiche arrive. */
-function TemplateCard({ template: { id, title, description, badge, accentColor = '#1B3041' }, phase, isSelected, onOpen, onUse }) {
+// Même CV, coin relevé et ombre déjà dessinés dans l'image : rien à calculer pendant le défilement.
+const cardImageOf = (id) => previewOf(id).replace(/\/(\w+)\.jpg.*/, '/carte/$1.webp')
+
+/** Une chemise en carton : le CV est tenu par un trombone, le sceau tombe une fois, quand la fiche arrive. */
+function TemplateCard({ template: { id, title, description, badge, accentColor = '#1B3041' }, isSelected, onOpen, onUse }) {
   const card = useRef(null)
-  const [isVisible, setIsVisible] = useState(false)
   const [isSealed, setIsSealed] = useState(false)
   const [hasNoImage, setHasNoImage] = useState(false)
 
   useEffect(() => {
     const watcher = new IntersectionObserver((entries) => {
-      const { isIntersecting, intersectionRatio } = entries.at(-1)
-      setIsVisible(isIntersecting)
-      if (!isIntersecting) setIsSealed(false)
-      else if (intersectionRatio >= 0.35) setIsSealed(true)
-    }, { threshold: [0, 0.35] })
+      if (!entries.at(-1).isIntersecting) return
+      setIsSealed(true)
+      watcher.disconnect()
+    }, { threshold: 0.35 })
     watcher.observe(card.current)
     return () => watcher.disconnect()
   }, [])
@@ -157,7 +158,7 @@ function TemplateCard({ template: { id, title, description, badge, accentColor =
           <span className="template-card-under"><LetterBehind /></span>
           {hasNoImage
             ? <span className="template-card-fallback"><TemplateThumbnail id={id} accentColor={accentColor} /></span>
-            : <WindyPaper src={previewOf(id)} alt={title} isWindy={isVisible} phase={phase} onError={() => setHasNoImage(true)} />}
+            : <img className="template-card-page" src={cardImageOf(id)} alt={title} width="864" height="1184" loading="lazy" decoding="async" onLoad={(event) => event.currentTarget.classList.add('is-loaded')} onError={() => setHasNoImage(true)} />}
           {isSelected && <span className="template-card-chosen"><Check size={16} strokeWidth={3} aria-hidden="true" /> Votre modèle</span>}
         </button>
         <PaperClip />
@@ -339,11 +340,10 @@ export default function Templates() {
 
         {filteredTemplates.length > 0 ? (
           <div className="templates-grid" aria-live="polite">
-            {filteredTemplates.map((template, index) => (
+            {filteredTemplates.map((template) => (
               <TemplateCard
                 key={template.id}
                 template={template}
-                phase={(index % 3) * 1700}
                 isSelected={selectedTemplate === template.id}
                 onOpen={() => setParams({ voir: template.id })}
                 onUse={() => handleSelectTemplate(template)}

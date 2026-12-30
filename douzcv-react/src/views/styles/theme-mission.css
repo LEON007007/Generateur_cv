@@ -95,10 +95,8 @@ html[data-pointer] :focus { outline: none !important; }
 
 /* ── En-tête ──────────────────────────────────────────────────── */
 .app-header {
-  background: rgba(255, 253, 248, 0.9);
+  background: #FFFDF8; /* pas de flou ici : il serait recalculé à chaque image pendant le défilement */
   border-bottom: 1px solid var(--m-line);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
 }
 .header-nav-link { isolation: isolate; color: var(--m-ink-soft); font-weight: 700; }
 .header-nav-link::after {

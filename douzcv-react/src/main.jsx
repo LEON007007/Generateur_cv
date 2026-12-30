@@ -91,6 +91,13 @@ document.addEventListener('click', (event) => {
   if (touche && !touche.matches('.tell-mic')) guideSounds.press()
 }, true)
 
+// Après une mise en ligne, un onglet resté ouvert demande des fichiers qui n'existent plus : on recharge, une fois par minute au plus.
+window.addEventListener('vite:preloadError', () => {
+  if (Date.now() - Number(sessionStorage.getItem('douzcv:rechargement')) < 60000) return
+  sessionStorage.setItem('douzcv:rechargement', String(Date.now()))
+  window.location.reload()
+})
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     {MISSING_ENV.length ? <MissingConfiguration /> : (
