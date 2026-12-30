@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deadlineOf, posterOffers, posterTitle } from './posterOffers.model.js'
+import { deadlineOf, posterOffers, posterPay, posterTitle } from './posterOffers.model.js'
 
 const NOW = Date.parse('2026-12-29T09:00:00Z')
 const row = (id, fields = {}) => ({ id, title: 'Comptable', company: `Société ${id}`, city: 'Douala', url: `https://example.com/${id}`, source: 'X', description: '', expires_at: '2027-01-10', ...fields })
@@ -28,7 +28,7 @@ test('titre de l’affiche : le poste seul', () => {
 })
 
 test('offres de l’affiche : ouvertes, précises, sans doublon, une par entreprise d’abord', () => {
-  const ids = (rows) => posterOffers(rows, NOW).map((offer) => offer.id)
+  const ids = (rows) => posterOffers(rows, NOW).filter((offer) => offer.auto).map((offer) => offer.id)
   assert.deepEqual(ids([
     row('demain', { expires_at: '2026-12-30' }), row('sans-date', { expires_at: null }), row('ouverte'),
     row('liste', { title: 'Liste des banques qui recrutent' }), row('recrutement', { title: 'Recrutement FNE décembre 2026 : + 26 postes' }),
@@ -37,5 +37,18 @@ test('offres de l’affiche : ouvertes, précises, sans doublon, une par entrepr
   assert.deepEqual(ids([
     row('a1', { company: 'Guest' }), row('a2', { company: 'Guest', title: 'Directeur' }), row('b'), row('a3', { company: 'guest', title: 'COMPTABLE' })
   ]), ['a1', 'b', 'a2'])
-  assert.deepEqual(Object.keys(posterOffers([row('x')], NOW)[0]), ['id', 'title', 'company', 'city', 'url', 'deadline'])
+  assert.deepEqual(Object.keys(posterOffers([row('x')], NOW)[0]), ['id', 'title', 'company', 'city', 'url', 'deadline', 'published', 'pay', 'small', 'auto'])
+})
+
+test('petits boulots : proposés sans date limite, avec le salaire et le quartier de l’annonce', () => {
+  const [offer] = posterOffers([row('nounou', { title: 'Nounou résidente – Bonapriso, Douala (60 000 FCFA)', company: 'Domca Services', expires_at: null, published_at: '2026-12-28' })], NOW)
+  assert.deepEqual(offer, { id: 'nounou', title: 'Nounou résidente', company: 'Domca Services', city: 'Bonapriso, Douala', url: 'https://example.com/nounou', deadline: null, published: '2026-12-28', pay: '60 000 F', small: true, auto: true })
+  // Deux ménagères dans deux quartiers : deux annonces ; la même recopiée : une seule.
+  const same = (id, place) => row(id, { title: `Ménagère – ${place}, Yaoundé`, company: '', city: 'Yaoundé', expires_at: null })
+  assert.equal(posterOffers([same('m1', 'Olembé'), same('m2', 'Etoudi'), same('m3', 'Olembé')], NOW).length, 2)
+  // Autre poste : le titre n'est coupé que devant la ville.
+  assert.deepEqual(posterOffers([row('g', { title: 'Gérant de supérette – Yaoundé', city: 'Yaoundé' }), row('t', { title: 'Technicien – Froid', city: '' })], NOW).map(({ title }) => title), ['Gérant de supérette', 'Technicien – Froid'])
+  assert.equal(posterPay({ description: 'Salaire de base : 65.000 FCFA par mois' }), '65 000 F')
+  assert.equal(posterPay({ title: 'Nounou (140 000 à 150 000 FCFA)' }), '140 000 F')
+  assert.equal(posterPay({ description: 'Appelez le 237 650 000 000. Chiffre d’affaires : 900 000 FCFA' }), '')
 })

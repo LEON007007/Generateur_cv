@@ -5,7 +5,7 @@
  *  - JobInfoCamer   : liste + page de chaque offre (vraie date, description, email du recruteur)
  *  - Offre-emploi.cm: liste (date, ville, résumé)
  *  - JobInCamer, CameroonJobs.net, MinaJobs (un site par pays)
- *  - Voir jobSourcesAfrica.model.js (pays voisins, ONG, télétravail) et jobSourcesPays.model.js (reste de l'Afrique)
+ *  - Voir jobSourcesAfrica.model.js (pays voisins, ONG, télétravail), jobSourcesPetits.model.js (petits boulots) et jobSourcesPays.model.js (reste de l'Afrique)
  * Emploi.cm a été retiré le 28/12/2026 : il refuse les programmes (page « Just a moment »), rien n'en venait.
  * Les détails lus sur la page de chaque offre sont mis en cache (mémoire + table Supabase `job_offers`).
  */
@@ -18,6 +18,8 @@ import {
   offer, parseAcpeDetail, parseEducarriereDetail, parseInfosConcoursDetail, parseJobPosting
 } from './jobSourcesAfrica.model.js'
 import { COUNTRY_SITES, listCountrySite } from './jobSourcesPays.model.js'
+import { listEmploisCameroun, listJobCameroun, listTaf4all, parseTaf4allDetail, TAF4ALL_COUNTRIES } from './jobSourcesPetits.model.js'
+import { findOffers } from '../../douzcv-react/src/controllers/smallJobs.js'
 
 const RESULTS_TTL_MS = 10 * 60 * 1000 // résultats d'une recherche : 10 min
 const DETAILS_TTL_MS = 6 * 60 * 60 * 1000 // page d'une offre : 6 h
@@ -164,7 +166,7 @@ function genericDetailParser(contentSelector) {
 }
 
 // Complète des offres avec leur page (cache mémoire → base → téléchargement).
-async function withDetails(list, parseDetail) {
+async function withDetails(list, parseDetail, concurrency = DETAIL_CONCURRENCY) {
   const now = Date.now()
   // Une offre listée deux fois ferait refuser tout l'enregistrement dans le catalogue.
   const offers = [...new Map(list.map((item) => [item.id, item])).values()]
@@ -189,8 +191,11 @@ async function withDetails(list, parseDetail) {
       }
     }
   }
-  await Promise.all(Array.from({ length: DETAIL_CONCURRENCY }, worker))
+  await Promise.all(Array.from({ length: concurrency }, worker))
   await saveOffers(fetched)
+  // Page pas encore lue : l'offre est gardée quand même, sa page sera demandée à la prochaine lecture.
+  const done = new Set(fetched.map((item) => item.id))
+  await saveOffers(toFetch.filter((item) => !done.has(item.id)), { onlyNew: true })
   return offers.map((item) => detailsCache.get(item.id)?.offer || item)
 }
 
@@ -369,12 +374,16 @@ const SHARED = {
   MyJobMag: kept(() => listMyJobMag()),
   HotNigerianJobs: kept(() => listHotNigerianJobs()),
   Himalayas: kept(() => listHimalayas()),
+  Taf4All: () => listTaf4all().then((offers) => withDetails(offers, parseTaf4allDetail, 2)),
+  'Job Cameroun': kept(() => listJobCameroun()),
+  EmploisCameroun: () => listEmploisCameroun().then((offers) => withDetails(offers, parseJobPosting)),
   ...Object.fromEntries(COUNTRY_SITES.map((site) => [site.name, () => listCountrySite(site)]))
 }
 // Une même lecture peut couvrir plusieurs sites (une adresse par pays).
-const SITES_OF = { MinaJobs: Object.keys(MINAJOBS_COUNTRIES).length, Jobberman: 2, MyJobMag: 2 }
+const SITES_OF = { MinaJobs: Object.keys(MINAJOBS_COUNTRIES).length, Jobberman: 2, MyJobMag: 2, Taf4All: TAF4ALL_COUNTRIES.length }
 const sitesOf = (name) => SITES_OF[name] || 1
-export const SITE_COUNT = [...Object.keys(SEARCHED), ...Object.keys(SHARED)].reduce((total, name) => total + sitesOf(name), 0)
+const ALL_SITES = [...Object.keys(SEARCHED), ...Object.keys(SHARED)]
+export const SITE_COUNT = ALL_SITES.reduce((total, name) => total + sitesOf(name), 0)
 
 // Une lecture commune sert 10 minutes à tout le monde, quel que soit le mot-clé cherché.
 const sharedReads = new Map()
@@ -394,14 +403,14 @@ const normalize = (value = '') => value.normalize('NFD').replace(/[̀-ͯ]/g, '')
  * Lit tous les sites. Liste brute mise en cache par mot-clé : changer de période ne relit pas les sites.
  * @returns {Promise<{ at: number, jobs: object[], sites: number, failed: string[] }>} failed : noms des sites qui n'ont pas répondu
  */
-export async function collectOffers(keyword = '') {
-  const cacheKey = normalize(keyword)
+export async function collectOffers(keyword = '', names = ALL_SITES) {
+  const cacheKey = `${normalize(keyword)}|${names.length}`
   const cached = resultsCache.get(cacheKey)
   if (cached && Date.now() - cached.at < RESULTS_TTL_MS) return cached
 
   const failed = []
   const fail = (name) => failed.push(...Array(sitesOf(name)).fill(name))
-  const results = await Promise.all([...Object.keys(SEARCHED), ...Object.keys(SHARED)].map(async (name) => {
+  const results = await Promise.all(names.map(async (name) => {
     try {
       const offers = await (SEARCHED[name] ? SEARCHED[name](keyword) : readShared(name))
       // Sans mot-clé, un site qui ne liste rien est en panne ou a changé ses pages.
@@ -415,11 +424,24 @@ export async function collectOffers(keyword = '') {
   }))
   // Les offres déjà gardées complètent la lecture : site en panne, ou offre récente passée en deuxième page (celle lue à l'instant l'emporte).
   const known = keyword ? [] : await getRecentOffers()
-  const jobs = [...new Map([...known, ...results.flat()].map((item) => [item.url, item])).values()]
+  const read = [...new Map([...known, ...results.flat()].map((item) => [item.url, item])).values()]
+  // Taf4All recopie aussi les autres sites : l'annonce d'origine l'emporte, le recruteur y est joignable directement.
+  const originals = new Set(read.filter((item) => item.source !== 'Taf4All').map((item) => normalize(item.title)))
+  const jobs = read.filter((item) => item.source !== 'Taf4All' || !originals.has(normalize(item.title)))
   const all = { at: Date.now(), jobs, sites: SITE_COUNT, failed }
   // Lecture ratée pour la plupart des sites : pas gardée, la prochaine demande réessaie.
   if (failed.length < SITE_COUNT / 2) remember(resultsCache, cacheKey, all, MAX_SEARCHES)
   return all
+}
+
+// Sites lus pour une recherche de l'administration : ceux du Cameroun, pour répondre vite.
+const CAMEROON_SITES = [...Object.keys(SEARCHED), 'FNE', 'CameroonJobs.net', 'CameroonDesks', 'Infos Concours', 'Taf4All', 'Job Cameroun', 'EmploisCameroun']
+
+/** Offres du Cameroun dont le poste ou l'entreprise contient ces mots, publiées depuis 30 jours et encore ouvertes. */
+export async function searchCameroon(query) {
+  const { jobs } = await collectOffers(query, CAMEROON_SITES)
+  const today = new Date().toISOString().slice(0, 10)
+  return findOffers(jobs.filter((item) => item.country === 'Cameroun' && item.publishedAt && daysAgo(item.publishedAt) <= 30 && (!item.expiresAt || item.expiresAt >= today)), query)
 }
 
 /**

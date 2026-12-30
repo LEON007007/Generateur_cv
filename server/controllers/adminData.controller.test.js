@@ -17,7 +17,7 @@ function fakeRes() {
   return res;
 }
 
-function setup({ userId = 'user_admin' } = {}) {
+function setup({ userId = 'user_admin', search } = {}) {
   const calls = [];
   const db = {
     rows: async (table, query) => { calls.push(['rows', table, query]); return table === 'cvs' ? [{ template: 'A', user_id: 'user_a', title: 'CV', updated_at: '2026-12-12T10:00:00Z' }, { template: 'A' }, { template: 'B' }] : []; },
@@ -29,7 +29,7 @@ function setup({ userId = 'user_admin' } = {}) {
     { id: 'user_a', firstName: 'Awa', emailAddresses: [], createdAt: NOW - 2 * DAY, lastActiveAt: NOW - 3600000 },
     { id: 'user_b', firstName: 'Ben', emailAddresses: [], createdAt: NOW - 20 * DAY, lastActiveAt: NOW - 10 * DAY, banned: true }
   ] }) } };
-  const controller = createAdminDataController({ getUserId: async () => userId, clerk, db, env: ENV, now: () => NOW });
+  const controller = createAdminDataController({ getUserId: async () => userId, clerk, db, env: ENV, now: () => NOW, search });
   const run = async (method, { query = {}, body } = {}) => {
     const res = fakeRes();
     await controller({ method, headers: {}, query, body, url: '/api/admin/data' }, res);
@@ -86,10 +86,13 @@ test('suppression d’une offre : identifiant encodé dans la requête', async (
   assert.deepEqual(calls.at(-1), ['remove', 'job_offers', 'id=eq.jic_1%26x%3D1']);
 });
 
-test('affiche du jour : offres du Cameroun des dix derniers jours', async () => {
-  const { run, calls } = setup();
+test('affiche du jour : offres récentes du Cameroun, ou un métier cherché sur les sites', async () => {
+  const searched = [];
+  const { run, calls } = setup({ search: async (query) => { searched.push(query); return [{ id: 'jc_1', title: 'Chauffeur', city: 'Douala', url: 'https://example.com/1', source: 'X', publishedAt: '2026-12-11', expiresAt: null }]; } });
+  const { offers } = (await run('GET', { query: { view: 'poster', q: ' chauffeur ' } })).body;
+  assert.deepEqual([searched, offers.map(({ title, small, published }) => [title, small, published])], [['chauffeur'], [['Chauffeur', true, '2026-12-11']]]);
   assert.deepEqual((await run('GET', { query: { view: 'poster' } })).body, { offers: [] });
-  assert.match(calls.at(-1)[2], /country=eq\.Cameroun&published_at=gte\.2026-12-02&/);
+  assert.match(calls.at(-1)[2], /country=eq\.Cameroun&published_at=gte\.2026-11-28&/);
 });
 
 test('messages : à tous, à plusieurs, refus des destinataires ou textes invalides', async () => {

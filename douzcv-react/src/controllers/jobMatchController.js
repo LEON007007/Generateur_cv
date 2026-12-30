@@ -51,6 +51,9 @@ const SYNONYM_GROUPS = [
   ['ingenieur', 'engineer', 'engineering', 'technicien', 'technician', 'maintenance'],
   ['coiffeur', 'coiffeuse', 'coiffure', 'hairdresser', 'estheticienne', 'beaute'],
   ['caissier', 'caissiere', 'cashier', 'caisse'],
+  ['nounou', 'nanny', 'babysitter', 'menagere', 'menage', 'gouvernante', 'entretien', 'nettoyage', 'cleaner'],
+  ['gardien', 'gardiennage', 'vigile', 'guard'],
+  ['serveur', 'serveuse', 'waiter', 'barman', 'barmaid', 'restauration', 'cuisinier', 'cuisiniere', 'cuisine'],
   ['gestionnaire', 'manager', 'responsable', 'chef', 'superviseur', 'supervisor', 'coordinateur', 'coordinator']
 ]
 const SYNONYMS = new Map()

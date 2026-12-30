@@ -103,21 +103,23 @@ export async function getRecentOffers() {
   if (!isCatalogEnabled()) return []
   try {
     const since = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10)
-    return (await rest(`job_offers?select=*&published_at=gte.${since}&order=published_at.desc&limit=1000`)).map(fromRow)
+    // Supabase rend 1 000 lignes au plus par demande. shortcut: 2 000 offres, paginer au-delà ou garder moins de jours.
+    const pages = await Promise.all([0, 1000].map((offset) => rest(`job_offers?select=*&published_at=gte.${since}&order=published_at.desc,id&limit=1000&offset=${offset}`)))
+    return pages.flat().map(fromRow)
   } catch (error) {
     console.warn('[jobCatalog] Lecture impossible :', error.message)
     return []
   }
 }
 
-/** Enregistre (ou met à jour) des offres dans le catalogue. */
-export async function saveOffers(offers) {
+/** Enregistre (ou met à jour) des offres dans le catalogue. `onlyNew` : celles déjà gardées ne sont pas touchées. */
+export async function saveOffers(offers, { onlyNew = false } = {}) {
   if (!isCatalogEnabled() || !offers.length) return
   try {
     await rest('job_offers?on_conflict=id', {
       method: 'POST',
       body: offers.map(toRow),
-      prefer: 'resolution=merge-duplicates,return=minimal'
+      prefer: `resolution=${onlyNew ? 'ignore' : 'merge'}-duplicates,return=minimal`
     })
   } catch (error) {
     console.warn('[jobCatalog] Enregistrement impossible :', error.message)

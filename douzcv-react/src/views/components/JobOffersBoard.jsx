@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Download, GraduationCap, Info, Loader2, Mail, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react'
+import { Check, Download, GraduationCap, HandPlatter, Info, Loader2, Mail, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react'
 import { extractInternship } from '../../controllers/jobDetailsController'
 import { buildMatchProfile, normalizeText, scoreOffer } from '../../controllers/jobMatchController'
+import { isSmallJob } from '../../controllers/smallJobs'
 import { relativeDay } from '../../models/applicationStatuses'
 import { appliedOffers } from '../../models/appliedOffers'
 import { useAutoSends } from '../../models/autoSendStore'
@@ -88,7 +89,7 @@ const EMPTY_CV = { personalInfo: {}, skills: [], experiences: [], education: [],
 export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail, onCvAdapted }) {
   const matchCv = savedCv?.cv || EMPTY_CV
   const { personalInfo, skills, experiences, education } = matchCv
-  const { days, jobs, at, loading, error, ranking: aiRanking, aiStatus, keyword, showAll, onlyStages, onlyWithEmail, open, load, rank } = useOffers()
+  const { days, jobs, at, loading, error, ranking: aiRanking, aiStatus, keyword, showAll, only, onlyWithEmail, open, load, rank } = useOffers()
   const set = useOffers.setState
   // Offre ouverte dans la fenêtre « Voir les détails »
   const [detailsJob, setDetailsJob] = useState(null)
@@ -131,8 +132,13 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
     : scored
   // Stages : tous ceux de la recherche, les plus proches du CV en haut.
   const internships = found.filter((job) => job.internship)
-  const isStages = onlyStages && internships.length > 0
-  const visible = isStages ? internships : words.length || showAll ? found : matching
+  // Petits boulots (nounou, gardien, serveuse…) : tous, même loin du CV, ceux du Cameroun en haut.
+  const atHome = (job) => Number(job.country === 'Cameroun')
+  const smallJobs = found.filter((job) => isSmallJob(job.title)).sort((a, b) => atHome(b) - atHome(a))
+  const isStages = only === 'stages' && internships.length > 0
+  const isSmall = only === 'small' && smallJobs.length > 0
+  const isAll = !isStages && !isSmall && (showAll || words.length > 0)
+  const visible = isStages ? internships : isSmall ? smallJobs : words.length || showAll ? found : matching
   const withEmailCount = visible.filter((job) => job.contactEmails?.length).length
   const rows = onlyWithEmail ? visible.filter((job) => job.contactEmails?.length) : visible
 
@@ -172,7 +178,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
           <p className="offers-result-title" role="status">
             {isPreparing
               ? <><Loader2 size={20} className="spin-animate" aria-hidden="true" /> <span>Nous lisons plus de 50 sites d’emploi en Afrique, environ 30 secondes…</span></>
-              : <><strong>{rows.length}</strong> <span>{`${rows.length > 1 ? 'offres' : 'offre'}${isStages ? ' de stage' : ''}${words.length ? ` pour « ${keyword} »` : isStages ? '' : showAll ? ' en tout' : ' pour votre CV'}`}</span></>}
+              : <><strong>{rows.length}</strong> <span>{`${isSmall ? (rows.length > 1 ? 'petits boulots' : 'petit boulot') : rows.length > 1 ? 'offres' : 'offre'}${isStages ? ' de stage' : ''}${words.length ? ` pour « ${keyword} »` : isStages || isSmall ? '' : showAll ? ' en tout' : ' pour votre CV'}`}</span></>}
           </p>
           {at > 0 && (
             <button type="button" className="offers-refresh" onClick={() => load()} disabled={loading} title={`Dernière recherche : ${readAt(at)}`}>
@@ -189,11 +195,12 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
 
         {!isPreparing && (
           <div className="offers-tools">
-            {(!words.length || internships.length > 0) && (
+            {(!words.length || internships.length > 0 || smallJobs.length > 0) && (
               <div className="offers-scope" role="group" aria-label="Offres affichées">
-                {!words.length && <button type="button" aria-pressed={!isStages && !showAll} onClick={() => set({ onlyStages: false, showAll: false })}>Pour mon CV <b>{matching.length}</b></button>}
-                <button type="button" aria-pressed={!isStages && (showAll || words.length > 0)} onClick={() => set(words.length ? { onlyStages: false } : { onlyStages: false, showAll: true })}>Toutes <b>{found.length}</b></button>
-                {internships.length > 0 && <button type="button" aria-pressed={isStages} onClick={() => set({ onlyStages: true })}><GraduationCap size={14} aria-hidden="true" /> Stages <b>{internships.length}</b></button>}
+                {!words.length && <button type="button" aria-pressed={!isStages && !isSmall && !isAll} onClick={() => set({ only: '', showAll: false })}>Pour mon CV <b>{matching.length}</b></button>}
+                <button type="button" aria-pressed={isAll} onClick={() => set(words.length ? { only: '' } : { only: '', showAll: true })}>Toutes <b>{found.length}</b></button>
+                {internships.length > 0 && <button type="button" aria-pressed={isStages} onClick={() => set({ only: 'stages' })}><GraduationCap size={14} aria-hidden="true" /> Stages <b>{internships.length}</b></button>}
+                {smallJobs.length > 0 && <button type="button" aria-pressed={isSmall} onClick={() => set({ only: 'small' })}><HandPlatter size={14} aria-hidden="true" /> Petits boulots <b>{smallJobs.length}</b></button>}
               </div>
             )}
             <button

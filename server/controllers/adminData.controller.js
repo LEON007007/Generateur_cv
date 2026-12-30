@@ -14,8 +14,11 @@ const MAX_RECIPIENTS = 500;
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
 const text = (value, max) => (value === null || value === undefined || String(value).trim() === '' ? null : String(value).trim().slice(0, max));
 
+// Chargée à la demande : lire les sites d'emploi demande des modules lourds, inutiles aux autres rubriques.
+const searchSites = async (query) => (await import('../models/jobOffer.model.js')).searchCameroon(query);
+
 /**
- * GET  /api/admin/data?view=overview|user|templates|applications|offers|poster|messages|reports|push (&id=user_… pour view=user, &period=7d|30d pour view=overview)
+ * GET  /api/admin/data?view=overview|user|templates|applications|offers|poster|messages|reports|push (&id=user_… pour view=user, &period=7d|30d pour view=overview, &q=chauffeur pour view=poster)
  * POST /api/admin/data { action: 'template', templateId, hidden, position, title, badge }
  *                      { action: 'deleteOffer', offerId }
  *                      { action: 'sendMessage', to: 'all' | ['user_…'], title, body }
@@ -24,7 +27,7 @@ const text = (value, max) => (value === null || value === undefined || String(va
  *                      { action: 'unshareCvs', userId: 'user_…' }
  * Réservé aux comptes de ADMIN_USER_IDS, vérifié à chaque appel. Dépendances injectables pour les tests.
  */
-export function createAdminDataController({ getUserId = getClerkUserId, clerk, db, env = process.env, now = () => Date.now() } = {}) {
+export function createAdminDataController({ getUserId = getClerkUserId, clerk, db, env = process.env, now = () => Date.now(), search = searchSites } = {}) {
   const clerkClient = () => clerk || (clerk = createClerkClient({ secretKey: env.CLERK_SECRET_KEY }));
   const database = () => {
     if (db) return db;
@@ -119,10 +122,12 @@ export function createAdminDataController({ getUserId = getClerkUserId, clerk, d
       return { total, sources: tally(sources, 'source'), offers };
     },
 
-    // Offres récentes au Cameroun, encore ouvertes : au choix pour l'affiche du jour.
-    async poster() {
+    // Offres récentes au Cameroun, encore ouvertes : au choix pour l'affiche du jour. Avec `q`, les sites camerounais sont lus à l'instant.
+    async poster(admins, query) {
+      const wanted = text(query.q, 60);
+      if (wanted) return { offers: posterOffers((await search(wanted)).map((offer) => ({ ...offer, published_at: offer.publishedAt, expires_at: offer.expiresAt })), now()) };
       const since = new Date(now() - POSTER_RECENT_DAYS * DAY).toISOString().slice(0, 10);
-      const rows = await database().rows('job_offers', `select=id,title,company,city,source,url,description,expires_at&country=eq.Cameroun&published_at=gte.${since}&order=published_at.desc,id&limit=500`);
+      const rows = await database().rows('job_offers', `select=id,title,company,city,source,url,description,published_at,expires_at&country=eq.Cameroun&published_at=gte.${since}&order=published_at.desc,id&limit=1000`);
       return { offers: posterOffers(rows, now()) };
     },
 

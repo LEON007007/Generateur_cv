@@ -17,13 +17,30 @@ const french = (date, options) => day(options).format(date).replace(/^1 /, '1er 
 export const deadlineText = (deadline) => french(new Date(`${deadline}T00:00:00Z`))
 export const todayText = (now = new Date()) => french(now, { year: 'numeric', timeZone: 'Africa/Douala' })
 const place = (offer) => [offer.company, offer.city].filter(Boolean).join(', ')
-const heading = (count) => (count > 1 ? `${count} offres à saisir` : 'Une offre à saisir')
+const heading = (offers) => {
+  const small = offers.every((offer) => offer.small)
+  if (offers.length < 2) return small ? 'Un petit boulot à saisir' : 'Une offre à saisir'
+  return `${offers.length} ${small ? 'petits boulots' : 'offres'} à saisir`
+}
+/** Ce que dit le cadre jaune : la date limite, sinon le salaire, sinon le jour de publication. */
+export const offerNote = ({ deadline, pay, published }) => {
+  if (deadline) return ['jusqu’au', deadlineText(deadline)]
+  if (pay) return ['salaire', pay]
+  return published ? ['publiée le', deadlineText(published)] : ['offre', 'ouverte']
+}
+/** La même chose en une phrase : « Jusqu’au 8 janvier », « Salaire : 65 000 F, publiée le 30 décembre ». */
+export const noteText = (offer) => {
+  if (offer.deadline) return `Jusqu’au ${deadlineText(offer.deadline)}`
+  const published = offer.published && `publiée le ${deadlineText(offer.published)}`
+  const text = [offer.pay && `salaire : ${offer.pay}`, published].filter(Boolean).join(', ') || 'offre ouverte'
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
 
 /** Texte à coller sous l'affiche : *gras* à la façon de WhatsApp, un lien par offre. */
 export function posterMessage(offers, siteUrl, now = new Date()) {
   return [
-    `📌 *${heading(offers.length)}* (${todayText(now)})`,
-    ...offers.map((offer, index) => `${index + 1}️⃣ *${offer.title.trim()}*${place(offer) ? `, ${place(offer)}` : ''}. Jusqu’au ${deadlineText(offer.deadline)}\n${offer.url}`),
+    `📌 *${heading(offers)}* (${todayText(now)})`,
+    ...offers.map((offer, index) => `${index + 1}️⃣ *${offer.title.trim()}*${place(offer) ? `, ${place(offer)}` : ''}. ${noteText(offer)}\n${offer.url}`),
     '⚠️ Ne paie jamais pour obtenir un emploi.',
     `🔔 Abonne-toi à *${CHANNEL}* pour recevoir les prochaines offres.`,
     now < LAUNCH ? '📱 L’application douzCv arrive le 10 janvier : ton CV gratuit, sur ton téléphone.' : `📄 Pas encore de CV ? Crée-le gratuitement : ${siteUrl}`
@@ -77,7 +94,7 @@ export function drawPoster(canvas, offers, scale = 1, now) {
   ctx.font = body(38, 600); ctx.textAlign = 'right'
   ctx.fillText(`Cameroun, ${todayText(now)}`, RIGHT, 110)
   ctx.textAlign = 'left'
-  fitText(ctx, heading(offers.length).toUpperCase(), LEFT, 294, RIGHT - LEFT, display, 136, 90)
+  fitText(ctx, heading(offers).toUpperCase(), LEFT, 294, RIGHT - LEFT, display, 136, 90)
   ctx.fillRect(LEFT, 340, RIGHT - LEFT, 5)
 
   offers.forEach((offer, index) => {
@@ -90,8 +107,9 @@ export function drawPoster(canvas, offers, scale = 1, now) {
     ctx.fillStyle = YELLOW
     ctx.beginPath(); ctx.roundRect(774, top + 23, 236, 112, 12); ctx.fill()
     ctx.fillStyle = INK; ctx.textAlign = 'center'
-    ctx.font = body(30, 600); ctx.fillText('jusqu’au', 892, top + 64)
-    fitText(ctx, deadlineText(offer.deadline), 892, top + 115, 212, display, 42, 30)
+    const [label, value] = offerNote(offer)
+    ctx.font = body(30, 600); ctx.fillText(label, 892, top + 64)
+    fitText(ctx, value, 892, top + 115, 212, display, 42, 30)
     ctx.textAlign = 'left'
   })
 

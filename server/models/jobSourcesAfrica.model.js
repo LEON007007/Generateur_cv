@@ -15,7 +15,7 @@
  *  - Himalayas (télétravail)         : API publique, postes ouverts au Cameroun
  * FNE, ONAPE, ACPE, Africarrières, Educarriere, Infos Concours, GoAfrica et UNjobnet sont complétés par la page
  * de chaque offre (voir withDetails).
- * Autres pays d'Afrique : voir jobSourcesPays.model.js.
+ * Autres pays d'Afrique : voir jobSourcesPays.model.js. Petits boulots : voir jobSourcesPetits.model.js.
  * Chaque fonction renvoie des offres au format commun de jobOffer.model.js.
  */
 import { loadPage, readPage } from './jobPage.model.js'
@@ -67,7 +67,7 @@ export function htmlToText(html = '') {
 }
 
 const CAMEROON_CITIES = ['Douala', 'Yaoundé', 'Yaounde', 'Bafoussam', 'Bamenda', 'Garoua', 'Maroua', 'Ngaoundéré', 'Bertoua', 'Buea', 'Limbe', 'Kribi', 'Ebolowa', 'Kumba', 'Dschang', 'Bandjoun', 'Edéa', 'Nkongsamba']
-const detectCity = (text = '') => CAMEROON_CITIES.find((city) => new RegExp(`\\b${city}\\b`, 'i').test(text))?.replace('Yaounde', 'Yaoundé') || ''
+export const detectCity = (text = '') => CAMEROON_CITIES.find((city) => new RegExp(`\\b${city}\\b`, 'i').test(text))?.replace('Yaounde', 'Yaoundé') || ''
 
 export function contractFromText(text = '') {
   if (/\bstages?\b|\bstagiaires?\b|\binternship\b|\bintern\b/i.test(text)) return 'STAGE'
@@ -236,7 +236,7 @@ export function parseJobPosting(html) {
   const $ = loadPage(html)
   const job = $('script[type="application/ld+json"]').map((_, script) => {
     try { return JSON.parse($(script).text()) } catch { return null }
-  }).get().find((data) => data['@type'] === 'JobPosting')
+  }).get().flatMap((data) => data['@graph'] || data).find((data) => data['@type'] === 'JobPosting')
   if (!job) throw new Error('fiche JobPosting absente')
   // Jour écrit par le site : toISOString() décalerait « 2027-01-08T00:00:00+01:00 » au 7 janvier.
   const day = (value) => String(value || '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] || null

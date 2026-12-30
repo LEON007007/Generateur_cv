@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deadlineText, posterMessage } from './poster.js'
+import { deadlineText, noteText, offerNote, posterMessage } from './poster.js'
 
 const NOW = new Date('2026-12-29T09:00:00Z')
 const offer = { title: 'Comptable ', company: 'Wouri Finance', city: 'Douala', url: 'https://example.com/1', deadline: '2027-01-01' }
@@ -17,4 +17,12 @@ test('message de l’affiche : poste en gras, date limite, lien, rappel, chaîne
   assert.doesNotMatch(posterMessage([offer], 'https://site.test', new Date('2027-01-09T22:59:00Z')), /site\.test/)
   assert.match(posterMessage([offer], 'https://site.test', new Date('2027-01-09T23:00:00Z')), /Crée-le gratuitement : https:\/\/site\.test$/)
   assert.equal(deadlineText('2027-02-28'), '28 février')
+})
+
+test('petits boulots : le salaire ou le jour de publication remplace la date limite', () => {
+  const nounou = { title: 'Nounou', company: '', city: 'Bonapriso, Douala', url: 'https://example.com/2', deadline: null, published: '2026-12-28', pay: '60 000 F', small: true }
+  assert.deepEqual([nounou, { ...nounou, pay: '' }, { ...nounou, deadline: '2027-01-08' }].map(offerNote), [['salaire', '60 000 F'], ['publiée le', '28 décembre'], ['jusqu’au', '8 janvier']])
+  assert.equal(noteText(nounou), 'Salaire : 60 000 F, publiée le 28 décembre')
+  assert.match(posterMessage([nounou, nounou], '', NOW), /^📌 \*2 petits boulots à saisir\*/)
+  assert.match(posterMessage([nounou, offer], '', NOW), /^📌 \*2 offres à saisir\*/)
 })

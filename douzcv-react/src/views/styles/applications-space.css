@@ -289,6 +289,9 @@
   .offers-scope { flex: 1 1 100%; min-width: 0; margin: 0; }
   .offers-scope button { flex: 1 1 auto; gap: clamp(3px, 1.2vw, 5px); padding: 0 3px; font-size: clamp(11.5px, 3.6vw, 13.5px); }
   .offers-scope svg { display: none; }
+  /* Quatre choix : deux lignes de deux, lisibles et faciles à toucher. */
+  .offers-scope:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; border-radius: 22px; }
+  .offers-scope:has(> :nth-child(4)) button { gap: 6px; font-size: 14px; }
   .offers-search-panel .offers-chip { flex: 1 1 0; min-width: max-content; min-height: 40px; justify-content: center; padding: 0 6px; font-weight: 700; white-space: nowrap; }
   .offers-chip-format { position: absolute; clip-path: inset(50%); }
 }

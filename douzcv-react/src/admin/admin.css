@@ -293,6 +293,20 @@ a.adm-push-line:hover { background: #FFF9DA; }
 
 /* ── Tablette ──────────────────────────────────────────────── */
 /* Affiche du jour (chaîne WhatsApp) */
+.adm-poster-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 20px; }
+.adm-poster-tools .adm-segments { margin: 0; }
+.adm-poster-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.adm-poster-search form { display: flex; gap: 8px; }
+.adm-poster-search .adm-search { flex: 1 1 0; min-width: 0; }
+.adm-poster-search p { margin: 0; font-size: 13px; }
+.adm-poster-search ul { max-height: 268px; margin: 0; padding: 0 12px; border: 1px solid var(--adm-line); border-radius: 10px; background: #FFFFFF; list-style: none; overflow-y: auto; }
+.adm-poster-search li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 9px 0; border-bottom: 1px solid var(--adm-line); }
+.adm-poster-search li:last-child { border-bottom: 0; }
+.adm-poster-search li strong { font-size: 14.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.adm-poster-search li span { color: var(--adm-muted); font-size: 13px; overflow-wrap: anywhere; }
+.adm-poster-search li a { color: inherit; text-underline-offset: 3px; }
+.adm-poster-search li button { grid-row: 1 / 3; grid-column: 2; display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--adm-ink); font: 600 13px var(--adm-body); white-space: nowrap; cursor: pointer; }
+.adm-poster-search li button:disabled { color: var(--adm-ok); cursor: default; }
 .adm-poster { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; gap: 22px; }
 .adm-poster canvas { display: block; width: 100%; height: auto; border: 1px solid var(--adm-line); border-radius: 10px; }
 .adm-poster-side { display: grid; gap: 16px; min-width: 0; }
