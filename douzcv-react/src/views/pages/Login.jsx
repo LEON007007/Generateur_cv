@@ -50,6 +50,8 @@ export default function Login({ mode = 'sign-in' }) {
   const isSignUp = mode === 'sign-up'
   // Sous-étape Clerk : /connexion/sso-callback, /inscription/protect-check, etc.
   const isClerkStep = /^\/(connexion|inscription)\/.+/.test(location.pathname)
+  // Contrôle anti-robot de Clerk : sans titre ni texte, la carte resterait vide pendant qu'il travaille.
+  const isRobotCheck = isClerkStep && location.pathname.includes('/protect-check')
   // Après connexion, retour à la page demandée (sinon la galerie de modèles).
   const redirectTo = typeof location.state?.from === 'string' && location.state.from.startsWith('/') ? location.state.from : '/modeles'
   const showAuthTabs = isLoaded && !isSignedIn && !isClerkStep
@@ -127,6 +129,12 @@ export default function Login({ mode = 'sign-in' }) {
                     </p>
                   </>
                 )}
+                {isRobotCheck && (
+                  <>
+                    <h1 className="login-main-title">Petite vérification.</h1>
+                    <p className="login-main-subtitle auth-robot-text">On s’assure que vous n’êtes pas un robot. Gardez cette page ouverte, cela peut prendre une minute.</p>
+                  </>
+                )}
                 {isSignUp ? (
                   <SignUp
                     routing="path"
@@ -145,6 +153,9 @@ export default function Login({ mode = 'sign-in' }) {
                     signUpFallbackRedirectUrl={redirectTo}
                     appearance={clerkAppearance}
                   />
+                )}
+                {isRobotCheck && (
+                  <Link to={isSignUp ? '/inscription' : '/connexion'} state={location.state} className="auth-restart">Ça bloque ? Tout recommencer</Link>
                 )}
               </>
             )}

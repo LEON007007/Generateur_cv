@@ -575,6 +575,17 @@ html.auth-route body {
   .auth-panel .cl-footer { background: transparent !important; }
   .auth-panel .cl-footer svg, .auth-panel .cl-footer img { filter: brightness(0) invert(1); }
 
+  /* Messages d'erreur : fond blanc plein, le rouge ne se lit pas sur le verre. */
+  .auth-panel .cl-alert { border: 0; background: #FFFFFF !important; }
+  .auth-panel .cl-alert :is(p, svg) { color: #B42318 !important; }
+
+  /* Contrôle anti-robot de Clerk */
+  .auth-panel .auth-robot-text { display: block; }
+  .auth-panel #clerk-protect-check ~ .cl-button { min-height: 46px; border-radius: 999px; color: #0B1320 !important; background: var(--m-yellow) !important; font-weight: 700; }
+  .auth-panel .cl-protectCheckReferenceBox p { color: rgba(255, 255, 255, 0.85) !important; font-size: 12px; }
+  .auth-panel .cl-spinner { border-top-color: #FFFFFF !important; border-right-color: #FFFFFF !important; }
+  .auth-restart { display: block; padding: 12px; color: #FFFFFF; font-size: 14px; font-weight: 600; text-align: center; text-decoration: underline; }
+
   .auth-panel .cl-footerPagesLink { color: rgba(255, 255, 255, 0.85) !important; }
   .auth-panel .auth-privacy { color: rgba(255, 255, 255, 0.9) !important; font-weight: 500; }
   .auth-panel .auth-privacy svg { color: #7EE2A8; }

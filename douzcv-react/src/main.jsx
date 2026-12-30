@@ -43,9 +43,23 @@ function MissingConfiguration() {
 }
 
 // Traduction française de Clerk, complétée pour les textes encore en anglais.
+const PROTECT_CHECK = { loading: 'Vérification…', retryButton: 'Réessayer', restartButton: 'Recommencer', referenceLabel: 'Référence' }
 const CLERK_LOCALIZATION = {
   ...frFR,
-  formFieldInputPlaceholder__signUpPassword: 'Créez un mot de passe'
+  formFieldInputPlaceholder__signUpPassword: 'Créez un mot de passe',
+  signIn: { ...frFR.signIn, protectCheck: PROTECT_CHECK },
+  signUp: { ...frFR.signUp, protectCheck: PROTECT_CHECK },
+  // Contrôle anti-robot de Clerk (inscriptions jugées suspectes) : dire quoi faire quand il échoue.
+  unstable__errors: {
+    ...frFR.unstable__errors,
+    protect_check_execution_failed: 'La vérification n’a pas abouti. Si un VPN est allumé, coupez-le. Vérifiez votre connexion internet, puis réessayez.',
+    protect_check_timed_out: 'La vérification a pris trop de temps. Vérifiez votre connexion internet, puis réessayez.',
+    protect_check_script_load_failed: 'La vérification ne s’est pas chargée. Vérifiez votre connexion internet, puis réessayez.',
+    protect_check_invalid_script: 'La vérification n’a pas pu démarrer. Réessayez dans quelques minutes.',
+    protect_check_invalid_sdk_url: 'La vérification n’a pas pu démarrer. Réessayez dans quelques minutes.',
+    protect_check_required: 'Une vérification est nécessaire pour continuer. Réessayez.',
+    protect_check_unsupported_environment: 'La vérification ne marche pas ici. Ouvrez douzCv dans Chrome ou Safari, puis réessayez.'
+  }
 }
 
 // Clerk navigue avec le routeur de l'application : connexion, inscription, retour Google
