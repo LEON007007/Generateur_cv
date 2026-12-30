@@ -1,5 +1,6 @@
 /**
  * Bandes de papier tirées par deux canons, puis pluie sans fin jusqu'à dry(). Tout est peint sur un seul canvas.
+ * Tourne à part de l'application (confettiWorker.js) quand le navigateur le permet : ni `window` ni `document` obligatoires ici.
  */
 const COLORS = [['#FFE14D', '#D9B100'], ['#FFD21A', '#C99B00'], ['#2A3A55', '#0B1320'], ['#22B573', '#15804F'], ['#F2F4F8', '#C5CBD6'], ['#FF8A3D', '#C75E17']]
 const FULL_TURN = 6.283
@@ -7,9 +8,10 @@ const FEW_PAPERS = 90
 const between = (min, max) => min + Math.random() * (max - min)
 
 function paper(x, y, vx, vy, isStreamer = false) {
-  const [front, back] = COLORS[Math.floor(Math.random() * COLORS.length)]
+  const color = Math.floor(Math.random() * COLORS.length)
+  const [front, back] = COLORS[color]
   return {
-    x, y, vx, vy, isStreamer, front, back,
+    x, y, vx, vy, isStreamer, color, front, back,
     width: isStreamer ? between(5, 7) : between(5, 10),
     length: isStreamer ? between(70, 140) : between(20, 50),
     angle: between(0, FULL_TURN), spin: isStreamer ? between(-0.55, 0.55) : between(-2.5, 2.5),
@@ -18,26 +20,55 @@ function paper(x, y, vx, vy, isStreamer = false) {
   }
 }
 
+// Papiers et fumées peints une seule fois, d'avance : chaque image ne fait plus que les poser, au lieu de retracer chaque bande.
+const SHARP = 2
+const STRIP = { width: 48, height: 24, length: 40, thick: 8 }
+const BENDS = 5
+const PUFF = 64
+function paintSprites() {
+  const width = STRIP.width * BENDS * 2 * SHARP
+  const top = STRIP.height * COLORS.length
+  const height = (top + PUFF) * SHARP
+  const sheet = globalThis.OffscreenCanvas ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height })
+  const c = sheet.getContext('2d')
+  c.scale(SHARP, SHARP)
+  c.lineWidth = STRIP.thick
+  COLORS.forEach((sides, row) => sides.forEach((color, side) => {
+    for (let bend = 0; bend < BENDS; bend += 1) {
+      const middle = STRIP.width * (side * BENDS + bend + 0.5)
+      const y = STRIP.height * (row + 0.5)
+      c.strokeStyle = color
+      c.beginPath()
+      c.moveTo(middle - STRIP.length / 2, y)
+      c.quadraticCurveTo(middle, y + (bend / (BENDS - 1) - 0.5) * 22, middle + STRIP.length / 2, y)
+      c.stroke()
+    }
+  }))
+  ;[['#C9CED8', 'rgba(201,206,216,.7)', 'rgba(201,206,216,0)'], ['#FFFFFF', '#FFE14D', 'rgba(255,160,40,0)']].forEach((stops, index) => {
+    const x = PUFF * (index + 0.5)
+    const y = top + PUFF / 2
+    const glow = c.createRadialGradient(x, y, 0, x, y, PUFF / 2)
+    stops.forEach((color, at) => glow.addColorStop([0, 0.45, 1][at], color))
+    c.fillStyle = glow
+    c.fillRect(PUFF * index, top, PUFF, PUFF)
+  })
+  return sheet.transferToImageBitmap ? sheet.transferToImageBitmap() : sheet
+}
+
+const nextFrame = (paint) => (globalThis.requestAnimationFrame ? requestAnimationFrame(paint) : setTimeout(() => paint(performance.now()), 16))
+
 export function createConfetti(canvas, onEmpty) {
   const c = canvas.getContext('2d')
+  const sprites = paintSprites()
   let papers = []
   let smokes = []
   let isDry = false
-  let frame = 0
+  let isStopped = false
   let width = 0
   let height = 0
+  let scale = 2
   let before = 0
   let pace = 0.016
-
-  const resize = () => {
-    const scale = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2)
-    width = window.innerWidth
-    height = window.innerHeight
-    canvas.width = width * scale
-    canvas.height = height * scale
-    c.setTransform(scale, 0, 0, scale, 0, 0)
-    c.lineJoin = 'round'
-  }
 
   const move = (dt) => {
     for (const p of papers) {
@@ -86,58 +117,59 @@ export function createConfetti(canvas, onEmpty) {
   }
 
   const draw = () => {
+    c.setTransform(scale, 0, 0, scale, 0, 0)
     c.clearRect(0, 0, width, height)
     for (const s of smokes) {
       c.globalAlpha = s.life * (s.isFlash ? 0.95 : 0.5)
-      const glow = c.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r)
-      glow.addColorStop(0, s.isFlash ? '#FFFFFF' : '#C9CED8')
-      glow.addColorStop(0.45, s.isFlash ? '#FFE14D' : 'rgba(201,206,216,.7)')
-      glow.addColorStop(1, s.isFlash ? 'rgba(255,160,40,0)' : 'rgba(201,206,216,0)')
-      c.fillStyle = glow
-      c.beginPath()
-      c.arc(s.x, s.y, s.r, 0, FULL_TURN)
-      c.fill()
+      c.drawImage(sprites, (s.isFlash ? PUFF : 0) * SHARP, STRIP.height * COLORS.length * SHARP, PUFF * SHARP, PUFF * SHARP, s.x - s.r, s.y - s.r, s.r * 2, s.r * 2)
     }
     c.globalAlpha = 1
     for (const p of papers) {
       if (p.y < -90) continue
-      c.save()
-      c.translate(p.x, p.y)
-      c.rotate(p.angle)
-      if (p.isStreamer) drawStreamer(p)
-      else {
-        const face = Math.cos(p.face)
-        c.strokeStyle = face > 0 ? p.front : p.back
-        c.lineWidth = Math.max(1.2, p.width * Math.abs(face))
-        c.beginPath()
-        c.moveTo(-p.length / 2, 0)
-        c.quadraticCurveTo(0, p.bend * Math.sin(p.face * 0.6), p.length / 2, 0)
-        c.stroke()
+      const cos = Math.cos(p.angle) * scale
+      const sin = Math.sin(p.angle) * scale
+      if (p.isStreamer) {
+        c.setTransform(cos, sin, -sin, cos, p.x * scale, p.y * scale)
+        drawStreamer(p)
+        continue
       }
-      c.restore()
+      const face = Math.cos(p.face)
+      const long = p.length / STRIP.length
+      const thick = Math.max(1.2, p.width * Math.abs(face)) / STRIP.thick
+      const bend = Math.round((p.bend * Math.sin(p.face * 0.6) / 22 + 0.5) * (BENDS - 1))
+      c.setTransform(cos * long, sin * long, -sin * thick, cos * thick, p.x * scale, p.y * scale)
+      c.drawImage(sprites, ((face > 0 ? 0 : BENDS) + bend) * STRIP.width * SHARP, p.color * STRIP.height * SHARP, STRIP.width * SHARP, STRIP.height * SHARP, -STRIP.width / 2, -STRIP.height / 2, STRIP.width, STRIP.height)
     }
   }
 
   const tick = (now) => {
+    if (isStopped) return
     const elapsed = (now - before) / 1000
     before = now
     pace += (Math.min(elapsed, 0.1) - pace) * 0.05
     move(Math.min(elapsed, 0.034))
     draw()
-    // Le guide fermé emporte le canvas avec lui.
-    if (!canvas.isConnected || (isDry && !papers.length)) onEmpty()
-    else frame = requestAnimationFrame(tick)
+    if (isDry && !papers.length) onEmpty()
+    else nextFrame(tick)
   }
 
   return {
+    /** À appeler avant start() : la première image, vide, réveille la carte graphique avant la fête. */
+    resize(newWidth, newHeight, ratio) {
+      width = newWidth
+      height = newHeight
+      scale = Math.min(Math.max(ratio || 1, 1.5), 2)
+      canvas.width = width * scale
+      canvas.height = height * scale
+      c.lineJoin = 'round'
+      c.drawImage(sprites, 0, 0, 1, 1, -9, -9, 1, 1)
+    },
     start() {
-      resize()
-      window.addEventListener('resize', resize)
       // La pluie qui prend le relais des canons : elle attend déjà au-dessus de l'écran.
       const count = Math.round(55 * Math.min(Math.max(width / 390, 1), 2))
       for (let i = 0; i < count; i += 1) papers.push(paper(between(0, width), -80 - between(0, height), 0, 110, i % 9 === 0))
       before = performance.now()
-      frame = requestAnimationFrame(tick)
+      nextFrame(tick)
     },
     /** (x, y) : la bouche du canon ; direction : 1 vers la droite, -1 vers la gauche. */
     fire(x, y, direction) {
@@ -158,10 +190,6 @@ export function createConfetti(canvas, onEmpty) {
       isDry = true
       papers = papers.filter((p) => p.y > -90)
     },
-    stop() {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('resize', resize)
-      canvas.remove()
-    }
+    stop() { isStopped = true }
   }
 }

@@ -407,14 +407,15 @@ const GuideAutoStart = () => {
   // la voix de Léon peut se télécharger dès que le compte est connu.
   React.useEffect(() => { loadGuideVoices() }, [])
 
-  // Nouveau compte : la voix et les images du guide se chargent pendant que l'application
-  // récupère les données, pour que Léon apparaisse et parle dès que la page est prête.
+  // Nouveau compte : la fête, la voix et les images du guide se chargent pendant que l'application
+  // récupère les données, pour que tout démarre dès que la page est prête.
   React.useEffect(() => {
     if (!isLoaded || !isSignedIn || !user) return
     const createdAt = user.createdAt ? new Date(user.createdAt).getTime() : 0
     if (createdAt < GUIDE_ACCOUNT_MEMORY_SINCE || Date.now() - createdAt > NEW_ACCOUNT_MS) return
     const tour = hasSeenTour(user, WELCOME_TOUR_ID) ? tourForPath(location.pathname, { applicationsLocked }) : getTour(WELCOME_TOUR_ID)
     if (!tour || hasSeenTour(user, tour.id)) return
+    if (tour.id === WELCOME_TOUR_ID && !wantsCalm() && !hasSeenTour(user, PARTY_ID)) import('./components/WelcomeParty').catch(() => {})
     prepareTour(tour)
   }, [isLoaded, isSignedIn, user, location.pathname, applicationsLocked])
 

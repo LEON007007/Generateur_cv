@@ -1,6 +1,6 @@
 import React, { useEffect, useReducer, useState } from 'react'
 import { useClerk, useUser } from '@clerk/react'
-import { BellRing, Camera, CheckCircle2, Download, ExternalLink, KeyRound, Languages, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, Share, ShieldAlert, Smartphone, Trash2, UserRound } from 'lucide-react'
+import { ExternalLink, Loader2, Share, UserRound } from 'lucide-react'
 import { askRemoval } from '../../models/confirmStore'
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
@@ -11,6 +11,7 @@ import { getGmailStatus, GOOGLE_PERMISSIONS_URL, needsGmail } from '../../contro
 import { checkGmail } from '../../controllers/matinController'
 import AppDialog from '../components/AppDialog'
 import GmailConnectDialog from '../components/GmailConnectDialog'
+import { AppIcon, BellIcon, CameraIcon, DangerIcon, DoneIcon, DoorIcon, DownloadIcon, FlagsIcon, GmailIcon, GoogleIcon, KeyIcon, LifebuoyIcon, PadlockIcon, TrashIcon, WhatsAppIcon } from '../components/RealIcons'
 import { installApp, installGesture, isIos, useInstallState } from '../../models/install'
 import { useLangue } from '../../models/langue'
 import '../styles/settings.css'
@@ -36,11 +37,11 @@ function CameroonFlag() {
   )
 }
 
-/** Une carte : une pastille de couleur, un titre, puis ce qu'on peut y faire. */
-function Card({ id, icon: Icon, tone, title, className = '', children }) {
+/** Une carte : une vraie icône, un titre, puis ce qu'on peut y faire. */
+function Card({ id, icon: Icon, title, className = '', children }) {
   return (
     <section className={`settings-card ${className}`} aria-labelledby={id}>
-      <h2 id={id}><span className={`icon-chip icon-chip--${tone}`} aria-hidden="true"><Icon size={20} /></span> {title}</h2>
+      <h2 id={id}><Icon size={38} /> {title}</h2>
       {children}
     </section>
   )
@@ -50,7 +51,7 @@ function Card({ id, icon: Icon, tone, title, className = '', children }) {
 function LanguageSection() {
   const langue = useLangue()
   return (
-    <Card id="settings-langue" icon={Languages} tone="blue" title="Langue">
+    <Card id="settings-langue" icon={FlagsIcon} title="Langue">
       <p className="settings-help">Change les menus, les boutons et les explications. Vos CV et vos lettres restent dans la langue où vous les avez écrits.</p>
       <div className="settings-langue" data-langue role="group" aria-labelledby="settings-langue" translate="no">
         <button type="button" value="fr" lang="fr" className={`relief${langue === 'fr' ? ' relief--yellow' : ''}`} aria-pressed={langue === 'fr'}>Français</button>
@@ -64,11 +65,11 @@ function LanguageSection() {
 function InstallSection() {
   const state = useInstallState()
   return (
-    <Card id="settings-install" icon={Smartphone} tone="blue" title="Installer l’application" className="settings-install">
-      {state === 'app' && <p className="settings-success"><CheckCircle2 size={18} aria-hidden="true" /> C’est fait : vous êtes dans l’application.</p>}
+    <Card id="settings-install" icon={AppIcon} title="Installer l’application" className="settings-install">
+      {state === 'app' && <p className="settings-success"><DoneIcon size={20} /> C’est fait : vous êtes dans l’application.</p>}
       {state === 'done' && (
         <>
-          <p className="settings-success"><CheckCircle2 size={18} aria-hidden="true" /> L’application est installée.</p>
+          <p className="settings-success"><DoneIcon size={20} /> L’application est installée.</p>
           <p className="settings-help">Ouvrez-la depuis votre écran d’accueil ou votre bureau.</p>
         </>
       )}
@@ -77,7 +78,7 @@ function InstallSection() {
           <p className="settings-help">{state === 'again' ? 'Vous l’avez déjà sur un autre appareil. Vous pouvez aussi l’installer ici.' : 'douzCv s’ouvre en un geste, comme vos autres applications. C’est gratuit et léger.'}</p>
           <div>
             <button type="button" className="app-btn relief relief--yellow" onClick={() => installApp()}>
-              <Download size={17} aria-hidden="true" /> Installer l’application
+              <DownloadIcon size={20} /> Installer l’application
             </button>
           </div>
         </>
@@ -106,15 +107,15 @@ function NotificationsSection({ userId }) {
   }, [])
   if (!pushSupported()) return null
   return (
-    <Card id="settings-notifications" icon={BellRing} tone="yellow" title="Cloche et notifications" className="settings-notifications">
+    <Card id="settings-notifications" icon={BellIcon} title="Cloche et notifications" className="settings-notifications">
       {pushState(userId) === 'on'
-        ? <p className="settings-success"><CheckCircle2 size={18} aria-hidden="true" /> Votre cloche est activée sur cet appareil.</p>
+        ? <p className="settings-success"><DoneIcon size={20} /> Votre cloche est activée sur cet appareil.</p>
         : (
           <>
             <p className="settings-help">Cet appareil ne vous prévient pas encore des réponses et des nouvelles offres.</p>
             <div>
               <button type="button" className="app-btn relief relief--yellow" onClick={() => window.dispatchEvent(new Event('push-ask'))}>
-                <BellRing size={17} aria-hidden="true" /> Activer ma cloche
+                <BellIcon size={20} /> Activer ma cloche
               </button>
             </div>
           </>
@@ -125,18 +126,18 @@ function NotificationsSection({ userId }) {
 
 function SupportSection() {
   return (
-    <Card id="settings-support" icon={LifeBuoy} tone="green" title="Assistance" className="settings-support">
+    <Card id="settings-support" icon={LifebuoyIcon} title="Assistance" className="settings-support">
       <p className="settings-help">Une question, un souci avec votre CV ou vos candidatures ? L’équipe douzCv vous répond.</p>
       <div className="settings-support-links">
         <a className="settings-support-link relief" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Assistance douzCv')}`}>
-          <span className="settings-support-icon settings-support-icon--mail" aria-hidden="true"><Mail size={18} /></span>
+          <span className="settings-support-icon settings-support-icon--mail" aria-hidden="true"><GmailIcon size={26} /></span>
           <span className="settings-support-text">
             <span className="settings-support-label">E-mail</span>
             <span className="settings-support-value">{SUPPORT_EMAIL}</span>
           </span>
         </a>
         <a className="settings-support-link relief" href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(SUPPORT_MESSAGE)}`} target="_blank" rel="noopener noreferrer">
-          <span className="settings-support-icon settings-support-icon--whatsapp" aria-hidden="true"><MessageCircle size={18} /></span>
+          <span className="settings-support-icon settings-support-icon--whatsapp" aria-hidden="true"><WhatsAppIcon size={24} /></span>
           <span className="settings-support-text">
             <span className="settings-support-label">WhatsApp</span>
             <span className="settings-support-value"><CameroonFlag /> {SUPPORT_WHATSAPP_LABEL}</span>
@@ -191,14 +192,14 @@ function PasswordSection({ user }) {
   }
 
   return (
-    <Card id="settings-password" icon={KeyRound} tone="grey" title="Mot de passe" className="settings-password">
+    <Card id="settings-password" icon={PadlockIcon} title="Mot de passe" className="settings-password">
       <p className="settings-help">
         {hasPassword
           ? 'Choisissez un nouveau mot de passe d’au moins 8 caractères.'
           : 'Votre compte utilise la connexion Google. Vous pouvez aussi définir un mot de passe pour vous connecter avec votre e-mail.'}
       </p>
-      {state.done && <p className="settings-success" role="status"><CheckCircle2 size={18} aria-hidden="true" /> {state.done}</p>}
-      {!isOpen && <div><button type="button" className="app-btn relief" onClick={() => setIsOpen(true)}><KeyRound size={16} aria-hidden="true" /> {hasPassword ? 'Changer le mot de passe' : 'Définir un mot de passe'}</button></div>}
+      {state.done && <p className="settings-success" role="status"><DoneIcon size={20} /> {state.done}</p>}
+      {!isOpen && <div><button type="button" className="app-btn relief" onClick={() => setIsOpen(true)}><KeyIcon size={20} /> {hasPassword ? 'Changer le mot de passe' : 'Définir un mot de passe'}</button></div>}
       {isOpen && <form className="settings-form" onSubmit={submit}>
         {hasPassword && (
           <label className="app-field">
@@ -247,7 +248,7 @@ function GmailSection({ user }) {
   const state = isLinked ? check.state : 'none'
 
   return (
-    <Card id="settings-gmail" icon={Mail} tone="red" title="Envoi d’e-mails (Gmail)" className="settings-gmail">
+    <Card id="settings-gmail" icon={GmailIcon} title="Envoi d’e-mails (Gmail)" className="settings-gmail">
       {state === 'checking' && <p className="settings-help" role="status"><Loader2 size={15} className="spin-animate" aria-hidden="true" /> Vérification auprès de Google…</p>}
       {state === 'unknown' && (
         <>
@@ -257,12 +258,12 @@ function GmailSection({ user }) {
       )}
       {state === 'ok' && (
         <>
-          <p className="settings-success"><CheckCircle2 size={18} aria-hidden="true" /> <span>Connecté : vos candidatures partent de <strong translate="no">{email}</strong>.</span></p>
+          <p className="settings-success"><DoneIcon size={20} /> <span>Connecté : vos candidatures partent de <strong translate="no">{email}</strong>.</span></p>
           <p className="settings-help">
             Pour retirer l’autorisation, rendez-vous dans les connexions de votre compte Google et supprimez douzCv.
           </p>
           <a className="app-btn relief" href={GOOGLE_PERMISSIONS_URL} target="_blank" rel="noreferrer">
-            Gérer dans mon compte Google <ExternalLink size={15} aria-hidden="true" />
+            <GoogleIcon size={18} /> Gérer dans mon compte Google <ExternalLink size={15} aria-hidden="true" />
           </a>
         </>
       )}
@@ -274,7 +275,7 @@ function GmailSection({ user }) {
             </p>
           )}
           <button type="button" className="app-btn relief relief--yellow" onClick={() => setIsConnectOpen(true)}>
-            <Mail size={16} aria-hidden="true" /> Connecter Gmail
+            <GmailIcon size={20} /> Connecter Gmail
           </button>
         </>
       )}
@@ -316,10 +317,10 @@ function AccountPhoto({ user }) {
         {user.fullName && <p className="settings-help" translate="no">{user.primaryEmailAddress?.emailAddress}</p>}
         <div className="settings-photo-actions">
           <label className={`app-btn app-btn--sm relief${busy ? ' is-busy' : ''}`}>
-            <Camera size={15} aria-hidden="true" /> {user.hasImage ? 'Changer la photo' : 'Ajouter une photo'}
+            <CameraIcon size={20} /> {user.hasImage ? 'Changer la photo' : 'Ajouter une photo'}
             <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(event) => { const [picked] = event.target.files; event.target.value = ''; if (picked) save(picked) }} />
           </label>
-          {user.hasImage && <button type="button" className="app-btn app-btn--sm relief" onClick={() => askRemoval('Retirer la photo ?', () => save(null), { text: 'Vous pourrez en ajouter une autre.', label: 'Retirer' })} disabled={busy} title="Retirer la photo" aria-label="Retirer la photo"><Trash2 size={16} aria-hidden="true" /></button>}
+          {user.hasImage && <button type="button" className="app-btn app-btn--sm relief" onClick={() => askRemoval('Retirer la photo ?', () => save(null), { text: 'Vous pourrez en ajouter une autre.', label: 'Retirer' })} disabled={busy} title="Retirer la photo" aria-label="Retirer la photo"><TrashIcon size={20} /></button>}
         </div>
         <p className="settings-photo-status" role="status">{busy ? 'Un instant…' : ''}</p>
         {error && <p className="settings-help settings-photo-error" role="alert">{error}</p>}
@@ -360,7 +361,7 @@ export default function Settings() {
       <section className="settings-card settings-account" aria-label="Mon compte">
         <AccountPhoto user={user} />
         <button type="button" className="app-btn relief settings-signout" onClick={() => stopPush().then(() => signOut({ redirectUrl: '/connexion' }))}>
-          <LogOut size={16} aria-hidden="true" /> Se déconnecter
+          <DoorIcon size={20} /> Se déconnecter
         </button>
       </section>
 
@@ -371,13 +372,13 @@ export default function Settings() {
       <PasswordSection user={user} />
       <SupportSection />
 
-      <Card id="settings-danger" icon={ShieldAlert} tone="red" title="Zone sensible" className="settings-danger">
+      <Card id="settings-danger" icon={DangerIcon} title="Zone sensible" className="settings-danger">
         <p className="settings-help">Supprime définitivement vos CV (partagés compris), lettres, candidatures, discussions, e-mails envoyés et images. Votre compte reste actif.</p>
         <p className="settings-help">Sans connexion pendant 30 jours, ces données sont effacées automatiquement. Activez les notifications : nous vous prévenons les 3 derniers jours.</p>
         {erase.message && <p className="settings-help" role="status">{erase.message}</p>}
         <div>
           <button type="button" className="app-btn app-btn--danger relief relief--red" onClick={() => setConfirmErase(true)}>
-            <Trash2 size={16} aria-hidden="true" /> Effacer toutes mes données
+            <TrashIcon size={20} /> Effacer toutes mes données
           </button>
         </div>
       </Card>
@@ -392,7 +393,7 @@ export default function Settings() {
             <>
               <button type="button" className="app-btn app-btn--ghost" data-autofocus onClick={() => setConfirmErase(false)} disabled={erase.busy}>Annuler</button>
               <button type="button" className="app-btn app-btn--danger" onClick={handleErase} disabled={erase.busy}>
-                {erase.busy ? <Loader2 size={16} className="spin-animate" /> : <Trash2 size={16} />} Tout effacer
+                {erase.busy ? <Loader2 size={16} className="spin-animate" /> : <TrashIcon size={20} />} Tout effacer
               </button>
             </>
           )}

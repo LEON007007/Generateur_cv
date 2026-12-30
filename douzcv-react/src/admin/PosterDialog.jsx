@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Copy, Download, RefreshCw } from 'lucide-react'
+import { Check, Copy, Download, Loader2, RefreshCw } from 'lucide-react'
 import AppDialog from '../views/components/AppDialog'
-import { CHANNEL, POSTER_OFFERS, POSTER_SIZE, deadlineText, drawPoster, posterMessage, todayText } from '../models/poster'
+import { CHANNEL, POSTER_HD, POSTER_OFFERS, POSTER_SIZE, deadlineText, drawPoster, posterMessage, todayText } from '../models/poster'
 import { ErrorBox, Loading, SITE_URL, useAdminData } from './shared'
 
 /** Affiche des offres du jour pour la chaîne WhatsApp : image à télécharger et message à copier. */
@@ -34,12 +34,19 @@ export default function PosterDialog({ onClose }) {
     setNext((at + 1) % choices.length)
   }
 
-  const download = () => canvas.current.toBlob((blob) => {
+  const download = () => {
+    setStatus('drawing')
+    // L'aperçu reste léger ; l'image à poster est redessinée en grand, sans rien agrandir après coup.
+    const sheet = document.createElement('canvas')
+    drawPoster(sheet, chosen, POSTER_HD)
+    sheet.toBlob(save, 'image/png')
+  }
+  const save = (blob) => {
     const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `offres-${todayText().replace(/\s+/g, '-')}.png` })
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(link.href), 10000)
     setStatus('download')
-  }, 'image/png')
+  }
   const copy = () => navigator.clipboard.writeText(message).then(() => setStatus('copy'), () => { text.current.select(); setStatus('manual') })
 
   return (
@@ -51,7 +58,7 @@ export default function PosterDialog({ onClose }) {
       footer={chosen.length > 0 && (
         <>
           <button type="button" className="app-btn app-btn--ghost" onClick={copy}>{status === 'copy' ? <Check size={16} /> : <Copy size={16} />} {status === 'copy' ? 'Message copié' : 'Copier le message'}</button>
-          <button type="button" className="app-btn app-btn--primary" onClick={download}>{status === 'download' ? <Check size={16} /> : <Download size={16} />} Télécharger l’affiche</button>
+          <button type="button" className="app-btn app-btn--primary" onClick={download} disabled={status === 'drawing'}>{status === 'drawing' ? <Loader2 size={16} className="spin-animate" /> : status === 'download' ? <Check size={16} /> : <Download size={16} />} Télécharger en ultra HD</button>
         </>
       )}
     >
@@ -65,7 +72,7 @@ export default function PosterDialog({ onClose }) {
             <ol>
               {chosen.map((offer, index) => (
                 <li key={offer.id}>
-                  <input value={offer.title} onChange={(event) => rename(index, event.target.value)} maxLength={60} aria-label={`Titre de l’offre ${index + 1}`} />
+                  <textarea value={offer.title} rows={offer.title.length > 28 ? 2 : 1} onChange={(event) => rename(index, event.target.value.replace(/\n/g, ' '))} maxLength={60} aria-label={`Titre de l’offre ${index + 1}`} />
                   <span>
                     Jusqu’au {deadlineText(offer.deadline)}, <a href={offer.url} target="_blank" rel="noopener noreferrer">{offer.company || offer.city || 'voir l’annonce'}</a>
                   </span>

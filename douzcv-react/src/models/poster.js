@@ -3,6 +3,8 @@ export const CHANNEL = 'DouzJobs 237'
 // Avant la sortie publique, le message annonce l'application sans donner son adresse.
 const LAUNCH = new Date('2027-01-10T00:00:00+01:00')
 export const POSTER_SIZE = { width: 1080, height: 1350 }
+// Image téléchargée : 3240 × 4050 pixels (ultra HD), le plus grand format qu'un iPhone sait encore dessiner.
+export const POSTER_HD = 3
 export const POSTER_OFFERS = 5
 const INK = '#0B1320'
 const YELLOW = '#FFE14D'
@@ -63,9 +65,10 @@ function drawLogo(ctx) {
   ctx.restore()
 }
 
-export function drawPoster(canvas, offers, now) {
-  Object.assign(canvas, POSTER_SIZE)
+export function drawPoster(canvas, offers, scale = 1, now) {
+  Object.assign(canvas, { width: POSTER_SIZE.width * scale, height: POSTER_SIZE.height * scale })
   const ctx = canvas.getContext('2d')
+  ctx.scale(scale, scale)
   ctx.fillStyle = '#FFFFFF'
   ctx.fillRect(0, 0, POSTER_SIZE.width, POSTER_SIZE.height)
   drawLogo(ctx)

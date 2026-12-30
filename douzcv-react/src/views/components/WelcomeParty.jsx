@@ -1,11 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { createConfetti } from '../../models/confetti'
+import { openStage } from '../../models/confettiStage'
 import { isGuideSoundMuted } from '../../models/guideSounds'
 import { useGuide } from '../../models/guideStore'
 import '../styles/welcome-party.css'
 
 // Le guide arrive quand le « ouééé » des enfants est fini.
 const GUIDE_DELAY_MS = 3600
+// Enregistrer le compte redessine toute l'application : pas pendant l'explosion.
+const SAVE_DELAY_MS = 2400
+
+// App.jsx importe ce fichier pendant l'écran de chargement : les papiers et le son sont prêts avant l'invitation.
+const SOUND = '/guide/youpi.mp4'
+const sound = new Audio(SOUND)
+fetch(SOUND) // gardé en mémoire : l'iPhone ne précharge pas un son tout seul
+  .then((response) => (response.ok ? response.blob() : Promise.reject()))
+  .then((blob) => { if (sound.paused) sound.src = URL.createObjectURL(blob) })
+  .catch(() => {})
+let stage = openStage()
 
 function Cannon({ side }) {
   return (
@@ -39,50 +50,49 @@ export default function WelcomeParty({ onFire, onGuide, onEnd }) {
   const isGuideOpen = useGuide((state) => Boolean(state.tourId))
   const layerRef = useRef(null)
   const partyRef = useRef(null)
-  const soundRef = useRef(null)
 
   useEffect(() => {
-    soundRef.current = new Audio('/guide/youpi.mp4')
-    soundRef.current.preload = 'auto'
+    stage ??= openStage()
+    stage.onEmpty = onEnd
+    stage.canvas.className = 'party-canvas'
+    stage.canvas.setAttribute('aria-hidden', 'true')
+    layerRef.current.append(stage.canvas)
     layerRef.current.focus()
     return () => {
-      soundRef.current.pause()
-      partyRef.current?.timers.forEach(window.clearTimeout)
-      partyRef.current?.confetti.stop()
+      if (!partyRef.current) return
+      sound.pause()
+      partyRef.current.timers.forEach(window.clearTimeout)
+      stage.close()
+      stage = null
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Le guide est là : les papiers passent sur son voile mais derrière Léon ; la pluie s'arrête dès qu'on continue.
   useEffect(() => {
     if (!isGuideOpen || !partyRef.current) return undefined
-    const { canvas, confetti } = partyRef.current
+    const { canvas, dry } = stage
     document.querySelector('.guide-layer')?.append(canvas)
-    window.addEventListener('click', confetti.dry)
-    window.addEventListener('keydown', confetti.dry)
+    window.addEventListener('click', dry)
+    window.addEventListener('keydown', dry)
     return () => {
-      window.removeEventListener('click', confetti.dry)
-      window.removeEventListener('keydown', confetti.dry)
+      window.removeEventListener('click', dry)
+      window.removeEventListener('keydown', dry)
+      if (!canvas.isConnected) onEnd() // le guide fermé a emporté le canvas avec lui
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isGuideOpen])
 
   const fire = () => {
     if (partyRef.current) return
-    onFire()
-    if (!isGuideSoundMuted()) soundRef.current.play().catch(() => {}) // son refusé : la fête continue en silence
-    const canvas = document.createElement('canvas')
-    canvas.className = 'party-canvas'
-    canvas.setAttribute('aria-hidden', 'true')
-    layerRef.current.append(canvas)
-    const confetti = createConfetti(canvas, onEnd)
-    confetti.start()
+    if (!isGuideSoundMuted()) sound.play().catch(() => {}) // son refusé : la fête continue en silence
+    stage.start()
     const shoot = (direction) => {
       const mouth = { x: 82, y: window.innerHeight - 118 }
-      confetti.fire(direction > 0 ? mouth.x : window.innerWidth - mouth.x, mouth.y, direction)
+      stage.fire(direction > 0 ? mouth.x : window.innerWidth - mouth.x, mouth.y, direction)
     }
     partyRef.current = {
-      canvas,
-      confetti,
-      timers: [window.setTimeout(shoot, 60, 1), window.setTimeout(shoot, 210, -1), window.setTimeout(onGuide, GUIDE_DELAY_MS)]
+      timers: [window.setTimeout(shoot, 60, 1), window.setTimeout(shoot, 210, -1), window.setTimeout(onFire, SAVE_DELAY_MS), window.setTimeout(onGuide, GUIDE_DELAY_MS)]
     }
     setPhase('firing')
   }
