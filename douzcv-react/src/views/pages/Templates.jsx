@@ -4,6 +4,7 @@ import { useCVStore } from '../../models/cvStore'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react'
 import AppDialog from '../components/AppDialog'
 import GamePromo from '../components/GamePromo'
+import WindyPaper, { AtsSeal, LetterBehind, PaperClip } from '../components/WindyPaper'
 import { useTemplateCatalog } from '../../controllers/templateSettingsController'
 import { TEMPLATE_PREVIEWS } from '../../models/templateCatalog'
 import '../styles/templates.css'
@@ -129,36 +130,47 @@ const TemplateThumbnail = ({ id, accentColor }) => {
 
 const previewOf = (id) => TEMPLATE_PREVIEWS[id] || TEMPLATE_PREVIEWS['Le Polyvalent Pro-Afrique']
 
-const TemplateCard = ({ template: { id, title, description, badge, accentColor = '#1B3041' }, isSelected, onOpen, onUse }) => (
-  <article className="template-card" style={{ '--template-accent': accentColor }}>
-    <span className="template-card-clip" aria-hidden="true" />
-    <button type="button" className="template-card-preview" onClick={onOpen}>
-      <span className="template-card-sheet">
-        <img
-          className="template-card-image"
-          src={previewOf(id)}
-          alt={title}
-          loading="lazy"
-          decoding="async"
-          onError={(event) => {
-            event.currentTarget.hidden = true
-            event.currentTarget.nextElementSibling.hidden = false
-          }}
-        />
-        <span className="template-card-fallback" hidden>
-          <TemplateThumbnail id={id} accentColor={accentColor} />
-        </span>
-      </span>
-      {isSelected && <span className="template-card-chosen"><Check size={16} strokeWidth={3} aria-hidden="true" /> Votre modèle</span>}
-    </button>
-    <h2 className="template-card-title">{title}{badge && <span className="template-card-badge">{badge}</span>}</h2>
-    <p className="template-card-description">{description}</p>
-    <div className="template-card-actions">
-      <button type="button" className="app-btn relief" onClick={onOpen}><Maximize2 size={16} strokeWidth={2.4} aria-hidden="true" /> Voir en grand</button>
-      <button type="button" className="app-btn relief relief--yellow" onClick={onUse}>{isSelected ? 'Continuer' : 'Utiliser'}</button>
-    </div>
-  </article>
-)
+/** Une chemise en carton : le CV est tenu par un trombone, son coin se soulève au vent, le sceau tombe quand la fiche arrive. */
+function TemplateCard({ template: { id, title, description, badge, accentColor = '#1B3041' }, phase, isSelected, onOpen, onUse }) {
+  const card = useRef(null)
+  const [isVisible, setIsVisible] = useState(false)
+  const [isSealed, setIsSealed] = useState(false)
+  const [hasNoImage, setHasNoImage] = useState(false)
+
+  useEffect(() => {
+    const watcher = new IntersectionObserver((entries) => {
+      const { isIntersecting, intersectionRatio } = entries.at(-1)
+      setIsVisible(isIntersecting)
+      if (!isIntersecting) setIsSealed(false)
+      else if (intersectionRatio >= 0.35) setIsSealed(true)
+    }, { threshold: [0, 0.35] })
+    watcher.observe(card.current)
+    return () => watcher.disconnect()
+  }, [])
+
+  return (
+    <article ref={card} className={`template-card${isSealed ? ' is-sealed' : ''}`} style={{ '--template-accent': accentColor }}>
+      <h2 className="template-card-tab"><span>{title}</span></h2>
+      <div className="template-card-papers">
+        <button type="button" className="template-card-preview" onClick={onOpen}>
+          <span className="template-card-under" />
+          <span className="template-card-under"><LetterBehind /></span>
+          {hasNoImage
+            ? <span className="template-card-fallback"><TemplateThumbnail id={id} accentColor={accentColor} /></span>
+            : <WindyPaper src={previewOf(id)} alt={title} isWindy={isVisible} phase={phase} onError={() => setHasNoImage(true)} />}
+          {isSelected && <span className="template-card-chosen"><Check size={16} strokeWidth={3} aria-hidden="true" /> Votre modèle</span>}
+        </button>
+        <PaperClip />
+        <AtsSeal />
+      </div>
+      <p className="template-card-description">{badge && <span className="template-card-badge">{badge}</span>} {description}</p>
+      <div className="template-card-actions">
+        <button type="button" className="app-btn relief" onClick={onOpen}><Maximize2 size={16} strokeWidth={2.4} aria-hidden="true" /> Voir en grand</button>
+        <button type="button" className="app-btn relief relief--yellow" onClick={onUse}>{isSelected ? 'Continuer' : 'Utiliser'}</button>
+      </div>
+    </article>
+  )
+}
 
 /** Les CV en plein écran, l'un à côté de l'autre : le doigt, les flèches ou le clavier passent au suivant ; un appui montre la page de près. */
 function TemplateViewer({ templates, startIndex, selectedTemplate, onUse, onClose }) {
@@ -327,10 +339,11 @@ export default function Templates() {
 
         {filteredTemplates.length > 0 ? (
           <div className="templates-grid" aria-live="polite">
-            {filteredTemplates.map((template) => (
+            {filteredTemplates.map((template, index) => (
               <TemplateCard
                 key={template.id}
                 template={template}
+                phase={(index % 3) * 1700}
                 isSelected={selectedTemplate === template.id}
                 onOpen={() => setParams({ voir: template.id })}
                 onUse={() => handleSelectTemplate(template)}
