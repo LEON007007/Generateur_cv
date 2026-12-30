@@ -1,6 +1,9 @@
-// douzCv installable : enregistre le service worker et propose d'installer l'application, sur
-// téléphone comme sur ordinateur. La carte revient à chaque visite, puis toutes les 3 minutes
-// d'utilisation, jusqu'à l'installation ; une fois installée, plus jamais. Chargé par la page d'accueil et par l'application React.
+// douzCv installable : enregistre le service worker, sait si l'application est installée (window.douzcvInstall) et la propose
+// sur la page d'accueil, à chaque visite puis toutes les 3 minutes. Dans l'application React, c'est InstallBar.jsx qui la
+// propose, sur chaque écran. Une fois installée, plus jamais.
+//
+// Comment on le sait : Chrome et ses cousins n'envoient « beforeinstallprompt » que si l'application n'est PAS installée ici.
+// L'iPhone ne dit rien : quand la personne ouvre l'application installée, c'est noté dans son compte (NotificationAsk.jsx).
 (function () {
   if (window.__douzcvPwa) return
   window.__douzcvPwa = true
@@ -13,16 +16,16 @@
 
   var EVERY_MS = 3 * 60 * 1000
   // Clés sans le préfixe « douzcv » : l'application efface au démarrage les anciennes clés douzcv*.
-  var NEXT_KEY = 'pwa-install-next' // (session) heure de la prochaine invitation
-  var DONE_KEY = 'pwa-install-done' // déjà installée ; écrite aussi par NotificationAsk.jsx quand le compte le sait
+  var DONE_KEY = 'pwa-install-done' // 'ici' : installée depuis ce navigateur ; '1' : le compte le sait (sur n'importe quel appareil)
   var ua = navigator.userAgent || ''
   var isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   // Navigateurs sans bouton d'installation : on montre le geste. Impossible dans Facebook ou Instagram.
-  var gesture = /FBAN|FBAV|Instagram/i.test(ua) ? ''
+  var gesture = /FBAN|FBAV|Instagram|musical_ly|Bytedance/i.test(ua) ? ''
     : isIos ? 'Touchez Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».'
       : /android.*firefox/i.test(ua) ? 'Ouvrez le menu ⋮ du navigateur, puis touchez « Installer ».' : ''
   var deferredPrompt = null
   var card = null
+  var nextAt = 0 // la carte fermée revient 3 minutes après
 
   function read(area, key) { try { return window[area].getItem(key) } catch (e) { return null } }
   function write(area, key, value) { try { window[area].setItem(key, value) } catch (e) {} }
@@ -35,9 +38,30 @@
     return document.hidden || document.querySelector('.has-intro, [role="dialog"], [role="alertdialog"], .push-ask') ||
       (field && (/^(INPUT|TEXTAREA|SELECT)$/.test(field.tagName) || field.isContentEditable))
   }
+  function changed() { window.dispatchEvent(new Event('douzcv-install')) }
+  // 'app' : on est dans l'application installée ; 'done' : installée ; 'ready' : le navigateur peut l'installer ; 'again' : pareil,
+  // mais le compte l'a déjà sur un autre appareil ; 'gesture' : à faire à la main ; '' : impossible ici, ou déjà installée.
+  function state() {
+    if (isStandalone()) return 'app'
+    var done = read('localStorage', DONE_KEY)
+    if (deferredPrompt) return done ? 'again' : 'ready'
+    return done ? 'done' : gesture ? 'gesture' : ''
+  }
+  // À appeler dans un appui. Renvoie une promesse : true si la personne a dit oui.
+  function install() {
+    var promptEvent = deferredPrompt
+    if (!promptEvent) return Promise.resolve(false)
+    deferredPrompt = null // ne sert qu'une fois ; Chrome en renvoie un autre après un refus
+    promptEvent.prompt()
+    return promptEvent.userChoice.then(function (choice) {
+      if (choice.outcome === 'accepted') installed('ici')
+      else changed()
+      return choice.outcome === 'accepted'
+    }, function () { changed(); return false })
+  }
   function hide() {
     if (!card) return
-    write('sessionStorage', NEXT_KEY, String(Date.now() + EVERY_MS))
+    nextAt = Date.now() + EVERY_MS
     card.classList.remove('is-visible')
     var old = card
     card = null
@@ -64,7 +88,6 @@
       '.douzcv-install-actions{display:flex;gap:10px;margin-top:16px}',
       '.douzcv-install button{font-family:inherit;cursor:pointer}',
       '.douzcv-install-btn{flex:1;min-height:50px;padding:0 18px;border-radius:999px;border:0;background:#FFE14D;color:#0B1320;font-size:16px;font-weight:800}',
-      '.douzcv-install-done{min-height:50px;padding:0 14px;border:0;background:none;color:#0B1320;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}',
       '.douzcv-install-close{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#0B1320;font-size:24px;line-height:1}',
       '.douzcv-install button:focus-visible{outline:3px solid #0B1320;outline-offset:2px}',
       '@media (prefers-reduced-motion:reduce){.douzcv-install{transition:none}}'
@@ -72,16 +95,17 @@
     document.head.appendChild(style)
   }
 
-  function installed() {
+  function installed(where) {
     deferredPrompt = null
-    write('localStorage', DONE_KEY, '1')
+    if (read('localStorage', DONE_KEY) !== '1') write('localStorage', DONE_KEY, where)
     hide()
+    changed()
   }
 
   function show() {
-    if (read('localStorage', DONE_KEY)) return hide()
-    if (card || isBusy() || (!deferredPrompt && !gesture)) return
-    if (Number(read('sessionStorage', NEXT_KEY)) > Date.now()) return
+    var now = state()
+    if (now !== 'ready' && now !== 'gesture') return hide()
+    if (card || isBusy() || nextAt > Date.now()) return
     injectStyles()
     card = document.createElement('section')
     card.className = 'douzcv-install'
@@ -94,24 +118,11 @@
       '<button type="button" class="douzcv-install-close" aria-label="Plus tard">×</button>'
     card.querySelector('.douzcv-install-close').addEventListener('click', hide)
     var button = card.querySelector('.douzcv-install-btn')
-    if (deferredPrompt) {
-      button.addEventListener('click', function () {
-        var promptEvent = deferredPrompt
-        if (!promptEvent) return hide()
-        deferredPrompt = null
-        promptEvent.prompt()
-        promptEvent.userChoice.then(function (choice) { if (choice.outcome === 'accepted') installed(); else hide() }, hide)
-      })
-    } else {
+    if (deferredPrompt) button.addEventListener('click', function () { install().then(hide) })
+    else {
       card.querySelector('.douzcv-install-sub').textContent = gesture
       button.textContent = 'J’ai compris'
       button.addEventListener('click', hide)
-      var done = document.createElement('button')
-      done.type = 'button'
-      done.className = 'douzcv-install-done'
-      done.textContent = 'Déjà installée'
-      done.addEventListener('click', installed)
-      card.querySelector('.douzcv-install-actions').appendChild(done)
     }
     document.body.appendChild(card)
     requestAnimationFrame(function () { requestAnimationFrame(function () { card && card.classList.add('is-visible') }) })
@@ -120,8 +131,12 @@
   window.addEventListener('beforeinstallprompt', function (event) {
     event.preventDefault()
     deferredPrompt = event
+    // Le navigateur dit qu'elle n'est pas (ou plus) là : installation ratée, ou application supprimée.
+    if (read('localStorage', DONE_KEY) === 'ici') write('localStorage', DONE_KEY, '')
+    changed()
   })
-  window.addEventListener('appinstalled', installed)
-  if (isStandalone()) installed()
-  else setInterval(show, 4000)
+  window.addEventListener('appinstalled', function () { installed('ici') })
+  window.douzcvInstall = { state: state, install: install, gesture: gesture, isIos: isIos, inAccount: function () { installed('1') } }
+  if (isStandalone()) installed('ici')
+  else if (!document.getElementById('root')) setInterval(show, 4000)
 })()

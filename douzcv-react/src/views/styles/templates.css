@@ -107,7 +107,7 @@ body:has(.templates-page) { background: #fff; }
 .template-viewer-track { --page: min(88cqw, calc((100cqh - 54px) * .7067)); position: relative; display: flex; height: 100%; align-items: center; gap: clamp(12px, 3vw, 44px); padding: 14px calc((100% - var(--page)) / 2) 40px; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .template-viewer-track::-webkit-scrollbar { display: none; }
 .template-viewer-page { position: relative; flex: none; width: var(--page); padding: 0; scroll-snap-align: center; scroll-snap-stop: always; cursor: zoom-in; }
-.template-viewer-page img { display: block; width: 100%; aspect-ratio: 1000 / 1415; border-radius: 4px; background: #fff; box-shadow: 0 2px 4px rgba(11, 19, 32, .08), 0 26px 50px -22px rgba(11, 19, 32, .45); }
+.template-viewer-page img { /* une petite pile de feuilles posée sur la table */ display: block; width: 100%; aspect-ratio: 1000 / 1415; border-radius: 4px; background: #fff; box-shadow: inset 0 1px 0 #fff, 1px 1px 0 #fff, 2px 2px 0 #C6CBD3, 3px 3px 0 #fff, 4px 4px 0 #B9BFC9, 6px 10px 14px -4px rgba(11, 19, 32, .22), 14px 34px 48px -18px rgba(11, 19, 32, .5); }
 .template-viewer-page:focus-visible { outline: 3px solid var(--m-yellow); outline-offset: 4px; }
 .template-viewer-count { position: absolute; bottom: 8px; left: 50%; padding: 3px 12px; border-radius: 999px; color: var(--m-ink); background: rgba(255, 255, 255, .92); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; translate: -50% 0; pointer-events: none; }
 /* De près : la page à sa vraie taille, on la parcourt du doigt. */

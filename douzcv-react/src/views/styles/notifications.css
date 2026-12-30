@@ -86,15 +86,13 @@
 
 .notif-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 10px 16px; border-bottom: 1px solid #E4E1D6; }
 .notif-head strong { font-family: var(--m-display, 'Anton', Impact, sans-serif); font-size: 20px; font-weight: 400; letter-spacing: .2px; }
-.notif-clear { display: inline-flex; min-height: 32px; align-items: center; gap: 6px; margin-left: auto; padding: 0 10px; border: 0; border-radius: 99px; background: none; color: #8A1C12; font: 700 13px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+/* « Tout vider » est tout en bas, loin de la croix : on ne touche pas l'un pour l'autre. */
+.notif-clear { display: flex; flex: none; min-height: 48px; align-items: center; justify-content: center; gap: 8px; border: 0; border-top: 1px solid #E4E1D6; border-radius: 0 0 15px 15px; background: #FFF; color: #8A1C12; font: 700 14.5px/1 Inter, system-ui, sans-serif; cursor: pointer; }
 .notif-clear:hover { background: #FDE4E1; }
-.notif-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid #E4E1D6; background: #FFF; }
-.notif-confirm p { flex: 1 1 100%; margin: 0; font-size: 14px; font-weight: 700; }
-.notif-confirm button { flex: 1; }
 .notif-failed { margin: 0; padding: 10px 16px; background: #FDE4E1; color: #8A1C12; font-size: 14px; font-weight: 600; }
 .notif-empty { margin: 0; padding: 34px 20px; color: #3B4757; font-size: 14.5px; text-align: center; }
-.notif-close { display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
-.notif-close:hover { background: #F1EEE3; }
+.notif-close { display: grid; width: 42px; height: 42px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #F1EEE3; color: inherit; cursor: pointer; }
+.notif-close:hover { background: #E4E0D2; }
 
 .notif-list { flex: 1; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .notif-list li { position: relative; display: grid; gap: 4px; padding: 14px 16px 14px 20px; border-bottom: 1px solid #EEEBE1; }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Check, Eraser } from 'lucide-react'
+import { askRemoval } from '../../models/confirmStore'
 
 const CANVAS_WIDTH = 560
 const CANVAS_HEIGHT = 180
@@ -136,7 +137,7 @@ export default function SignaturePad({ value = '', onChange }) {
         {hasDrawing ? (
           <>
             <span className="signature-pad-status"><Check size={14} aria-hidden="true" /> Ajoutée à la lettre</span>
-            <button type="button" className="signature-pad-clear" onClick={clearSignature}>
+            <button type="button" className="signature-pad-clear" onClick={() => askRemoval('Effacer votre signature ?', clearSignature, { label: 'Effacer' })}>
               <Eraser size={14} aria-hidden="true" /> Effacer
             </button>
           </>

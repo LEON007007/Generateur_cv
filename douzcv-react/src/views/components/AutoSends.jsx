@@ -1,5 +1,6 @@
 import React from 'react'
 import { ArrowUpRight, ChevronDown, X } from 'lucide-react'
+import { askRemoval } from '../../models/confirmStore'
 import { SEND_STATUS } from '../../models/morningReport'
 
 const when = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -30,7 +31,7 @@ export default function AutoSends({ sends, onRemove }) {
           {send.body && <p className="morning-text" translate="no">{send.body}</p>}
           <div className="morning-send-actions">
             <a className="app-btn app-btn--ghost app-btn--sm" href={send.url} target="_blank" rel="noopener noreferrer">Voir l’annonce <ArrowUpRight size={15} aria-hidden="true" /></a>
-            {send.status === 'queued' && <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={() => onRemove(send.id)}><X size={15} aria-hidden="true" /> Ne pas postuler</button>}
+            {send.status === 'queued' && <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={() => askRemoval('Ne pas postuler à cette offre ?', () => onRemove(send.id), { text: 'Le message préparé est supprimé et rien ne part.', label: 'Ne pas postuler' })}><X size={15} aria-hidden="true" /> Ne pas postuler</button>}
           </div>
         </details>
       ))}

@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes, useParams } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import { ArrowLeft, EyeOff, Files, Loader2, MessageCircle, UserRound, Users } from 'lucide-react'
 import { listMySharedCvs, unshareCv } from '../../controllers/recruitController'
+import { askRemoval } from '../../models/confirmStore'
 import { useChats } from '../../models/chatStore'
 import { ago } from '../../models/recruit'
 import BrandLogo from '../components/BrandLogo'
@@ -111,7 +112,7 @@ function MyProfile() {
           actions={(
             <>
               <Link to="/mes-cv?partie=recrutement" className="app-btn"><Files size={17} aria-hidden="true" /> Mes CV</Link>
-              <button type="button" className="app-btn" onClick={() => remove(row)}><EyeOff size={17} aria-hidden="true" /> Retirer</button>
+              <button type="button" className="app-btn" onClick={() => askRemoval('Retirer ce CV de Recrutement ?', () => remove(row), { text: 'Les autres membres ne verront plus ce CV. Il reste dans « Mes CV ».', label: 'Retirer' })}><EyeOff size={17} aria-hidden="true" /> Retirer</button>
             </>
           )}
         />

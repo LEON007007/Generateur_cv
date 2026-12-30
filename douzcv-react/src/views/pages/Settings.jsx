@@ -1,6 +1,7 @@
 import React, { useEffect, useReducer, useState } from 'react'
 import { useClerk, useUser } from '@clerk/react'
-import { BellRing, Camera, CheckCircle2, ExternalLink, KeyRound, Languages, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, ShieldAlert, Trash2, UserRound } from 'lucide-react'
+import { BellRing, Camera, CheckCircle2, Download, ExternalLink, KeyRound, Languages, LifeBuoy, Loader2, LogOut, Mail, MessageCircle, Share, ShieldAlert, Smartphone, Trash2, UserRound } from 'lucide-react'
+import { askRemoval } from '../../models/confirmStore'
 import { useCVStore } from '../../models/cvStore'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { deleteAllMyData } from '../../controllers/accountDataController'
@@ -10,8 +11,10 @@ import { getGmailStatus, GOOGLE_PERMISSIONS_URL, needsGmail } from '../../contro
 import { checkGmail } from '../../controllers/matinController'
 import AppDialog from '../components/AppDialog'
 import GmailConnectDialog from '../components/GmailConnectDialog'
+import { installApp, installGesture, isIos, useInstallState } from '../../models/install'
 import { useLangue } from '../../models/langue'
 import '../styles/settings.css'
+import '../styles/install.css'
 
 const MIN_PASSWORD = 8
 
@@ -53,6 +56,43 @@ function LanguageSection() {
         <button type="button" value="fr" lang="fr" className={`relief${langue === 'fr' ? ' relief--yellow' : ''}`} aria-pressed={langue === 'fr'}>Français</button>
         <button type="button" value="en" lang="en" className={`relief${langue === 'en' ? ' relief--yellow' : ''}`} aria-pressed={langue === 'en'}>English</button>
       </div>
+    </Card>
+  )
+}
+
+/** Toujours là, mais jamais obligatoire. Une fois l'application installée, on le dit et on ne demande plus rien. */
+function InstallSection() {
+  const state = useInstallState()
+  return (
+    <Card id="settings-install" icon={Smartphone} tone="blue" title="Installer l’application" className="settings-install">
+      {state === 'app' && <p className="settings-success"><CheckCircle2 size={18} aria-hidden="true" /> C’est fait : vous êtes dans l’application.</p>}
+      {state === 'done' && (
+        <>
+          <p className="settings-success"><CheckCircle2 size={18} aria-hidden="true" /> L’application est installée.</p>
+          <p className="settings-help">Ouvrez-la depuis votre écran d’accueil ou votre bureau.</p>
+        </>
+      )}
+      {(state === 'ready' || state === 'again') && (
+        <>
+          <p className="settings-help">{state === 'again' ? 'Vous l’avez déjà sur un autre appareil. Vous pouvez aussi l’installer ici.' : 'douzCv s’ouvre en un geste, comme vos autres applications. C’est gratuit et léger.'}</p>
+          <div>
+            <button type="button" className="app-btn relief relief--yellow" onClick={() => installApp()}>
+              <Download size={17} aria-hidden="true" /> Installer l’application
+            </button>
+          </div>
+        </>
+      )}
+      {state === 'gesture' && (isIos() ? (
+        <>
+          <ol className="settings-install-steps">
+            <li><span>Touchez <Share size={17} role="img" aria-label="Partager" /> Partager (parfois rangé dans « ••• »).</span></li>
+            <li><span>Choisissez « Sur l’écran d’accueil », puis « Ajouter ».</span></li>
+            <li><span>Ouvrez douzCv depuis sa nouvelle icône et connectez-vous.</span></li>
+          </ol>
+          <p className="settings-help">Sur iPhone, la cloche ne marche que dans l’application installée.</p>
+        </>
+      ) : <p className="settings-help">{installGesture()}</p>)}
+      {state === '' && <p className="settings-help">Déjà installée ? Ouvrez-la depuis votre écran d’accueil. Sinon, ouvrez douzCv dans Chrome, touchez le menu ⋮, puis « Installer l’application ».</p>}
     </Card>
   )
 }
@@ -279,7 +319,7 @@ function AccountPhoto({ user }) {
             <Camera size={15} aria-hidden="true" /> {user.hasImage ? 'Changer la photo' : 'Ajouter une photo'}
             <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(event) => { const [picked] = event.target.files; event.target.value = ''; if (picked) save(picked) }} />
           </label>
-          {user.hasImage && <button type="button" className="app-btn app-btn--sm relief" onClick={() => save(null)} disabled={busy} title="Retirer la photo" aria-label="Retirer la photo"><Trash2 size={16} aria-hidden="true" /></button>}
+          {user.hasImage && <button type="button" className="app-btn app-btn--sm relief" onClick={() => askRemoval('Retirer la photo ?', () => save(null), { text: 'Vous pourrez en ajouter une autre.', label: 'Retirer' })} disabled={busy} title="Retirer la photo" aria-label="Retirer la photo"><Trash2 size={16} aria-hidden="true" /></button>}
         </div>
         <p className="settings-photo-status" role="status">{busy ? 'Un instant…' : ''}</p>
         {error && <p className="settings-help settings-photo-error" role="alert">{error}</p>}
@@ -324,6 +364,7 @@ export default function Settings() {
         </button>
       </section>
 
+      <InstallSection />
       <NotificationsSection userId={user.id} />
       <GmailSection user={user} />
       <LanguageSection />

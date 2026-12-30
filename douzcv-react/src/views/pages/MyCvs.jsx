@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import { BadgeCheck, ChevronRight, Copy, Eye, EyeOff, FilePlus2, Files, FileText, Loader2, Lock, Mail, PencilLine, Phone, RefreshCw, Send, Trash2, Type, UserRound, Users } from 'lucide-react'
+import { askRemoval } from '../../models/confirmStore'
 import { useCVStore } from '../../models/cvStore'
 import {
   clearApplicationCvInCloud, deleteSavedCv, duplicateSavedCv, listSavedCvs, renameSavedCv, setApplicationCvInCloud
@@ -279,7 +280,7 @@ export default function MyCvs() {
                 busy={busyId === row.source_cv_id}
                 onEdit={handleEdit}
                 onUpdateShared={handleUpdateShared}
-                onUnshare={handleUnshare}
+                onUnshare={(row) => askRemoval('Retirer ce CV de Recrutement ?', () => handleUnshare(row), { text: 'Les autres membres ne verront plus ce CV. Il reste dans « Mes CV ».', label: 'Retirer' })}
               />
             ))}
           </div>

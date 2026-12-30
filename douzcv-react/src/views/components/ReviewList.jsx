@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Loader2, Mail, PenLine, Send, ShieldAlert, X } from 'lucide-react'
+import { askRemoval } from '../../models/confirmStore'
 import { useAutoSends } from '../../models/autoSendStore'
 import { useCVStore } from '../../models/cvStore'
 import { needsGmail } from '../../controllers/gmailController'
@@ -62,7 +63,7 @@ function ReviewCard({ send, onSend, onIgnore }) {
             {busy === 'send' ? <Loader2 size={16} className="spin-animate" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />} {busy === 'send' ? 'Envoi…' : isTest ? 'Envoyer l’essai' : 'Envoyer'}
           </button>
           <button type="button" className="app-btn app-btn--ghost relief" onClick={() => setIsEditing(!isEditing)} disabled={Boolean(busy)}><PenLine size={16} aria-hidden="true" /> {isEditing ? 'Fermer' : 'Modifier'}</button>
-          <button type="button" className="app-btn app-btn--ghost relief" onClick={() => run('ignore', () => onIgnore(send))} disabled={Boolean(busy)}><X size={16} aria-hidden="true" /> Ignorer</button>
+          <button type="button" className="app-btn app-btn--ghost relief" onClick={() => askRemoval('Ignorer cette offre ?', () => run('ignore', () => onIgnore(send)), { text: 'Le message préparé est supprimé et rien ne part.', label: 'Ignorer' })} disabled={Boolean(busy)}><X size={16} aria-hidden="true" /> Ignorer</button>
         </div>
       </div>
     </li>

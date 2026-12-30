@@ -84,9 +84,12 @@ if (typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion
   }, { passive: true })
 }
 
-// Tous les boutons 3D font un petit « toc » (muet si le son du guide est coupé).
-const RELIEF = '.relief, .mobile-tabbar-link, .category-list-button, .template-card-preview, .cv-checklist-head, .cv-checklist-next'
-document.addEventListener('click', (event) => { if (event.target.closest?.(RELIEF)) guideSounds.press() }, true)
+// Tous les boutons font le même petit « tac » (muet si le son du guide est coupé). Le micro a ses deux sons à lui.
+const TOUCHES = 'button, summary, .relief, .app-btn, .mobile-tabbar-link'
+document.addEventListener('click', (event) => {
+  const touche = event.target.closest?.(TOUCHES)
+  if (touche && !touche.matches('.tell-mic')) guideSounds.press()
+}, true)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

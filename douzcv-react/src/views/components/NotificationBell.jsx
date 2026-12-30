@@ -7,6 +7,7 @@ import { buildInbox, isRemoved, removeAll, removeOne, reportMessages, sendMessag
 import { readReport } from '../../models/morningReport'
 import { useAutoSends } from '../../models/autoSendStore'
 import { useChats, usePolling } from '../../models/chatStore'
+import { askRemoval } from '../../models/confirmStore'
 import { ago } from '../../models/recruit'
 import { BrandStamp } from './BrandLogo'
 import { refreshAutomation } from '../../controllers/autoCvController'
@@ -39,7 +40,6 @@ function AccountBell({ user }) {
   const [shownSeenAt, setShownSeenAt] = useState(null)
   const wrapRef = useRef(null)
   const closeRef = useRef(null) // `close` du dernier affichage, pour les écouteurs de la page
-  const [confirming, setConfirming] = useState(false) // « Tout vider » demande confirmation
   const [failed, setFailed] = useState(false)
   // Ce qui est enregistré dans le compte, avec les changements faits ici, affichés sans attendre la réponse.
   const [changes, setChanges] = useState({})
@@ -99,6 +99,7 @@ function AccountBell({ user }) {
   useEffect(() => {
     if (!open) return undefined
     const close = (event) => {
+      if (document.querySelector('.app-dialog')) return // la fenêtre « Supprimer ? » est par-dessus
       if (event.type === 'keydown' ? event.key === 'Escape' : !wrapRef.current?.contains(event.target)) closeRef.current()
     }
     document.addEventListener('keydown', close)
@@ -109,7 +110,6 @@ function AccountBell({ user }) {
   const show = () => {
     setShownSeenAt(seenAt)
     setOpen(true)
-    setConfirming(false)
     setFailed(false)
     if (buildInbox({ rows, createdAt: user.createdAt, seenAt, removed }).some((message) => message.unread)) {
       save({ notificationsVuesLe: new Date().toISOString() })
@@ -145,7 +145,6 @@ function AccountBell({ user }) {
   }, [unread])
 
   const remove = (next) => {
-    setConfirming(false)
     setFailed(false)
     save({ notificationsRetirees: next }).catch((error) => {
       console.warn('[notifications] Suppression impossible :', error?.message)
@@ -160,7 +159,7 @@ function AccountBell({ user }) {
   }
   useEffect(() => { closeRef.current = close })
   const removeButton = (notice) => (
-    <button type="button" className="notif-remove" onClick={() => remove(removeOne(removed, notice))} aria-label="Supprimer cette notification" title="Supprimer"><Trash2 size={16} aria-hidden="true" /></button>
+    <button type="button" className="notif-remove" onClick={() => askRemoval('Supprimer cette notification ?', () => remove(removeOne(removed, notice)), { text: 'Elle quitte seulement la cloche. Vos candidatures et vos messages restent dans leurs pages.' })} aria-label="Supprimer cette notification" title="Supprimer"><Trash2 size={16} aria-hidden="true" /></button>
   )
 
   return (
@@ -182,16 +181,8 @@ function AccountBell({ user }) {
         <div className="notif-panel" role="dialog" aria-label="Notifications">
           <div className="notif-head">
             <strong>Notifications</strong>
-            {shown.length > 0 && !confirming && <button type="button" className="notif-clear" onClick={() => setConfirming(true)}><Trash2 size={15} aria-hidden="true" /> Tout vider</button>}
-            <button type="button" className="notif-close" onClick={close} aria-label="Fermer les notifications"><X size={18} /></button>
+            <button type="button" className="notif-close" onClick={close} aria-label="Fermer les notifications"><X size={20} aria-hidden="true" /></button>
           </div>
-          {confirming && (
-            <div className="notif-confirm" role="group" aria-label="Vider toutes les notifications ?">
-              <p>Vider toutes les notifications ?</p>
-              <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={() => setConfirming(false)}>Annuler</button>
-              <button type="button" className="app-btn app-btn--danger app-btn--sm" autoFocus onClick={() => remove(removeAll(removed, shown))}>Vider</button>
-            </div>
-          )}
           {failed && <p className="notif-failed" role="alert">La suppression n’a pas marché. Vérifiez votre connexion et réessayez.</p>}
           {!shown.length && <p className="notif-empty">Aucune notification. Les prochaines arriveront ici.</p>}
           <ul className="notif-list">
@@ -230,6 +221,11 @@ function AccountBell({ user }) {
             ))}
           </ul>
           <p className="notif-foot">Messages envoyés pour vous, candidatures à valider, messages reçus dans Recrutement, messages de l’admin douzCv et rapports du matin.</p>
+          {shown.length > 0 && (
+            <button type="button" className="notif-clear" onClick={() => askRemoval('Vider toutes les notifications ?', () => remove(removeAll(removed, shown)), { text: 'Elles quittent seulement la cloche. Vos candidatures et vos messages restent dans leurs pages.', label: 'Tout vider' })}>
+              <Trash2 size={16} aria-hidden="true" /> Tout vider
+            </button>
+          )}
         </div>
       )}
     </div>

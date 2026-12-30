@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useUser } from '@clerk/react'
-import { ArrowLeft, ArrowRight, BellRing, Check, Compass, Loader2, Volume2, VolumeX, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BellRing, Check, Compass, Download, Loader2, Volume2, VolumeX, X } from 'lucide-react'
 import { canEnablePush, enablePush, pushState } from '../../controllers/pushController'
 import { useGuide } from '../../models/guideStore'
+import { installApp, installState } from '../../models/install'
 import { getTour, POSES, WELCOME_TOUR_ID } from '../../models/guideTours'
 import { guideSounds, hasGuideVoice, isGuideSoundMuted, loadGuideVoices, onGuideSoundChange, playGuideVoice, preloadGuideVoice, setGuideSoundMuted, stopGuideVoice } from '../../models/guideSounds'
 import '../styles/guide.css'
@@ -27,6 +28,7 @@ const PUSH_STEP = {
   denied: { pose: 'reflechit', title: 'Ton appareil dit non', text: 'Les notifications de douzCv sont bloquées. Ouvre les réglages de ton appareil ou de ton navigateur, puis Notifications, puis douzCv, et autorise. Reviens ensuite toucher « Réessayer ».' },
   error: { pose: 'reflechit', title: 'Ça n’a pas marché', text: 'Vérifie ta connexion internet, puis touche « Réessayer ».' }
 }
+const INSTALLED = { pose: 'bravo', title: 'C’est installé !', text: 'Tu trouveras douzCv avec tes autres applications. On reprend la visite.' }
 const MAX_REFUSALS = 2 // l'appareil bloque vraiment les notifications : au-delà, la visite peut continuer sans, sinon la personne serait enfermée
 const PUSH_SLOW_MS = 9000 // certains navigateurs posent la question dans un coin, sans rien afficher au milieu
 const PAGE_MAX_MS = 5000 // temps laissé à une page pour s'afficher avant de poser la note
@@ -145,7 +147,7 @@ function useGuideSound() {
 // Durée d'écriture du texte quand Léon n'a pas de voix enregistrée.
 const DEFAULT_TYPING_MS = 850
 
-function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, voiceDelay = 0, push, isLocked, onPush, onPrev, onNext, onGoTo, onClose, onFinish, onCta, onWelcome }) {
+function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, voiceDelay = 0, push, isLocked, onPush, installed, onInstall, onPrev, onNext, onGoTo, onClose, onFinish, onCta, onWelcome }) {
   const pose = POSES[step.pose] || POSES.neutre
   // Espaces insécables : ni guillemet ni ponctuation seuls en début ou fin de ligne.
   const text = (window.langue?.t(step.text) ?? step.text).replace(/« | (?=[»:;!?])/g, (match) => match.replace(' ', '\u00a0'))
@@ -232,7 +234,7 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
         </div>
         <p className="guide-kicker">{pad2(index + 1)} / {pad2(total)} · {tour.label}</p>
         <h2 className="guide-title" id={pending ? undefined : 'guide-title'}>{step.title}</h2>
-        <p className="guide-text" onClick={finishTyping} aria-live={step.push ? 'polite' : undefined}>
+        <p className="guide-text" onClick={finishTyping} aria-live={step.push || step.install ? 'polite' : undefined}>
           <span className="sr-only">{text}</span>
           <span aria-hidden="true">
             {text.slice(0, typed)}
@@ -256,10 +258,15 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
         <div className="guide-actions">
           {step.push && push !== 'granted'
             ? !isLocked && push !== 'busy' && <button type="button" className="guide-btn guide-btn--ghost" onClick={onNext}>Continuer sans</button>
+            : step.install && !installed ? <button type="button" className="guide-btn guide-btn--ghost" onClick={onNext} tabIndex={pending ? -1 : 0}>Plus tard</button>
             : index > 0 && <button type="button" className="guide-btn guide-btn--ghost" onClick={onPrev} tabIndex={pending ? -1 : 0}><ArrowLeft size={15} aria-hidden="true" /> Précédent</button>}
           {step.push && push !== 'granted' ? (
             <button ref={primaryRef} type="button" className="guide-btn guide-btn--primary" onClick={onPush} disabled={push === 'busy' || push === 'slow'} tabIndex={pending ? -1 : 0}>
               {push === 'busy' || push === 'slow' ? <><Loader2 size={15} className="spin-animate" aria-hidden="true" /> J’attends…</> : <><BellRing size={15} aria-hidden="true" /> {push ? 'Réessayer' : 'Activer'}</>}
+            </button>
+          ) : step.install && !installed ? (
+            <button ref={primaryRef} type="button" className="guide-btn guide-btn--primary" onClick={onInstall} tabIndex={pending ? -1 : 0}>
+              <Download size={15} aria-hidden="true" /> Installer
             </button>
           ) : step.cta ? (
             <button ref={primaryRef} type="button" className="guide-btn guide-btn--primary" onClick={() => onCta(step.cta)} tabIndex={pending ? -1 : 0}>
@@ -292,6 +299,7 @@ function GuideTour({ tour, steps, userId, onClose, onStart }) {
   const [home] = useState(location.pathname + location.search + location.hash) // page où le guide a commencé : on y revient
   const [push, setPush] = useState('') // '' | 'busy' | 'slow' | 'granted' | 'default' | 'denied' | 'error' (voir PUSH_STEP)
   const [refusals, setRefusals] = useState(0)
+  const [installed, setInstalled] = useState(false)
   const pageTimer = useRef(0)
   const [active, setActive] = useState({ index: 0, pos: null })
   const [pending, setPending] = useState(null) // { index, pos, spot }
@@ -334,7 +342,7 @@ function GuideTour({ tour, steps, userId, onClose, onStart }) {
   const layoutStep = useCallback((index, card) => {
     const target = findTarget(steps[index].target)
     // Bouton à toucher : en haut, pour que la note tienne dessous sans le cacher.
-    target?.scrollIntoView({ block: steps[index].push ? 'start' : 'center', inline: 'nearest', behavior: 'instant' })
+    target?.scrollIntoView({ block: steps[index].push || steps[index].install ? 'start' : 'center', inline: 'nearest', behavior: 'instant' })
     const rect = spotRect(target)
     const size = { width: card.offsetWidth, height: card.offsetHeight }
     return { spot: rect, pos: placeCard(size, rect, index) }
@@ -438,12 +446,19 @@ function GuideTour({ tour, steps, userId, onClose, onStart }) {
       answerPush('error')
     }
   }
-  // Activé : on laisse lire « C'est activé ! », puis la visite reprend toute seule.
+  // Installée ou non, la visite continue.
+  const install = async () => {
+    if (!await installApp()) { goTo(active.index + 1); return }
+    guideSounds.success()
+    setInstalled(true)
+    setActive((current) => ({ ...current, pos: null, entering: false }))
+  }
+  // Activé, ou installé : on laisse lire la bonne nouvelle, puis la visite reprend toute seule.
   useEffect(() => {
-    if (push !== 'granted' || !steps[active.index].push) return undefined
+    if (!(steps[active.index].push ? push === 'granted' : steps[active.index].install && installed)) return undefined
     const timer = window.setTimeout(goTo, 3200, active.index + 1)
     return () => window.clearTimeout(timer)
-  }, [push, active.index, steps, goTo])
+  }, [push, installed, active.index, steps, goTo])
 
   // Redimensionnement : la note et la mise en lumière se replacent.
   useEffect(() => {
@@ -471,10 +486,10 @@ function GuideTour({ tour, steps, userId, onClose, onStart }) {
   const dismiss = () => { guideSounds.close(); onClose() }
   const handleCta = (cta) => { finish(); navigate(cta.to) }
   const step = steps[active.index]
-  // Deux étapes où l'élément éclairé se touche, comme le bouton de la note.
-  const touchSpot = step.next ? () => goTo(active.index + 1) : step.push && !['busy', 'slow', 'granted'].includes(push) ? activatePush : undefined
+  // Étapes où l'élément éclairé se touche, comme le bouton de la note.
+  const touchSpot = step.next ? () => goTo(active.index + 1) : step.push && !['busy', 'slow', 'granted'].includes(push) ? activatePush : step.install && !installed ? install : undefined
   const common = {
-    total: steps.length, push, onPush: activatePush, tour, onClose: dismiss, onFinish: finish, onGoTo: goTo, onCta: handleCta,
+    total: steps.length, push, onPush: activatePush, installed, onInstall: install, tour, onClose: dismiss, onFinish: finish, onGoTo: goTo, onCta: handleCta,
     onWelcome: () => { finish(); onStart(WELCOME_TOUR_ID) }
   }
 
@@ -497,7 +512,7 @@ function GuideTour({ tour, steps, userId, onClose, onStart }) {
       <GuideCard
         key={`card-${active.index}`}
         cardRef={activeRef}
-        step={step.push && PUSH_STEP[push] ? { ...step, ...PUSH_STEP[push] } : step}
+        step={step.push && PUSH_STEP[push] ? { ...step, ...PUSH_STEP[push] } : step.install && installed ? { ...step, ...INSTALLED } : step}
         index={active.index}
         pos={active.pos}
         isLocked={isLocked}
@@ -533,7 +548,7 @@ export default function Guide() {
   const userId = useUser().user?.id
   const tour = getTour(tourId)
   // Étapes figées à l'ouverture du guide.
-  const steps = useMemo(() => (tour ? tour.steps({ bell: canEnablePush(userId) ? 'todo' : pushState(userId) === 'on' ? 'on' : '' }) : []), [tour, run]) // eslint-disable-line react-hooks/exhaustive-deps
+  const steps = useMemo(() => (tour ? tour.steps({ bell: canEnablePush(userId) ? 'todo' : pushState(userId) === 'on' ? 'on' : '', install: installState() }) : []), [tour, run]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!tour || !steps.length) return null
   return <GuideTour key={run} tour={tour} steps={steps} userId={userId} onClose={close} onStart={start} />
 }

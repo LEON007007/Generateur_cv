@@ -104,7 +104,8 @@ document.addEventListener('DOMContentLoaded', () => {
     modele(i) { air(0, 0.28, 900, 2300, 0.07); note(0.1, [79, 81, 84, 88][i], 1, 0.05); },
     final() { [48, 55, 64, 72, 76, 79, 84].forEach((midi, i) => note(i * 0.09, midi, 3.2 - i * 0.2, i < 3 ? 0.06 : 0.05, { attack: 0.02, type: i < 3 ? 'triangle' : 'sine', pan: -0.3 + i * 0.1 })); },
     ouvre() { note(0, 79, 0.25, 0.06); note(0.07, 84, 0.6, 0.06); },
-    ferme() { note(0, 84, 0.2, 0.05); note(0.07, 79, 0.5, 0.05); },
+    // Bouton touché : le même « tac » que dans l'application (guideSounds.press), sans l'écho de la pièce.
+    tac() { note(0, 80, 0.1, 0.165, { from: 86, attack: 0.002 }); air(0, 0.016, 2400, 1800, 0.088); },
   };
 
   const createSound = () => {
@@ -124,8 +125,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const play = (name, index = 0, isScene = false) => {
     const asked = performance.now();
-    if (!ready || muted || quiet || (film && !film.paused && !film.muted)) return;
-    if (name !== 'touche') {
+    if (!ready || muted || (quiet && name !== 'tac') || (film && !film.paused && !film.muted)) return;
+    if (name !== 'touche' && name !== 'tac') {
       if (asked - last < 110) return; // plusieurs cartes d'un coup : un seul son
       last = asked;
     }
@@ -135,7 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
     context.resume().then(() => {
       if (performance.now() - asked > 400) return; // trop tard, l'animation est passée
       if (isScene) scene?.gain.setTargetAtTime(0, context.currentTime, 0.15); // la scène d'avant s'efface
-      bus = context.createGain(); bus.connect(out);
+      bus = context.createGain(); bus.connect(name === 'tac' ? context.destination : out);
       if (isScene) scene = bus;
       start = context.currentTime + 0.02;
       SOUNDS[name](index);
@@ -213,10 +214,6 @@ document.addEventListener('DOMContentLoaded', () => {
     play('touche');
   }).observe(typed, { childList: true, characterData: true, subtree: true });
 
-  // Questions fréquentes et menu : au clic, avant que la réponse ne s'ouvre.
-  document.addEventListener('click', ({ target }) => {
-    const question = target.closest('.faq-item summary'); const menu = target.closest('.menu-toggle');
-    if (question) play(question.parentElement.open ? 'ferme' : 'ouvre');
-    else if (menu) play(menu.getAttribute('aria-expanded') === 'true' ? 'ouvre' : 'ferme');
-  });
+  // Chaque bouton touché : questions fréquentes, menu, liens en forme de bouton.
+  document.addEventListener('click', ({ target }) => { if (target !== button && target.closest('button, summary, .button, .m-btn, .header-cta, .header-login, .mobile-menu-cta')) play('tac'); });
 });

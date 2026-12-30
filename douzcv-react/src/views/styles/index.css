@@ -350,7 +350,9 @@ input, textarea, select {
 /* Ordinateur (le menu du haut n'existe qu'au-dessus de 900 px) : liens en pastilles plus grandes,
    la page en cours en jaune. */
 @media (min-width: 901px) {
-  .app-header .header-nav { gap: 4px; }
+  /* Le menu prend toute la place entre le logo et la droite : les boutons s'y répartissent à égale distance. */
+  .app-header .header-left { flex: 1; min-width: 0; margin-right: 16px; gap: clamp(12px, 2vw, 32px); }
+  .app-header .header-nav { flex: 1; max-width: 1080px; margin-inline: auto; justify-content: space-evenly; gap: 4px; }
   .app-header .header-nav-link {
     height: auto;
     gap: 6px;
@@ -373,7 +375,7 @@ input, textarea, select {
 @media (min-width: 901px) and (max-width: 1000px) { .app-header .header-logo .brand-wordmark { display: none; } }
 @media (min-width: 1240px) {
   .app-header .header-nav { gap: 8px; }
-  .app-header .header-nav-link { padding: 9px 15px; font-size: 16px; }
+  .app-header .header-nav-link { padding: 10px clamp(14px, 1.8vw - 8px, 26px); font-size: 16px; }
 }
 @media (min-width: 1360px) {
   .app-header .sync-indicator-label { display: inline; }

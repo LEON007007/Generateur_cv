@@ -10,7 +10,7 @@
 }
 @media (min-width: 820px) {
   .settings-page { grid-template-columns: 1fr 1fr; gap: 20px; }
-  .settings-page > :is(.settings-header, .settings-account, .settings-support, .settings-danger) { grid-column: 1 / -1; }
+  .settings-page > :is(.settings-header, .settings-account, .settings-install, .settings-support, .settings-danger) { grid-column: 1 / -1; }
   .settings-page > .settings-card { height: 100%; }
 }
 

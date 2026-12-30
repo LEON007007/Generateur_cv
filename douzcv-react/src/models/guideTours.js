@@ -1,14 +1,15 @@
 /**
  * Scénarios du guide animé (avatar de Léon).
  *
- * Chaque étape : { pose, title, text, target?, cta?, path?, next?, push? }
+ * Chaque étape : { pose, title, text, target?, cta?, path?, next?, push?, install? }
  *  - pose   : image de /public/guide (voir POSES)
  *  - target : sélecteurs CSS de l'élément à mettre en lumière (le premier visible est retenu)
  *  - cta    : { label, to } bouton qui mène à une page et ferme le guide
  *  - path   : page où l'étape se passe ; sans elle, l'étape se passe sur la page où le guide a commencé
  *  - next   : texte du bouton « Suivant » ; l'élément mis en lumière se touche aussi
  *  - push   : activation des notifications ; le guide n'avance pas et ne s'arrête pas tant qu'elle n'est pas faite (voir Guide.jsx)
- * steps({ bell }) : 'todo' si cet appareil ne reçoit pas encore les notifications, 'on' s'il les reçoit, '' s'il ne les connaît pas.
+ *  - install : installation de l'application ; toujours facultative (« Plus tard »)
+ * steps({ bell, install }) : `install` = `state` de public/pwa-install.js ; `bell` = 'todo' si cet appareil ne reçoit pas encore les notifications, 'on' s'il les reçoit, '' s'il ne les connaît pas.
  */
 
 // Avatar de la note de bienvenue intégré à l'application (≈ 12 Ko chacun) : il s'affiche même
@@ -58,10 +59,30 @@ const bellFirst = (bell) => bell === 'todo' ? [
   }
 ] : []
 
+// L'application ensuite, au même endroit, tant qu'elle n'est pas installée. On peut passer.
+const installNext = (install) => install === 'ready' ? [
+  {
+    pose: 'presente',
+    title: 'Installe douzCv',
+    text: 'Touche « Installer » : douzCv se pose à côté de tes autres applications. C’est gratuit et léger. Pas maintenant ? Touche « Plus tard ».',
+    path: '/parametres',
+    target: ['.settings-install'],
+    install: true
+  }
+] : install === 'gesture' ? [
+  {
+    pose: 'presente',
+    title: 'Installe douzCv',
+    text: 'Suis ces étapes : douzCv se pose à côté de tes autres applications, et sa cloche peut te prévenir. Ce n’est pas obligatoire, tu peux le faire plus tard.',
+    path: '/parametres',
+    target: ['.settings-install']
+  }
+] : []
+
 const WELCOME = {
   id: 'bienvenue',
   label: 'Visite complète',
-  steps: ({ bell } = {}) => [
+  steps: ({ bell, install } = {}) => [
     {
       // Texte lu par la voix enregistrée (public/guide/voix) : à garder mot pour mot.
       pose: 'salut',
@@ -69,6 +90,7 @@ const WELCOME = {
       text: 'Salut, moi c’est Léon, fondateur de DouzCV. En quelques étapes, je te montre comment créer un CV qui décroche des entretiens et trouver les offres faites pour toi.'
     },
     ...bellFirst(bell),
+    ...installNext(install),
     // Une étape par partie de l'application.
     {
       pose: 'presente',
@@ -308,7 +330,7 @@ const TEMPLATES = {
   id: 'modeles',
   label: 'Guide des modèles',
   paths: ['/', '/modeles', '/templates'],
-  steps: ({ bell } = {}) => [
+  steps: ({ bell, install } = {}) => [
     {
       pose: 'presente',
       title: 'Trouve ton style',
@@ -316,6 +338,7 @@ const TEMPLATES = {
       target: ['.category-list-button', '.templates-filter-desktop']
     },
     ...bellFirst(bell),
+    ...installNext(install),
     {
       pose: 'pointe',
       title: 'Touche « Utiliser ce modèle »',
@@ -335,7 +358,8 @@ const SETTINGS = {
   id: 'parametres',
   label: 'Guide des paramètres',
   paths: ['/parametres'],
-  steps: () => [
+  steps: ({ install } = {}) => [
+    ...installNext(install),
     {
       pose: 'presente',
       title: 'Ta cloche',

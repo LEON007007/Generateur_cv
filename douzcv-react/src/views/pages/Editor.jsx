@@ -23,6 +23,7 @@ import {
   ArrowRight,
   FileText
 } from 'lucide-react'
+import { askRemoval } from '../../models/confirmStore'
 import { hasCvData, useCVStore } from '../../models/cvStore'
 import CVPreview from '../components/CVPreview'
 import InlineAIAssistant from '../components/InlineAIAssistant'
@@ -220,7 +221,7 @@ export default function Editor() {
         items.forEach(skill => addSkill(skill))
       }
     } catch (err) {
-      setSkillsAiError(err.message || 'Erreur lors de la suggestion des compétences avec Gemini.')
+      setSkillsAiError(err.message || 'Erreur lors de la suggestion des compétences.')
     } finally {
       setIsSuggestingSkills(false)
     }
@@ -498,7 +499,7 @@ export default function Editor() {
                     <button 
                       type="button"
                       className="btn-delete"
-                      onClick={() => updatePersonalInfo('avatar', '')}
+                      onClick={() => askRemoval('Supprimer la photo ?', () => updatePersonalInfo('avatar', ''))}
                       style={{ padding: '6px 12px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', backgroundColor: 'transparent' }}
                       title="Supprimer la photo"
                     >
@@ -613,7 +614,7 @@ export default function Editor() {
                   <div className="flex items-center gap-2">
                     <button 
                       type="button" 
-                      onClick={() => removeExperience(exp.id)} 
+                      onClick={() => askRemoval('Supprimer cette expérience ?', () => removeExperience(exp.id))} 
                       className="btn-delete"
                       title="Supprimer cette expérience"
                     >
@@ -711,7 +712,7 @@ export default function Editor() {
                   </span>
                   <button 
                     type="button" 
-                    onClick={() => removeEducation(edu.id)} 
+                    onClick={() => askRemoval('Supprimer cette formation ?', () => removeEducation(edu.id))} 
                     className="btn-delete"
                     title="Supprimer cette formation"
                   >
@@ -871,7 +872,7 @@ export default function Editor() {
                   {skill}
                   <button 
                     type="button" 
-                    onClick={() => removeSkill(skill)}
+                    onClick={() => askRemoval('Supprimer cette compétence ?', () => removeSkill(skill))}
                     style={{ color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center' }}
                     title="Supprimer cette compétence"
                   >
@@ -905,7 +906,7 @@ export default function Editor() {
                 </select>
                 <button 
                   type="button" 
-                  onClick={() => removeLanguage(lang.id)} 
+                  onClick={() => askRemoval('Supprimer cette langue ?', () => removeLanguage(lang.id))} 
                   className="btn-delete"
                   title="Supprimer cette langue"
                 >

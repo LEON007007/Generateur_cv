@@ -175,7 +175,7 @@ export default function InlineAIAssistant({
         setIsExpanded(false)
         setTimeout(() => setSuccessMessage(''), 4000)
       } else {
-        throw new Error('Aucun texte renvoyé par Gemini.')
+        throw new Error('L’assistant IA n’a renvoyé aucun texte.')
       }
     } catch (err) {
       setError(err.message || 'Erreur lors de la génération.')

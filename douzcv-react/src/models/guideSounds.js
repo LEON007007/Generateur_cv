@@ -6,7 +6,7 @@
  *  - success : guide terminé (petit carillon)
  *  - close   : guide fermé avant la fin (deux notes qui descendent)
  *  - check, uncheck : case cochée ou décochée (voir TickCard)
- *  - press : bouton en relief qui s’enfonce (voir main.jsx)
+ *  - press : n’importe quel bouton touché (voir main.jsx) ; le même « tac » que sur la page d’accueil (sons.js)
  *  - micOn, micOff : le micro s’allume (deux notes qui montent) ou se coupe (deux notes qui descendent), voir useDictation
  * Le son peut être coupé depuis le guide ; le choix est mémorisé dans le navigateur.
  */
@@ -20,8 +20,6 @@ let noiseBuffer = null
 let muted = readMuted()
 const listeners = new Set()
 
-const SCALE = [783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98] // sol, la, do, ré, mi, sol
-let touches = 0
 let lastTouch = -Infinity
 
 function readMuted() {
@@ -196,18 +194,16 @@ export const guideSounds = {
   uncheck() {
     whenAudible((ac) => tone(ac, { freq: 392, to: 294, length: 0.16, volume: 0.06, attack: 0.005 }))
   },
-  // Bouton en relief : une goutte de son, ronde et très douce. Des touches qui se suivent montent la gamme, un peu plus
-  // présentes à chaque fois ; après une pause, on repart du bas. Jamais sous 700 Hz : un haut-parleur de téléphone ne le rend pas.
+  // Bouton touché : un petit « tac » de bois, court et mat, dans l’esprit du clavier de l’iPhone. Toujours le même.
+  // Rien d’important sous 700 Hz : un haut-parleur de téléphone ne le rend pas.
   press() {
     const now = performance.now()
-    touches = now - lastTouch < 1600 ? Math.min(touches + 1, SCALE.length - 1) : 0
+    if (now - lastTouch < 60) return // un <label> et son champ font deux clics pour un seul toucher
     lastTouch = now
-    const freq = SCALE[touches]
-    const volume = 0.15 + touches * 0.012
     whenAudible((ac) => {
       const at = soon(ac)
-      tone(ac, { freq: freq * 0.94, to: freq, at, length: 0.3, volume, attack: 0.014 })
-      tone(ac, { freq: freq * 2, at: at + 0.02, length: 0.2, volume: volume * 0.16, attack: 0.02 })
+      tone(ac, { freq: 1175, to: 830, at, length: 0.1, volume: 0.3, attack: 0.002 })
+      breath(ac, { at, length: 0.016, from: 2400, to: 1800, volume: 0.16, q: 0.9 })
     })
   },
   micOn() {

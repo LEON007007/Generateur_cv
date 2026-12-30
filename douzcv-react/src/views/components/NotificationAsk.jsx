@@ -4,17 +4,18 @@ import { useUser } from '@clerk/react'
 import { BellRing, Loader2 } from 'lucide-react'
 import { useSyncStatus } from '../../models/syncStatusStore'
 import { alreadyNotified, askPushLater, enablePush, pushState, refreshPush } from '../../controllers/pushController'
+import { markInstalled } from '../../models/install'
 import '../styles/notifications.css'
 
-// Application installée : ouverte peu de temps, on demande vite. Dans un navigateur, la carte d'installation passe d'abord.
+// Application installée : ouverte peu de temps, on demande vite.
 const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 const LEAVE_MS = 250
 
-// Ne coupe ni le guide, ni une fenêtre ouverte, ni la carte d'installation, ni une saisie (mêmes règles que pwa-install.js).
+// Ne coupe ni le guide, ni une fenêtre ouverte, ni une saisie (mêmes règles que pwa-install.js).
 // Ne cache pas non plus ce qu'il faut régler pour que l'envoi automatique marche, ni son « C'est parti ».
 function isBusy() {
   const field = document.activeElement
-  return document.hidden || document.querySelector('[role="dialog"], [role="alertdialog"], .douzcv-install, .run-fix, .morning-ready, .morning-flash') ||
+  return document.hidden || document.querySelector('[role="dialog"], [role="alertdialog"], .run-fix, .morning-ready, .morning-flash') ||
     /^(INPUT|TEXTAREA|SELECT)$/.test(field?.tagName) || field?.isContentEditable
 }
 
@@ -35,9 +36,9 @@ export default function NotificationAsk() {
   const [mayAsk, setMayAsk] = useState(false)
   const [elsewhere, setElsewhere] = useState(false) // un autre appareil du compte est déjà prévenu
 
-  // Application installée : noté dans le compte, pour que la carte d'installation (pwa-install.js) ne revienne sur aucun appareil ni navigateur.
+  // Application installée : noté dans le compte, pour que la demande d'installation (InstallBar) ne revienne sur aucun appareil ni navigateur.
   useEffect(() => {
-    if (user?.unsafeMetadata.appInstallee) localStorage.setItem('pwa-install-done', '1')
+    if (user?.unsafeMetadata.appInstallee) markInstalled()
     else if (user && isInstalled()) user.update({ unsafeMetadata: { ...user.unsafeMetadata, appInstallee: true } }).catch((failure) => console.warn('[installation]', failure.message))
   }, [user])
 

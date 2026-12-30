@@ -1,5 +1,6 @@
 import React from 'react'
 import { ClipboardList, ExternalLink, Mail, Trash2 } from 'lucide-react'
+import { askRemoval } from '../../models/confirmStore'
 import { APPLICATION_STATUSES, relativeDay } from '../../models/applicationStatuses'
 
 /** Suivi de mes candidatures : les offres suivies et leur statut. */
@@ -60,7 +61,7 @@ export default function ApplicationsTracker({ applications, onUpdate, onRemove, 
                     <ExternalLink size={15} aria-hidden="true" /><span className="sr-only">Voir l’annonce</span>
                   </a>
                 )}
-                <button type="button" className="tracker-remove" onClick={() => onRemove(application.id)} title="Retirer du suivi">
+                <button type="button" className="tracker-remove" onClick={() => askRemoval('Retirer cette candidature du suivi ?', () => onRemove(application.id), { label: 'Retirer' })} title="Retirer du suivi">
                   <Trash2 size={15} aria-hidden="true" /><span className="sr-only">Retirer du suivi</span>
                 </button>
               </td>

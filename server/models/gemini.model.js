@@ -92,13 +92,19 @@ export async function callOpenAiCompatible(provider, { model, prompt, systemInst
   return { status, text: typeof content === 'string' ? content.trim() : '' }
 }
 
+// Le journal du serveur dit quoi réparer ; la personne, elle, lit un message simple.
+const refusedKey = () => {
+  console.error('[ia] La clé Gemini est refusée par Google. Créez une nouvelle clé sur https://aistudio.google.com/apikey et mettez-la dans GEMINI_API_KEY.')
+  return httpError(503, 'L’assistant IA est momentanément indisponible. Réessayez dans un instant.')
+}
+
 // Modèles texte disponibles pour cette clé, dans l'ordre de préférence.
 async function availableModels(apiKey) {
   if (modelsCache.models.length && Date.now() - modelsCache.at < MODELS_CACHE_TTL_MS) return modelsCache.models
 
   const { status, data } = await callGemini('?pageSize=200', apiKey)
   if (status === 400 || status === 401 || status === 403) {
-    throw httpError(503, 'La clé Gemini est refusée par Google. Créez une nouvelle clé sur https://aistudio.google.com/apikey et mettez-la dans GEMINI_API_KEY.')
+    throw refusedKey()
   }
   const names = (data.models || [])
     .filter((model) => model.supportedGenerationMethods?.includes('generateContent'))
@@ -272,9 +278,8 @@ export async function generateText({ prompt, systemInstruction, maxOutputTokens 
   if (failures.includes('quota')) {
     throw httpError(429, 'Quota de l’assistant IA atteint pour le moment. Réessayez un peu plus tard.')
   }
-  // Sans relais, l'administrateur garde le message qui lui dit quoi réparer.
   if (!relays.length && previous.failure === 'refused') {
-    throw httpError(503, 'La clé Gemini est refusée par Google. Créez une nouvelle clé sur https://aistudio.google.com/apikey et mettez-la dans GEMINI_API_KEY.')
+    throw refusedKey()
   }
   throw httpError(502, 'L’assistant IA est momentanément indisponible. Réessayez dans un instant.')
 }

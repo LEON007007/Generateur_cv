@@ -199,9 +199,9 @@ function TemplateViewer({ templates, startIndex, selectedTemplate, onUse, onClos
       footer={(
         <>
           <p className="template-viewer-about">{template.description}</p>
-          <button type="button" className="app-btn template-viewer-step" onClick={() => show(index - 1)} disabled={index === 0} aria-label="Modèle précédent"><ChevronLeft size={20} aria-hidden="true" /></button>
-          <button type="button" className="app-btn app-btn--yellow" data-autofocus onClick={() => onUse(template)}>{template.id === selectedTemplate ? 'Continuer' : 'Utiliser ce modèle'}</button>
-          <button type="button" className="app-btn template-viewer-step" onClick={() => show(index + 1)} disabled={index === templates.length - 1} aria-label="Modèle suivant"><ChevronRight size={20} aria-hidden="true" /></button>
+          <button type="button" className="app-btn relief template-viewer-step" onClick={() => show(index - 1)} disabled={index === 0} aria-label="Modèle précédent"><ChevronLeft size={20} aria-hidden="true" /></button>
+          <button type="button" className="app-btn relief relief--yellow" data-autofocus onClick={() => onUse(template)}>{template.id === selectedTemplate ? 'Continuer' : 'Utiliser ce modèle'}</button>
+          <button type="button" className="app-btn relief template-viewer-step" onClick={() => show(index + 1)} disabled={index === templates.length - 1} aria-label="Modèle suivant"><ChevronRight size={20} aria-hidden="true" /></button>
         </>
       )}
     >

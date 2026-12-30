@@ -47,7 +47,8 @@ body:has(.app-dialog) :is(.tell-sparks i, .tell-open .letters-link-icon) { anima
 .tell-mic.is-on.follows-voice::after { opacity: calc(.35 + var(--voix, 0) * .65); transform: scale(calc(1 + var(--voix, 0) * .3)); transition: transform .1s linear, opacity .1s linear; animation: none; }
 @keyframes tell-wave { from { opacity: 1; transform: scale(.94); } to { opacity: 0; transform: scale(1.18); } }
 
-.app-dialog #tell-story { width: 100%; max-height: max(150px, 30vh); resize: vertical; font-size: 16px; line-height: 1.5; field-sizing: content; }
+/* Quatre lignes au moins, même vide ou pendant qu'on parle ; ensuite la zone suit le texte, jusqu'à 42 % de l'écran, puis défile. */
+.app-dialog #tell-story { width: 100%; min-height: 124px !important; /* passe devant le « !important » de .input-field sur téléphone */ max-height: max(150px, 42dvh); resize: none; font-size: 16px; line-height: 1.5; field-sizing: content; }
 /* Le texte s'écrit pendant qu'on parle, et se corrige en même temps : le cadre jaune dit qu'il est vivant. */
 .app-dialog #tell-story.is-live { border-color: #D9B100; background: #FFFDF2; }
 .tell-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

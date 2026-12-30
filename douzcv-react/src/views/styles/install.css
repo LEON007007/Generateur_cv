@@ -1,0 +1,29 @@
+/* Barre « Installez douzCv » : en haut de l'écran, dans la page, elle ne cache aucun bouton. */
+.install-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px clamp(8px, 2vw, 20px) 11px clamp(14px, 3vw, 28px);
+  color: #0B1320;
+  background: #fff;
+  border-bottom: 1px solid #E3E1DA;
+  animation: install-bar-in .24s cubic-bezier(.23, 1, .32, 1) backwards;
+}
+@keyframes install-bar-in { from { opacity: 0; translate: 0 -10px; } }
+.install-bar img { flex: none; border-radius: 11px; }
+.install-bar p { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.35; }
+.install-bar strong { display: block; font-size: 15px; font-weight: 800; }
+.install-bar p span { color: #3B4757; }
+.install-bar p svg { display: inline; margin: 0 1px; vertical-align: -2px; color: #0B1320; }
+.install-bar .app-btn { flex: none; min-height: 42px; padding: 0 16px; font-size: 14.5px; }
+.install-bar-close { display: grid; flex: none; width: 40px; height: 40px; place-items: center; color: #3B4757; background: none; border: 0; border-radius: 50%; cursor: pointer; }
+.install-bar-close:focus-visible { outline: 3px solid #0B1320; outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .install-bar { animation: none; } }
+@media print { .install-bar { display: none; } }
+
+/* Rubrique des Paramètres */
+.settings-install-steps { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; counter-reset: etape; }
+.settings-install-steps li { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1.45; color: var(--m-ink); counter-increment: etape; }
+.settings-install-steps li::before { content: counter(etape); display: grid; flex: none; width: 26px; height: 26px; place-items: center; font-size: 13px; font-weight: 800; background: #FFF1A6; border-radius: 50%; }
+.settings-install-steps svg { display: inline; margin: 0 1px; vertical-align: -3px; }

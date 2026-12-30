@@ -44,7 +44,7 @@ export default async function geminiController(req, res) {
 
   const { prompt, systemInstruction, maxOutputTokens, json, audio, reread } = req.body || {};
   if (!prompt || typeof prompt !== 'string') {
-    return res.status(400).json({ error: 'Le prompt Gemini est obligatoire.' });
+    return res.status(400).json({ error: 'La demande à l’assistant IA est vide.' });
   }
   if (prompt.length > MAX_PROMPT) {
     return res.status(413).json({ error: 'Le texte envoyé à l’IA est trop long.' });

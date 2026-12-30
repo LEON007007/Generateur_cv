@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useUser } from '@clerk/react'
 import { ArrowRight, CheckCircle2, ChevronRight, Loader2, Mic, Square } from 'lucide-react'
 import { getCvCompleteness } from '../../controllers/cvCompletenessController'
@@ -67,6 +67,15 @@ export default function TellCv() {
     const timer = window.setTimeout(() => setKept(null), 7000)
     return () => window.clearTimeout(timer)
   }, [kept])
+
+  // La zone grandit avec les mots. Les iPhone qui ne connaissent pas field-sizing sont mesurés ici ; le CSS borne la hauteur.
+  useLayoutEffect(() => {
+    const area = document.getElementById('tell-story')
+    if (!isOpen || step !== 'story' || !area || CSS.supports('field-sizing', 'content')) return
+    area.style.height = 'auto'
+    area.style.height = `${area.scrollHeight + 2}px`
+    if (listening) area.scrollTop = area.scrollHeight
+  }, [isOpen, step, story, listening])
 
   const close = () => { stop(); setIsOpen(false) }
 
@@ -219,7 +228,6 @@ export default function TellCv() {
           />
           {listening && story && <p className="tell-hint">Une erreur ? Touchez le texte et corrigez : je continue de vous écouter.</p>}
           {problem}
-          {supported && <p className="tell-privacy">{records ? 'Votre voix est envoyée à l’IA de Google, qui l’écrit. douzCv ne garde pas le son.' : 'Votre navigateur transforme votre voix en texte (service de Google ou d’Apple). douzCv ne garde pas le son.'}</p>}
         </AppDialog>
       )}
 

@@ -12,6 +12,8 @@ import AppDialog from './components/AppDialog'
 import ConnectionTrouble from './components/ConnectionTrouble'
 import LogoLoader from './components/LogoLoader'
 import Guide from './components/Guide'
+import InstallBar from './components/InstallBar'
+import ConfirmDialog from './components/ConfirmDialog'
 import NotificationAsk from './components/NotificationAsk'
 import NotificationBell from './components/NotificationBell'
 import { hasSeenTour, syncSeenToursToAccount, useGuide } from '../models/guideStore'
@@ -462,6 +464,8 @@ const AppContent = () => {
       {!isAuthPage && <GuideAutoStart />}
       {!isAuthPage && <Guide />}
       {!isAuthPage && <NotificationAsk />}
+      <ConfirmDialog />
+      <InstallBar />
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
