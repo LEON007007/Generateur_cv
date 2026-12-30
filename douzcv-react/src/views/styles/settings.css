@@ -1,12 +1,17 @@
 /* Page Paramètres (thème « dossier de mission ») */
 .settings-page {
   width: 100%;
-  max-width: 760px;
+  max-width: 940px;
   margin: 0 auto;
   padding: clamp(20px, 4vw, 40px) clamp(14px, 4vw, 28px) 96px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+  display: grid;
+  align-items: start;
+  gap: 16px;
+}
+@media (min-width: 820px) {
+  .settings-page { grid-template-columns: 1fr 1fr; gap: 20px; }
+  .settings-page > :is(.settings-header, .settings-account, .settings-support, .settings-danger) { grid-column: 1 / -1; }
+  .settings-page > .settings-card { height: 100%; }
 }
 
 .settings-header h1 { font-size: clamp(40px, 6vw, 60px); }
@@ -15,35 +20,40 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 28px;
+  padding: 22px;
   color: var(--m-ink);
-  background: var(--m-paper);
+  background: #fff;
   border: 1px solid var(--m-line);
-  border-radius: 16px;
+  border-radius: 20px;
   box-shadow: var(--m-shadow);
 }
 
 .settings-card h2 {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 17px;
+  gap: 12px;
+  font-size: 18px;
   font-weight: 800;
 }
+.settings-card > div > .app-btn, .settings-card > .app-btn { min-height: 46px; padding: 0 18px; font-size: 15px; }
+.settings-card > .app-btn { align-self: flex-start; }
 
-.settings-help { font-size: 14px; line-height: 1.5; color: var(--m-ink-soft); }
+.settings-help { font-size: 15px; line-height: 1.5; color: var(--m-ink-soft); }
 
 .settings-success {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 14px;
+  gap: 8px;
+  font-size: 15px;
   font-weight: 600;
+  line-height: 1.45;
   color: #1F5135;
 }
 .settings-success svg { flex: none; color: #2E7D4F; }
 
 .settings-form { display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
+.settings-form-actions { display: flex; gap: 10px; margin-top: 4px; }
+.settings-form-actions .app-btn { flex: 1; min-height: 46px; }
 
 .settings-account {
   flex-direction: row;
@@ -66,7 +76,7 @@
 .settings-photo p { overflow-wrap: anywhere; }
 .settings-signout { margin-left: auto; }
 
-.settings-danger { border-color: var(--m-alert); }
+.settings-danger { border-color: #F3B9B2; }
 .settings-danger h2 { color: var(--m-alert); }
 .settings-danger .app-btn { max-width: 100%; line-height: 1.2; white-space: normal; }
 
@@ -75,32 +85,20 @@
   .settings-avatar { width: 72px; height: 72px; }
   .settings-avatar .spin-animate { padding: 23px; }
   .settings-photo-actions .app-btn { padding: 0 11px; }
-  .settings-card { padding: 20px; }
+  .settings-card { padding: 18px; }
   .settings-signout { margin-left: 0; width: 100%; }
 }
 
 /* Langue : deux grands boutons, celui choisi est plein */
-.settings-langue { display: flex; gap: 8px; max-width: 360px; }
-.settings-langue button {
-  flex: 1;
-  min-height: 48px;
-  color: var(--m-ink);
-  background: #FFFFFF;
-  border: 1px solid var(--m-line-strong);
-  border-radius: 12px;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color .15s ease;
-}
-.settings-langue button[aria-pressed="true"] { background: var(--m-yellow); border-color: var(--m-ink); }
+.settings-langue { display: flex; gap: 10px; max-width: 360px; }
+.settings-langue button { flex: 1; min-height: 48px; border-radius: 14px; color: var(--m-ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .settings-langue button:focus-visible { outline: 3px solid var(--m-ink); outline-offset: 2px; }
 .settings-langue[aria-busy] { opacity: .6; }
 .settings-langue[data-echec] { flex-wrap: wrap; }
 .settings-langue[data-echec]::after { flex-basis: 100%; color: var(--m-alert); font-size: 14px; content: attr(data-echec); }
 
 /* Assistance : e-mail et WhatsApp de l'équipe douzCv */
-.settings-support-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.settings-support-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .settings-support-link {
   display: flex;
   align-items: center;
@@ -109,12 +107,8 @@
   padding: 10px 14px;
   color: var(--m-ink);
   text-decoration: none;
-  background: #FFFFFF;
-  border: 1px solid var(--m-line-strong);
-  border-radius: 12px;
-  transition: background-color .15s ease;
+  border-radius: 16px;
 }
-.settings-support-link:hover { background: #FFFBE6; }
 .settings-support-link:focus-visible { outline: 3px solid var(--m-yellow); outline-offset: 2px; }
 .settings-support-icon {
   flex: none;

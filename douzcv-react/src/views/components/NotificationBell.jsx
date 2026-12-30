@@ -26,7 +26,7 @@ function LinkedText({ text, onOpen }) {
   })
 }
 
-/** Cloche : candidatures à valider, messages reçus dans Recrutement (jusqu'à leur ouverture) et messages de l'équipe. */
+/** Cloche : candidatures à valider, messages reçus dans Recrutement et messages de l'équipe. Une fois vus, ils la quittent. */
 export default function NotificationBell() {
   const { user } = useUser()
   return user ? <AccountBell key={user.id} user={user} /> : null
@@ -38,6 +38,7 @@ function AccountBell({ user }) {
   // Pendant que le panneau est ouvert, les messages qui étaient non lus restent mis en avant.
   const [shownSeenAt, setShownSeenAt] = useState(null)
   const wrapRef = useRef(null)
+  const closeRef = useRef(null) // `close` du dernier affichage, pour les écouteurs de la page
   const [confirming, setConfirming] = useState(false) // « Tout vider » demande confirmation
   const [failed, setFailed] = useState(false)
   // Ce qui est enregistré dans le compte, avec les changements faits ici, affichés sans attendre la réponse.
@@ -98,7 +99,7 @@ function AccountBell({ user }) {
   useEffect(() => {
     if (!open) return undefined
     const close = (event) => {
-      if (event.type === 'keydown' ? event.key === 'Escape' : !wrapRef.current?.contains(event.target)) setOpen(false)
+      if (event.type === 'keydown' ? event.key === 'Escape' : !wrapRef.current?.contains(event.target)) closeRef.current()
     }
     document.addEventListener('keydown', close)
     document.addEventListener('pointerdown', close)
@@ -152,7 +153,12 @@ function AccountBell({ user }) {
       setFailed(true)
     })
   }
-  const close = () => setOpen(false)
+  // Refermée, la cloche se vide : ce qui a été montré ne compte plus. Les candidatures et les messages restent dans leurs pages.
+  const close = () => {
+    setOpen(false)
+    if (shown.length) save({ notificationsRetirees: removeAll(removed, shown) }).catch((error) => console.warn('[notifications] Vidage impossible :', error?.message))
+  }
+  useEffect(() => { closeRef.current = close })
   const removeButton = (notice) => (
     <button type="button" className="notif-remove" onClick={() => remove(removeOne(removed, notice))} aria-label="Supprimer cette notification" title="Supprimer"><Trash2 size={16} aria-hidden="true" /></button>
   )
@@ -162,7 +168,7 @@ function AccountBell({ user }) {
       <button
         type="button"
         className={`notif-bell relief${unread ? ' has-unread relief--yellow' : ''}`}
-        onClick={() => (open ? setOpen(false) : show())}
+        onClick={() => (open ? close() : show())}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={unread ? `Notifications : ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications'}

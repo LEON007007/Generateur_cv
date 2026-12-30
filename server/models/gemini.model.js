@@ -228,13 +228,14 @@ export async function createVoiceToken(vocabulary, now = Date.now()) {
 
 /**
  * Génère un texte avec Gemini, puis, s'il échoue, avec Groq et OpenRouter (s'ils ont une clé).
- * @param {{ prompt: string, systemInstruction?: string, maxOutputTokens?: number, json?: boolean, audio?: { mimeType: string, data: string } }} options
+ * @param {{ prompt: string, systemInstruction?: string, maxOutputTokens?: number, json?: boolean, audio?: { mimeType: string, data: string }, reread?: boolean }} options
  *   maxOutputTokens : longueur maximale de la réponse (256 à 8192) ; json : réponse JSON stricte ;
- *   audio : enregistrement en base64, que seul Gemini sait écouter (pas de relais) ; vocabulary : mots à y reconnaître.
+ *   audio : enregistrement en base64, que seul Gemini sait écouter (pas de relais) ; vocabulary : mots à y reconnaître ;
+ *   reread : le texte est déjà écrit, seul le modèle le plus juste peut le corriger.
  * @returns {Promise<{ text: string, model: string, provider: 'gemini' | 'groq' | 'openrouter' }>}
  * @throws {Error} avec une propriété `status` HTTP
  */
-export async function generateText({ prompt, systemInstruction, maxOutputTokens = 1200, json = false, audio, vocabulary = [] }) {
+export async function generateText({ prompt, systemInstruction, maxOutputTokens = 1200, json = false, audio, vocabulary = [], reread = false }) {
   const options = { prompt, systemInstruction, maxOutputTokens, json, audio }
   const geminiKey = process.env.GEMINI_API_KEY
   const relays = (audio ? [] : FALLBACK_PROVIDERS)
@@ -252,6 +253,7 @@ export async function generateText({ prompt, systemInstruction, maxOutputTokens 
   if (geminiKey) {
     const written = audio && await transcribe(geminiKey, audio, vocabulary)
     if (written) return { text: written, model: TRANSCRIBE_MODEL, provider: 'gemini' }
+    if (audio && reread) throw httpError(503, 'Relecture indisponible pour le moment.')
     const result = await tryGemini(geminiKey, options)
     if (result.text) return { ...result, provider: 'gemini' }
     previous.failure = result.failure

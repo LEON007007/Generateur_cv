@@ -49,18 +49,34 @@ function openMeter(stream, rate, onSound) {
   }
 }
 
+// Tout l'enregistrement d'une traite : l'IA le relit à la fin, avec toutes les phrases sous les yeux. stop() : null si l'appareil n'enregistre pas deux fois.
+function recordAll(stream, mimeType) {
+  try {
+    const recorder = new window.MediaRecorder(stream, { mimeType, audioBitsPerSecond: BITS_PER_SECOND })
+    const data = []
+    recorder.ondataavailable = (event) => data.push(event.data)
+    const done = new Promise((resolve) => { recorder.onstop = () => resolve(new Blob(data, { type: mimeType.split(';')[0] })) })
+    recorder.start(1000)
+    return { stop: () => { if (recorder.state !== 'inactive') recorder.stop(); return done } }
+  } catch {
+    return { stop: () => null }
+  }
+}
+
 /**
  * Ouvre le micro (le navigateur demande l'autorisation) et enregistre jusqu'à stop().
  * onPiece : un morceau de voix est prêt, dans l'ordre ; le dernier arrive avant la fin de stop().
  * onEnd : l'enregistrement s'arrête de lui-même (appel reçu, micro débranché).
  * restart() : le morceau en cours est déjà écrit, on l'oublie et on repart d'ici.
- * @returns {Promise<{ stop: () => Promise<void>, restart: () => void }>}
+ * stop() rend tout l'enregistrement, ou null.
+ * @returns {Promise<{ stop: () => Promise<Blob | null>, restart: () => void }>}
  */
 export async function recordVoice({ onLevel, onPiece, onEnd, rate, onSound }) {
   // Sans echoCancellation : avec, Android passe en « mode appel » et le son de l'application devient très faible.
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } })
   const mimeType = recordingType()
   const meter = openMeter(stream, rate, onSound)
+  const all = recordAll(stream, mimeType)
   let piece = null // morceau en cours : { recorder, done, startedAt, spoke }
   let everSpoke = false
   let peak = 0
@@ -108,9 +124,11 @@ export async function recordVoice({ onLevel, onPiece, onEnd, rate, onSound }) {
       const last = piece
       piece = null
       if (last.recorder.state !== 'inactive') last.recorder.stop()
+      const whole = all.stop()
       return last.done.then(() => {
         meter.close()
         stream.getTracks().forEach((track) => track.stop())
+        return whole
       })
     }
   }

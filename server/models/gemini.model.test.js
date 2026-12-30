@@ -183,6 +183,8 @@ test('voix enregistrée : le modèle spécialisé d’abord, les autres s’il e
   assert.equal((await generateText({ prompt: 'P', audio })).text, '[rien]')
   answer = [429, {}]
   assert.equal((await generateText({ prompt: 'P', audio })).text, 'de Gemini')
+  // Relecture : un modèle moins juste ne corrige pas un texte déjà écrit.
+  await assert.rejects(generateText({ prompt: 'P', audio, reread: true }), (error) => error.status === 503)
 })
 
 test('écoute en direct : jeton à usage unique, limité à ces réglages, sans notre clé', async () => {

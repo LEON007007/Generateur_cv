@@ -42,7 +42,7 @@ export default async function geminiController(req, res) {
 
   if (req.body?.live === true) return openVoice(req, res);
 
-  const { prompt, systemInstruction, maxOutputTokens, json, audio } = req.body || {};
+  const { prompt, systemInstruction, maxOutputTokens, json, audio, reread } = req.body || {};
   if (!prompt || typeof prompt !== 'string') {
     return res.status(400).json({ error: 'Le prompt Gemini est obligatoire.' });
   }
@@ -77,7 +77,8 @@ export default async function geminiController(req, res) {
       maxOutputTokens: maxOutputTokens === undefined ? undefined : Number(maxOutputTokens),
       json: json === true,
       audio: audio && { mimeType: audio.mimeType, data: audio.data },
-      vocabulary: audio && vocabularyFor(req.body.name)
+      vocabulary: audio && vocabularyFor(req.body.name),
+      reread: reread === true
     });
     return res.status(200).json(result);
   } catch (error) {

@@ -4,6 +4,7 @@
  *  - followedBy : le texte de la personne, tel qu'elle l'a corrigé, suivi de ce qu'elle vient de dire
  *  - SPOKEN_WORDS : les mots d'ici que l'IA entend mal sans aide
  *  - newSentence, writeLive : la phrase qui s'écrit pendant qu'on parle, sans toucher aux corrections
+ *  - correctSpoken : le texte écrit en direct, remplacé par la relecture de tout l'enregistrement
  *  - readSpeech : ce que la dictée du navigateur a entendu (secours)
  *  - buildTellPrompt : la consigne pour l'IA (réponse lue par normalizeImportedCv, comme un CV importé)
  *  - mergeTold / nextQuestion : le CV obtenu, puis la question sur ce qui manque
@@ -83,6 +84,14 @@ export function writeLive(text, sentence, said) {
   sentence.shown = next.slice(before.length)
   sentence.words = words
   return next
+}
+
+const countWords = (text) => text.split(/\s+/).filter(Boolean).length
+
+/** `text` : ce qui est écrit ; `before` : ce qui l'était avant la voix ; `said` : la relecture. Une relecture bien plus courte a perdu des phrases : on garde le direct. */
+export function correctSpoken(text, before, said) {
+  const next = writeLive(before, newSentence(), said)
+  return countWords(next) - countWords(before) >= 0.7 * (countWords(text) - countWords(before)) ? next : text
 }
 
 /** Chrome sur Android renvoie chaque morceau avec tout ce qui précède : le plus long remplace alors le précédent. */

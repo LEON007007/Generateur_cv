@@ -10,14 +10,32 @@
 /* Onglet « Envoi automatique » */
 /* minmax(0, …) : un titre de CV trop long dans une liste ne doit pas élargir la page (téléphones de 360 px et moins). */
 .morning { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.morning, .morning-offers, .morning-form { scroll-margin-top: 84px; }
+.morning, .morning-card, .morning-report { scroll-margin-top: 84px; }
 .morning-card { padding: 22px 24px; border: 1px solid var(--m-line); border-radius: 18px; background: #fff; box-shadow: var(--m-shadow); }
 .morning-card h3 { margin: 0; color: var(--m-ink); font-size: 18px; font-weight: 700; line-height: 1.3; }
 .morning-card h4 { margin: 26px 0 0; color: var(--m-ink); font-size: 16px; font-weight: 700; }
 .morning summary { list-style: none; cursor: pointer; }
 .morning summary::-webkit-details-marker { display: none; }
 .morning summary > svg:last-child { flex: none; margin-left: auto; transition: rotate .2s ease; }
-.morning details[open] > summary > svg:last-child { rotate: 180deg; }
+.morning details[open] > summary > svg:last-child, .morning details[open] > summary > .fold-arrow svg { rotate: 180deg; }
+/* Sections qu'on ouvre et ferme : le bouton dit ce que fait un clic. */
+.fold-arrow { display: inline-flex; box-sizing: border-box; flex: none; height: 38px; align-items: center; gap: 6px; margin-left: auto; padding: 0 11px 0 15px; border-radius: 999px; color: var(--m-ink); font-size: 14.5px; }
+.fold-arrow svg { transition: rotate .2s ease; }
+details[open] > summary > .fold-arrow b:first-child, details:not([open]) > summary > .fold-arrow b:nth-child(2) { display: none; }
+.fold-count { padding: 1px 9px; border-radius: 999px; background: #F1F0EB; font-size: 13.5px; font-weight: 700; }
+.morning :is(.morning-report, .morning-letter) > summary > svg:last-child { padding: 7px; border-radius: 50%; background: #F1F0EB; }
+.morning-offers > summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 14px; }
+.morning-offers > summary > :is(.icon-chip, .fold-arrow) { grid-row: 1 / 3; }
+.morning-offers > summary > .icon-chip { grid-column: 1; }
+.morning-offers > summary > .fold-arrow { grid-column: 3; }
+.morning-offers > summary > :is(h3, .morning-kicker) { grid-column: 2; }
+.morning-offers > summary > .morning-kicker { margin-top: 1px; }
+.offer-legend { display: flex; min-width: 0; flex: 1 1 260px; align-items: center; gap: 10px; margin: 0; color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.4; }
+.offer-legend .report-score { flex: none; width: 34px; height: 34px; }
+.offer-legend .report-score strong { font-size: 12px; }
+.five-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--m-line); }
+.review-box .five-more { margin-top: 16px; }
+.five-more .relief { display: inline-flex; min-height: 42px; align-items: center; gap: 7px; padding: 6px 18px; border-radius: 999px; color: var(--m-ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 
 /* L'automatisation qui tourne : ce qu'elle fait, où elle en est, « Détails » et « Arrêter ». */
 .run { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -49,28 +67,32 @@
 .run-review { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border: 1px solid #E3C230; border-radius: 14px; color: var(--m-ink); background: #FFFBEA; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
 .run-review span { flex: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .run-line { margin: 12px 0 0; padding: 0; list-style: none; }
-.run-line li { position: relative; display: grid; grid-template-columns: 66px 14px minmax(0, 1fr) auto; align-items: start; gap: 0 12px; padding-bottom: 18px; color: var(--m-ink-soft); font-size: 15px; line-height: 1.4; }
+.run-line li { position: relative; z-index: 0; display: grid; grid-template-columns: 66px 14px minmax(0, 1fr) auto; align-items: start; gap: 0 12px; padding-bottom: 18px; color: var(--m-ink-soft); font-size: 15px; line-height: 1.4; }
 .run-line li::before { grid-area: 1 / 2; width: 14px; height: 14px; margin-top: 4px; box-sizing: border-box; border: 3px solid #D5D2C8; border-radius: 50%; background: #fff; content: ''; }
 .run-line li:not(:last-child)::after { position: absolute; top: 22px; bottom: 0; left: 84px; width: 2px; background: #ECECE9; content: ''; }
 .run-line .is-done::before { border-color: #16A34A; background: #16A34A; }
-/* Le chemin parcouru est vert, jusqu'à la boule du moment : il se remplit à l'ouverture, de haut en bas (--rang : son tour). */
-.run-line :is(.is-done, .is-failed):not(:last-child)::after { left: 83px; width: 4px; border-radius: 2px; background: #22C55E; transform-origin: top; animation: run-fill .3s linear calc(var(--rang, 0) * .3s) backwards; }
-@keyframes run-fill { from { transform: scaleY(0); } }
-.run-line .is-next::before { border-color: var(--m-ink); background: var(--m-yellow); animation: run-bounce 1.15s infinite; }
-/* La boule du moment rebondit et scintille. */
-@keyframes run-bounce {
-  0%, 100% { transform: translateY(1px) scale(1.2, .78); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
-  14% { transform: none; animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
-  50% { transform: translateY(-11px) scale(.95, 1.06); animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
-  88% { transform: none; }
-}
-.run-line .run-sparks { position: relative; inset: auto; grid-area: 1 / 2; width: 14px; height: 14px; margin-top: 4px; }
-.run-line .run-sparks i { animation-duration: 1.5s; }
-@media (prefers-reduced-motion: reduce) { .run-line .is-next::before, .run-line li::after { animation: none !important; } }
-.run-line .run-sparks i:nth-child(1) { --x: -7px; --y: -5px; --t: 13px; --d: 0s; }
-.run-line .run-sparks i:nth-child(2) { --x: 20px; --y: 0px; --t: 11px; --d: -.5s; }
-.run-line .run-sparks i:nth-child(3) { --x: 17px; --y: 18px; --t: 9px; --d: -1s; }
-.run-line .run-sparks i:nth-child(4) { --x: -6px; --y: 14px; --t: 10px; --d: -.75s; }
+/* Le chemin parcouru est un filet d'eau verte. Une vague le descend, de boule en boule (0,6 s chacune, --rang : son tour) :
+   quand elle en touche une, la boule flotte et des ondes s'ouvrent autour. Même durée partout (3,6 s) : tout reste en mesure. */
+.run-line :is(.is-done, .is-failed)::after { display: none; }
+.run-line .is-next::before { border-color: var(--m-ink); background: var(--m-yellow); }
+.run-line :is(.is-done, .is-failed, .is-next)::before { animation: run-float 3.6s ease-in-out calc(var(--rang, 0) * .6s) infinite; }
+.run-water { position: absolute; top: 18px; bottom: -4px; left: 78px; width: 14px; overflow: hidden; animation: run-fill .6s linear calc(var(--rang, 0) * .6s) backwards; }
+.run-line li:last-child .run-water { display: none; }
+.run-water i { position: absolute; }
+.run-water i:first-child { inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='60'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%2316A34A'/%3E%3Cstop offset='.5' stop-color='%2322C55E' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%2386EFAC' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='7' cy='30' rx='7' ry='30' fill='url(%23g)'/%3E%3C/svg%3E") no-repeat; animation: run-wave 3.6s linear calc(var(--rang, 0) * .6s) infinite backwards; }
+.run-water i + i { inset: -40px 0 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='40'%3E%3Cpath d='M7-40C9.6-33 9.6-27 7-20S4.4-7 7 0 9.6 13 7 20 4.4 33 7 40 9.6 53 7 60' fill='none' stroke='%2322C55E' stroke-width='4'/%3E%3C/svg%3E"); animation: run-stream 3.6s linear infinite; }
+.run-ripples { position: relative; z-index: -1; grid-area: 1 / 2; width: 14px; height: 14px; margin-top: 4px; }
+.run-ripples i { position: absolute; inset: 0; border: 1.5px solid #16A34A; border-radius: 50%; opacity: 0; animation: run-ripple 3.6s cubic-bezier(.2, .6, .4, 1) calc(var(--rang, 0) * .6s) infinite; }
+.run-ripples i:nth-child(2) { animation-delay: calc(var(--rang, 0) * .6s + .4s); }
+.run-ripples i:nth-child(3) { animation-delay: calc(var(--rang, 0) * .6s + .8s); }
+.is-next .run-ripples i { border-color: #D9A900; }
+.is-failed .run-ripples i { border-color: var(--m-alert); }
+@keyframes run-fill { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
+@keyframes run-stream { to { transform: translateY(40px); } }
+@keyframes run-wave { 0% { transform: translateY(-60px); } 16.7%, 100% { transform: translateY(100%); } }
+@keyframes run-ripple { 0% { opacity: .85; transform: scale(.9); } 60%, 100% { opacity: 0; transform: scale(3.3); } }
+@keyframes run-float { 0%, 30%, 100% { transform: none; } 5% { transform: translateY(2px) scale(1.16); } 13% { transform: translateY(-2px) scale(.96); } 21% { transform: translateY(1px); } }
+@media (prefers-reduced-motion: reduce) { .run-line li::before, .run-water, .run-water i, .run-ripples i { animation: none !important; } .run-water i:first-child { display: none; } }
 .run-line .is-failed::before { border-color: var(--m-alert); background: var(--m-alert); }
 .run-line li:last-child { padding-bottom: 0; }
 .run-line time { grid-area: 1 / 1; font-variant-numeric: tabular-nums; }
@@ -218,8 +240,7 @@
 .morning-report { border-top: 1px solid var(--m-line); }
 .morning-past > details + details { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--m-line); }
 .morning-past > details > summary { display: flex; min-height: 44px; align-items: center; gap: 10px; }
-.morning-past > details > summary > span { padding: 1px 9px; border-radius: 999px; background: #F1F0EB; font-size: 13.5px; font-weight: 700; }
-.morning-offers-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.morning-offers-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--m-line); }
 .morning-step { display: grid; gap: 1px; }
 .morning-step > span { color: var(--m-ink-soft); font-size: 14.5px; }
 .morning-report summary { display: flex; min-height: 54px; align-items: center; gap: 12px; padding: 11px 0; }
@@ -264,21 +285,26 @@
 .review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Offres du rapport */
-.report-group h4 { margin: 20px 0 0; color: var(--m-ink-soft); font-size: 14.5px; font-weight: 600; }
+.report-group h4 { display: flex; width: fit-content; align-items: center; gap: 7px; margin: 18px 0 2px; padding: 5px 12px; border-radius: 999px; color: #15803D; background: #E9F8EE; font-size: 14.5px; font-weight: 700; }
+.report-group h4:has(.lucide-globe) { color: #1D4ED8; background: #E8EFFF; }
 .report-offers { margin: 0; padding: 0; list-style: none; }
-.morning-kicker + .report .report-offers:first-child { margin-top: 8px; }
 .report-offers li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid var(--m-line); }
 .report-group:first-child h4 + .report-offers li:first-child, .report-group h4 + .report-offers li:first-child { border-top: 0; }
-.report-score { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: radial-gradient(circle closest-side, #fff 80%, transparent 82%), conic-gradient(#16A34A calc(var(--score) * 1%), #ECEAE3 0); }
+.report-score { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: radial-gradient(circle closest-side, #fff 80%, transparent 82%), conic-gradient(var(--ton, #16A34A) calc(var(--score) * 1%), #ECEAE3 0); }
+.report-score.is-mid { --ton: #E0A800; }
+.report-score.is-low { --ton: #94A3B8; }
 .report-score strong { font-size: 14px; font-weight: 700; }
 .report-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; min-width: 0; }
 .report-offer a { flex: 1 1 260px; font-size: 16px; font-weight: 700; line-height: 1.35; }
 .report-offer a svg { vertical-align: -2px; color: var(--m-ink-soft); }
 .report-offer p { order: 1; flex: 1 1 100%; margin: -3px 0 0; color: var(--m-ink-soft); font-size: 14.5px; line-height: 1.4; }
-.report-day { white-space: nowrap; }
-.report-more { width: 100%; min-height: 44px; border: 0; border-top: 1px solid var(--m-line); color: var(--m-ink); background: none; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-.report-more:hover { background: #FBFAF6; }
-.report-tag { flex: none; padding: 4px 11px; border-radius: 999px; color: var(--m-ink-soft); background: #F1F0EB; font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+.offer-facts { display: flex; flex-wrap: wrap; gap: 3px 14px; }
+.offer-facts span { display: inline-flex; min-width: 0; align-items: center; gap: 5px; overflow-wrap: anywhere; }
+.offer-facts svg { flex: none; }
+.offer-facts .lucide-building2, .offer-facts .lucide-building-2 { color: #1D4ED8; }
+.offer-facts .lucide-map-pin { color: #C2410C; }
+.offer-facts .lucide-clock { color: #15803D; }
+.report-tag { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 4px 11px; border-radius: 999px; color: var(--m-ink-soft); background: #F1F0EB; font-size: 13.5px; font-weight: 600; line-height: 1.35; }
 .report-tag.is-queued, .report-tag.is-sending, .report-tag.is-review { color: #5F4700; background: #FFF3B0; }
 .report-tag.is-sent, .report-tag.is-later { color: #15803D; background: #E9F8EE; }
 .report-tag.is-scam, .report-tag.is-failed, .report-tag.is-unknown { color: #8A1C12; background: #FDECEA; }
@@ -320,7 +346,9 @@
   .autopilot-actions, .morning-status-actions, .review-actions { gap: 8px; }
   .autopilot-actions .app-btn, .morning-status-actions .app-btn, .review-actions .app-btn { min-width: 0; flex: 1 1 auto; gap: 6px; padding: 4px 12px; font-size: 14.5px; line-height: 1.2; white-space: normal; }
   .morning { gap: 12px; margin-top: 12px; }
-  .morning, .morning-offers, .morning-form { scroll-margin-top: 12px; }
+  .morning, .morning-card, .morning-report { scroll-margin-top: 12px; }
+  .fold-arrow { width: 38px; padding: 0; justify-content: center; }
+  .fold-arrow b { display: none; }
   .morning-card { padding: 18px 16px; border-radius: 16px; }
   .morning-status h2, .run h2 { font-size: 20px; }
   .morning-cv { flex-wrap: wrap; }

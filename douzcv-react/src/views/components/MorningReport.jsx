@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useUser } from '@clerk/react'
-import { ArrowRight, BellRing, Building2, Check, CheckCircle2, ChevronDown, Clock, FlaskConical, Laptop, Loader2, Mail, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { ArrowRight, BellRing, BriefcaseBusiness, Building2, CalendarDays, Check, CheckCircle2, ChevronDown, Clock, FlaskConical, Laptop, Loader2, Mail, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { getGmailStatus, needsGmail } from '../../controllers/gmailController'
 import { uploadAutoCv } from '../../controllers/autoCvController'
 import { checkGmail, listMorningReports, previewMorningReport, removeQueuedSend, saveMorningSettings, sendTrialEmail } from '../../controllers/matinController'
@@ -13,7 +13,7 @@ import AiLogo from './AiLogo'
 import AppDialog from './AppDialog'
 import AutoSends from './AutoSends'
 import GmailConnectDialog from './GmailConnectDialog'
-import MorningReportCard from './MorningReportCard'
+import MorningReportCard, { Score } from './MorningReportCard'
 import ReviewList from './ReviewList'
 import RunningAutomation from './RunningAutomation'
 import TickCard from './TickCard'
@@ -47,6 +47,8 @@ function Flash({ message, flashRef }) {
   const Icon = message.error ? TriangleAlert : CheckCircle2
   return <p ref={flashRef} className={`morning-flash${message.error ? ' is-error' : ''}${message.done ? ' is-sparkling' : ''}`} role={message.error ? 'alert' : 'status'}><Icon size={18} aria-hidden="true" /> <span>{message.text}</span></p>
 }
+
+const foldArrow = <span className="fold-arrow relief" aria-hidden="true"><b>Ouvrir</b><b>Fermer</b> <ChevronDown size={18} /></span>
 
 /**
  * Onglet « Envoi automatique ». Ordre : ce qui se passe, ce qui bloque, ce qui attend un accord, les offres trouvées, puis les réglages.
@@ -248,7 +250,7 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
       ) : (
         <RunningAutomation
           settings={settings} cv={automationCv} blocked={blocked} onChange={onChange} onStopped={() => finish('C’est arrêté. douzCv n’envoie plus rien.')} onEdit={openSettings} onChangeCv={isGmailReady ? changeCv : undefined}
-          isFull onShowOffers={() => show(offersRef)}
+          isFull onShowOffers={() => { offersRef.current.open = true; show(offersRef) }}
           onFilled={() => { setMessage({ done: true, text: isSearchTime() ? FILLING : `C’est activé ! Ça commence ${nextMorning()}, à 7 h.` }); show(flashRef, 'center') }}
           actions={<>{isGmailReady && <button type="button" className="app-btn app-btn--ghost" onClick={openSettings}><SlidersHorizontal size={17} aria-hidden="true" /> Modifier</button>}{!shown && refresh}</>}
         >
@@ -283,9 +285,17 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
       <ReviewList />
 
       {shown && (
-        <article className="morning-card morning-offers" ref={offersRef}>
-          <div className="morning-offers-head" id={`rapport-${shown.id}`}><h3>{reportTitle(shown)}</h3>{refresh}</div>
-          <p className="morning-kicker">{preview ? 'Trouvées à l’instant. Rien n’a été envoyé.' : shown.offers.length ? `Trouvées aujourd’hui à ${hourOf(shown.created_at)}` : `Aujourd’hui à ${hourOf(shown.created_at)}`}</p>
+        <details className="morning-card morning-offers" ref={offersRef} open>
+          <summary id={`rapport-${shown.id}`}>
+            <span className="icon-chip icon-chip--yellow" aria-hidden="true"><BriefcaseBusiness size={21} /></span>
+            <h3>{reportTitle(shown)}</h3>
+            <span className="morning-kicker">{preview ? 'Trouvées à l’instant. Rien n’a été envoyé.' : shown.offers.length ? `Trouvées aujourd’hui à ${hourOf(shown.created_at)}` : `Aujourd’hui à ${hourOf(shown.created_at)}`}</span>
+            {foldArrow}
+          </summary>
+          <div className="morning-offers-head">
+            {shown.offers.length > 0 && <p className="offer-legend"><Score value={95} /> <span>Le chiffre dit si l’offre va bien avec votre CV. 100, c’est parfait.</span></p>}
+            {refresh}
+          </div>
           <MorningReportCard report={shown} sends={reportSends} cv={automationCv} />
           {shown.message && (
             <details className="morning-letter">
@@ -297,7 +307,7 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
               <p className="morning-text" translate="no">{shown.message.body}</p>
             </details>
           )}
-        </article>
+        </details>
       )}
 
       {isFormOpen && (
@@ -406,13 +416,13 @@ export default function MorningReport({ settings, automationCv, blockedByAccount
         <div className="morning-card morning-past">
           {sends.length > 0 && (
             <details>
-              <summary><h3>Lire les messages</h3> <span>{sends.length}</span> <ChevronDown size={20} aria-hidden="true" /></summary>
+              <summary><span className="icon-chip icon-chip--blue" aria-hidden="true"><Mail size={21} /></span> <h3>Lire les messages</h3> <span className="fold-count">{sends.length}</span> {foldArrow}</summary>
               <AutoSends sends={sends} onRemove={removeSend} />
             </details>
           )}
           {history.length > 0 && (
             <details>
-              <summary><h3>Les offres des autres jours</h3> <span>{history.length}</span> <ChevronDown size={20} aria-hidden="true" /></summary>
+              <summary><span className="icon-chip icon-chip--green" aria-hidden="true"><CalendarDays size={21} /></span> <h3>Les offres des autres jours</h3> <span className="fold-count">{history.length}</span> {foldArrow}</summary>
               {history.map((report) => (
                 <details key={report.id} id={`rapport-${report.id}`} className="morning-report">
                   <summary>

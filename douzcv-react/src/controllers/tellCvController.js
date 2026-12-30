@@ -9,13 +9,14 @@ const toBase64 = (blob) => new Promise((resolve, reject) => {
   reader.readAsDataURL(blob)
 })
 
-/** L'IA écoute l'enregistrement et l'écrit. "" si personne ne parle. context : voir buildTranscribePrompt. */
+/** L'IA écoute l'enregistrement et l'écrit. "" si personne ne parle. context : voir buildTranscribePrompt ; context.reread : relit une voix déjà écrite. */
 export async function writeDownVoice(voice, context) {
   return readTranscript(await generateWithGemini({
     prompt: buildTranscribePrompt(context),
     systemInstruction: TRANSCRIBE_SYSTEM_INSTRUCTION,
     maxOutputTokens: 4096,
     name: context?.name,
+    reread: context?.reread,
     audio: { mimeType: voice.type, data: await toBase64(voice) }
   }))
 }

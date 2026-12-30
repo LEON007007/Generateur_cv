@@ -13,8 +13,10 @@ const LAST_WORDS_MS = 4000
 const NOTHING_LEFT_MS = 700
 const METER_MS = 80
 
-let rate = 16000 // connexion trop lente une fois : son deux fois plus léger ensuite
-export const liveRate = () => rate
+const SLOW_PAUSE_MS = 3 * 60 * 1000
+export const LIVE_RATE = 16000 // moins, et un mot sur deux est faux dans le bruit (mesuré)
+
+let slowUntil = 0 // connexion trop lente : les morceaux enregistrés, dix fois plus légers, passent mieux pendant un moment
 
 const toBase64 = (packet) => btoa(String.fromCharCode(...new Uint8Array(packet.buffer)))
 
@@ -34,7 +36,6 @@ async function askVoice(name) {
  * @returns {{ send, listen, finish, close }} send(paquet PCM), listen(force de la voix), finish() : attend les derniers mots.
  */
 export function openLiveVoice({ name, onWords, onSentence, onFail }) {
-  const sentRate = rate
   let socket = null
   let opening = 0
   let sessions = 0
@@ -61,15 +62,15 @@ export function openLiveVoice({ name, onWords, onSentence, onFail }) {
   }
 
   const post = (realtimeInput) => socket.send(JSON.stringify({ realtimeInput }))
-  const postSound = (packet) => post({ audio: { data: toBase64(packet), mimeType: `audio/pcm;rate=${sentRate}` } })
+  const postSound = (packet) => post({ audio: { data: toBase64(packet), mimeType: `audio/pcm;rate=${LIVE_RATE}` } })
   const send = (packet) => {
     if (isOver) return
     packets.push(packet)
     if (!isOpen) return
     if (!socket.bufferedAmount) isCatchingUp = false
     // Base64 : 4 octets envoyés pour 3 octets de son, sur 16 bits.
-    if (!isCatchingUp && socket.bufferedAmount > (LATE_SECONDS * sentRate * 2 * 4) / 3) {
-      rate = 8000
+    if (!isCatchingUp && socket.bufferedAmount > (LATE_SECONDS * LIVE_RATE * 2 * 4) / 3) {
+      slowUntil = Date.now() + SLOW_PAUSE_MS
       fail('connexion trop lente')
       return
     }
@@ -121,7 +122,8 @@ export function openLiveVoice({ name, onWords, onSentence, onFail }) {
       socket.onclose = ({ code, reason }) => lost(`${code} ${reason}`)
     }).catch((error) => lost(error.message))
   }
-  connect()
+  if (Date.now() < slowUntil) queueMicrotask(() => fail('connexion trop lente'))
+  else connect()
 
   return {
     send,

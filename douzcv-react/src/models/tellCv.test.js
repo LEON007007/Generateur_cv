@@ -2,7 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { normalizeImportedCv } from './cvImportParser.js'
 import { isPieceOver } from '../controllers/voiceRecorder.js'
-import { buildTellPrompt, buildTranscribePrompt, followedBy, mergeTold, newSentence, nextQuestion, readSpeech, readTranscript, SPOKEN_WORDS, TELL_SYSTEM_INSTRUCTION, TRANSCRIBE_SYSTEM_INSTRUCTION, writeLive } from './tellCv.js'
+import { buildTellPrompt, buildTranscribePrompt, correctSpoken, followedBy, mergeTold, newSentence, nextQuestion, readSpeech, readTranscript, SPOKEN_WORDS, TELL_SYSTEM_INSTRUCTION, TRANSCRIBE_SYSTEM_INSTRUCTION, writeLive } from './tellCv.js'
+
+test('relecture : elle remplace la voix écrite en direct, sans toucher au texte d’avant ni perdre de phrases', () => {
+  assert.equal(correctSpoken('Je suis Awa. J’habite à Nouvelle, je suis soudeuse', 'Je suis Awa.', 'euh j’habite à New-Bell, je suis soudeuse'), 'Je suis Awa. j’habite à New-Bell, je suis soudeuse')
+  assert.equal(correctSpoken('je vends', '', 'je vends des puces chez Orange'), 'Je vends des puces chez Orange')
+  const long = 'J’ai vendu des puces chez Orange pendant deux ans à Bonabéri'
+  assert.equal(correctSpoken(long, '', 'J’ai vendu'), long)
+  assert.equal(correctSpoken(long, '', ''), long)
+})
 
 const heard = (...texts) => texts.map((transcript) => [{ transcript }])
 const EMPTY = { firstName: '', lastName: '', title: '', email: '', phone: '', location: '', summary: '' }

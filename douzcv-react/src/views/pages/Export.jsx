@@ -1,19 +1,5 @@
 import React, { useState, useRef } from 'react'
-import { 
-  Download, 
-  FileText, 
-  ArrowLeft, 
-  Printer, 
-  FileCode, 
-  Upload, 
-  CheckCircle2, 
-  Info, 
-  Save, 
-  FileCheck,
-  Check,
-  PenLine,
-  AlertCircle
-} from 'lucide-react'
+import { AlertCircle, ArrowLeft, Check, CheckCircle2, ChevronRight, Download, Loader2, PenLine, Upload } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { hasCvData, useCVStore } from '../../models/cvStore'
 import { documentName } from '../../models/documentName'
@@ -25,6 +11,14 @@ import { exportPreviewToPdf } from '../../controllers/pdfExportController'
 import { saveAs } from 'file-saver'
 import { safeHtml } from '../../models/safeHtml'
 import AiLogo from '../components/AiLogo'
+import '../styles/export.css'
+
+const FORMATS = [
+  { id: 'PDF', name: 'PDF', use: 'Pour postuler', logo: '/images/formats/pdf.svg', about: 'Le format que les recruteurs attendent : la mise en page ne bouge pas.', button: 'Télécharger en PDF' },
+  { id: 'WORD', name: 'Word', use: 'Pour modifier', logo: '/images/formats/word.svg', about: 'Le texte se change dans Word, LibreOffice ou Google Docs.', button: 'Télécharger en Word' },
+  { id: 'TXT', name: 'Texte', use: 'Pour copier-coller', logo: '/images/formats/texte.svg', about: 'Sans mise en page : pratique pour remplir les formulaires des sites d’emploi.', button: 'Télécharger le texte' },
+  { id: 'JSON', name: 'Sauvegarde', use: 'Pour plus tard', logo: '/favicon.svg', about: 'Un petit fichier pour retrouver ce CV dans douzCv, sur un autre appareil.', button: 'Télécharger la sauvegarde' }
+]
 
 // Texte riche de l'éditeur → texte simple, une ligne par paragraphe ou par puce (sans balises HTML).
 const plainText = (html) => htmlToBlocks(html)
@@ -256,333 +250,55 @@ export default function Export() {
     }
   }
 
-  const formatOptions = [
-    {
-      id: 'PDF',
-      title: 'PDF Haute Définition',
-      ext: '.PDF',
-      subtitle: 'Format Vectoriel A4 pour recruteurs',
-      icon: Printer,
-      iconBg: 'rgba(255, 225, 77, 0.12)',
-      iconColor: 'var(--color-accent-ink)',
-      badge: 'Recommandé'
-    },
-    {
-      id: 'WORD',
-      title: 'Microsoft Word',
-      ext: '.DOCX',
-      subtitle: 'Document OpenXML natif modifiable',
-      icon: FileText,
-      iconBg: 'rgba(37, 99, 235, 0.12)',
-      iconColor: '#2563EB',
-      badge: 'Natif'
-    },
-    {
-      id: 'JSON',
-      title: 'Sauvegarde douzCv',
-      ext: '.JSON',
-      subtitle: 'Sauvegarde brute & réimportation',
-      icon: FileCode,
-      iconBg: 'rgba(5, 150, 105, 0.12)',
-      iconColor: '#059669',
-      badge: 'Backup'
-    },
-    {
-      id: 'TXT',
-      title: 'Texte Brut ATS',
-      ext: '.TXT',
-      subtitle: 'Copier-coller formulaires RH',
-      icon: FileCheck,
-      iconBg: 'rgba(100, 116, 139, 0.12)',
-      iconColor: '#475569',
-      badge: 'Robot ATS'
-    }
-  ]
+  const format = FORMATS.find(({ id }) => id === selectedFormat)
 
   return (
     <div className="export-workspace">
-      {/* Left Panel */}
       <div className="export-left-panel">
-        <div style={{ marginBottom: '22px' }}>
-          <Link to="/editeur" className="flex items-center gap-2" style={{ color: 'var(--color-text-muted)', fontSize: '13.5px', fontWeight: '600', marginBottom: '14px', textDecoration: 'none' }}>
-            <ArrowLeft size={16} />
-            <span>Retour à l'éditeur</span>
-          </Link>
-          <h1 style={{ fontSize: 'clamp(22px, 3.5vw, 28px)', fontWeight: '800', color: 'var(--color-primary)', marginBottom: '6px' }}>
-            Exporter & Imprimer
-          </h1>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '14px', lineHeight: '1.45', margin: 0 }}>
-            Sélectionnez votre format de téléchargement haute fidélité.
-          </p>
-          <Link
-            to="/lettre-motivation"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              marginTop: '12px',
-              fontSize: '13px',
-              fontWeight: '700',
-              color: 'var(--color-accent-ink)',
-              textDecoration: 'none'
-            }}
-          >
-            <AiLogo size={20} />
-            Lettre de motivation (IA + PDF)
-          </Link>
-        </div>
+        <header className="export-head">
+          <Link to="/editeur" className="cover-letter-back relief"><ArrowLeft size={16} aria-hidden="true" /> Éditeur</Link>
+          <h1>Exporter mon CV</h1>
+          <p>Choisissez un format, puis téléchargez.</p>
+        </header>
 
-        <div className="card" style={{ padding: 'clamp(18px, 3vw, 26px)', borderRadius: '18px', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-level-1)' }}>
-          
-          {/* Format selection header */}
-          <div style={{ marginBottom: '18px' }}>
-            <h3 style={{ fontSize: '13.5px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-muted)', marginBottom: '12px' }}>
-              Choisir le format d'export
-            </h3>
-            
-            {/* 2x2 Sleek Format Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
-              {formatOptions.map((opt) => {
-                const isSelected = selectedFormat === opt.id
-                const IconComponent = opt.icon
+        <Link to="/lettre-motivation" className="letters-link relief export-letter">
+          <AiLogo size={40} />
+          <span className="letters-link-text"><strong>Lettre de motivation</strong><span>L’IA l’écrit, vous la téléchargez en PDF</span></span>
+          <ChevronRight size={20} aria-hidden="true" />
+        </Link>
 
-                return (
-                  <button 
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setSelectedFormat(opt.id)}
-                    style={{ 
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: '12px',
-                      padding: '14px 12px',
-                      borderRadius: '14px',
-                      backgroundColor: isSelected ? 'rgba(255, 225, 77, 0.04)' : 'var(--color-surface)',
-                      border: isSelected ? '2px solid var(--color-coral)' : '1.5px solid var(--color-border)',
-                      boxShadow: isSelected ? '0 6px 20px rgba(255, 225, 77, 0.16)' : 'none',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                      position: 'relative',
-                      overflow: 'hidden'
-                    }}
-                  >
-                    {/* Icon container */}
-                    <div 
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '10px',
-                        backgroundColor: opt.iconBg,
-                        color: opt.iconColor,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0
-                      }}
-                    >
-                      <IconComponent size={18} strokeWidth={2.4} />
-                    </div>
-
-                    {/* Texts */}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="flex items-center justify-between gap-1" style={{ marginBottom: '2px' }}>
-                        <strong style={{ fontSize: '13px', color: isSelected ? 'var(--color-primary)' : 'var(--color-text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {opt.title}
-                        </strong>
-                        <span 
-                          style={{ 
-                            fontSize: '9.5px', 
-                            fontWeight: '800', 
-                            padding: '2px 5px', 
-                            borderRadius: '4px',
-                            backgroundColor: isSelected ? 'var(--color-coral)' : '#F1F5F9',
-                            color: isSelected ? '#0B1320' : '#64748B'
-                          }}
-                        >
-                          {opt.ext}
-                        </span>
-                      </div>
-                      <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: 0, lineHeight: '1.3' }}>
-                        {opt.subtitle}
-                      </p>
-                    </div>
-
-                    {/* Active Selected Check */}
-                    {isSelected && (
-                      <div 
-                        style={{
-                          position: 'absolute',
-                          top: '6px',
-                          right: '6px',
-                          width: '14px',
-                          height: '14px',
-                          borderRadius: '50%',
-                          backgroundColor: 'var(--color-coral)',
-                          color: '#0B1320',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        <Check size={9} strokeWidth={3} />
-                      </div>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Format Info / Advice Box */}
-          <div style={{ backgroundColor: 'var(--color-background)', padding: '14px 16px', borderRadius: '12px', marginBottom: '22px', border: '1px solid #E2E8F0', fontSize: '12.5px', lineHeight: '1.5' }}>
-            {selectedFormat === 'PDF' && (
-              <div className="flex items-start gap-2.5">
-                <Info size={16} color="var(--color-accent-ink)" style={{ flexShrink: 0, margin: '2px 8px 0 0' }} />
-                <div>
-                  <strong style={{ color: 'var(--color-primary)' }}>Téléchargement PDF Direct :</strong><br />
-                  Le fichier PDF généré sera téléchargé directement sur votre appareil, prêt à être envoyé aux recruteurs.
-                </div>
-              </div>
-            )}
-            {selectedFormat === 'WORD' && (
-              <div className="flex items-start gap-2.5">
-                <FileText size={16} color="#2563EB" style={{ flexShrink: 0, marginTop: '2px' }} />
-                <div>
-                  <strong style={{ color: '#1E3A8A' }}>Fichier Microsoft Word (.docx) natif :</strong><br />
-                  Document 100% modifiable qui reprend la mise en page de votre modèle (titres, couleurs et photo), compatible Microsoft Word, Office 365, LibreOffice et Google Docs.
-                </div>
-              </div>
-            )}
-            {selectedFormat === 'JSON' && (
-              <div className="flex items-start gap-2.5">
-                <Save size={16} color="#059669" style={{ flexShrink: 0, marginTop: '2px' }} />
-                <div>
-                  <strong style={{ color: '#065F46' }}>Sauvegarde Complète JSON douzCv :</strong><br />
-                  Fichier léger contenant l'intégralité de vos informations et choix de style, réutilisable pour recharger votre CV sur n'importe quel ordinateur en un clic.
-                </div>
-              </div>
-            )}
-            {selectedFormat === 'TXT' && (
-              <div className="flex items-start gap-2.5">
-                <FileCheck size={16} color="#475569" style={{ flexShrink: 0, marginTop: '2px' }} />
-                <div>
-                  <strong style={{ color: '#334155' }}>Format Texte Brut pour filtres ATS :</strong><br />
-                  Texte structuré optimisé pour copier-coller vos compétences et missions dans les formulaires de candidature en ligne sans perte de données.
-                </div>
-              </div>
-            )}
-          </div>
-
-          {!isComplete && (
-            <div className="export-unfinished">
-              {isEmpty
-                ? <p><strong>Votre CV est encore vide.</strong> <span>Remplissez-le dans l’éditeur, puis revenez le télécharger.</span></p>
-                : <><CvProgress cv={cv} /><p>Vous pouvez déjà le télécharger. Pour postuler avec douzCv, il doit être à 100 %.</p></>}
-              <Link to="/editeur" className="app-btn app-btn--yellow"><PenLine size={17} aria-hidden="true" /> {isEmpty ? 'Remplir mon CV' : 'Compléter mon CV'}</Link>
-            </div>
-          )}
-
-          {/* Primary Download CTA Button */}
-          <button 
-            type="button"
-            onClick={handleDownload}
-            disabled={isExporting || isEmpty}
-            className="btn-primary flex items-center justify-center gap-2.5" 
-            style={{ 
-              width: '100%', 
-              padding: '14px 20px', 
-              fontSize: '14.5px', 
-              fontWeight: '700',
-              borderRadius: 'var(--radius-sm)',
-              marginBottom: '16px',
-              cursor: isExporting || isEmpty ? 'not-allowed' : 'pointer',
-              opacity: isExporting || isEmpty ? 0.5 : 1,
-              boxShadow: '0 8px 24px rgba(255, 225, 77, 0.28)'
-            }}
-          >
-            {isExporting ? (
-              <>
-                <div style={{ width: '16px', height: '16px', border: '2px solid #FFF', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.6s linear infinite' }}></div>
-                <span>Génération en cours...</span>
-              </>
-            ) : selectedFormat === 'PDF' ? (
-              <>
-                <Download size={18} />
-                <span>Télécharger le PDF (A4)</span>
-              </>
-            ) : selectedFormat === 'WORD' ? (
-              <>
-                <Download size={18} />
-                <span>Télécharger le document Word (.docx)</span>
-              </>
-            ) : selectedFormat === 'JSON' ? (
-              <>
-                <Download size={18} />
-                <span>Télécharger la sauvegarde (.json)</span>
-              </>
-            ) : (
-              <>
-                <Download size={18} />
-                <span>Télécharger le fichier texte (.txt)</span>
-              </>
-            )}
-          </button>
-
-          {exportError && <p className="app-field-error" role="alert"><AlertCircle size={15} aria-hidden="true" /> {exportError}</p>}
-
-          {/* Success Download Toast */}
-          {downloadSuccess && (
-            <div 
-              className="flex items-center justify-center gap-2" 
-              style={{ 
-                padding: '11px 14px', 
-                backgroundColor: '#F0FDF4', 
-                color: '#15803D', 
-                border: '1px solid #86EFAC', 
-                borderRadius: 'var(--radius-sm)', 
-                fontSize: '13px', 
-                fontWeight: '700',
-                marginBottom: '16px',
-                animation: 'fadeIn 0.2s ease-out'
-              }}
-            >
-              <CheckCircle2 size={17} color="#16A34A" />
-              <span>Votre fichier a bien été téléchargé avec succès</span>
-            </div>
-          )}
-
-          {/* Secondary Action: Import existing JSON */}
-          <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '20px', marginTop: '10px' }}>
-            <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-primary)', marginBottom: '8px' }}>
-              Importer un CV existant (JSON)
-            </h4>
-            <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginBottom: '12px', lineHeight: '1.4' }}>
-              Restaurez toutes vos informations instantanément à partir d'un fichier .json préalablement sauvegardé.
-            </p>
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              onChange={handleImportJSON} 
-              accept=".json" 
-              style={{ display: 'none' }} 
-            />
-            <button 
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="btn-outline flex items-center justify-center gap-2"
-              style={{ width: '100%', padding: '10px 14px', fontSize: '13px', fontWeight: '600' }}
-            >
-              <Upload size={16} />
-              <span>Charger un fichier .json</span>
+        <div className="export-formats" role="group" aria-label="Format du fichier">
+          {FORMATS.map(({ id, name, use, logo }) => (
+            <button key={id} type="button" className={`export-format relief${id === selectedFormat ? ' relief--ring' : ''}`} aria-pressed={id === selectedFormat} onClick={() => setSelectedFormat(id)}>
+              <img src={logo} alt="" width="46" height="46" />
+              <strong>{name}</strong>
+              <span>{use}</span>
+              {id === selectedFormat && <Check size={15} strokeWidth={3.2} className="export-check" aria-hidden="true" />}
             </button>
-            {importStatus && (
-              <p style={{ fontSize: '12px', fontWeight: '600', color: importStatus.includes('succès') ? '#059669' : '#DC2626', marginTop: '8px', textAlign: 'center' }}>
-                {importStatus}
-              </p>
-            )}
-          </div>
+          ))}
+        </div>
+        <p className="export-about" role="status">{format.about}</p>
 
+        <button type="button" className="app-btn export-go relief relief--yellow" onClick={handleDownload} disabled={isExporting || isEmpty}>
+          {isExporting ? <><Loader2 size={20} className="spin-animate" aria-hidden="true" /> Un instant…</> : <><Download size={20} aria-hidden="true" /> {format.button}</>}
+        </button>
+        {exportError && <p className="app-field-error" role="alert"><AlertCircle size={15} aria-hidden="true" /> {exportError}</p>}
+        {downloadSuccess && <p className="export-done" role="status"><CheckCircle2 size={17} aria-hidden="true" /> Votre fichier est téléchargé.</p>}
+
+        {!isComplete && (
+          <div className="export-unfinished">
+            {isEmpty
+              ? <p><strong>Votre CV est encore vide.</strong> <span>Remplissez-le dans l’éditeur, puis revenez le télécharger.</span></p>
+              : <><CvProgress cv={cv} /><p>Vous pouvez déjà le télécharger. Pour postuler avec douzCv, il doit être à 100 %.</p></>}
+            <Link to="/editeur" className="app-btn relief"><PenLine size={17} aria-hidden="true" /> {isEmpty ? 'Remplir mon CV' : 'Compléter mon CV'}</Link>
+          </div>
+        )}
+
+        <div className="export-import">
+          <p>Vous avez déjà une sauvegarde douzCv ?</p>
+          <input type="file" ref={fileInputRef} onChange={handleImportJSON} accept=".json" style={{ display: 'none' }} />
+          <button type="button" className="app-btn relief" onClick={() => fileInputRef.current?.click()}><Upload size={16} aria-hidden="true" /> La reprendre</button>
+          {importStatus && <p className={importStatus.includes('succès') ? 'export-done' : 'app-field-error'} role="status">{importStatus}</p>}
         </div>
       </div>
 

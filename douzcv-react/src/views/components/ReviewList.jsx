@@ -4,7 +4,9 @@ import { useAutoSends } from '../../models/autoSendStore'
 import { useCVStore } from '../../models/cvStore'
 import { needsGmail } from '../../controllers/gmailController'
 import { removeQueuedSend, sendReviewedApplication } from '../../controllers/matinController'
+import FiveByFive from './FiveByFive'
 import GmailConnectDialog from './GmailConnectDialog'
+import { Score } from './MorningReportCard'
 
 const limitFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric' })
 
@@ -33,7 +35,7 @@ function ReviewCard({ send, onSend, onIgnore }) {
 
   return (
     <li className="review">
-      <span className="report-score" style={{ '--score': send.score }}><strong>{send.score}</strong><span className="sr-only"> sur 100</span></span>
+      <Score value={send.score} />
       <div className="review-offer">
         <h4><a href={send.url} target="_blank" rel="noopener noreferrer">{offer.title}<ArrowUpRight size={15} aria-hidden="true" /></a></h4>
         <p>{[offer.company, offer.city].filter(Boolean).join(', ')}</p>
@@ -53,14 +55,14 @@ function ReviewCard({ send, onSend, onIgnore }) {
         )}
         <p className="review-limit">{isTest ? 'Essai : l’e-mail arrivera chez vous, pas chez le recruteur. ' : 'Votre CV est joint. '}À valider avant {limitFormat.format(Date.parse(send.created_at) + 48 * 3600000)}.</p>
         {error && <p className="app-field-error" role="alert">{error.message}</p>}
-        {needsGmail(error) && <button type="button" className="app-btn app-btn--yellow" onClick={() => setIsConnectOpen(true)}><Mail size={16} aria-hidden="true" /> Connecter Gmail</button>}
+        {needsGmail(error) && <button type="button" className="app-btn app-btn--yellow relief relief--yellow" onClick={() => setIsConnectOpen(true)}><Mail size={16} aria-hidden="true" /> Connecter Gmail</button>}
         {isConnectOpen && <GmailConnectDialog returnPath="/candidatures?onglet=matin" onClose={() => setIsConnectOpen(false)} />}
         <div className="review-actions">
-          <button type="button" className="app-btn app-btn--primary" onClick={() => run('send', () => onSend(send, text))} disabled={Boolean(busy) || !text.subject.trim() || !text.body.trim()}>
+          <button type="button" className="app-btn app-btn--primary relief relief--ink" onClick={() => run('send', () => onSend(send, text))} disabled={Boolean(busy) || !text.subject.trim() || !text.body.trim()}>
             {busy === 'send' ? <Loader2 size={16} className="spin-animate" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />} {busy === 'send' ? 'Envoi…' : isTest ? 'Envoyer l’essai' : 'Envoyer'}
           </button>
-          <button type="button" className="app-btn app-btn--ghost" onClick={() => setIsEditing(!isEditing)} disabled={Boolean(busy)}><PenLine size={16} aria-hidden="true" /> {isEditing ? 'Fermer' : 'Modifier'}</button>
-          <button type="button" className="app-btn app-btn--ghost" onClick={() => run('ignore', () => onIgnore(send))} disabled={Boolean(busy)}><X size={16} aria-hidden="true" /> Ignorer</button>
+          <button type="button" className="app-btn app-btn--ghost relief" onClick={() => setIsEditing(!isEditing)} disabled={Boolean(busy)}><PenLine size={16} aria-hidden="true" /> {isEditing ? 'Fermer' : 'Modifier'}</button>
+          <button type="button" className="app-btn app-btn--ghost relief" onClick={() => run('ignore', () => onIgnore(send))} disabled={Boolean(busy)}><X size={16} aria-hidden="true" /> Ignorer</button>
         </div>
       </div>
     </li>
@@ -116,7 +118,11 @@ export default function ReviewList() {
         </>
       )}
       {message && <p ref={messageRef} tabIndex={-1} className={`review-result${message.error ? ' is-error' : ''}`} role="status">{message.text}</p>}
-      {reviews.length > 0 && <ul>{reviews.map((item) => <ReviewCard key={item.id} send={item} onSend={send} onIgnore={ignore} />)}</ul>}
+      {reviews.length > 0 && (
+        <FiveByFive items={reviews}>
+          {(visible) => <ul>{visible.map((item) => <ReviewCard key={item.id} send={item} onSend={send} onIgnore={ignore} />)}</ul>}
+        </FiveByFive>
+      )}
     </section>
   )
 }

@@ -17,8 +17,8 @@ const MIN_PASSWORD = 8
 
 // Assistance douzCv (mêmes coordonnées que la page d'accueil), identiques pour tous les comptes.
 const SUPPORT_EMAIL = 'olivieratangana3@gmail.com'
-const SUPPORT_WHATSAPP = '237688460338'
-const SUPPORT_WHATSAPP_LABEL = '+237 688 460 338'
+const SUPPORT_WHATSAPP = '237655549149'
+const SUPPORT_WHATSAPP_LABEL = '+237 655 549 149'
 const SUPPORT_MESSAGE = 'Bonjour, j’ai besoin d’aide sur douzCv.'
 
 // Drapeau du Cameroun : vert, rouge (étoile jaune), jaune.
@@ -33,18 +33,27 @@ function CameroonFlag() {
   )
 }
 
+/** Une carte : une pastille de couleur, un titre, puis ce qu'on peut y faire. */
+function Card({ id, icon: Icon, tone, title, className = '', children }) {
+  return (
+    <section className={`settings-card ${className}`} aria-labelledby={id}>
+      <h2 id={id}><span className={`icon-chip icon-chip--${tone}`} aria-hidden="true"><Icon size={20} /></span> {title}</h2>
+      {children}
+    </section>
+  )
+}
+
 /** Même choix que sur la page d'accueil : le clic est géré par public/langue.js. */
 function LanguageSection() {
   const langue = useLangue()
   return (
-    <section className="settings-card" aria-labelledby="settings-langue">
-      <h2 id="settings-langue"><Languages size={18} aria-hidden="true" /> Langue</h2>
+    <Card id="settings-langue" icon={Languages} tone="blue" title="Langue">
       <p className="settings-help">Change les menus, les boutons et les explications. Vos CV et vos lettres restent dans la langue où vous les avez écrits.</p>
       <div className="settings-langue" data-langue role="group" aria-labelledby="settings-langue" translate="no">
-        <button type="button" value="fr" lang="fr" aria-pressed={langue === 'fr'}>Français</button>
-        <button type="button" value="en" lang="en" aria-pressed={langue === 'en'}>English</button>
+        <button type="button" value="fr" lang="fr" className={`relief${langue === 'fr' ? ' relief--yellow' : ''}`} aria-pressed={langue === 'fr'}>Français</button>
+        <button type="button" value="en" lang="en" className={`relief${langue === 'en' ? ' relief--yellow' : ''}`} aria-pressed={langue === 'en'}>English</button>
       </div>
-    </section>
+    </Card>
   )
 }
 
@@ -57,38 +66,36 @@ function NotificationsSection({ userId }) {
   }, [])
   if (!pushSupported()) return null
   return (
-    <section className="settings-card settings-notifications" aria-labelledby="settings-notifications">
-      <h2 id="settings-notifications"><BellRing size={18} aria-hidden="true" /> Notifications</h2>
+    <Card id="settings-notifications" icon={BellRing} tone="yellow" title="Cloche et notifications" className="settings-notifications">
       {pushState(userId) === 'on'
-        ? <p className="settings-help">Les notifications sont activées sur cet appareil.</p>
+        ? <p className="settings-success"><CheckCircle2 size={18} aria-hidden="true" /> Votre cloche est activée sur cet appareil.</p>
         : (
           <>
             <p className="settings-help">Cet appareil ne vous prévient pas encore des réponses et des nouvelles offres.</p>
             <div>
-              <button type="button" className="app-btn app-btn--ghost" onClick={() => window.dispatchEvent(new Event('push-ask'))}>
-                <BellRing size={16} aria-hidden="true" /> Activer sur cet appareil
+              <button type="button" className="app-btn relief relief--yellow" onClick={() => window.dispatchEvent(new Event('push-ask'))}>
+                <BellRing size={17} aria-hidden="true" /> Activer ma cloche
               </button>
             </div>
           </>
         )}
-    </section>
+    </Card>
   )
 }
 
 function SupportSection() {
   return (
-    <section className="settings-card settings-support" aria-labelledby="settings-support">
-      <h2 id="settings-support"><LifeBuoy size={18} aria-hidden="true" /> Assistance</h2>
+    <Card id="settings-support" icon={LifeBuoy} tone="green" title="Assistance" className="settings-support">
       <p className="settings-help">Une question, un souci avec votre CV ou vos candidatures ? L’équipe douzCv vous répond.</p>
       <div className="settings-support-links">
-        <a className="settings-support-link" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Assistance douzCv')}`}>
+        <a className="settings-support-link relief" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Assistance douzCv')}`}>
           <span className="settings-support-icon settings-support-icon--mail" aria-hidden="true"><Mail size={18} /></span>
           <span className="settings-support-text">
             <span className="settings-support-label">E-mail</span>
             <span className="settings-support-value">{SUPPORT_EMAIL}</span>
           </span>
         </a>
-        <a className="settings-support-link" href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(SUPPORT_MESSAGE)}`} target="_blank" rel="noopener noreferrer">
+        <a className="settings-support-link relief" href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(SUPPORT_MESSAGE)}`} target="_blank" rel="noopener noreferrer">
           <span className="settings-support-icon settings-support-icon--whatsapp" aria-hidden="true"><MessageCircle size={18} /></span>
           <span className="settings-support-text">
             <span className="settings-support-label">WhatsApp</span>
@@ -97,7 +104,7 @@ function SupportSection() {
           <ExternalLink size={15} className="settings-support-external" aria-hidden="true" />
         </a>
       </div>
-    </section>
+    </Card>
   )
 }
 
@@ -118,6 +125,7 @@ function PasswordSection({ user }) {
   const hasPassword = user.passwordEnabled
   const [form, setForm] = useState({ current: '', next: '', confirm: '' })
   const [state, setState] = useState({ busy: false, error: '', done: '' })
+  const [isOpen, setIsOpen] = useState(false)
 
   const submit = async (event) => {
     event.preventDefault()
@@ -135,6 +143,7 @@ function PasswordSection({ user }) {
         ? { currentPassword: form.current, newPassword: form.next, signOutOfOtherSessions: true }
         : { newPassword: form.next, signOutOfOtherSessions: true })
       setForm({ current: '', next: '', confirm: '' })
+      setIsOpen(false)
       setState({ busy: false, error: '', done: hasPassword ? 'Mot de passe modifié. Vos autres appareils ont été déconnectés.' : 'Mot de passe défini. Vous pouvez aussi vous connecter avec votre e-mail.' })
     } catch (error) {
       setState({ busy: false, error: passwordErrorMessage(error), done: '' })
@@ -142,14 +151,15 @@ function PasswordSection({ user }) {
   }
 
   return (
-    <section className="settings-card settings-password" aria-labelledby="settings-password">
-      <h2 id="settings-password"><KeyRound size={18} aria-hidden="true" /> Mot de passe</h2>
+    <Card id="settings-password" icon={KeyRound} tone="grey" title="Mot de passe" className="settings-password">
       <p className="settings-help">
         {hasPassword
           ? 'Choisissez un nouveau mot de passe d’au moins 8 caractères.'
           : 'Votre compte utilise la connexion Google. Vous pouvez aussi définir un mot de passe pour vous connecter avec votre e-mail.'}
       </p>
-      <form className="settings-form" onSubmit={submit}>
+      {state.done && <p className="settings-success" role="status"><CheckCircle2 size={18} aria-hidden="true" /> {state.done}</p>}
+      {!isOpen && <div><button type="button" className="app-btn relief" onClick={() => setIsOpen(true)}><KeyRound size={16} aria-hidden="true" /> {hasPassword ? 'Changer le mot de passe' : 'Définir un mot de passe'}</button></div>}
+      {isOpen && <form className="settings-form" onSubmit={submit}>
         {hasPassword && (
           <label className="app-field">
             <span>Mot de passe actuel</span>
@@ -165,15 +175,14 @@ function PasswordSection({ user }) {
           <input type="password" autoComplete="new-password" required minLength={MIN_PASSWORD} value={form.confirm} onChange={(event) => setForm({ ...form, confirm: event.target.value })} />
         </label>
         {state.error && <p className="app-field-error" role="alert">{state.error}</p>}
-        {state.done && <p className="settings-success" role="status"><CheckCircle2 size={16} aria-hidden="true" /> {state.done}</p>}
-        <div>
-          <button type="submit" className="app-btn app-btn--primary" disabled={state.busy}>
-            {state.busy && <Loader2 size={16} className="spin-animate" />}
-            {hasPassword ? 'Changer le mot de passe' : 'Définir un mot de passe'}
+        <div className="settings-form-actions">
+          <button type="submit" className="app-btn relief relief--yellow" disabled={state.busy}>
+            {state.busy && <Loader2 size={16} className="spin-animate" />} Enregistrer
           </button>
+          <button type="button" className="app-btn relief" onClick={() => setIsOpen(false)} disabled={state.busy}>Annuler</button>
         </div>
-      </form>
-    </section>
+      </form>}
+    </Card>
   )
 }
 
@@ -198,22 +207,21 @@ function GmailSection({ user }) {
   const state = isLinked ? check.state : 'none'
 
   return (
-    <section className="settings-card settings-gmail" aria-labelledby="settings-gmail">
-      <h2 id="settings-gmail"><Mail size={18} aria-hidden="true" /> Envoi d’e-mails (Gmail)</h2>
+    <Card id="settings-gmail" icon={Mail} tone="red" title="Envoi d’e-mails (Gmail)" className="settings-gmail">
       {state === 'checking' && <p className="settings-help" role="status"><Loader2 size={15} className="spin-animate" aria-hidden="true" /> Vérification auprès de Google…</p>}
       {state === 'unknown' && (
         <>
           <p className="settings-help" role="alert">Impossible de vérifier votre Gmail pour l’instant. Regardez votre connexion internet, puis réessayez.</p>
-          <button type="button" className="app-btn app-btn--ghost" onClick={() => { setCheck({ state: 'checking' }); setAttempt(attempt + 1) }}>Réessayer</button>
+          <button type="button" className="app-btn relief" onClick={() => { setCheck({ state: 'checking' }); setAttempt(attempt + 1) }}>Réessayer</button>
         </>
       )}
       {state === 'ok' && (
         <>
-          <p className="settings-success"><CheckCircle2 size={16} aria-hidden="true" /> <span>Connecté : vos candidatures partent de <strong translate="no">{email}</strong>.</span></p>
+          <p className="settings-success"><CheckCircle2 size={18} aria-hidden="true" /> <span>Connecté : vos candidatures partent de <strong translate="no">{email}</strong>.</span></p>
           <p className="settings-help">
             Pour retirer l’autorisation, rendez-vous dans les connexions de votre compte Google et supprimez douzCv.
           </p>
-          <a className="app-btn app-btn--ghost" href={GOOGLE_PERMISSIONS_URL} target="_blank" rel="noreferrer">
+          <a className="app-btn relief" href={GOOGLE_PERMISSIONS_URL} target="_blank" rel="noreferrer">
             Gérer dans mon compte Google <ExternalLink size={15} aria-hidden="true" />
           </a>
         </>
@@ -225,13 +233,13 @@ function GmailSection({ user }) {
               Connectez votre Gmail pour envoyer vos candidatures directement depuis douzCv : elles partent de votre adresse et apparaissent dans vos « Envoyés ».
             </p>
           )}
-          <button type="button" className="app-btn app-btn--yellow" onClick={() => setIsConnectOpen(true)}>
+          <button type="button" className="app-btn relief relief--yellow" onClick={() => setIsConnectOpen(true)}>
             <Mail size={16} aria-hidden="true" /> Connecter Gmail
           </button>
         </>
       )}
       {isConnectOpen && <GmailConnectDialog returnPath="/parametres" onClose={() => setIsConnectOpen(false)} />}
-    </section>
+    </Card>
   )
 }
 
@@ -267,11 +275,11 @@ function AccountPhoto({ user }) {
         <p className="settings-name" translate="no">{user.fullName || user.primaryEmailAddress?.emailAddress}</p>
         {user.fullName && <p className="settings-help" translate="no">{user.primaryEmailAddress?.emailAddress}</p>}
         <div className="settings-photo-actions">
-          <label className={`app-btn app-btn--sm${busy ? ' is-busy' : ''}`}>
+          <label className={`app-btn app-btn--sm relief${busy ? ' is-busy' : ''}`}>
             <Camera size={15} aria-hidden="true" /> {user.hasImage ? 'Changer la photo' : 'Ajouter une photo'}
             <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(event) => { const [picked] = event.target.files; event.target.value = ''; if (picked) save(picked) }} />
           </label>
-          {user.hasImage && <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={() => save(null)} disabled={busy} title="Retirer la photo" aria-label="Retirer la photo"><Trash2 size={16} aria-hidden="true" /></button>}
+          {user.hasImage && <button type="button" className="app-btn app-btn--sm relief" onClick={() => save(null)} disabled={busy} title="Retirer la photo" aria-label="Retirer la photo"><Trash2 size={16} aria-hidden="true" /></button>}
         </div>
         <p className="settings-photo-status" role="status">{busy ? 'Un instant…' : ''}</p>
         {error && <p className="settings-help settings-photo-error" role="alert">{error}</p>}
@@ -311,28 +319,27 @@ export default function Settings() {
 
       <section className="settings-card settings-account" aria-label="Mon compte">
         <AccountPhoto user={user} />
-        <button type="button" className="app-btn app-btn--ghost settings-signout" onClick={() => stopPush().then(() => signOut({ redirectUrl: '/connexion' }))}>
+        <button type="button" className="app-btn relief settings-signout" onClick={() => stopPush().then(() => signOut({ redirectUrl: '/connexion' }))}>
           <LogOut size={16} aria-hidden="true" /> Se déconnecter
         </button>
       </section>
 
-      <LanguageSection />
       <NotificationsSection userId={user.id} />
-      <SupportSection />
-      <PasswordSection user={user} />
       <GmailSection user={user} />
+      <LanguageSection />
+      <PasswordSection user={user} />
+      <SupportSection />
 
-      <section className="settings-card settings-danger" aria-labelledby="settings-danger">
-        <h2 id="settings-danger"><ShieldAlert size={18} aria-hidden="true" /> Zone sensible</h2>
+      <Card id="settings-danger" icon={ShieldAlert} tone="red" title="Zone sensible" className="settings-danger">
         <p className="settings-help">Supprime définitivement vos CV (partagés compris), lettres, candidatures, discussions, e-mails envoyés et images. Votre compte reste actif.</p>
         <p className="settings-help">Sans connexion pendant 30 jours, ces données sont effacées automatiquement. Activez les notifications : nous vous prévenons les 3 derniers jours.</p>
         {erase.message && <p className="settings-help" role="status">{erase.message}</p>}
         <div>
-          <button type="button" className="app-btn app-btn--danger" onClick={() => setConfirmErase(true)}>
+          <button type="button" className="app-btn app-btn--danger relief relief--red" onClick={() => setConfirmErase(true)}>
             <Trash2 size={16} aria-hidden="true" /> Effacer toutes mes données
           </button>
         </div>
-      </section>
+      </Card>
 
       {confirmErase && (
         <AppDialog

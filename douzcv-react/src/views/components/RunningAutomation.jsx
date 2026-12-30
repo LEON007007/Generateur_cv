@@ -35,6 +35,14 @@ const stateOf = ({ apply_mode: mode }, blocked) => {
 }
 
 /** La journée, heure par heure : ce qui est fait en vert, le prochain message en jaune, les places vides (`free`), puis ce qui reste à la personne (`todo` offres). */
+/** L'eau : une vague descend la ligne (`flows` : le chemin parcouru), et des ondes s'ouvrent autour de la boule qu'elle atteint. */
+const Water = ({ flows = true }) => (
+  <>
+    {flows && <span className="run-water" aria-hidden="true"><i /><i /></span>}
+    <span className="run-ripples" aria-hidden="true"><i /><i /><i /></span>
+  </>
+)
+
 function DayLine({ settings, blocked, searching, report, day, todo, free, onFill, onShowOffers }) {
   const missed = report && missedBecause(report)
   const isNight = nextMorning() === 'ce matin' // avant 7 h, la recherche du jour est encore à venir
@@ -46,20 +54,22 @@ function DayLine({ settings, blocked, searching, report, day, todo, free, onFill
       {isNight && !blocked && search}
       {report && !(blocked && missed) && !searching && (
         <li className={missed ? 'is-failed' : 'is-done'}>
+          <Water />
           <time translate="no">{spoken(Date.parse(report.created_at))}</time>
           <p><strong>{missed ? 'Recherche manquée' : 'Recherche faite'}</strong> <span>{missed ? whyNoSend(report) : reportTitle(report)}</span></p>
         </li>
       )}
-      {searching && !blocked && <li className="is-next"><span className="tell-sparks run-sparks" aria-hidden="true"><i /><i /><i /><i /></span><time aria-hidden="true">–</time><p><strong>Recherche d’offres</strong> <span>Une minute environ.</span></p><em>En cours</em></li>}
+      {searching && !blocked && <li className="is-next"><Water flows={false} /><time aria-hidden="true">–</time><p><strong>Recherche d’offres</strong> <span>Une minute environ.</span></p><em>En cours</em></li>}
       {day.gone.map((send, index) => (
         <li key={send.id} className={['failed', 'unknown'].includes(send.status) ? 'is-failed' : 'is-done'} style={{ '--rang': index + 1 }}>
+          <Water />
           <time translate="no" dateTime={send.sent_at}>{spoken(send.at)}</time>
           <p><strong>{send.offer.title}</strong> <span>{send.offer.company}</span></p><em>{SEND_STATUS[send.status]}</em>
         </li>
       ))}
       {day.planned.map((send, index) => (
-        <li key={send.id} className={index ? undefined : 'is-next'}>
-          {!index && <span className="tell-sparks run-sparks" aria-hidden="true"><i /><i /><i /><i /></span>}
+        <li key={send.id} className={index ? undefined : 'is-next'} style={{ '--rang': day.gone.length + 1 }}>
+          {!index && <Water flows={false} />}
           <time translate="no">{spoken(send.at)}</time>
           <p><strong>{send.offer.title}</strong> <span>{send.offer.company}</span></p><em>{!isToday(send.at) ? 'Demain' : index ? 'Prévue' : 'La prochaine'}</em>
         </li>

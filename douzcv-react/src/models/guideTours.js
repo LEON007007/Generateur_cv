@@ -7,8 +7,8 @@
  *  - cta    : { label, to } bouton qui mène à une page et ferme le guide
  *  - path   : page où l'étape se passe ; sans elle, l'étape se passe sur la page où le guide a commencé
  *  - next   : texte du bouton « Suivant » ; l'élément mis en lumière se touche aussi
- *  - push   : activation des notifications ; le guide n'avance pas tant qu'elle n'est pas faite (voir Guide.jsx)
- * steps({ needsPush }) : `needsPush` si cet appareil ne reçoit pas encore les notifications.
+ *  - push   : activation des notifications ; le guide n'avance pas et ne s'arrête pas tant qu'elle n'est pas faite (voir Guide.jsx)
+ * steps({ bell }) : 'todo' si cet appareil ne reçoit pas encore les notifications, 'on' s'il les reçoit, '' s'il ne les connaît pas.
  */
 
 // Avatar de la note de bienvenue intégré à l'application (≈ 12 Ko chacun) : il s'affiche même
@@ -32,34 +32,43 @@ export const POSES = {
 // Lien de navigation, en-tête (ordinateur) ou barre d'onglets (mobile).
 const nav = (path) => [`.header-nav a[href="${path}"]`, `.mobile-tabbar a[href="${path}"]`]
 
+// La cloche d'abord : on emmène la personne l'activer dans les Paramètres, puis la visite reprend. Déjà active : on le dit, sans quitter la page.
+const bellFirst = (bell) => bell === 'todo' ? [
+  {
+    pose: 'pointe',
+    title: 'D’abord, ta cloche',
+    text: 'Avant de commencer, active ta cloche de notification : tu ne rateras aucune offre d’emploi ni aucune réponse. Ça se passe dans tes paramètres. Viens, je t’y emmène.',
+    target: ['.user-account-badge'],
+    next: 'Paramètres'
+  },
+  {
+    pose: 'astuce',
+    title: 'Active ta cloche',
+    text: 'Touche « Activer », puis « Autoriser » quand ton appareil te le demande. C’est obligatoire pour continuer : juste après, on reprend la visite là où on était.',
+    path: '/parametres',
+    target: ['.settings-notifications'],
+    push: true
+  }
+] : bell === 'on' ? [
+  {
+    pose: 'bravo',
+    title: 'Ta cloche est active',
+    text: 'C’est bien : cet appareil te prévient dès qu’une offre d’emploi ou une réponse arrive. Tu retrouves tout ici.',
+    target: ['.notif-bell']
+  }
+] : []
+
 const WELCOME = {
   id: 'bienvenue',
   label: 'Visite complète',
-  steps: ({ needsPush } = {}) => [
+  steps: ({ bell } = {}) => [
     {
       // Texte lu par la voix enregistrée (public/guide/voix) : à garder mot pour mot.
       pose: 'salut',
       title: 'Bienvenue sur DouzCV !',
       text: 'Salut, moi c’est Léon, fondateur de DouzCV. En quelques étapes, je te montre comment créer un CV qui décroche des entretiens et trouver les offres faites pour toi.'
     },
-    // Les notifications d'abord. Déjà activées sur cet appareil : on n'en parle pas.
-    ...(needsPush ? [
-      {
-        pose: 'pointe',
-        title: 'Avant de commencer',
-        text: 'Tout d’abord, active ta cloche : tu ne rateras aucune offre d’emploi ni aucune réponse. Ça se passe dans tes paramètres, juste ici. Viens, je t’y emmène.',
-        target: ['.user-account-badge'],
-        next: 'Paramètres'
-      },
-      {
-        pose: 'astuce',
-        title: 'Active ta cloche',
-        text: 'Touche « Activer », puis « Autoriser » quand ton appareil te le demande. Après, on reprend la visite là où on était.',
-        path: '/parametres',
-        target: ['.settings-notifications'],
-        push: true
-      }
-    ] : []),
+    ...bellFirst(bell),
     // Une étape par partie de l'application.
     {
       pose: 'presente',
@@ -299,13 +308,14 @@ const TEMPLATES = {
   id: 'modeles',
   label: 'Guide des modèles',
   paths: ['/', '/modeles', '/templates'],
-  steps: () => [
+  steps: ({ bell } = {}) => [
     {
       pose: 'presente',
       title: 'Trouve ton style',
       text: '12 modèles, tous faits pour être bien lus par les logiciels de recrutement. Filtre par catégorie.',
       target: ['.category-list-button', '.templates-filter-desktop']
     },
+    ...bellFirst(bell),
     {
       pose: 'pointe',
       title: 'Touche « Utiliser ce modèle »',

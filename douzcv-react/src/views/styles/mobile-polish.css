@@ -588,12 +588,9 @@
   .app-shell :is(.editor-subheader-actions, .cover-letter-mobile-tabs) .btn-subheader-action svg { width: 19px; height: 19px; }
 }
 
-/* Exporter : la barre de zoom reste avec l'aperçu au lieu de couvrir les choix de format, et les noms s'affichent en entier. */
+/* Exporter : la barre de zoom reste avec l'aperçu au lieu de couvrir les choix de format. */
 @media (max-width: 900px) {
   .app-shell .export-right-panel .floating-zoom-controls { position: static !important; margin: 0 auto 14px; transform: none !important; }
-  .app-shell .export-left-panel button strong { font-size: 16px !important; line-height: 1.25; white-space: normal !important; }
-  .app-shell .export-left-panel button strong + span { flex: none; font-size: 12px !important; }
-  .app-shell .export-left-panel button p { font-size: 14px !important; }
 }
 
 /* Suivi, petit téléphone : le statut a sa propre ligne (« Candidature envoyée » était coupé). */

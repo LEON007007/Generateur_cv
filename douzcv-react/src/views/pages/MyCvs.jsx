@@ -49,8 +49,8 @@ function CvCard({ savedCv, shared, busy, flash, onEdit, onDuplicate, onRename, o
             }}
           >
             <input autoFocus value={title} maxLength={80} onChange={(event) => setTitle(event.target.value)} aria-label="Nouveau nom du CV" />
-            <button type="submit" className="app-btn app-btn--primary app-btn--sm" disabled={busy}>OK</button>
-            <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={() => { setTitle(savedCv.title); setIsRenaming(false) }}>Annuler</button>
+            <button type="submit" className="app-btn app-btn--primary relief relief--ink app-btn--sm" disabled={busy}>OK</button>
+            <button type="button" className="app-btn app-btn--ghost relief app-btn--sm" onClick={() => { setTitle(savedCv.title); setIsRenaming(false) }}>Annuler</button>
           </form>
         ) : (
           <h2 id={`cv-${savedCv.id}`} className="mycv-title">{savedCv.title}</h2>
@@ -61,7 +61,7 @@ function CvCard({ savedCv, shared, busy, flash, onEdit, onDuplicate, onRename, o
 
       <div className="mycv-foot">
         <div className="mycv-actions">
-          <button type="button" className={`app-btn ${complete ? 'app-btn--primary' : 'app-btn--yellow'}`} onClick={() => onEdit(savedCv)} disabled={busy}>
+          <button type="button" className={`app-btn relief ${complete ? 'app-btn--primary relief--ink' : 'app-btn--yellow relief--yellow'}`} onClick={() => onEdit(savedCv)} disabled={busy}>
             <PencilLine size={16} aria-hidden="true" /> {complete ? 'Modifier' : 'Compléter'}
           </button>
           <div className="mycv-actions-secondary">
@@ -107,11 +107,11 @@ function SharedCvCard({ shared, savedCv, busy, onEdit, onUpdateShared, onUnshare
       <div className="mycv-foot">
         <div className="mycv-actions">
           {savedCv && (
-            <button type="button" className="app-btn app-btn--primary" onClick={() => onEdit(savedCv)} disabled={busy}>
+            <button type="button" className="app-btn app-btn--primary relief relief--ink" onClick={() => onEdit(savedCv)} disabled={busy}>
               <PencilLine size={16} aria-hidden="true" /> Modifier
             </button>
           )}
-          <button type="button" className="app-btn app-btn--ghost" onClick={() => onUnshare(shared)} disabled={busy}>
+          <button type="button" className="app-btn app-btn--ghost relief" onClick={() => onUnshare(shared)} disabled={busy}>
             <EyeOff size={16} aria-hidden="true" /> Retirer
           </button>
         </div>
@@ -244,16 +244,16 @@ export default function MyCvs() {
             ? 'Ces CV sont visibles par les membres qui recrutent. Retirez-les quand vous voulez.'
             : 'Vos CV privés. Modifiez-les, choisissez celui de vos candidatures, ou envoyez une copie vers Recrutement pour qu’on vous trouve.'}</p>
         </div>
-        <Link to="/editeur" className="app-btn app-btn--primary">
+        <Link to="/editeur" className="app-btn app-btn--primary relief relief--ink">
           <FilePlus2 size={17} aria-hidden="true" /> Nouveau CV
         </Link>
       </header>
 
       <div className="mycv-tabs" role="group" aria-label="Parties de Mes CV">
-        <button type="button" aria-pressed={!showShared} onClick={() => setParams({}, { replace: true })}>
+        <button type="button" className={`relief${showShared ? '' : ' relief--ink'}`} aria-pressed={!showShared} onClick={() => setParams({}, { replace: true })}>
           <Lock size={16} aria-hidden="true" /> Privés {cvs && <b>{cvs.length}</b>}
         </button>
-        <button type="button" aria-pressed={showShared} onClick={() => setParams({ partie: 'recrutement' }, { replace: true })}>
+        <button type="button" className={`relief${showShared ? ' relief--ink' : ''}`} aria-pressed={showShared} onClick={() => setParams({ partie: 'recrutement' }, { replace: true })}>
           <Users size={16} aria-hidden="true" /> Recrutement {shared && <b>{shared.length}</b>}
         </button>
       </div>
@@ -262,7 +262,7 @@ export default function MyCvs() {
       {error && (
         <p className="mycv-error" role="alert">
           {error}
-          <button type="button" className="app-btn app-btn--ghost app-btn--sm" onClick={load}><RefreshCw size={14} /> Réessayer</button>
+          <button type="button" className="app-btn app-btn--ghost relief app-btn--sm" onClick={load}><RefreshCw size={14} /> Réessayer</button>
         </p>
       )}
 
@@ -288,7 +288,7 @@ export default function MyCvs() {
             <Users size={40} aria-hidden="true" />
             <h2>Aucun CV visible dans Recrutement</h2>
             <p>Dans « Privés », touchez « Envoyer vers Recrutement » sur un CV : les membres qui cherchent votre métier pourront vous trouver.</p>
-            <button type="button" className="app-btn app-btn--primary" onClick={() => setParams({}, { replace: true })}><Lock size={16} aria-hidden="true" /> Voir mes CV privés</button>
+            <button type="button" className="app-btn app-btn--primary relief relief--ink" onClick={() => setParams({}, { replace: true })}><Lock size={16} aria-hidden="true" /> Voir mes CV privés</button>
           </section>
         )
       ) : cvs.length === 0 ? (
@@ -296,7 +296,7 @@ export default function MyCvs() {
           <Files size={40} aria-hidden="true" />
           <h2>Aucun CV enregistré pour l’instant</h2>
           <p>Remplissez votre CV dans l’éditeur, puis cliquez sur « Enregistrer » : il apparaîtra ici.</p>
-          <Link to="/modeles" className="app-btn app-btn--primary"><FilePlus2 size={17} aria-hidden="true" /> Créer mon premier CV</Link>
+          <Link to="/modeles" className="app-btn app-btn--primary relief relief--ink"><FilePlus2 size={17} aria-hidden="true" /> Créer mon premier CV</Link>
         </section>
       ) : (
         <div className="mycv-grid">
@@ -329,8 +329,8 @@ export default function MyCvs() {
           onClose={() => setPendingShare(null)}
           footer={(
             <>
-              <button type="button" className="app-btn app-btn--ghost" onClick={() => setPendingShare(null)}>Annuler</button>
-              <button type="button" className="app-btn app-btn--yellow" data-autofocus onClick={confirmShare}><Send size={16} aria-hidden="true" /> Envoyer vers Recrutement</button>
+              <button type="button" className="app-btn app-btn--ghost relief" onClick={() => setPendingShare(null)}>Annuler</button>
+              <button type="button" className="app-btn app-btn--yellow relief relief--yellow" data-autofocus onClick={confirmShare}><Send size={16} aria-hidden="true" /> Envoyer vers Recrutement</button>
             </>
           )}
         >
@@ -350,8 +350,8 @@ export default function MyCvs() {
           onClose={() => setPendingDelete(null)}
           footer={(
             <>
-              <button type="button" className="app-btn app-btn--ghost" data-autofocus onClick={() => setPendingDelete(null)}>Annuler</button>
-              <button type="button" className="app-btn app-btn--danger" onClick={confirmDelete}><Trash2 size={16} /> Supprimer</button>
+              <button type="button" className="app-btn app-btn--ghost relief" data-autofocus onClick={() => setPendingDelete(null)}>Annuler</button>
+              <button type="button" className="app-btn app-btn--danger relief relief--red" onClick={confirmDelete}><Trash2 size={16} /> Supprimer</button>
             </>
           )}
         >

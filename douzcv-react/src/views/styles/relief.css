@@ -11,6 +11,7 @@
 .app-shell .relief--yellow { --haut: #FFEB7D; --bas: var(--m-yellow); --bord: transparent; --tranche: #D9B100; --eclat: rgba(255, 255, 255, .9); }
 .app-shell .relief--ink { --haut: #2B3A50; --bas: var(--m-ink); --bord: transparent; --tranche: #000; --eclat: rgba(255, 255, 255, .3); }
 .app-shell .relief--green { --bas: #E3F8EA; --bord: #86EFAC; --tranche: #6BCB8C; }
+.app-shell .relief--red { --haut: #DE5346; --bas: #B42318; --bord: transparent; --tranche: #7E150D; --eclat: rgba(255, 255, 255, .35); }
 /* L'onglet affiché : même face blanche, cerclée d'encre. */
 .app-shell .relief--ring { --bord: var(--m-ink); --tranche: var(--m-ink); }
 /* Menus du haut et du bas : petits boutons, relief plus fin. */
@@ -22,9 +23,18 @@
   .app-shell .relief--yellow:hover:not(:disabled) { --bas: #FFD93B; }
   .app-shell .relief--ink:hover:not(:disabled) { --haut: #384A65; --bas: #142033; }
   .app-shell .relief--green:hover:not(:disabled) { --bas: #CFF3DB; }
+  .app-shell .relief--red:hover:not(:disabled) { --bas: #A21E14; }
 }
 .app-shell :is(.relief:active:not(:disabled), .mobile-tabbar-link:active .relief) { --hauteur: 1px; translate: 0 2px; }
 html:not([data-pointer]) .app-shell .relief:focus-visible { outline: 3px solid var(--m-ink); outline-offset: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .app-shell .relief { translate: none !important; transition: none; }
 }
+
+/* Pastille d'icône : la couleur et le dessin disent de quoi parle le bloc. */
+.icon-chip { display: grid; flex: none; width: 42px; height: 42px; place-items: center; border-radius: 13px; color: var(--teinte); background: var(--fond); box-shadow: inset 0 1px 0 #fff, 0 2px 0 var(--ombre); }
+.icon-chip--yellow { --teinte: #6B5200; --fond: #FFF1A6; --ombre: #E8CB4A; }
+.icon-chip--blue { --teinte: #1D4ED8; --fond: #E0EAFF; --ombre: #B5CAFB; }
+.icon-chip--green { --teinte: #15803D; --fond: #DDF7E6; --ombre: #A5DFBA; }
+.icon-chip--red { --teinte: #B42318; --fond: #FDE7E4; --ombre: #F3B9B2; }
+.icon-chip--grey { --teinte: #334155; --fond: #EDF0F4; --ombre: #C9D0DA; }

@@ -44,7 +44,7 @@ export default function TellCv() {
   const { user } = useUser()
   const flush = useSyncStatus((state) => state.flush)
   const personalInfo = useCVStore((state) => state.personalInfo)
-  const { supported, records, meter, field, listening, writing, transcribing, seconds, error: micError, retry, start, stop } = useDictation()
+  const { supported, records, meter, field, listening, opening, writing, transcribing, seconds, error: micError, retry, start, stop } = useDictation()
   // Tout reste ici tant que l'éditeur est ouvert : fermer la fenêtre par erreur ne perd pas le récit.
   const [isOpen, setIsOpen] = useState(false)
   const [step, setStep] = useState('story') // 'story' | 'review' | 'replace'
@@ -200,7 +200,7 @@ export default function TellCv() {
         >
           <div className="tell-talk">
             {mic(setStory)}
-            <p role="status">{transcribing ? 'J’écris vos derniers mots…' : listening ? 'Je vous écoute…' : supported ? 'Touchez le micro et parlez' : 'Écrivez, ou touchez le micro de votre clavier.'}</p>
+            <p role="status">{transcribing ? 'Je relis et je corrige…' : opening && listening ? 'J’ouvre le micro…' : listening ? 'Je vous écoute, parlez' : supported ? 'Touchez le micro et parlez' : 'Écrivez, ou touchez le micro de votre clavier.'}</p>
             {listening && <time>{clock(seconds)}</time>}
           </div>
           <div className="tell-label">
@@ -258,7 +258,7 @@ export default function TellCv() {
                   value={answer}
                   onChange={(event) => setAnswer(event.target.value)}
                   readOnly={busy}
-                  placeholder={transcribing ? 'J’écris vos derniers mots…' : listening ? 'Je vous écoute…' : 'Votre réponse'}
+                  placeholder={transcribing ? 'Je relis et je corrige…' : opening && listening ? 'J’ouvre le micro…' : listening ? 'Je vous écoute…' : 'Votre réponse'}
                   {...FIELDS[question.field]}
                 />
                 {!question.field && mic(setAnswer, ' tell-mic--small', question.text)}

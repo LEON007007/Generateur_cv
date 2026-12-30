@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useUser } from '@clerk/react'
 import { ArrowLeft, ArrowRight, BellRing, Check, Compass, Loader2, Volume2, VolumeX, X } from 'lucide-react'
-import { canEnablePush, enablePush } from '../../controllers/pushController'
+import { canEnablePush, enablePush, pushState } from '../../controllers/pushController'
 import { useGuide } from '../../models/guideStore'
 import { getTour, POSES, WELCOME_TOUR_ID } from '../../models/guideTours'
 import { guideSounds, hasGuideVoice, isGuideSoundMuted, loadGuideVoices, onGuideSoundChange, playGuideVoice, preloadGuideVoice, setGuideSoundMuted, stopGuideVoice } from '../../models/guideSounds'
@@ -27,6 +27,7 @@ const PUSH_STEP = {
   denied: { pose: 'reflechit', title: 'Ton appareil dit non', text: 'Les notifications de douzCv sont bloquées. Ouvre les réglages de ton appareil ou de ton navigateur, puis Notifications, puis douzCv, et autorise. Reviens ensuite toucher « Réessayer ».' },
   error: { pose: 'reflechit', title: 'Ça n’a pas marché', text: 'Vérifie ta connexion internet, puis touche « Réessayer ».' }
 }
+const MAX_REFUSALS = 2 // l'appareil bloque vraiment les notifications : au-delà, la visite peut continuer sans, sinon la personne serait enfermée
 const PUSH_SLOW_MS = 9000 // certains navigateurs posent la question dans un coin, sans rien afficher au milieu
 const PAGE_MAX_MS = 5000 // temps laissé à une page pour s'afficher avant de poser la note
 
@@ -144,7 +145,7 @@ function useGuideSound() {
 // Durée d'écriture du texte quand Léon n'a pas de voix enregistrée.
 const DEFAULT_TYPING_MS = 850
 
-function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, voiceDelay = 0, push, onPush, onPrev, onNext, onGoTo, onClose, onFinish, onCta, onWelcome }) {
+function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, voiceDelay = 0, push, isLocked, onPush, onPrev, onNext, onGoTo, onClose, onFinish, onCta, onWelcome }) {
   const pose = POSES[step.pose] || POSES.neutre
   // Espaces insécables : ni guillemet ni ponctuation seuls en début ou fin de ligne.
   const text = (window.langue?.t(step.text) ?? step.text).replace(/« | (?=[»:;!?])/g, (match) => match.replace(' ', '\u00a0'))
@@ -223,9 +224,11 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
           <button type="button" className="guide-sound" onClick={toggleSound} aria-label={muted ? 'Activer le son du guide' : 'Couper le son du guide'} aria-pressed={!muted} tabIndex={pending ? -1 : 0}>
             {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
           </button>
-          <button type="button" className="guide-stop" onClick={isLast ? onFinish : onClose} tabIndex={pending ? -1 : 0}>
-            <X size={16} aria-hidden="true" /> Arrêter
-          </button>
+          {!isLocked && (
+            <button type="button" className="guide-stop" onClick={isLast ? onFinish : onClose} tabIndex={pending ? -1 : 0}>
+              <X size={16} aria-hidden="true" /> Arrêter
+            </button>
+          )}
         </div>
         <p className="guide-kicker">{pad2(index + 1)} / {pad2(total)} · {tour.label}</p>
         <h2 className="guide-title" id={pending ? undefined : 'guide-title'}>{step.title}</h2>
@@ -251,9 +254,8 @@ function GuideCard({ cardRef, step, index, total, tour, pos, pending, entering, 
         </div>
 
         <div className="guide-actions">
-          {/* L'appareil refuse ou ne répond pas : la visite peut continuer, personne ne reste bloqué ici. */}
-          {step.push && push && !['busy', 'granted'].includes(push)
-            ? <button type="button" className="guide-btn guide-btn--ghost" onClick={onNext}>Continuer sans</button>
+          {step.push && push !== 'granted'
+            ? !isLocked && push !== 'busy' && <button type="button" className="guide-btn guide-btn--ghost" onClick={onNext}>Continuer sans</button>
             : index > 0 && <button type="button" className="guide-btn guide-btn--ghost" onClick={onPrev} tabIndex={pending ? -1 : 0}><ArrowLeft size={15} aria-hidden="true" /> Précédent</button>}
           {step.push && push !== 'granted' ? (
             <button ref={primaryRef} type="button" className="guide-btn guide-btn--primary" onClick={onPush} disabled={push === 'busy' || push === 'slow'} tabIndex={pending ? -1 : 0}>
@@ -289,6 +291,7 @@ function GuideTour({ tour, steps, userId, onClose, onStart }) {
   const location = useLocation()
   const [home] = useState(location.pathname + location.search + location.hash) // page où le guide a commencé : on y revient
   const [push, setPush] = useState('') // '' | 'busy' | 'slow' | 'granted' | 'default' | 'denied' | 'error' (voir PUSH_STEP)
+  const [refusals, setRefusals] = useState(0)
   const pageTimer = useRef(0)
   const [active, setActive] = useState({ index: 0, pos: null })
   const [pending, setPending] = useState(null) // { index, pos, spot }
@@ -399,11 +402,12 @@ function GuideTour({ tour, steps, userId, onClose, onStart }) {
     return () => cancelAnimationFrame(frame.current)
   }, [pending])
 
-  // Tant que l'appareil n'a pas répondu, ni les points ni les flèches ne sautent l'activation des notifications.
-  const gate = push && push !== 'busy' ? -1 : steps.findIndex((step) => step.push)
+  // La cloche est obligatoire : ni les points ni les flèches ne la sautent, et une fois devant, on n'arrête pas la visite.
+  const gate = push === 'granted' || refusals >= MAX_REFUSALS ? -1 : steps.findIndex((step) => step.push)
+  const isLocked = gate >= 0 && active.index === gate
   const goTo = useCallback((wanted) => {
     const index = gate >= 0 ? Math.min(wanted, gate) : wanted
-    if (busy.current || index < 0 || index >= steps.length || index === active.index) return
+    if (busy.current || isLocked || index < 0 || index >= steps.length || index === active.index) return
     busy.current = true
     const show = () => setPending({ index, pos: null, spot: null })
     const page = steps[index].path || home
@@ -413,7 +417,7 @@ function GuideTour({ tour, steps, userId, onClose, onStart }) {
     const limit = Date.now() + PAGE_MAX_MS
     const wait = () => { if (findTarget(steps[index].target) || Date.now() > limit) show(); else pageTimer.current = window.setTimeout(wait, 80) }
     pageTimer.current = window.setTimeout(wait, 200)
-  }, [active.index, steps, gate, home, location.pathname, navigate])
+  }, [active.index, steps, gate, isLocked, home, location.pathname, navigate])
   useEffect(() => () => window.clearTimeout(pageTimer.current), [])
 
   // Le texte change avec la réponse de l'appareil : la note se replace.
@@ -425,10 +429,12 @@ function GuideTour({ tour, steps, userId, onClose, onStart }) {
       const answer = await enablePush(userId) // appelé dans le geste de la personne : l'iPhone l'exige
       if (answer === 'granted') { guideSounds.success(); window.dispatchEvent(new Event('push-change')) } // Paramètres se met à jour
       window.clearTimeout(slow)
+      if (answer === 'denied') setRefusals((count) => count + 1)
       answerPush(answer)
     } catch (error) {
       console.warn('[guide] notifications :', error.message)
       window.clearTimeout(slow)
+      setRefusals((count) => count + 1)
       answerPush('error')
     }
   }
@@ -453,13 +459,13 @@ function GuideTour({ tour, steps, userId, onClose, onStart }) {
   // Clavier : Échap arrête, flèches pour naviguer.
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === 'Escape') { guideSounds.close(); onClose() }
+      if (event.key === 'Escape' && !isLocked) { guideSounds.close(); onClose() }
       else if (event.key === 'ArrowRight') goTo(active.index + 1)
       else if (event.key === 'ArrowLeft') goTo(active.index - 1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [active.index, goTo, onClose])
+  }, [active.index, goTo, isLocked, onClose])
 
   const finish = () => { guideSounds.success(); onClose({ completed: true }) }
   const dismiss = () => { guideSounds.close(); onClose() }
@@ -494,6 +500,7 @@ function GuideTour({ tour, steps, userId, onClose, onStart }) {
         step={step.push && PUSH_STEP[push] ? { ...step, ...PUSH_STEP[push] } : step}
         index={active.index}
         pos={active.pos}
+        isLocked={isLocked}
         entering={active.entering !== false}
         voiceDelay={0}
         onPrev={() => goTo(active.index - 1)}
@@ -526,7 +533,7 @@ export default function Guide() {
   const userId = useUser().user?.id
   const tour = getTour(tourId)
   // Étapes figées à l'ouverture du guide.
-  const steps = useMemo(() => (tour ? tour.steps({ needsPush: canEnablePush(userId) }) : []), [tour, run]) // eslint-disable-line react-hooks/exhaustive-deps
+  const steps = useMemo(() => (tour ? tour.steps({ bell: canEnablePush(userId) ? 'todo' : pushState(userId) === 'on' ? 'on' : '' }) : []), [tour, run]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!tour || !steps.length) return null
   return <GuideTour key={run} tour={tour} steps={steps} userId={userId} onClose={close} onStart={start} />
 }

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { liveRate, openLiveVoice } from '../../controllers/liveVoice'
+import { LIVE_RATE, openLiveVoice } from '../../controllers/liveVoice'
 import { writeDownVoice } from '../../controllers/tellCvController'
 import { canRecord, recordVoice } from '../../controllers/voiceRecorder'
 import { guideSounds } from '../../models/guideSounds'
 import { useLangue } from '../../models/langue'
-import { followedBy, newSentence, readSpeech, writeLive } from '../../models/tellCv'
+import { correctSpoken, followedBy, newSentence, readSpeech, writeLive } from '../../models/tellCv'
 
 const Recognition = typeof window === 'undefined' ? null : window.SpeechRecognition || window.webkitSpeechRecognition
 const TYPE_INSTEAD = 'écrivez, ou touchez le micro de votre clavier.'
@@ -15,6 +15,7 @@ const ERRORS = { 'not-allowed': BLOCKED, NotAllowedError: BLOCKED, 'audio-captur
 const SILENT = 'Je n’entends plus rien. Touchez le micro pour reprendre.'
 const NOTHING = 'Je n’ai rien entendu. Rapprochez-vous du micro et réessayez.'
 const MAX_SECONDS = 5 * 60
+const REREAD_MS = 15000 // relecture plus longue : on garde ce qui est écrit
 const MIN_BYTES = 1500 // micro touché deux fois de suite : rien à écouter
 // Dictée du navigateur : elle coupe à chaque silence, on la relance, sauf après trois silences de suite.
 const MAX_SILENCES = 3
@@ -26,6 +27,7 @@ const TYPING_MS = 1000 // la personne corrige : on n'écrit pas sous ses doigts
  * start(setText, context) : ce qui est dit s'ajoute à la fin du champ qui porte `field` ({...field} sur l'input ou le textarea).
  *  - records : l'IA écrit pendant qu'on parle (liveVoice.js). Si l'écoute en direct s'arrête, elle écrit les morceaux
  *    enregistrés pendant ce temps (context : voir buildTranscribePrompt).
+ *    Micro coupé : l'IA relit tout l'enregistrement et corrige, sauf si la personne a déjà corrigé elle-même.
  *  - sinon, ou si l'IA est en panne : la dictée du navigateur, moins juste.
  * stop() rend le texte complet, ou null (rien entendu, panne, discard). quiet : un texte déjà là suffit, même sans voix.
  * retry : renvoie la voix gardée après une panne.
@@ -37,6 +39,7 @@ export default function useDictation() {
   const input = useRef(null)
   const typedAt = useRef(0)
   const [listening, setListening] = useState(false)
+  const [opening, setOpening] = useState(false) // le micro s'ouvre : ce qui est dit maintenant serait perdu
   const [writing, setWriting] = useState(false) // un morceau de voix est en train de s'écrire
   const [transcribing, setTranscribing] = useState(false) // micro coupé, la fin s'écrit
   const [browserOnly, setBrowserOnly] = useState(false)
@@ -87,6 +90,8 @@ export default function useDictation() {
   }
 
   const listenWithAi = (setText, context) => {
+    const before = input.current?.value ?? ''
+    const startedAt = Date.now()
     const pieces = [] // enregistré, pas encore écrit : rien n'est perdu si la connexion coupe
     let heard = false
     let cancelled = false
@@ -148,11 +153,23 @@ export default function useDictation() {
       return sending
     }
 
-    const finish = async (quiet) => {
+    // Dans le bruit, deux à trois fois moins de mots faux que le direct (mesuré).
+    const correct = async (whole) => {
+      const text = input.current?.value
+      if (!whole || !text) return
+      const said = await Promise.race([
+        writeDownVoice(whole, { ...context, before, reread: true }).catch((rereadError) => { console.warn('[voix] Relecture :', rereadError.message) }),
+        new Promise((resolve) => { window.setTimeout(resolve, REREAD_MS) })
+      ])
+      if (said && !cancelled && input.current?.value === text) write(setText, () => correctSpoken(text, before, said))
+    }
+
+    const finish = async (quiet, whole) => {
       setError('')
       setRetry(null)
       setTranscribing(true)
       try {
+        const isUntouched = typedAt.current < startedAt
         if (isLive) {
           await live.finish()
           typedAt.current = 0
@@ -160,6 +177,7 @@ export default function useDictation() {
           if (isLive && heard) pieces.length = 0
         }
         await send().catch(send)
+        if (isLive && heard && isUntouched) await correct(whole)
         setBrowserOnly(false)
       } catch (sendError) {
         setError(sendError.message)
@@ -176,7 +194,7 @@ export default function useDictation() {
     }
 
     const recording = recordVoice({
-      rate: liveRate(),
+      rate: LIVE_RATE,
       onSound: live.send,
       onLevel: (level) => { meter.current?.style.setProperty('--voix', level.toFixed(2)); live.listen(level) },
       onPiece: (piece) => {
@@ -189,9 +207,9 @@ export default function useDictation() {
     const current = {
       cancel: () => { cancelled = true; live.close(); recording.then((recorder) => recorder.stop(), () => {}) },
       // Micro coupé avant même d'être autorisé : l'enregistrement s'arrête dès qu'il s'ouvre.
-      finish: (quiet) => recording.then((recorder) => recorder.stop()).then(() => finish(quiet), () => null)
+      finish: (quiet) => recording.then((recorder) => recorder.stop()).then((whole) => finish(quiet, whole), () => null)
     }
-    recording.catch((recordError) => { live.close(); fail(current, ERRORS[recordError.name] || BROKEN) })
+    recording.then(() => setOpening(false), (recordError) => { live.close(); fail(current, ERRORS[recordError.name] || BROKEN) })
     return current
   }
 
@@ -256,6 +274,7 @@ export default function useDictation() {
     setRetry(null)
     setSeconds(0)
     setListening(true)
+    setOpening(records)
     guideSounds.micOn()
     session.current = records ? listenWithAi(setText, context) : listenWithBrowser(setText)
   }
@@ -265,5 +284,5 @@ export default function useDictation() {
 
   const field = { ref: input, onInput: () => { typedAt.current = Date.now(); session.current?.onTyping?.() } }
 
-  return { supported: records || Boolean(Recognition), records, meter, field, listening, writing, transcribing, seconds, error, retry, start, stop }
+  return { supported: records || Boolean(Recognition), records, meter, field, listening, opening, writing, transcribing, seconds, error, retry, start, stop }
 }
