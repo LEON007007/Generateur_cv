@@ -100,13 +100,16 @@ export async function getKnownOffers(ids) {
   }
 }
 
-/** Offres publiées ces 14 derniers jours, déjà gardées : elles complètent les sites lus à l'instant. */
-export async function getRecentOffers() {
+// Tout sauf le texte de l'annonce, qui pèse neuf dixièmes de la liste.
+const LIGHT_COLUMNS = 'id,source,url,title,company,city,country,contract_type,contact_emails,published_at,expires_at,details_fetched_at'
+
+/** Offres publiées ces derniers jours, déjà gardées : elles complètent les sites lus à l'instant. `light` : sans leur texte, pour s'afficher vite. */
+export async function getRecentOffers({ days = 14, light = false } = {}) {
   if (!isCatalogEnabled()) return []
   try {
-    const since = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10)
+    const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10)
     // Supabase rend 1 000 lignes au plus par demande. shortcut: 2 000 offres, paginer au-delà ou garder moins de jours.
-    const pages = await Promise.all([0, 1000].map((offset) => rest(`job_offers?select=*&published_at=gte.${since}&order=published_at.desc,id&limit=1000&offset=${offset}`, { timeoutMs: RECENT_TIMEOUT_MS })))
+    const pages = await Promise.all([0, 1000].map((offset) => rest(`job_offers?select=${light ? LIGHT_COLUMNS : '*'}&published_at=gte.${since}&order=published_at.desc,id&limit=1000&offset=${offset}`, { timeoutMs: RECENT_TIMEOUT_MS })))
     return pages.flat().map(fromRow)
   } catch (error) {
     console.warn('[jobCatalog] Lecture impossible :', error.message)

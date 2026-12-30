@@ -45,11 +45,11 @@ export const useOffers = create((set, get) => ({
     const id = request += 1
     set({ days, loading: true, error: '' })
     try {
-      // Les offres déjà gardées s'affichent tout de suite ; la lecture des sites continue et ajoute les nouvelles.
-      const saved = await fetchJobOffers({ days, part: 'saved' })
+      // Les offres déjà gardées s'affichent tout de suite, sans leur texte ; la lecture des sites l'apporte, avec les nouvelles.
+      const saved = await fetchJobOffers({ days, saved: true })
       if (id !== request) return // une autre recherche a été lancée depuis
-      if (saved.length) set({ jobs: join(get().jobs.filter((job) => isWithin(job, days)), saved), at: get().at || Date.now() }) // `at` d'avant : un classement en cours reste valable
-      const read = await fetchJobOffers({ days, part: saved.length ? 'new' : '' })
+      if (saved.length) set({ jobs: join(saved, get().jobs.filter((job) => isWithin(job, days))), at: get().at || Date.now() }) // `at` d'avant : un classement en cours reste valable
+      const read = await fetchJobOffers({ days })
       if (id !== request) return
       set({ jobs: join(saved, read), at: Date.now(), ranking: null, rankedFor: '', aiStatus: 'idle', loading: false })
       await keep(get())

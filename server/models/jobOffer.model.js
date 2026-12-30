@@ -417,8 +417,7 @@ const running = new Map()
 
 /**
  * Lit tous les sites. Liste brute mise en cache par mot-clé : changer de période ne relit pas les sites, même pendant la lecture.
- * @returns {Promise<{ at: number, jobs: object[], fresh: object[], sites: number, failed: string[] }>}
- *   fresh : offres que le catalogue n'avait pas ; failed : noms des sites qui n'ont pas répondu
+ * @returns {Promise<{ at: number, jobs: object[], sites: number, failed: string[] }>} failed : noms des sites qui n'ont pas répondu
  */
 export async function collectOffers(keyword = '', names = ALL_SITES, maxWait = Infinity) {
   const cacheKey = `${normalize(keyword)}|${names.length}`
@@ -446,10 +445,8 @@ async function readSites(keyword, names, maxWait, cacheKey) {
       return []
     }
   }))
-  const known = new Map((await saved).map((item) => [item.url, item]))
-  const jobs = withoutCopies([...new Map([...known, ...results.flat().map((item) => [item.url, item])]).values()])
-  const fresh = jobs.filter((item) => !known.has(item.url) || (item.detailsFetched && !known.get(item.url).detailsFetched))
-  const all = { at: Date.now(), jobs, fresh, sites: SITE_COUNT, failed }
+  const jobs = withoutCopies([...new Map([...await saved, ...results.flat()].map((item) => [item.url, item])).values()])
+  const all = { at: Date.now(), jobs, sites: SITE_COUNT, failed }
   // Lecture ratée pour la plupart des sites : pas gardée, la prochaine demande réessaie.
   if (failed.length < SITE_COUNT / 2) remember(resultsCache, cacheKey, all, MAX_SEARCHES)
   return all
@@ -470,19 +467,14 @@ export async function searchCameroon(query) {
  * @param {string} [params.query] mot-clé (ex. titre du CV)
  * @param {string} [params.city] ville ("" pour toutes)
  * @param {number} [params.days] 1 (24 h), 7, 21 ou 30 jours
- * @param {'saved'|'new'} [params.part] 'saved' : le catalogue seul, tout de suite ; 'new' : ce que les sites y ajoutent ; sinon les deux
+ * @param {boolean} [params.saved] le catalogue seul, sans le texte des annonces : rien à lire, la réponse est immédiate
  */
-export async function searchJobOffers({ query = '', city = '', days = 30, part } = {}) {
+export async function searchJobOffers({ query = '', city = '', days = 30, saved = false } = {}) {
   const maxDays = [1, 7, 21, 30].includes(Number(days)) ? Number(days) : 30
   const keyword = query.trim()
   const cityFilter = normalize(city)
 
-  const read = async () => {
-    if (part === 'saved') return withoutCopies(await getRecentOffers())
-    const all = await collectOffers(keyword, ALL_SITES, MAX_WAIT_MS)
-    return part === 'new' ? all.fresh : all.jobs
-  }
-  const jobs = await read()
+  const jobs = saved ? withoutCopies(await getRecentOffers({ days: maxDays, light: true })) : (await collectOffers(keyword, ALL_SITES, MAX_WAIT_MS)).jobs
 
   const today = new Date().toISOString().slice(0, 10)
   return jobs

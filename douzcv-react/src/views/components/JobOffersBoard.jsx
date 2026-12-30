@@ -145,6 +145,8 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
   const isFirstRead = !at && loading
   // CV encore en chargement et rien de classé : ni « 0 offre », ni « complétez votre CV ».
   const isPreparing = isFirstRead || (savedCv === undefined && !aiRanking)
+  // Rien à montrer pour l'instant, mais la lecture continue : jamais « 0 offre » avant d'avoir fini.
+  const isWaiting = isPreparing || (loading && !rows.length)
 
   return (
     <section className="offers-board" aria-label="Offres d’emploi">
@@ -176,7 +178,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
 
         <div className="offers-result">
           <p className="offers-result-title" role="status">
-            {isPreparing
+            {isWaiting
               ? <><Loader2 size={20} className="spin-animate" aria-hidden="true" /> <span>Nous lisons plus de 50 sites d’emploi en Afrique, environ 30 secondes…</span></>
               : <><strong>{rows.length}</strong> <span>{`${isSmall ? (rows.length > 1 ? 'petits boulots' : 'petit boulot') : rows.length > 1 ? 'offres' : 'offre'}${isStages ? ' de stage' : ''}${words.length ? ` pour « ${keyword} »` : isStages || isSmall ? '' : showAll ? ' en tout' : ' pour votre CV'}`}</span></>}
           </p>
@@ -185,7 +187,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
               <RefreshCw className={loading ? 'spin-animate' : undefined} aria-hidden="true" /> {loading ? 'Recherche…' : 'Actualiser'}
             </button>
           )}
-          {!isPreparing && loading && <p className="offers-result-note" role="status">Voici les offres déjà trouvées. Nous relisons les sites, 30 secondes au plus…</p>}
+          {!isWaiting && loading && <p className="offers-result-note" role="status">Voici les offres déjà trouvées. Nous relisons les sites, 30 secondes au plus…</p>}
           {!isPreparing && !loading && (aiStatus !== 'idle' || !hasProfile) && (
             <p className={`offers-result-note${aiStatus === 'error' ? ' is-warning' : ''}`} role="status">
               {!hasProfile && savedCv !== undefined ? 'Complétez votre CV pour voir les offres qui vous correspondent.'
@@ -268,8 +270,8 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
             ))}
           </tbody>
         </table>
-        {isPreparing && !rows.length && <div className="offers-skeleton" aria-hidden="true"><i /><i /><i /></div>}
-        {!isPreparing && !error && !rows.length && (
+        {isWaiting && !rows.length && <div className="offers-skeleton" aria-hidden="true"><i /><i /><i /></div>}
+        {!isWaiting && !error && !rows.length && (
           <div className="offers-empty">
             {onlyWithEmail && visible.length > 0
               ? <p>Aucune de ces offres ne donne l’e-mail du recruteur.</p>
@@ -285,7 +287,7 @@ export default function JobOffersBoard({ applications, savedCv, onTrack, onEmail
       </div>
       {detailsJob && (
         <JobDetailsDialog
-          job={detailsJob}
+          job={scored.find((job) => job.id === detailsJob.id) || detailsJob}
           isTracked={tracked.has(detailsJob.url)}
           applied={applied.get(detailsJob.url)}
           savedCv={savedCv}

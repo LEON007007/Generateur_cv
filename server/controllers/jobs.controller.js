@@ -31,10 +31,8 @@ export default async function jobsController(req, res) {
     // Périodes proposées : 24 h (1), 7, 21 et 30 jours.
     const days = [1, 7, 21, 30].includes(Number(params.days)) ? Number(params.days) : 30;
 
-    // L'écran demande d'abord les offres gardées (immédiat), puis celles que les sites y ajoutent.
-    const part = ['saved', 'new'].includes(params.part) ? params.part : undefined;
-
-    const jobs = await searchJobOffers({ query, city, days, part });
+    // L'écran demande d'abord les offres gardées (immédiat), puis la lecture des sites.
+    const jobs = await searchJobOffers({ query, city, days, saved: params.saved === '1' });
 
     return res.status(200).json({ success: true, count: jobs.length, query, city, days, jobs });
   } catch (error) {
