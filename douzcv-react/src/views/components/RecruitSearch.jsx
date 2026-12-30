@@ -219,7 +219,7 @@ export default function RecruitSearch({ search, setSearch, me }) {
           onClose={() => setViewed(null)}
           footer={<button type="button" className="app-btn app-btn--primary" data-autofocus onClick={() => write(viewed)}><MessageCircle size={17} aria-hidden="true" /> Écrire</button>}
         >
-          <div className="rec-cv"><CVPreview cv={publicRowToCv(viewed)} chrome={false} showPlaceholders={false} /></div>
+          <div className="rec-cv"><CVPreview cv={publicRowToCv(viewed)} chrome={false} fit showPlaceholders={false} /></div>
         </AppDialog>
       )}
       {writing && (

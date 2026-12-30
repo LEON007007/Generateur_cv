@@ -10,9 +10,9 @@ import CvSheet from './templates/CvSheet'
  * - Sans `cv` : affiche le CV de l'éditeur (store).
  * - Avec `cv` ({ personalInfo, experiences, education, skills, languages, selectedTemplate,
  *   accentColor, fontFamily, spacing }) : affiche ce CV (miniatures de Mes CV, PDF joints aux e-mails).
- * - `chrome={false}` : sans barre de zoom ni séparateurs de pages (miniatures, rendu hors écran).
+ * - `chrome={false}` : sans barre de zoom ni séparateurs de pages (miniatures, rendu hors écran). Avec `fit`, la feuille tient dans la largeur.
  */
-export default function CVPreview({ isActiveTab = true, showPlaceholders = true, cv = null, chrome = true }) {
+export default function CVPreview({ isActiveTab = true, showPlaceholders = true, cv = null, chrome = true, fit = false }) {
   const store = useCVStore()
   const source = cv ? { ...store, ...cv } : store
   const {
@@ -189,7 +189,7 @@ export default function CVPreview({ isActiveTab = true, showPlaceholders = true,
 
   // Sans « chrome » (miniatures, rendu hors écran), la feuille garde sa taille réelle :
   // c'est le conteneur qui la met à l'échelle.
-  const finalScale = chrome ? fitScale * (zoomLevel || 1) : 1
+  const finalScale = chrome ? fitScale * (zoomLevel || 1) : fit ? fitScale : 1
 
   return (
     <div 
