@@ -14,7 +14,7 @@ import AppDialog from './AppDialog'
  * - Nouveau CV : demande son nom ; CV repris depuis Mes CV : mise à jour directe.
  * - Après la confirmation du serveur seulement, l'éditeur et la lettre sont vidés.
  */
-export default function SaveToMyCvsButton() {
+export default function SaveToMyCvsButton({ className = '' }) {
   const { userId } = useAuth()
   const editingSavedCvId = useCVStore((state) => state.editingSavedCvId)
   const flush = useSyncStatus((state) => state.flush)
@@ -73,7 +73,7 @@ export default function SaveToMyCvsButton() {
         type="button"
         onClick={handleClick}
         disabled={isSaving}
-        className="btn-subheader-action btn-save-cv relief relief--yellow"
+        className={`btn-subheader-action btn-save-cv relief relief--yellow${className ? ` ${className}` : ''}`}
         title={editingSavedCvId ? 'Mettre à jour ce CV dans Mes CV' : 'Enregistrer ce CV dans Mes CV'}
       >
         {isSaving ? <Loader2 size={15} className="spin-animate" /> : <Save size={15} />}

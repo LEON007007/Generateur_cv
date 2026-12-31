@@ -926,6 +926,10 @@ export default function Editor() {
             </button>
           </Accordion>
 
+          <div className="editor-bottom-save">
+            <SaveToMyCvsButton className="btn-save-cv--full" />
+          </div>
+
           <Link to="/lettre-motivation" className="letter-cta">
             <span className="letter-cta-icon" aria-hidden="true"><FileText size={20} /></span>
             <span className="letter-cta-text"><strong>Et votre lettre de motivation&nbsp;?</strong>L’IA l’écrit à partir de votre CV. Vous n’avez plus qu’à la relire.</span>
